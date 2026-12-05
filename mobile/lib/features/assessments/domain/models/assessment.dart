@@ -197,6 +197,8 @@ class AssessmentOverview {
   final bool completed;
   final bool revisedExam;
   final AssessmentEligibility eligibility;
+  final List<String> availableContentLanguages;
+  final String instructions;
   final List<AssessmentAttemptSummary> attempts;
 
   AssessmentOverview.fromJson(Map<String, dynamic> json)
@@ -220,6 +222,10 @@ class AssessmentOverview {
       completed = _flag(json, 'completed'),
       revisedExam = json['revised_exam'] == true,
       eligibility = AssessmentEligibility.fromJson(json),
+      availableContentLanguages = _contentLanguages(
+        json['available_content_languages'],
+      ),
+      instructions = json['instructions'] as String? ?? '',
       attempts = _list(json, 'attempts', AssessmentAttemptSummary.fromJson);
 }
 
@@ -351,6 +357,8 @@ class AssessmentAttempt {
   final List<AssessmentRecordedAnswer> answers;
   final int? responseVersion;
   final DateTime? serverNow;
+  final String contentLanguage;
+  final String instructions;
   final Stopwatch _elapsedSinceReceipt = Stopwatch()..start();
   late final Map<int, Object?> savedAnswers;
 
@@ -376,6 +384,8 @@ class AssessmentAttempt {
       responseVersion = json['revised_exam'] == true
           ? _integer(json, 'response_version', minimum: 0)
           : null,
+      contentLanguage = _contentLanguage(json['content_language']),
+      instructions = json['instructions'] as String? ?? '',
       serverNow = json['revised_exam'] == true
           ? _date(json, 'server_now')
           : null {
@@ -386,4 +396,20 @@ class AssessmentAttempt {
       throw const FormatException('A revised exam requires a server deadline.');
     }
   }
+}
+
+String _contentLanguage(Object? value) => switch (value) {
+  'hi' => 'hi',
+  'en' || null => 'en',
+  _ => throw const FormatException('Invalid exam content language.'),
+};
+
+List<String> _contentLanguages(Object? value) {
+  if (value == null) return const ['en'];
+  if (value is! List ||
+      !value.contains('en') ||
+      value.any((language) => language != 'en' && language != 'hi')) {
+    throw const FormatException('Invalid available exam languages.');
+  }
+  return List<String>.unmodifiable(value.cast<String>());
 }

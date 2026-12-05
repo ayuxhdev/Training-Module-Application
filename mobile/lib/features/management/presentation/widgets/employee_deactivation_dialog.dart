@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 
 class EmployeeDeactivationDialog extends StatefulWidget {
   const EmployeeDeactivationDialog({super.key});
@@ -27,7 +28,7 @@ class _EmployeeDeactivationDialogState
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Deactivate employee?'),
+    title: const LocalizedText('Deactivate employee?'),
     content: Form(
       key: _formKey,
       child: SingleChildScrollView(
@@ -62,7 +63,7 @@ class _EmployeeDeactivationDialogState
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
+        child: const LocalizedText('Cancel'),
       ),
       FilledButton(
         onPressed: _confirm,

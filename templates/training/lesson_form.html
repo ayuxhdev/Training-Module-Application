@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% block title %}{% if form.instance.pk %}Edit lesson: {{ form.instance.title }}{% else %}Add lesson{% endif %} | Garden's Need Training{% endblock %}
+{% load i18n %}
+{% block title %}{% if form.instance.pk %}Edit lesson: {{ form.instance.title }}{% else %}{% translate "Add lesson" %}{% endif %} | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
-<nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li><a href="{% url 'training:training-list' %}">Training</a></li><li><a href="{% url 'training:training-detail' form.instance.module.training_version.training_id %}">{{ form.instance.module.training_version.training.catalog_title }}</a></li><li><a href="{% url 'training:version-detail' form.instance.module.training_version_id %}">Version {{ form.instance.module.training_version.version_number }}</a></li><li>{{ form.instance.module.title }}</li>{% if form.instance.pk %}<li>Edit lesson</li>{% else %}<li>Add lesson</li>{% endif %}</ol></nav>
-<header class="page-header"><h1>{% if form.instance.pk %}Edit lesson{% else %}Add lesson{% endif %}</h1></header>
+<nav aria-label="{% translate 'Breadcrumb' %}"><ol class="breadcrumbs"><li><a href="{% url 'training:training-list' %}">{% translate "Training" %}</a></li><li><a href="{% url 'training:training-detail' form.instance.module.training_version.training_id %}">{{ form.instance.module.training_version.training.catalog_title }}</a></li><li><a href="{% url 'training:version-detail' form.instance.module.training_version_id %}">Version {{ form.instance.module.training_version.version_number }}</a></li><li>{{ form.instance.module.title }}</li>{% if form.instance.pk %}<li>Edit lesson</li>{% else %}<li>{% translate "Add lesson" %}</li>{% endif %}</ol></nav>
+<header class="page-header"><h1>{% if form.instance.pk %}Edit lesson{% else %}{% translate "Add lesson" %}{% endif %}</h1></header>
 <section class="catalog-panel catalog-editor" aria-labelledby="lesson-editor-heading">
   <header class="catalog-panel-heading"><h2 id="lesson-editor-heading">Lesson information</h2><p>Choose the lesson type, enter a title and select your video. Length and integrity checks are automatic.</p></header>
 {% if form.instance.pk and form.instance.content_type == 'VIDEO' and form.instance.video_file %}
@@ -19,7 +20,7 @@
 {% endif %}
 <form method="post" enctype="multipart/form-data" class="form-stack catalog-form">
 	{% include "training/components/editor_fields.html" %}
-	<div class="catalog-form-actions"><button class="btn btn-primary" type="submit">Save lesson</button><a href="{% url 'training:version-detail' form.instance.module.training_version_id %}" class="btn btn-secondary">Cancel</a></div>
+	<div class="catalog-form-actions"><button class="btn btn-primary" type="submit">Save lesson</button><a href="{% url 'training:version-detail' form.instance.module.training_version_id %}" class="btn btn-secondary">{% translate "Cancel" %}</a></div>
 </form>
 </section>
 </div>

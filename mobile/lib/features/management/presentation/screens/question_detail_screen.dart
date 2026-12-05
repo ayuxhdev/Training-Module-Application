@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
@@ -37,7 +38,7 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
     final auth = ref.watch(authControllerProvider);
     if (auth is! AuthAuthenticated || !canViewQuestions(auth.identity)) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Question details')),
+        appBar: AppBar(title: const LocalizedText('Question details')),
         body: const Center(
           child: Text('You do not have permission to view question details.'),
         ),
@@ -52,7 +53,7 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Question details'),
+        title: const LocalizedText('Question details'),
         actions: [
           if (canEditQuestions(identity))
             IconButton(
@@ -171,7 +172,7 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
                             )).future,
                           ),
                           icon: const Icon(Icons.refresh),
-                          label: const Text('Retry'),
+                          label: const LocalizedText('Retry'),
                         ),
                       ],
                     ),
@@ -299,7 +300,7 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
                               children: [
                                 TextButton.icon(
                                   icon: const Icon(Icons.chevron_left),
-                                  label: const Text('Previous'),
+                                  label: const LocalizedText('Previous'),
                                   onPressed: _page > 1
                                       ? () => setState(() => _page--)
                                       : null,
@@ -309,7 +310,7 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
                                 TextButton.icon(
-                                  label: const Text('Next'),
+                                  label: const LocalizedText('Next'),
                                   icon: const Icon(Icons.chevron_right),
                                   onPressed: page.hasMore
                                       ? () => setState(() => _page++)

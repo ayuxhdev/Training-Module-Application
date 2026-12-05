@@ -1,10 +1,11 @@
+{% load i18n %}
 <li class="builder-module-card"
     data-module-card
     data-module-key="{{ module.client_key }}"
     data-module-id="{{ module.id|default:'' }}">
   <div class="builder-card-header">
     <div class="builder-card-title-group">
-      <h3>Module <span data-module-pos>{{ m_number }}</span></h3>
+      <h3>{% translate "Module" %} <span data-module-pos>{{ m_number }}</span></h3>
       <span class="status-badge status-badge--neutral" data-module-lesson-count>{{ module.lessons|length }} lesson{{ module.lessons|length|pluralize }}</span>
     </div>
     <div class="builder-card-actions">
@@ -42,7 +43,7 @@
     <div class="builder-lessons-wrap">
       <div class="builder-toolbar">
         <h4>Lessons in this module</h4>
-        <button type="button" class="btn btn-secondary builder-btn-sm" data-add-lesson>Add lesson</button>
+        <button type="button" class="btn btn-secondary builder-btn-sm" data-add-lesson>{% translate "Add lesson" %}</button>
       </div>
 
       <ol class="builder-card-list" data-lesson-list>
@@ -54,7 +55,7 @@
               data-has-existing-video="{% if lesson.has_video %}true{% else %}false{% endif %}"
               data-video-duration="{{ lesson.video_duration_seconds|default:'' }}">
             <div class="builder-lesson-header">
-              <h4>Lesson <span data-lesson-pos>{{ forloop.counter }}</span></h4>
+              <h4>{% translate "Lesson" %} <span data-lesson-pos>{{ forloop.counter }}</span></h4>
               <div class="builder-card-actions">
                 <button type="button" class="btn btn-secondary builder-btn-sm" data-move-lesson="up" aria-label="Move lesson {{ forloop.counter }} up">Move up</button>
                 <button type="button" class="btn btn-secondary builder-btn-sm" data-move-lesson="down" aria-label="Move lesson {{ forloop.counter }} down">Move down</button>
@@ -137,7 +138,7 @@
       </ol>
 
       <div class="builder-empty-box" data-lessons-empty{% if module.lessons %} hidden{% endif %}>
-        No lessons in this module yet. Click <strong>Add lesson</strong> to add a Video or Written lesson.
+        No lessons in this module yet. Click <strong>{% translate "Add lesson" %}</strong> to add a Video or Written lesson.
       </div>
     </div>
 

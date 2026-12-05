@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from decimal import InvalidOperation
 
 from django.core.exceptions import ValidationError
@@ -8,6 +9,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import APIException
 from rest_framework.response import Response
 
+from accounts.language_preferences import language_for_api, offers_content_language_metadata
 from assessments import exam_services
 from assessments.models import Assessment, AssessmentAttempt
 from assessments.views import (
@@ -16,6 +18,7 @@ from assessments.views import (
 	_start_attempt_operation,
 	_submit_attempt_operation,
 )
+from training.localization import approved_hindi_content
 from training.models import TrainingAssignment, TrainingVersion
 
 from .assessment_serializers import (
@@ -87,11 +90,17 @@ class AssessmentListView(JWTActiveEmployeeAPIView):
 			.select_related("module", "training_version").order_by("-kind", "module__position", "sequence", "pk")
 		)
 		states = [_assessment_state(assignment, assessment) for assessment in assessments]
+		preferred_language = language_for_api(request)
+		translations = approved_hindi_content(assignment.training_version)
 		return _private_response({
 			"assignment_id": assignment.pk,
 			"training_version_id": assignment.training_version_id,
 			"assessments": AssessmentOverviewSerializer(
-				states, many=True, context={"exam_supported": _supports_revised_exam(request)},
+				states, many=True, context={
+					"exam_supported": _supports_revised_exam(request), "language": preferred_language,
+					"hindi_translation": translations,
+					"include_language_metadata": offers_content_language_metadata(request, preferred_language),
+				},
 			).data,
 		})
 
@@ -105,8 +114,13 @@ class AssessmentStartView(JWTActiveEmployeeAPIView):
 		)
 		if assessment.is_revised_final:
 			_require_exam_support(request)
+			if not isinstance(request.data, Mapping):
+				raise serializers.ValidationError("Submit an examination start object.")
+			if not isinstance(request.data, dict) or set(request.data) - {"content_language"}:
+				raise serializers.ValidationError("Supply only the optional examination content language.")
+			language = request.data.get("content_language", language_for_api(request))
 			attempt, created = _revised_write(
-				exam_services.start_attempt, request.user, assignment_id, assessment_id,
+				exam_services.start_attempt, request.user, assignment_id, assessment_id, content_language=language,
 			)
 			return _revised_response(attempt, status=201 if created else 200)
 		try:

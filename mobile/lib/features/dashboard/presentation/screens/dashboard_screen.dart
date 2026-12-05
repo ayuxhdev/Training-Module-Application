@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
@@ -82,7 +83,7 @@ class DashboardScreen extends ConsumerWidget {
       sliver: SliverList(
         delegate: SliverChildListDelegate([
           Text(
-            'YOUR DASHBOARD',
+            context.tr('YOUR DASHBOARD'),
             style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -90,23 +91,12 @@ class DashboardScreen extends ConsumerWidget {
           Semantics(
             header: true,
             child: Text(
-              'Hello, $employeeName.',
+              context.tr('Hello, {name}.', {'name': employeeName}),
               style: largeText
                   ? theme.textTheme.titleLarge
                   : theme.textTheme.headlineLarge,
             ),
           ),
-          // At large text sizes prioritize identity and the next real action
-          // over the decorative tagline. The user's text scale is unchanged.
-          if (!largeText) ...[
-            const SizedBox(height: 6),
-            Text(
-              'A little progress. A stronger tomorrow.',
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
           const SizedBox(height: 20),
           if (data.actionRequired.isNotEmpty)
             ContinueTrainingCard(
@@ -144,7 +134,10 @@ class DashboardScreen extends ConsumerWidget {
 
   Widget _heading(BuildContext context, String label) => Semantics(
     header: true,
-    child: Text(label, style: Theme.of(context).textTheme.titleMedium),
+    child: Text(
+      context.tr(label),
+      style: Theme.of(context).textTheme.titleMedium,
+    ),
   );
 
   Widget _metrics(BuildContext context, DashboardMetrics metrics) {
@@ -191,7 +184,7 @@ class DashboardScreen extends ConsumerWidget {
                                   Expanded(
                                     flex: 3,
                                     child: Text(
-                                      item.$1,
+                                      context.tr(item.$1),
                                       style: theme.textTheme.bodyMedium
                                           ?.copyWith(
                                             color: theme
@@ -203,7 +196,7 @@ class DashboardScreen extends ConsumerWidget {
                                   const SizedBox(width: 16),
                                   Flexible(
                                     child: Text(
-                                      '${item.$2}',
+                                      context.number(item.$2),
                                       style: theme.textTheme.titleLarge,
                                     ),
                                   ),
@@ -213,13 +206,13 @@ class DashboardScreen extends ConsumerWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    '${item.$2}',
+                                    context.number(item.$2),
                                     style: theme.textTheme.headlineLarge
                                         ?.copyWith(fontSize: 28),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    item.$1,
+                                    context.tr(item.$1),
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: theme.colorScheme.onSurfaceVariant,
                                     ),
@@ -243,7 +236,10 @@ class DashboardScreen extends ConsumerWidget {
             spacing: 16,
             runSpacing: 4,
             children: [
-              Text('Overall completion', style: theme.textTheme.titleMedium),
+              LocalizedText(
+                'Overall completion',
+                style: theme.textTheme.titleMedium,
+              ),
               Text('$percentage%', style: theme.textTheme.titleMedium),
             ],
           ),
@@ -313,7 +309,7 @@ class DashboardScreen extends ConsumerWidget {
                 style: theme.textTheme.bodyMedium,
               ),
               if (assignment.isOverdue)
-                Text(
+                LocalizedText(
                   'Overdue',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.error,

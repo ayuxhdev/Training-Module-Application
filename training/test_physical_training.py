@@ -16,7 +16,7 @@ from assessments.models import (
 from audit.models import AuditLog
 from audit.services import AuditWriteError
 from certifications.models import Certificate
-from config.model_test_utils import save_historical_publication
+from config.model_test_utils import load_pre_premium_certificate_fixture, save_historical_publication
 from notifications.models import Notification
 from organization.models import Department, Employee, JobRole
 
@@ -100,6 +100,7 @@ class PhysicalTrainingTests(TestCase):
     def test_qualifying_attendance_completes_retired_assignment_and_issues_certificate_once(self):
         version = self.make_version()
         self.publish(version)
+        load_pre_premium_certificate_fixture(version)
         assignment = self.assign(version)
         version.status = version.Status.RETIRED
         version.save()
@@ -156,6 +157,7 @@ class PhysicalTrainingTests(TestCase):
     def test_pending_and_cross_session_practical_marks_never_complete(self):
         version = self.make_version(practical=True)
         self.publish(version)
+        load_pre_premium_certificate_fixture(version)
         assignment = self.assign(version)
         first = self.enroll(self.session(version), assignment)
         second = self.enroll(self.session(version), assignment)

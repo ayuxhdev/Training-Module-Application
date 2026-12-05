@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
+import 'package:training_app/core/localization/language_settings.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -67,10 +69,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Profile'),
+        title: const LocalizedText('Profile'),
         actions: [
           IconButton(
-            tooltip: 'Appearance',
+            tooltip: context.tr('Appearance'),
             style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: _showAppearance,
             icon: const Icon(Icons.palette_outlined),
@@ -89,8 +91,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   : 'Employee profile',
               title: employee?.displayName ?? authState.identity.displayName,
               subtitle: employee == null
-                  ? 'Your account and appearance.'
-                  : 'Your learning, your way.',
+                  ? context.tr('Your account and appearance.')
+                  : context.tr('Your learning, your way.'),
               icon: Icons.person_outline_rounded,
               child: Align(
                 alignment: Alignment.centerLeft,
@@ -142,7 +144,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   AppSpacing.md * (columns - 1)) /
                               columns,
                           child: _ProfileItem(
-                            label: field.$1,
+                            label: context.tr(field.$1),
                             value: field.$2,
                             order: index.toDouble(),
                           ),
@@ -153,6 +155,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
+            const CustomCard(child: LanguageSettings()),
+            const SizedBox(height: AppSpacing.lg),
             if (authState.canLearn)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -160,7 +164,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   child: ListTile(
                     contentPadding: const EdgeInsets.all(16),
                     leading: const Icon(Icons.workspace_premium_outlined),
-                    title: const Text('My Certificates'),
+                    title: const LocalizedText('My Certificates'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push('/profile/certificates'),
                   ),
@@ -184,7 +188,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               child: Card(
                 child: ListTile(
                   leading: const Icon(Icons.password_outlined),
-                  title: const Text('Change password'),
+                  title: const LocalizedText('Change password'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push('/profile/password-change'),
                 ),

@@ -1,0 +1,218 @@
+msgid ""
+msgstr "Project-Id-Version: Garden's Need Training\nLanguage: hi\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+
+msgid "%(title)s certificate"
+msgstr "%(title)s का प्रमाणपत्र"
+
+msgid "Actions"
+msgstr "कार्रवाइयाँ"
+
+msgid "Activate"
+msgstr "सक्रिय करें"
+
+msgid "Active"
+msgstr "सक्रिय"
+
+msgid "Active design"
+msgstr "सक्रिय डिज़ाइन"
+
+msgid "Authorized Managing Director name"
+msgstr "अधिकृत प्रबंध निदेशक का नाम"
+
+msgid "Authorized signature (PNG)"
+msgstr "अधिकृत हस्ताक्षर (पीएनजी)"
+
+msgid "Back to certificates"
+msgstr "प्रमाणपत्रों पर लौटें"
+
+msgid "Certificate"
+msgstr "प्रमाणपत्र"
+
+msgid "Certificate design pages"
+msgstr "प्रमाणपत्र डिज़ाइन के पृष्ठ"
+
+msgid "Certificate design updated for future issuance."
+msgstr "आगे जारी होने वाले प्रमाणपत्रों के लिए डिज़ाइन अपडेट कर दिया गया है।"
+
+msgid "Certificate design uploaded. Activate it when authorized."
+msgstr "प्रमाणपत्र डिज़ाइन अपलोड हो गया है। अनुमति मिलने पर इसे सक्रिय करें।"
+
+msgid "Certificate information"
+msgstr "प्रमाणपत्र की जानकारी"
+
+msgid "Certificate number"
+msgstr "प्रमाणपत्र संख्या"
+
+msgid "Certificate number %(number)s"
+msgstr "प्रमाणपत्र संख्या %(number)s"
+
+msgid "Certificate of Completion"
+msgstr "प्रशिक्षण पूर्णता प्रमाणपत्र"
+
+msgid "Certificate register"
+msgstr "प्रमाणपत्र रजिस्टर"
+
+msgid "Certificate signatures"
+msgstr "प्रमाणपत्र के हस्ताक्षर"
+
+msgid "Certificates"
+msgstr "प्रमाणपत्र"
+
+msgid "Completion date"
+msgstr "पूर्णता की तिथि"
+
+msgid "Created"
+msgstr "बनाया गया"
+
+msgid "Design"
+msgstr "डिज़ाइन"
+
+msgid "Design %(active_design_id)s is active."
+msgstr "डिज़ाइन %(active_design_id)s सक्रिय है।"
+
+msgid "Design history"
+msgstr "डिज़ाइन का इतिहास"
+
+msgid "Download English PDF"
+msgstr "अंग्रेज़ी पीडीएफ़ डाउनलोड करें"
+
+msgid "Download Hindi PDF"
+msgstr "हिन्दी पीडीएफ़ डाउनलोड करें"
+
+msgid "Employee"
+msgstr "कर्मचारी"
+
+msgid "Employee and training details recorded at issuance."
+msgstr "जारी करते समय दर्ज कर्मचारी और प्रशिक्षण का विवरण।"
+
+msgid "Inactive"
+msgstr "निष्क्रिय"
+
+msgid "Issuance"
+msgstr "जारी करने का विवरण"
+
+msgid "Issued"
+msgstr "जारी किया गया"
+
+msgid "Next"
+msgstr "अगला"
+
+msgid "No certificate designs have been uploaded."
+msgstr "अभी तक कोई प्रमाणपत्र डिज़ाइन अपलोड नहीं किया गया है।"
+
+msgid "No certificates are available."
+msgstr "कोई प्रमाणपत्र उपलब्ध नहीं है।"
+
+msgid "Pause future premium issuance"
+msgstr "नए हस्ताक्षरित प्रमाणपत्र जारी करना रोकें"
+
+msgid "Premium certificates are pending an authorized design. Training completion continues independently."
+msgstr "हस्ताक्षरित प्रमाणपत्रों के लिए अधिकृत डिज़ाइन लंबित है। प्रशिक्षण पूर्णता पर इसका असर नहीं पड़ता।"
+
+msgid "Previous"
+msgstr "पिछला"
+
+msgid "Print certificate"
+msgstr "प्रमाणपत्र प्रिंट करें"
+
+msgid "Print in English"
+msgstr "अंग्रेज़ी में प्रिंट करें"
+
+msgid "Print in Hindi"
+msgstr "हिन्दी में प्रिंट करें"
+
+msgid "Reason"
+msgstr "कारण"
+
+msgid "Review issued certificates and their current status."
+msgstr "जारी किए गए प्रमाणपत्र और उनकी वर्तमान स्थिति देखें।"
+
+msgid "Revocation"
+msgstr "निरस्तीकरण"
+
+msgid "Revocation reason"
+msgstr "निरस्तीकरण का कारण"
+
+msgid "Revoke certificate"
+msgstr "प्रमाणपत्र निरस्त करें"
+
+msgid "Revoked"
+msgstr "निरस्त"
+
+msgid "Revoked by"
+msgstr "निरस्त करने वाले"
+
+msgid "Revoked on"
+msgstr "निरस्त करने की तिथि"
+
+msgid "Signatory"
+msgstr "हस्ताक्षरकर्ता"
+
+msgid "Signature upload is unavailable until PNG validation is configured."
+msgstr "पीएनजी सत्यापन की व्यवस्था होने तक हस्ताक्षर अपलोड नहीं किया जा सकता।"
+
+msgid "Status"
+msgstr "स्थिति"
+
+msgid "The PNG signature could not be read."
+msgstr "पीएनजी हस्ताक्षर को पढ़ा नहीं जा सका।"
+
+msgid "The approved certificate artwork and fonts are unavailable."
+msgstr "प्रमाणपत्र की अनुमोदित कलाकृति और फ़ॉन्ट उपलब्ध नहीं हैं।"
+
+msgid "The approved certificate artwork and fonts could not be verified."
+msgstr "प्रमाणपत्र की अनुमोदित कलाकृति और फ़ॉन्ट सत्यापित नहीं हो सके।"
+
+msgid "The certificate document is currently unavailable."
+msgstr "प्रमाणपत्र का दस्तावेज़ अभी उपलब्ध नहीं है।"
+
+msgid "The validated signature must be at most 512 KB."
+msgstr "सत्यापित हस्ताक्षर अधिकतम 512 केबी का होना चाहिए।"
+
+msgid "This certificate is no longer valid."
+msgstr "यह प्रमाणपत्र अब मान्य नहीं है।"
+
+msgid "Training"
+msgstr "प्रशिक्षण"
+
+msgid "Training and employee details reflect the information recorded when each certificate was issued."
+msgstr "प्रशिक्षण और कर्मचारी के विवरण प्रमाणपत्र जारी करते समय दर्ज की गई जानकारी दर्शाते हैं।"
+
+msgid "Training earned"
+msgstr "पूर्ण किया गया प्रशिक्षण"
+
+msgid "Update the Android app or use the training website to access this certificate."
+msgstr "यह प्रमाणपत्र खोलने के लिए Android ऐप अपडेट करें या प्रशिक्षण वेबसाइट इस्तेमाल करें।"
+
+msgid "Upload a PNG signature image of at most 512 KB."
+msgstr "अधिकतम 512 केबी की पीएनजी हस्ताक्षर छवि अपलोड करें।"
+
+msgid "Upload a design revision"
+msgstr "डिज़ाइन का नया संस्करण अपलोड करें"
+
+msgid "Upload a verified company-authorized image, at most 512 KB."
+msgstr "कंपनी की अनुमोदित और सत्यापित छवि अपलोड करें। अधिकतम आकार 512 केबी है।"
+
+msgid "Upload an authorized signature, then activate the design for future certificates."
+msgstr "अधिकृत हस्ताक्षर अपलोड करें, फिर भविष्य के प्रमाणपत्रों के लिए डिज़ाइन सक्रिय करें।"
+
+msgid "Upload revision"
+msgstr "नया संस्करण अपलोड करें"
+
+msgid "Use a single PNG image between 16 x 16 and 1600 x 800 pixels."
+msgstr "16 × 16 और 1600 × 800 पिक्सेल के बीच की एक पीएनजी छवि इस्तेमाल करें।"
+
+msgid "Use your browser print dialog to print the certificate."
+msgstr "प्रमाणपत्र प्रिंट करने के लिए अपने ब्राउज़र का प्रिंट विकल्प इस्तेमाल करें।"
+
+msgid "Valid"
+msgstr "मान्य"
+
+msgid "View"
+msgstr "देखें"
+
+msgid "Your certificate is not available yet."
+msgstr "आपका प्रमाणपत्र अभी उपलब्ध नहीं है।"
+
+msgid "Your training is complete. The authorized certificate design is pending."
+msgstr "आपका प्रशिक्षण पूरा हो गया है। अधिकृत प्रमाणपत्र डिज़ाइन लंबित है।"

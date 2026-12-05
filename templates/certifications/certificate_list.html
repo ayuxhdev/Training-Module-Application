@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}Certificates | Garden's Need Training{% endblock %}
 {% block content %}
 <style>
@@ -68,16 +69,19 @@
 <div class="catalog-workspace management-workspace">
   <header class="page-header">
     <div class="page-header-main">
-      <h1>Certificates</h1>
-      <p class="muted">Issued certificates remain available here, including certificates that have since been revoked.</p>
+      <h1>{% translate "Certificates" %}</h1>
+      <p class="muted">{% translate "Review issued certificates and their current status." %}</p>
     </div>
+    {% if perms.certifications.manage_certificate_signatories %}
+      <div class="record-actions"><a class="btn btn-secondary" href="{% url 'certifications:certificate-signatories' %}">{% translate "Certificate signatures" %}</a></div>
+    {% endif %}
   </header>
 
   <section class="catalog-panel" aria-labelledby="certificate-register-heading">
     <header class="catalog-panel-heading">
       <div class="management-section-copy">
-        <h2 id="certificate-register-heading">Certificate register</h2>
-        <p>Training and employee details reflect the information recorded when each certificate was issued.</p>
+        <h2 id="certificate-register-heading">{% translate "Certificate register" %}</h2>
+        <p>{% translate "Training and employee details reflect the information recorded when each certificate was issued." %}</p>
       </div>
     </header>
     <div class="management-results-bar">
@@ -93,15 +97,15 @@
         <nav class="record-actions" aria-label="Certificate pages">
           {% if page_obj.has_previous %}
             <a class="btn btn-secondary" rel="prev" aria-label="Previous page"
-               href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+               href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">{% translate "Previous" %}</a>
           {% else %}
-            <span class="btn btn-secondary" aria-disabled="true">Previous</span>
+            <span class="btn btn-secondary" aria-disabled="true">{% translate "Previous" %}</span>
           {% endif %}
           {% if page_obj.has_next %}
             <a class="btn btn-secondary" rel="next" aria-label="Next page"
-               href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+               href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">{% translate "Next" %}</a>
           {% else %}
-            <span class="btn btn-secondary" aria-disabled="true">Next</span>
+            <span class="btn btn-secondary" aria-disabled="true">{% translate "Next" %}</span>
           {% endif %}
         </nav>
       {% endif %}
@@ -111,12 +115,12 @@
       <table class="catalog-table certificate-catalog-table">
         <thead>
           <tr>
-            <th scope="col" class="col-cert">Certificate</th>
-            <th scope="col" class="col-training">Training</th>
-            <th scope="col" class="col-employee">Employee</th>
-            <th scope="col" class="col-issued">Issued</th>
-            <th scope="col" class="col-status">Status</th>
-            <th scope="col">Actions</th>
+            <th scope="col" class="col-cert">{% translate "Certificate" %}</th>
+            <th scope="col" class="col-training">{% translate "Training" %}</th>
+            <th scope="col" class="col-employee">{% translate "Employee" %}</th>
+            <th scope="col" class="col-issued">{% translate "Issued" %}</th>
+            <th scope="col" class="col-status">{% translate "Status" %}</th>
+            <th scope="col">{% translate "Actions" %}</th>
           </tr>
         </thead>
         <tbody>
@@ -136,16 +140,16 @@
             <td class="col-issued"><time datetime="{{ certificate.issued_at|date:'c' }}">{{ certificate.issued_at|date:"M j, Y" }}</time></td>
             <td class="col-status">
               {% if certificate.revoked_at %}
-                <span class="status-badge status-inactive">Revoked</span>
+                <span class="status-badge status-inactive">{% translate "Revoked" %}</span>
                 <span class="catalog-description">Revoked <time datetime="{{ certificate.revoked_at|date:'c' }}">{{ certificate.revoked_at|date:"M j, Y" }}</time></span>
               {% else %}
-                <span class="status-badge status-completed">Valid</span>
+                <span class="status-badge status-completed">{% translate "Valid" %}</span>
               {% endif %}
             </td>
-            <td class="catalog-table-actions"><div class="record-actions"><a class="btn btn-secondary" href="{% url 'certifications:certificate-detail' certificate.pk %}" aria-label="View certificate: {{ certificate.certificate_number }}">View</a></div></td>
+            <td class="catalog-table-actions"><div class="record-actions"><a class="btn btn-secondary" href="{% url 'certifications:certificate-detail' certificate.pk %}" aria-label="View certificate: {{ certificate.certificate_number }}">{% translate "View" %}</a></div></td>
           </tr>
         {% empty %}
-          <tr><td class="catalog-empty" colspan="6">No certificates are available.</td></tr>
+          <tr><td class="catalog-empty" colspan="6">{% translate "No certificates are available." %}</td></tr>
         {% endfor %}
         </tbody>
       </table>

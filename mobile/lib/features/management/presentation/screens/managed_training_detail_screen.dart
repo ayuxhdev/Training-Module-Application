@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
@@ -22,7 +23,7 @@ class ManagedTrainingDetailScreen extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     if (auth is! AuthAuthenticated || !canViewTraining(auth.identity)) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Course details')),
+        appBar: AppBar(title: const LocalizedText('Course details')),
         body: const Center(
           child: Text('You do not have permission to view course details.'),
         ),
@@ -36,7 +37,7 @@ class ManagedTrainingDetailScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Course details'),
+        title: const LocalizedText('Course details'),
         actions: [
           if (canEditTraining(identity))
             IconButton(

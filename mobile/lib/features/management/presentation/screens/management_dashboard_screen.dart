@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/presentation/components/gardens_need_logo.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -144,7 +145,7 @@ class ManagementDashboardScreen extends ConsumerWidget {
                       'Score: ${failure.scorePoints} / ${failure.maximumPoints}',
                     ),
                     Text('Submitted: ${localDateLabel(failure.submittedAt)}'),
-                    const Text('Not passed'),
+                    const LocalizedText('Not passed'),
                   ],
                 ),
               ),

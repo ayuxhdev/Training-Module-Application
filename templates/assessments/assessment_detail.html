@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}{{ assessment.title }} | Garden's Need Training{% endblock %}
 {% block content %}
 <style>
@@ -27,10 +28,10 @@
 </style>
 
 <div class="assessment-workspace">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
       <li>{% if perms.training.view_trainingversion %}<a href="{% url 'training:version-detail' assessment.training_version_id %}">{{ assessment.training_version.title }}</a>{% else %}{{ assessment.training_version.title }}{% endif %}</li>
-      <li><a href="{% url 'assessments:assessment-list' assessment.training_version_id %}">Assessments</a></li>
+      <li><a href="{% url 'assessments:assessment-list' assessment.training_version_id %}">{% translate "Assessments" %}</a></li>
       <li aria-current="page">{{ assessment.title }}</li>
     </ol>
   </nav>
@@ -54,7 +55,7 @@
           <a class="action-link btn btn-secondary" href="{% url 'assessments:assessment-update' assessment.pk %}">Edit assessment</a>
         {% endif %}
         {% if assessment.training_version.status == 'DRAFT' and perms.assessments.add_assessmentquestion %}
-          <a class="action-link btn btn-primary" href="{% url 'assessments:assessment-question-create' assessment.pk %}">Add question</a>
+          <a class="action-link btn btn-primary" href="{% url 'assessments:assessment-question-create' assessment.pk %}">{% translate "Add question" %}</a>
         {% endif %}
       </div>
     </div>
@@ -80,11 +81,11 @@
         <dd>{{ assessment.training_version.title }}</dd>
       </div>
       <div class="assessment-config-card">
-        <dt>Assessment type</dt>
+        <dt>{% translate "Assessment type" %}</dt>
         <dd>{{ assessment.get_kind_display }}</dd>
       </div>
       <div class="assessment-config-card">
-        <dt>Module</dt>
+        <dt>{% translate "Module" %}</dt>
         <dd>{{ assessment.module.title|default:"Entire training" }}</dd>
       </div>
       <div class="assessment-config-card">
@@ -92,20 +93,20 @@
         <dd>#{{ assessment.sequence }}</dd>
       </div>
       <div class="assessment-config-card">
-        <dt>Pass threshold</dt>
+        <dt>{% translate "Pass threshold" %}</dt>
         <dd>{{ assessment.pass_percentage }}%</dd>
       </div>
       <div class="assessment-config-card">
-        <dt>Attempt limit</dt>
+        <dt>{% translate "Attempt limit" %}</dt>
         <dd>{{ assessment.max_attempts }} attempt{{ assessment.max_attempts|pluralize }}</dd>
       </div>
       <div class="assessment-config-card">
-        <dt>Time limit</dt>
+        <dt>{% translate "Time limit" %}</dt>
         <dd>{% if assessment.time_limit_minutes %}{{ assessment.time_limit_minutes }} minutes{% else %}None (Untimed){% endif %}</dd>
       </div>
       <div class="assessment-config-card">
         <dt>Completion requirement</dt>
-        <dd>{% if assessment.is_required %}Yes{% else %}No{% endif %}</dd>
+        <dd>{% if assessment.is_required %}{% translate "Yes" %}{% else %}{% translate "No" %}{% endif %}</dd>
       </div>
     </dl>
   </section>
@@ -114,7 +115,7 @@
     <div class="assessment-panel-header">
       <h2 id="assessment-questions-heading">Questions ({{ assessment.questions.count }})</h2>
       {% if assessment.training_version.status == 'DRAFT' and perms.assessments.add_assessmentquestion %}
-        <a class="action-link btn btn-secondary" href="{% url 'assessments:assessment-question-create' assessment.pk %}">Add question</a>
+        <a class="action-link btn btn-secondary" href="{% url 'assessments:assessment-question-create' assessment.pk %}">{% translate "Add question" %}</a>
       {% endif %}
     </div>
 
@@ -136,7 +137,7 @@
           </div>
           <div class="assessment-question-actions">
             {% if assessment.training_version.status == 'DRAFT' and perms.assessments.change_assessmentquestion %}
-              <a class="btn btn-secondary" href="{% url 'assessments:assessment-question-update' item.pk %}">Edit</a>
+              <a class="btn btn-secondary" href="{% url 'assessments:assessment-question-update' item.pk %}">{% translate "Edit" %}</a>
             {% endif %}
           </div>
         </li>
@@ -146,7 +147,7 @@
           <p class="muted">This assessment has no questions configured. Add frozen question revisions from the Question Bank.</p>
           {% if assessment.training_version.status == 'DRAFT' and perms.assessments.add_assessmentquestion %}
             <p style="margin-top: var(--space-3);">
-              <a class="action-link btn btn-primary" href="{% url 'assessments:assessment-question-create' assessment.pk %}">Add question</a>
+              <a class="action-link btn btn-primary" href="{% url 'assessments:assessment-question-create' assessment.pk %}">{% translate "Add question" %}</a>
             </p>
           {% endif %}
         </li>

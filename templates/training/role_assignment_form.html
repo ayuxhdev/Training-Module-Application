@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}Assign training by job role | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
-      <li><a href="{% url 'training:assignment-list' %}">Assignments</a></li>
-      <li aria-current="page">Assign by job role</li>
+      <li><a href="{% url 'training:assignment-list' %}">{% translate "Assignments" %}</a></li>
+      <li aria-current="page">{% translate "Assign by job role" %}</li>
     </ol>
   </nav>
   <header class="page-header">
@@ -42,7 +43,7 @@
       <p class="catalog-notice">When you submit, the system creates assignments for active employees in the selected role who do not already have that training version. Employees who are inactive or already assigned are skipped. The due date is calculated from the requirement’s day period.</p>
       <div class="catalog-form-actions">
         {% if has_role_requirements %}<button class="btn btn-primary" type="submit">Create missing assignments</button>{% endif %}
-        <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">Cancel</a>
+        <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">{% translate "Cancel" %}</a>
       </div>
     </form>
   </section>

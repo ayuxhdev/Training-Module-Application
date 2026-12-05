@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}{{ question.code }} | Question bank | Garden's Need Training{% endblock %}
 {% block content %}
 <style>
@@ -24,9 +25,9 @@
 </style>
 
 <div class="question-workspace">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
-      <li><a href="{% url 'assessments:question-list' %}">Question bank</a></li>
+      <li><a href="{% url 'assessments:question-list' %}">{% translate "Question bank" %}</a></li>
       <li aria-current="page">{{ question.code }}</li>
     </ol>
   </nav>
@@ -35,7 +36,7 @@
     <div class="question-header-content">
       <div class="question-header-main">
         <h1>{{ question.code }}</h1>
-        <p class="muted">{{ question.topic|default:"No topic" }} · <span class="status-badge{% if not question.is_active %} status-inactive{% else %} status-active{% endif %}">{% if question.is_active %}Active{% else %}Inactive{% endif %}</span></p>
+        <p class="muted">{{ question.topic|default:"No topic" }} · <span class="status-badge{% if not question.is_active %} status-inactive{% else %} status-active{% endif %}">{% if question.is_active %}{% translate "Active" %}{% else %}{% translate "Inactive" %}{% endif %}</span></p>
       </div>
       <div class="action-list question-actions">
         {% if perms.assessments.change_question %}

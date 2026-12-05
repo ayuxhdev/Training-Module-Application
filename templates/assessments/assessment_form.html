@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}{% if form.instance.pk %}Edit assessment | {{ form.instance.title }}{% else %}Add assessment{% endif %} | Garden's Need Training{% endblock %}
 {% block content %}
 <style>
@@ -14,10 +15,10 @@
 </style>
 
 <div class="assessment-workspace">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
       <li>{% if perms.training.view_trainingversion %}<a href="{% url 'training:version-detail' form.instance.training_version_id %}">{{ form.instance.training_version.title }}</a>{% else %}{{ form.instance.training_version.title }}{% endif %}</li>
-      <li>{% if perms.assessments.view_assessment %}<a href="{% url 'assessments:assessment-list' form.instance.training_version_id %}">Assessments</a>{% else %}Assessments{% endif %}</li>
+      <li>{% if perms.assessments.view_assessment %}<a href="{% url 'assessments:assessment-list' form.instance.training_version_id %}">{% translate "Assessments" %}</a>{% else %}{% translate "Assessments" %}{% endif %}</li>
       <li aria-current="page">{% if form.instance.pk %}Edit assessment{% else %}Add assessment{% endif %}</li>
     </ol>
   </nav>
@@ -30,7 +31,7 @@
   </header>
 
   <section class="assessment-panel" aria-labelledby="assessment-form-heading">
-    <h2 id="assessment-form-heading" style="margin-top: 0; font-size: var(--font-size-lg);">Assessment configuration</h2>
+    <h2 id="assessment-form-heading" style="margin-top: 0; font-size: var(--font-size-lg);">{% translate "Assessment configuration" %}</h2>
 
     <form method="post" class="form-stack">
       {% csrf_token %}
@@ -40,8 +41,8 @@
       </div>
 
       <div class="action-list assessment-form-actions">
-        <button type="submit" class="btn btn-primary">Save draft</button>
-        <a class="btn btn-secondary" href="{% if perms.assessments.view_assessment %}{% url 'assessments:assessment-list' form.instance.training_version_id %}{% else %}{% url 'reports:dashboard' %}{% endif %}">Cancel</a>
+        <button type="submit" class="btn btn-primary">{% translate "Save draft" %}</button>
+        <a class="btn btn-secondary" href="{% if perms.assessments.view_assessment %}{% url 'assessments:assessment-list' form.instance.training_version_id %}{% else %}{% url 'reports:dashboard' %}{% endif %}">{% translate "Cancel" %}</a>
       </div>
     </form>
   </section>

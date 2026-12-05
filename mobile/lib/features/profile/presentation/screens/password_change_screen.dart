@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:training_app/core/errors/api_error.dart';
 import 'package:training_app/core/theme/app_spacing.dart';
@@ -139,11 +140,15 @@ class _PasswordChangeScreenState extends ConsumerState<PasswordChangeScreen> {
           current ? AutofillHints.password : AutofillHints.newPassword,
         ],
         decoration: InputDecoration(
-          labelText: label,
+          labelText: context.tr(label),
           counterText: '',
-          errorText: _fieldErrors[name],
+          errorText: _fieldErrors[name] == null
+              ? null
+              : context.tr(_fieldErrors[name]!),
           suffixIcon: IconButton(
-            tooltip: '${visible ? 'Hide' : 'Show'} $label',
+            tooltip: context.tr(visible ? 'Hide {field}' : 'Show {field}', {
+              'field': context.tr(label),
+            }),
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             onPressed: _saving
                 ? null
@@ -162,10 +167,10 @@ class _PasswordChangeScreenState extends ConsumerState<PasswordChangeScreen> {
         validator: (value) {
           if (value == null || value.isEmpty) return '$label is required.';
           if (name == 'confirm_password' && value != _password.text) {
-            return 'Passwords do not match.';
+            return context.tr('Passwords do not match.');
           }
           if (name == 'new_password' && value == _current.text) {
-            return 'Choose a different password.';
+            return context.tr('Choose a different password.');
           }
           return null;
         },
@@ -185,7 +190,7 @@ class _PasswordChangeScreenState extends ConsumerState<PasswordChangeScreen> {
     });
     if (!_ownsForm) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Change password')),
+        appBar: AppBar(title: const LocalizedText('Change password')),
         body: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Text(
@@ -197,7 +202,7 @@ class _PasswordChangeScreenState extends ConsumerState<PasswordChangeScreen> {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Change password')),
+      appBar: AppBar(title: const LocalizedText('Change password')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Form(
@@ -230,7 +235,7 @@ class _PasswordChangeScreenState extends ConsumerState<PasswordChangeScreen> {
                 FilledButton(
                   onPressed: () =>
                       ref.read(authControllerProvider.notifier).logout(),
-                  child: const Text('Sign in again'),
+                  child: const LocalizedText('Sign in again'),
                 )
               else
                 FilledButton(
@@ -241,7 +246,7 @@ class _PasswordChangeScreenState extends ConsumerState<PasswordChangeScreen> {
                           height: 24,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Change password'),
+                      : const LocalizedText('Change password'),
                 ),
             ],
           ),

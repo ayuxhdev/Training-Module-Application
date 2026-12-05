@@ -4,6 +4,7 @@ from rest_framework import serializers
 from assessments import exam_services
 from assessments.models import AssessmentAttempt, AssessmentQuestion, AttemptAnswer, QuestionOption
 from assessments.views import _parse_answer_pairs
+from training.localization import ENGLISH_EXAM_INSTRUCTIONS
 
 
 class AssessmentSubmissionSerializer(serializers.Serializer):
@@ -67,7 +68,19 @@ class AssessmentOverviewSerializer(serializers.Serializer):
 
 	def to_representation(self, instance):
 		data = super().to_representation(instance)
-		if instance["assessment"].is_revised_final:
+		assessment = instance["assessment"]
+		if self.context.get("include_language_metadata"):
+			data.update(content_language="en", available_content_languages=["en"])
+			if assessment.is_revised_final:
+				data["instructions"] = ENGLISH_EXAM_INSTRUCTIONS
+				translation = self.context.get("hindi_translation")
+				if translation:
+					data["available_content_languages"].append("hi")
+					if self.context.get("language") == "hi":
+						data["content_language"] = "hi"
+						data["title"] = translation[f"assessment.{assessment.pk}.title"]
+						data["instructions"] = translation[f"assessment.{assessment.pk}.instructions"]
+		if assessment.is_revised_final:
 			if self.context.get("exam_supported"):
 				data["revised_exam"] = True
 			else:
@@ -174,6 +187,9 @@ class RevisedAttemptDetailSerializer(RevisedAttemptSummarySerializer):
 			response_version=payload["response_version"],
 			saved_answers=payload["saved_answers"],
 			server_now=payload["server_now"],
+			content_language=payload["content_language"],
+			assessment_title=payload["assessment_title"],
+			instructions=payload["instructions"],
 			questions=payload["questions"],
 			answers=[],
 		)

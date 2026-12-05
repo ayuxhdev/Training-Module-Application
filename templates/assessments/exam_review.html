@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}Review {{ attempt.assessment.title }} | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
-      <li><a href="{% url 'assessments:exam-review-list' %}">Examination reviews</a></li>
+      <li><a href="{% url 'assessments:exam-review-list' %}">{% translate "Examination reviews" %}</a></li>
       <li aria-current="page">Review attempt {{ attempt.attempt_number }}</li>
     </ol>
   </nav>
@@ -16,7 +17,7 @@
     <div class="header-badges"><span class="status-badge">{{ attempt.get_status_display }}</span></div>
   </header>
   {% if error %}<p class="catalog-validation" role="alert">{{ error }}</p>{% endif %}
-  {% if attempt.passed is not None %}<p class="catalog-notice">Final result: {% if attempt.passed %}Passed{% else %}Not passed{% endif %}</p>{% endif %}
+  {% if attempt.passed is not None %}<p class="catalog-notice">Final result: {% if attempt.passed %}{% translate "Passed" %}{% else %}{% translate "Not passed" %}{% endif %}</p>{% endif %}
   {% if can_grade %}
     <p>Grade each descriptive response against its criteria. Finalizing records the marks and closes the evaluation.</p>
     <form method="post" class="assessment-layout">
@@ -30,16 +31,16 @@
         <h2 id="review-response-{{ row.answer.pk }}">Question {{ row.answer.presented_position }} &middot; {% if row.descriptive %}Descriptive{% else %}Behavioural{% endif %}</h2>
       </header>
       <div class="catalog-panel-body">
-        <p><strong>{{ row.item.question_revision.prompt }}</strong></p>
+        <p lang="{{ content_language }}"><strong>{{ row.prompt }}</strong></p>
         <p>{{ row.answer.response_text|default:"No response"|linebreaksbr }}</p>
         {% if row.descriptive %}
           <dl>
-            <dt>Evaluation criteria</dt><dd>{{ row.item.evaluation_criteria|linebreaksbr }}</dd>
-            <dt>Maximum marks</dt><dd>{{ row.answer.points_possible }}</dd>
-            <dt>Minimum passing marks</dt><dd>{{ row.item.minimum_passing_points }}</dd>
+            <dt>{% translate "Evaluation criteria" %}</dt><dd>{{ row.criteria|linebreaksbr }}</dd>
+            <dt>{% translate "Maximum marks" %}</dt><dd>{{ row.answer.points_possible }}</dd>
+            <dt>{% translate "Minimum passing marks" %}</dt><dd>{{ row.item.minimum_passing_points }}</dd>
             {% if row.answer.reviewed_at %}
               <dt>Awarded marks</dt><dd>{{ row.answer.points_awarded }}</dd>
-              {% if row.answer.review_remarks %}<dt>Evaluator remarks</dt><dd>{{ row.answer.review_remarks|linebreaksbr }}</dd>{% endif %}
+              {% if row.answer.review_remarks %}<dt>{% translate "Evaluator remarks" %}</dt><dd>{{ row.answer.review_remarks|linebreaksbr }}</dd>{% endif %}
             {% endif %}
           </dl>
           {% if row.grade %}{{ row.grade.as_p }}{% endif %}
@@ -50,7 +51,7 @@
     </section>
   {% endfor %}
   {% if can_grade %}
-      <div class="assessment-submit-bar"><button type="submit" class="btn btn-primary">Finalize evaluation</button></div>
+      <div class="assessment-submit-bar"><button type="submit" class="btn btn-primary">{% translate "Finalize evaluation" %}</button></div>
     </form>
   {% else %}
     </div>

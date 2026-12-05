@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}Assign training to one employee | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
-      <li><a href="{% url 'training:assignment-list' %}">Assignments</a></li>
-      <li aria-current="page">Assign one employee</li>
+      <li><a href="{% url 'training:assignment-list' %}">{% translate "Assignments" %}</a></li>
+      <li aria-current="page">{% translate "Assign one employee" %}</li>
     </ol>
   </nav>
   <header class="page-header">
@@ -13,12 +14,12 @@
       <h1>Assign training to one employee</h1>
       <p class="muted">Create an individual assignment for an active employee.</p>
     </div>
-    <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">Back to assignments</a>
+    <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">{% translate "Back to assignments" %}</a>
   </header>
 
   <section class="catalog-panel catalog-editor" aria-labelledby="manual-assignment-heading">
     <header class="catalog-panel-heading">
-      <h2 id="manual-assignment-heading">Assignment details</h2>
+      <h2 id="manual-assignment-heading">{% translate "Assignment details" %}</h2>
       <p>Choose a published training version for the employee.</p>
     </header>
     <form method="post" class="form-stack catalog-form">
@@ -48,7 +49,7 @@
       </div>
       <div class="catalog-form-actions">
         <button class="btn btn-primary" type="submit">Create assignment</button>
-        <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">Cancel</a>
+        <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">{% translate "Cancel" %}</a>
       </div>
     </form>
   </section>

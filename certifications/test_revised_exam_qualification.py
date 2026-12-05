@@ -10,7 +10,7 @@ from django.utils import timezone
 from assessments.exam_services import finalize_review, get_attempt, save_answers, start_attempt
 from assessments.models import Assessment, AssessmentAttempt, AssessmentQuestion, Question, QuestionRevision
 from certifications.models import Certificate
-from config.model_test_utils import CurriculumTestCase
+from config.model_test_utils import CurriculumTestCase, load_pre_premium_certificate_fixture
 from training.models import Lesson, LessonProgress, Module, TrainingAssignment, TrainingVersion
 from training.physical_services import add_physical_participant, create_physical_session, record_physical_attendance
 
@@ -58,6 +58,7 @@ class RevisedExamQualificationTests(CurriculumTestCase):
         self.exam_version.published_by = self.reviewer
         self.exam_version.save()
         self.assertTrue(self.exam_version.revised_final)
+        load_pre_premium_certificate_fixture(self.exam_version)
         self.assertFalse(self.version.revised_final)
 
         self.exam_assignment = TrainingAssignment.objects.create(

@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}{{ title }} | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
-  <nav aria-label="Breadcrumb"><ol class="breadcrumbs">
+  <nav aria-label="{% translate 'Breadcrumb' %}"><ol class="breadcrumbs">
     <li><a href="{% url 'training:physical-session-list' %}">Physical training sessions</a></li>
     {% if session %}<li><a href="{% url 'training:physical-session-detail' session.pk %}">Session details</a></li>{% endif %}
     <li aria-current="page">{{ title }}</li>
@@ -28,11 +29,11 @@
         {% endfor %}
       </div>
       <div class="catalog-actions">
-        <button type="submit" class="btn btn-primary">Save</button>
+        <button type="submit" class="btn btn-primary">{% translate "Save" %}</button>
         {% if session %}
-          <a class="btn btn-secondary" href="{% url 'training:physical-session-detail' session.pk %}">Cancel</a>
+          <a class="btn btn-secondary" href="{% url 'training:physical-session-detail' session.pk %}">{% translate "Cancel" %}</a>
         {% else %}
-          <a class="btn btn-secondary" href="{% url 'training:physical-session-list' %}">Cancel</a>
+          <a class="btn btn-secondary" href="{% url 'training:physical-session-list' %}">{% translate "Cancel" %}</a>
         {% endif %}
       </div>
     </form>

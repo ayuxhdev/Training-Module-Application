@@ -1,6 +1,7 @@
+{% load i18n %}
 <header class="page-header">
   {% if breadcrumb_items %}
-    <nav class="page-header-breadcrumbs" aria-label="Breadcrumb">
+    <nav class="page-header-breadcrumbs" aria-label="{% translate 'Breadcrumb' %}">
       <ol class="breadcrumbs">
         {% for item in breadcrumb_items %}
           <li>
@@ -11,13 +12,13 @@
     </nav>
   {% endif %}
   <div class="page-header-main">
-    <h1>{{ title }}</h1>
-    {% if supporting_text %}<p class="muted">{{ supporting_text }}</p>{% endif %}
+    <h1>{% translate title %}</h1>
+    {% if supporting_text %}<p class="muted">{% translate supporting_text %}</p>{% endif %}
   </div>
   {% if actions %}
     <div class="page-header-actions">
       {% for action in actions %}
-        {% if action.url %}<a class="btn {{ action.css_class|default:'btn-secondary' }}" href="{{ action.url }}">{{ action.label }}</a>{% endif %}
+        {% if action.url %}<a class="btn {{ action.css_class|default:'btn-secondary' }}" href="{{ action.url }}">{% translate action.label %}</a>{% endif %}
       {% endfor %}
     </div>
   {% endif %}

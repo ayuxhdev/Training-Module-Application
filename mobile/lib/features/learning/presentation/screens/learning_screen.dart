@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:training_app/core/presentation/components/cinematic_components.dart';
 import 'package:training_app/core/presentation/components/empty_view.dart';
@@ -19,7 +20,7 @@ class LearningScreen extends ConsumerWidget {
     final assignmentsAsync = ref.watch(assignmentListProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Learning')),
+      appBar: AppBar(title: const LocalizedText('Learning')),
       body: assignmentsAsync.when(
         skipLoadingOnRefresh: false,
         skipLoadingOnReload: false,

@@ -9,6 +9,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.http import Http404
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from accounts.lifecycle_authorization import require_lifecycle_permission, share_locked_first
 from accounts.website_access import website_account_is_eligible
@@ -16,6 +17,7 @@ from audit.services import record_event
 from organization.models import Employee
 from organization.scopes import employee_scope
 from training.completion import reconcile_assignment
+from training.localization import ENGLISH_EXAM_INSTRUCTIONS, approved_hindi_content
 from training.models import TrainingAssignment, TrainingVersion
 
 from .models import (
@@ -96,8 +98,19 @@ def _questions(assessment):
     }
 
 
+def _hindi_exam_content(assessment, questions):
+    content = approved_hindi_content(assessment.training_version)
+    if not content:
+        return None
+    keys = {f"assessment.{assessment.pk}.title", f"assessment.{assessment.pk}.instructions"}
+    for question in questions:
+        keys.add(f"question.{question.pk}.prompt")
+        keys.update(f"option.{option.pk}.text" for option in question.question_revision.options.all())
+    return content if all(isinstance(content.get(key), str) and content[key].strip() for key in keys) else None
+
+
 @transaction.atomic
-def start_attempt(actor, assignment_id, assessment_id):
+def start_attempt(actor, assignment_id, assessment_id, *, content_language="en"):
     if not actor.is_authenticated or not actor.is_active:
         raise PermissionDenied
     assignment = _assignment_locked(assignment_id, owner=actor)
@@ -115,16 +128,20 @@ def start_attempt(actor, assignment_id, assessment_id):
         _settle_locked(ongoing, actor=actor)
         return ongoing, False
     if not _eligible(assignment):
-        raise ExamConflict("This assignment no longer accepts examination attempts.")
+        raise ExamConflict(_("This assignment no longer accepts examination attempts."))
     if attempts.filter(status=AssessmentAttempt.Status.PENDING_REVIEW).exists():
-        raise ExamConflict("Your previous attempt is pending evaluation.")
+        raise ExamConflict(_("Your previous attempt is pending evaluation."))
     if attempts.filter(passed=True).exists():
-        raise ExamConflict("You have already passed this examination.")
+        raise ExamConflict(_("You have already passed this examination."))
     attempt_number = attempts.count() + 1
     if attempt_number > assessment.attempt_limit:
-        raise ExamConflict("The examination attempt limit has been reached.")
+        raise ExamConflict(_("The examination attempt limit has been reached."))
 
+    if content_language not in ("en", "hi"):
+        raise ExamConflict(_("Select English or Hindi for this examination."))
     questions = _questions(assessment)
+    if content_language == "hi" and _hindi_exam_content(assessment, questions.values()) is None:
+        raise ExamConflict(_("Hindi is unavailable for this examination. Select English to continue."))
     question_order = list(questions)
     shuffler = SystemRandom()
     shuffler.shuffle(question_order)
@@ -140,6 +157,7 @@ def start_attempt(actor, assignment_id, assessment_id):
         attempt_number=attempt_number,
         question_order=question_order,
         option_order=option_order,
+        content_language=content_language,
         started_at=now,
         deadline_at=now + timedelta(minutes=assessment.time_limit_minutes),
         maximum_points=sum(
@@ -158,12 +176,12 @@ def start_attempt(actor, assignment_id, assessment_id):
 
 def _normalize_answers(attempt, answers):
     if not isinstance(answers, dict) or len(answers) > len(attempt.question_order):
-        raise ValidationError("Save answers as an object keyed by presented question ID.")
+        raise ValidationError(_("Save answers as an object keyed by presented question ID."))
     questions = _questions(attempt.assessment)
     normalized = {}
     for key, value in answers.items():
         if type(key) is not str or key not in attempt.option_order:
-            raise ValidationError("An answer refers to a question outside this attempt.")
+            raise ValidationError(_("An answer refers to a question outside this attempt."))
         if value is None:
             continue
         question = questions[int(key)]
@@ -173,27 +191,27 @@ def _normalize_answers(attempt, answers):
             if not isinstance(value, list) or len(value) > len(allowed) or any(
                 type(item) is not int or item not in allowed for item in value
             ) or len(set(value)) != len(value):
-                raise ValidationError("Select distinct options from the presented question.")
+                raise ValidationError(_("Select distinct options from the presented question."))
             if not value:
                 continue
             value = sorted(value)
         elif question_type in OBJECTIVE_TYPES:
             if type(value) is not int or value not in allowed:
-                raise ValidationError("Select one option from the presented question.")
+                raise ValidationError(_("Select one option from the presented question."))
         elif question_type in WRITTEN_TYPES:
             if type(value) is not str or len(value) > MAX_RESPONSE_LENGTH:
-                raise ValidationError(f"Written answers must be at most {MAX_RESPONSE_LENGTH} characters.")
+                raise ValidationError(_("Written answers must be at most %(limit)s characters.") % {"limit": MAX_RESPONSE_LENGTH})
             if not value.strip():
                 continue
         else:
-            raise ValidationError("This question type cannot be answered.")
+            raise ValidationError(_("This question type cannot be answered."))
         normalized[key] = value
     return normalized
 
 
 def _require_revision(revision):
     if type(revision) is not int or revision < 0:
-        raise ValidationError("Supply the last saved answer revision.")
+        raise ValidationError(_("Supply the last saved answer revision."))
 
 
 @transaction.atomic
@@ -216,7 +234,7 @@ def save_answers(actor, attempt_id, *, revision, answers):
     if revision > attempt.response_version or (
         revision != attempt.response_version and normalized != attempt.saved_answers
     ):
-        raise ExamConflict("Answers changed on another page or device. Reload the saved attempt.")
+        raise ExamConflict(_("Answers changed on another page or device. Reload the saved attempt."))
     if normalized != attempt.saved_answers:
         attempt.saved_answers = normalized
         attempt.response_version += 1
@@ -233,7 +251,7 @@ def submit_attempt(actor, attempt_id, *, revision):
     if _settle_locked(attempt, actor=actor, now=now):
         return attempt
     if revision != attempt.response_version:
-        raise ExamConflict("Answers changed on another page or device. Reload before submitting.")
+        raise ExamConflict(_("Answers changed on another page or device. Reload before submitting."))
     _finalize_locked(attempt, now=now, actor=actor, reason=attempt.FinalizationReason.SUBMITTED)
     return attempt
 
@@ -309,8 +327,16 @@ def _reconcile_pass(attempt, actor):
 def attempt_payload(attempt):
     questions = []
     saved = {}
-    if attempt.status == attempt.Status.IN_PROGRESS:
-        by_id = _questions(attempt.assessment)
+    assessment = attempt.assessment
+    active = attempt.status == attempt.Status.IN_PROGRESS
+    by_id = _questions(assessment) if active else {}
+    translations = None
+    if attempt.content_language == "hi":
+        translations = _hindi_exam_content(assessment, by_id.values())
+        if translations is None:
+            # Never render English instructional text into a running Hindi attempt.
+            raise Http404
+    if active:
         saved = attempt.saved_answers
         for position, question_id in enumerate(attempt.question_order, 1):
             question = by_id[question_id]
@@ -319,10 +345,14 @@ def attempt_payload(attempt):
             questions.append({
                 "id": question_id,
                 "position": position,
-                "prompt": revision.prompt,
+                "prompt": translations[f"question.{question_id}.prompt"] if translations else revision.prompt,
                 "type": revision.question_type,
                 "options": [
-                    {"id": option_id, "text": options[option_id].text, "position": index}
+                    {
+                        "id": option_id,
+                        "text": translations[f"option.{option_id}.text"] if translations else options[option_id].text,
+                        "position": index,
+                    }
                     for index, option_id in enumerate(attempt.option_order[str(question_id)], 1)
                 ],
             })
@@ -332,6 +362,11 @@ def attempt_payload(attempt):
         "saved_answers": saved,
         "server_now": timezone.now().isoformat(),
         "finalization_reason": attempt.finalization_reason,
+        "content_language": attempt.content_language,
+        "assessment_title": translations[f"assessment.{assessment.pk}.title"] if translations else assessment.title,
+        "instructions": (
+            translations[f"assessment.{assessment.pk}.instructions"] if translations else ENGLISH_EXAM_INSTRUCTIONS
+        ),
         "questions": questions,
     }
 
@@ -375,20 +410,20 @@ def reviewable_attempts(actor):
 
 def _review_grade(answer, grade, reviewer, now):
     if not isinstance(grade, dict) or set(grade) - {"marks", "remarks"} or "marks" not in grade:
-        raise ValidationError("Enter marks for each descriptive response.")
+        raise ValidationError(_("Enter marks for each descriptive response."))
     try:
         marks = Decimal(str(grade["marks"]))
     except (InvalidOperation, ValueError) as exc:
-        raise ValidationError("Enter valid descriptive marks.") from exc
+        raise ValidationError(_("Enter valid descriptive marks.")) from exc
     if (
         not marks.is_finite() or not 0 <= marks <= answer.points_possible
         or marks != marks.quantize(Decimal("0.01"))
         or (not answer.response_text and marks != 0)
     ):
-        raise ValidationError("Enter marks within the configured bounds, with zero for unanswered responses.")
+        raise ValidationError(_("Enter marks within the configured bounds, with zero for unanswered responses."))
     remarks = grade.get("remarks", "")
     if type(remarks) is not str or len(remarks) > MAX_RESPONSE_LENGTH:
-        raise ValidationError(f"Evaluation remarks must be at most {MAX_RESPONSE_LENGTH} characters.")
+        raise ValidationError(_("Evaluation remarks must be at most %(limit)s characters.") % {"limit": MAX_RESPONSE_LENGTH})
     answer.points_awarded = marks
     answer.review_remarks = remarks
     answer.reviewed_at = now
@@ -415,11 +450,11 @@ def finalize_review(actor, attempt_id, *, grades):
     ).exists():
         raise PermissionDenied
     if attempt.status != attempt.Status.PENDING_REVIEW or not _eligible(attempt.assignment):
-        raise ExamConflict("This examination no longer accepts evaluation.")
+        raise ExamConflict(_("This examination no longer accepts evaluation."))
     rows = list(attempt.answers.select_related("assessment_question__question_revision").order_by("presented_position"))
     written = [answer for answer in rows if answer.assessment_question.question_revision.question_type == "DESCRIPTIVE"]
     if not isinstance(grades, dict) or any(type(key) is not int for key in grades) or set(grades) != {answer.pk for answer in written}:
-        raise ValidationError("Provide grades for every descriptive response in this examination.")
+        raise ValidationError(_("Provide grades for every descriptive response in this examination."))
     now = timezone.now()
     for answer in written:
         _review_grade(answer, grades[answer.pk], reviewer, now)

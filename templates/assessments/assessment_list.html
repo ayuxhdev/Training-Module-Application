@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}{{ version.title }} assessments | Garden's Need Training{% endblock %}
 {% block content %}
 <style>
@@ -50,11 +51,11 @@
 </style>
 
 <div class="assessment-workspace">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
-      <li>{% if perms.training.view_training %}<a href="{% url 'training:training-list' %}">Training</a>{% else %}Training{% endif %}</li>
+      <li>{% if perms.training.view_training %}<a href="{% url 'training:training-list' %}">{% translate "Training" %}</a>{% else %}{% translate "Training" %}{% endif %}</li>
       <li>{% if perms.training.view_trainingversion %}<a href="{% url 'training:version-detail' version.pk %}">{{ version.title }}</a>{% else %}{{ version.title }}{% endif %}</li>
-      <li aria-current="page">Assessments</li>
+      <li aria-current="page">{% translate "Assessments" %}</li>
     </ol>
   </nav>
 
@@ -102,15 +103,15 @@
         <table class="assessment-table">
           <thead>
             <tr>
-              <th scope="col">Assessment</th>
+              <th scope="col">{% translate "Assessment" %}</th>
               <th scope="col">Type</th>
-              <th scope="col">Module</th>
+              <th scope="col">{% translate "Module" %}</th>
               <th scope="col">Sequence</th>
-              <th scope="col">Pass threshold</th>
-              <th scope="col">Time limit</th>
+              <th scope="col">{% translate "Pass threshold" %}</th>
+              <th scope="col">{% translate "Time limit" %}</th>
               <th scope="col">Questions</th>
               <th scope="col">Requirement</th>
-              <th scope="col">Actions</th>
+              <th scope="col">{% translate "Actions" %}</th>
             </tr>
           </thead>
           <tbody>
@@ -127,14 +128,14 @@
                 <td>{{ assessment.questions.count }} question{{ assessment.questions.count|pluralize }}</td>
                 <td>
                   {% if assessment.is_required %}
-                    <span class="status-badge status-badge--info">Required</span>
+                    <span class="status-badge status-badge--info">{% translate "Required" %}</span>
                   {% else %}
-                    <span class="status-badge status-badge--neutral">Optional</span>
+                    <span class="status-badge status-badge--neutral">{% translate "Optional" %}</span>
                   {% endif %}
                 </td>
                 <td><div class="record-actions">
-                  <a class="btn btn-secondary" href="{% url 'assessments:assessment-detail' assessment.pk %}" aria-label="View assessment: {{ assessment.title }}">View</a>
-                  {% if version.status == 'DRAFT' and perms.assessments.change_assessment %}<a class="btn btn-secondary" href="{% url 'assessments:assessment-update' assessment.pk %}" aria-label="Edit assessment: {{ assessment.title }}">Edit</a>{% endif %}
+                  <a class="btn btn-secondary" href="{% url 'assessments:assessment-detail' assessment.pk %}" aria-label="View assessment: {{ assessment.title }}">{% translate "View" %}</a>
+                  {% if version.status == 'DRAFT' and perms.assessments.change_assessment %}<a class="btn btn-secondary" href="{% url 'assessments:assessment-update' assessment.pk %}" aria-label="Edit assessment: {{ assessment.title }}">{% translate "Edit" %}</a>{% endif %}
                 </div></td>
               </tr>
             {% endfor %}

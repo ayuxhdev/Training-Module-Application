@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}{% if form.instance.pk %}Edit draft version: {{ form.instance.title }}{% else %}Add training version{% endif %} | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
-<nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li><a href="{% url 'training:training-list' %}">Training</a></li><li><a href="{% url 'training:training-detail' form.instance.training_id %}">{{ form.instance.training.catalog_title }}</a></li>{% if form.instance.pk %}<li><a href="{% url 'training:version-detail' form.instance.pk %}">Version {{ form.instance.version_number }}</a></li><li>Edit draft</li>{% else %}<li>Add version</li>{% endif %}</ol></nav>
+<nav aria-label="{% translate 'Breadcrumb' %}"><ol class="breadcrumbs"><li><a href="{% url 'training:training-list' %}">{% translate "Training" %}</a></li><li><a href="{% url 'training:training-detail' form.instance.training_id %}">{{ form.instance.training.catalog_title }}</a></li>{% if form.instance.pk %}<li><a href="{% url 'training:version-detail' form.instance.pk %}">Version {{ form.instance.version_number }}</a></li><li>Edit draft</li>{% else %}<li>Add version</li>{% endif %}</ol></nav>
 <header class="page-header">
   <div class="page-header-main">
     <h1>{% if form.instance.pk %}Edit draft version{% else %}Add version{% endif %}</h1>
@@ -42,7 +43,7 @@
       {% include "components/management_field.html" with field=form.change_summary %}
     </div>
   </fieldset>
-	<div class="catalog-form-actions"><button class="btn btn-primary" type="submit">Save draft</button><a href="{% url 'training:training-detail' form.instance.training_id %}" class="btn btn-secondary">Cancel</a></div>
+	<div class="catalog-form-actions"><button class="btn btn-primary" type="submit">{% translate "Save draft" %}</button><a href="{% url 'training:training-detail' form.instance.training_id %}" class="btn btn-secondary">{% translate "Cancel" %}</a></div>
 </form>
 </section>
 </div>

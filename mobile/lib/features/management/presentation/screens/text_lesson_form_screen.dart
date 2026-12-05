@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/errors/api_error.dart';
@@ -214,11 +215,11 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Keep editing'),
+            child: const LocalizedText('Keep editing'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Discard'),
+            child: const LocalizedText('Discard'),
           ),
         ],
       ),
@@ -415,10 +416,12 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
     if (auth is AuthUnauthenticated && _ownsDraft(auth)) {
       if (_initialLoaded) return _buildForm(context);
       return Scaffold(
-        appBar: AppBar(title: const Text('Sign in to continue')),
+        appBar: AppBar(title: const LocalizedText('Sign in to continue')),
         body: Column(
           children: [
-            const Text('Your session has ended. Sign in again to continue.'),
+            const LocalizedText(
+              'Your session has ended. Sign in again to continue.',
+            ),
             ReauthenticateButton(
               onRestored: () => setState(() {
                 _signInRequired = false;
@@ -683,7 +686,7 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
                   ),
                   const SizedBox(height: AppSpacing.md),
                   SwitchListTile(
-                    title: const Text('Required lesson'),
+                    title: const LocalizedText('Required lesson'),
                     subtitle: const Text(
                       'Learners must complete this lesson to advance.',
                     ),
@@ -747,7 +750,7 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
                               context.pop();
                             }
                           },
-                    child: const Text('Cancel'),
+                    child: const LocalizedText('Cancel'),
                   ),
                 ],
               ),

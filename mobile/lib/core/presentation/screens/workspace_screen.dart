@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/presentation/components/cinematic_components.dart';
@@ -21,7 +22,7 @@ class WorkspaceScreen extends ConsumerWidget {
     final identity = auth.identity;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Account access'),
+        title: const LocalizedText('Account access'),
         actions: const [GardensNeedHeaderMark()],
       ),
       body: ListView(
@@ -40,7 +41,7 @@ class WorkspaceScreen extends ConsumerWidget {
               child: CustomCard(
                 child: ListTile(
                   leading: Icon(Icons.business_outlined),
-                  title: Text('Management access'),
+                  title: LocalizedText('Management access'),
                   subtitle: Text(
                     'Manage organization records, training, and compliance.',
                   ),
@@ -53,7 +54,7 @@ class WorkspaceScreen extends ConsumerWidget {
               child: CustomCard(
                 child: ListTile(
                   leading: Icon(Icons.groups_outlined),
-                  title: Text('Team access'),
+                  title: LocalizedText('Team access'),
                   subtitle: Text(
                     'Team visibility follows your reporting hierarchy.',
                   ),
@@ -82,7 +83,7 @@ class WorkspaceScreen extends ConsumerWidget {
               child: Card(
                 child: ListTile(
                   leading: const Icon(Icons.auto_stories_outlined),
-                  title: const Text('Training management'),
+                  title: const LocalizedText('Training management'),
                   subtitle: const Text(
                     'Course catalog, version lifecycle, and curriculum authoring.',
                   ),
@@ -97,7 +98,7 @@ class WorkspaceScreen extends ConsumerWidget {
               child: Card(
                 child: ListTile(
                   leading: const Icon(Icons.workspace_premium_outlined),
-                  title: const Text('Certificates'),
+                  title: const LocalizedText('Certificates'),
                   subtitle: const Text(
                     'Company-wide issued and revoked certificates.',
                   ),
@@ -112,7 +113,7 @@ class WorkspaceScreen extends ConsumerWidget {
               child: Card(
                 child: ListTile(
                   leading: const Icon(Icons.analytics_outlined),
-                  title: const Text('Assignment reports'),
+                  title: const LocalizedText('Assignment reports'),
                   subtitle: const Text(
                     'Track employee training status and completion history.',
                   ),
@@ -127,7 +128,7 @@ class WorkspaceScreen extends ConsumerWidget {
               child: Card(
                 child: ListTile(
                   leading: const Icon(Icons.assignment_ind_outlined),
-                  title: const Text('Team Assignments'),
+                  title: const LocalizedText('Team Assignments'),
                   subtitle: const Text(
                     'View training assignments within your authorized reporting scope.',
                   ),
@@ -142,7 +143,7 @@ class WorkspaceScreen extends ConsumerWidget {
               child: Card(
                 child: ListTile(
                   leading: const Icon(Icons.history_outlined),
-                  title: const Text('Audit log'),
+                  title: const LocalizedText('Audit log'),
                   subtitle: const Text(
                     'Immutable company audit history and recorded events.',
                   ),
@@ -157,7 +158,7 @@ class WorkspaceScreen extends ConsumerWidget {
               child: Card(
                 child: ListTile(
                   leading: const Icon(Icons.badge_outlined),
-                  title: const Text('Employee directory'),
+                  title: const LocalizedText('Employee directory'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push('/workspace/employees'),
                 ),

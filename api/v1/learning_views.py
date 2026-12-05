@@ -14,6 +14,7 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework.views import APIView
 
+from accounts.language_preferences import language_for_api, offers_content_language_metadata
 from api.permissions import IsActiveEmployee
 from reports.queries import overdue_condition
 from training.models import Lesson, LessonProgress, Module, TrainingAssignment, TrainingVersion
@@ -50,9 +51,21 @@ class AssignmentListView(generics.ListAPIView):
 
 	def get_queryset(self):
 		assignments = TrainingAssignment.objects.filter(employee=self.request.user.employee).select_related(
-			"training_version",
+			"training_version__hindi_translation",
 		)
 		return with_assignment_summary(assignments).order_by("due_at", "pk")
+
+	def get_serializer_context(self):
+		language = language_for_api(self.request)
+		return {
+			**super().get_serializer_context(), "language": language,
+			"include_language_metadata": offers_content_language_metadata(self.request, language),
+		}
+
+	def list(self, request, *args, **kwargs):
+		response = super().list(request, *args, **kwargs)
+		add_never_cache_headers(response)
+		return response
 
 
 class AssignmentDetailView(JWTActiveEmployeeAPIView):
@@ -61,6 +74,7 @@ class AssignmentDetailView(JWTActiveEmployeeAPIView):
 		assignment = get_object_or_404(
 			TrainingAssignment.objects.filter(employee=request.user.employee).select_related(
 				"training_version__training",
+				"training_version__hindi_translation",
 				"certificate",
 			).annotate(
 				is_overdue=Case(
@@ -88,13 +102,17 @@ class AssignmentDetailView(JWTActiveEmployeeAPIView):
 				lesson_id__in=lesson_ids,
 			).select_related("lesson")
 		}
+		language = language_for_api(request)
 		serializer = AssignmentDetailSerializer(
 			assignment,
-			context={"modules": modules, "progress_by_lesson": progress_by_lesson},
+			context={
+				"modules": modules, "progress_by_lesson": progress_by_lesson,
+				"language": language,
+				"include_language_metadata": offers_content_language_metadata(request, language),
+			},
 		)
 		response = Response(serializer.data)
-		if assignment.training_version.uses_physical_delivery:
-			add_never_cache_headers(response)
+		add_never_cache_headers(response)
 		return response
 
 

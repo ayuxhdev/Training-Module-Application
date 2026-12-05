@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/errors/api_error.dart';
@@ -151,11 +152,11 @@ class _AssessmentQuestionFormScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep editing'),
+            child: const LocalizedText('Keep editing'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Discard'),
+            child: const LocalizedText('Discard'),
           ),
         ],
       ),
@@ -662,7 +663,7 @@ class _RevisionPickerSheetState extends ConsumerState<_RevisionPickerSheet> {
                       const SizedBox(height: AppSpacing.sm),
                       TextButton.icon(
                         icon: const Icon(Icons.refresh),
-                        label: const Text('Retry'),
+                        label: const LocalizedText('Retry'),
                         onPressed: () => ref.refresh(
                           managedQuestionsProvider((
                             page: _questionPage,
@@ -720,7 +721,7 @@ class _RevisionPickerSheetState extends ConsumerState<_RevisionPickerSheet> {
                                           page: revPageNum,
                                         )).future,
                                       ),
-                                      child: const Text('Retry'),
+                                      child: const LocalizedText('Retry'),
                                     ),
                                   ],
                                 ),
@@ -843,7 +844,7 @@ class _RevisionPickerSheetState extends ConsumerState<_RevisionPickerSheet> {
                     children: [
                       TextButton.icon(
                         icon: const Icon(Icons.chevron_left),
-                        label: const Text('Previous'),
+                        label: const LocalizedText('Previous'),
                         onPressed: _questionPage > 1
                             ? () => setState(() => _questionPage--)
                             : null,
@@ -853,7 +854,7 @@ class _RevisionPickerSheetState extends ConsumerState<_RevisionPickerSheet> {
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       TextButton.icon(
-                        label: const Text('Next'),
+                        label: const LocalizedText('Next'),
                         icon: const Icon(Icons.chevron_right),
                         onPressed: page.hasMore
                             ? () => setState(() => _questionPage++)

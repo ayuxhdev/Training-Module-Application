@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/presentation/components/cinematic_components.dart';
@@ -19,7 +20,7 @@ class ModuleListScreen extends ConsumerWidget {
     final detailAsync = ref.watch(assignmentDetailProvider(assignmentId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Modules')),
+      appBar: AppBar(title: const LocalizedText('Modules')),
       body: detailAsync.when(
         data: (detail) {
           final modules = detail.modules;

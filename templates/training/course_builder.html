@@ -1,14 +1,15 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
-{% block title %}{% if builder_mode == 'create' %}New Training (Builder){% else %}Course Builder: {{ builder_state.training.catalog_title|default:training.catalog_title }}{% endif %} | Garden's Need Training{% endblock %}
+{% block title %}{% if builder_mode == 'create' %}{% translate "New Training (Builder)" %}{% else %}Course Builder: {{ builder_state.training.catalog_title|default:training.catalog_title }}{% endif %} | Garden's Need Training{% endblock %}
 
 {% block content %}
 <link rel="stylesheet" href="{% static 'training/builder.css' %}">
 
 <div class="builder-workspace" id="builder-workspace" data-builder-mode="{{ builder_mode }}">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
-      <li><a href="{% url 'training:training-list' %}">Training</a></li>
+      <li><a href="{% url 'training:training-list' %}">{% translate "Training" %}</a></li>
       {% if training %}
         <li><a href="{% url 'training:training-detail' training.pk %}">{{ training.catalog_title }}</a></li>
       {% endif %}
@@ -57,7 +58,10 @@
 
     <div class="builder-hero-actions">
       {% if version %}
-        <a class="btn btn-secondary" href="{% url 'training:builder-preview' version.pk %}">Preview course</a>
+        <a class="btn btn-secondary" href="{% url 'training:builder-preview' version.pk %}">{% translate "Preview course" %}</a>
+        {% if version.status == 'DRAFT' and perms.training.change_training_translation or version.status == 'DRAFT' and perms.training.approve_training_translation %}
+          <a class="btn btn-secondary" href="{% url 'training:translation-edit' version.pk %}">{% translate "Hindi translation" %}</a>
+        {% endif %}
         <a class="btn btn-secondary" href="{% url 'training:version-detail' version.pk %}">Version details</a>
       {% endif %}
       <a class="btn btn-secondary" href="{% url 'training:training-list' %}">Back to catalog</a>
@@ -159,7 +163,7 @@
       <ol class="builder-steps-list">
         <li><a class="builder-step-link is-active" href="#section-details" data-step-link="details"><span class="builder-step-num" aria-hidden="true">1</span><span>Training Details</span></a></li>
         <li><a class="builder-step-link" href="#section-curriculum" data-step-link="curriculum"><span class="builder-step-num" aria-hidden="true">2</span><span>Curriculum Content</span></a></li>
-        <li><a class="builder-step-link" href="#section-assessments" data-step-link="assessments"><span class="builder-step-num" aria-hidden="true">3</span><span>Assessments</span></a></li>
+        <li><a class="builder-step-link" href="#section-assessments" data-step-link="assessments"><span class="builder-step-num" aria-hidden="true">3</span><span>{% translate "Assessments" %}</span></a></li>
         <li><a class="builder-step-link" href="#section-publish" data-step-link="publish"><span class="builder-step-num" aria-hidden="true">4</span><span>Preview &amp; Publish</span></a></li>
       </ol>
     </nav>
@@ -338,7 +342,7 @@
                 </div>
                 <div class="builder-grid">
                   <div class="builder-field">
-                    <label for="id_practical_maximum_marks">Maximum marks</label>
+                    <label for="id_practical_maximum_marks">{% translate "Maximum marks" %}</label>
                     <input id="id_practical_maximum_marks" name="practical_maximum_marks" type="number" min="0.01" max="99999.99" step="0.01" value="{{ builder_state.version.practical_maximum_marks|default:'' }}">
                   </div>
                   <div class="builder-field">
@@ -372,7 +376,7 @@
           <fieldset class="builder-section-body builder-online-fields">
             <div class="builder-toolbar">
               <p class="builder-toolbar-copy">Organize lessons into modules in learning order. Video lessons verify MP4, WebM, or MOV uploads automatically.</p>
-              <button type="button" class="btn btn-primary builder-btn-sm" data-add-module>Add module</button>
+              <button type="button" class="btn btn-primary builder-btn-sm" data-add-module>{% translate "Add module" %}</button>
             </div>
 
             <ol id="builder-modules-list" class="builder-card-list">
@@ -382,7 +386,7 @@
             </ol>
 
             <div id="builder-modules-empty" class="builder-empty-box"{% if builder_state.modules %} hidden{% endif %}>
-              No modules added yet. Click <strong>Add module</strong> to begin building the curriculum.
+              No modules added yet. Click <strong>{% translate "Add module" %}</strong> to begin building the curriculum.
             </div>
           </fieldset>
         </details>
@@ -439,7 +443,7 @@
             <div class="builder-toolbar">
               <p class="builder-toolbar-copy">Build inline questions or reuse frozen approved questions from the Question Bank.</p>
               <div class="builder-card-actions">
-                <button type="button" class="btn btn-primary builder-btn-sm" data-add-question="final">Add new question</button>
+                <button type="button" class="btn btn-primary builder-btn-sm" data-add-question="final">{% translate "Add new question" %}</button>
                 <button type="button" class="btn btn-secondary builder-btn-sm" data-open-bank-dialog="final">Add from Question Bank</button>
               </div>
             </div>
@@ -485,10 +489,10 @@
           <span id="builder-dirty-status">Draft editor ready</span>
         </div>
         <div class="builder-action-buttons">
-          <button type="submit" class="btn btn-secondary" name="submit_action" value="save_draft">Save draft</button>
+          <button type="submit" class="btn btn-secondary" name="submit_action" value="save_draft">{% translate "Save draft" %}</button>
           <button type="submit" class="btn btn-secondary" name="submit_action" value="preview">Save &amp; Preview</button>
           {% if can_publish %}
-            <button type="submit" class="btn btn-primary" name="submit_action" value="publish" id="builder-publish-btn">Publish training</button>
+            <button type="submit" class="btn btn-primary" name="submit_action" value="publish" id="builder-publish-btn">{% translate "Publish training" %}</button>
           {% endif %}
         </div>
       </div>
@@ -498,7 +502,7 @@
     <dialog id="question-bank-dialog" class="builder-dialog" closedby="any" aria-labelledby="bank-dialog-title">
       <div class="builder-dialog-header">
         <h1 id="bank-dialog-title">Question Bank Picker</h1>
-        <button type="button" class="btn btn-ghost builder-btn-sm" data-close-bank-dialog aria-label="Close Question Bank picker">Close</button>
+        <button type="button" class="btn btn-ghost builder-btn-sm" data-close-bank-dialog aria-label="Close Question Bank picker">{% translate "Close" %}</button>
       </div>
       <div class="builder-dialog-body">
         <search class="builder-bank-search-row">
@@ -549,14 +553,14 @@
     <dialog id="publish-confirm-dialog" class="builder-dialog" aria-labelledby="publish-dialog-title">
       <div class="builder-dialog-header">
         <h1 id="publish-dialog-title">Publish training version?</h1>
-        <button type="button" class="btn btn-ghost builder-btn-sm" data-close-publish-dialog aria-label="Close publish confirmation">Close</button>
+        <button type="button" class="btn btn-ghost builder-btn-sm" data-close-publish-dialog aria-label="Close publish confirmation">{% translate "Close" %}</button>
       </div>
       <div class="builder-dialog-body">
         <p>Publishing makes this version immutable and immediately eligible for employee training assignments. Any draft objective questions attached to this version will be frozen automatically.</p>
         <div id="publish-dialog-warnings" class="builder-banner builder-banner--warning" hidden></div>
       </div>
       <form method="dialog" class="builder-dialog-footer">
-        <button type="submit" class="btn btn-secondary" value="cancel" autofocus>Cancel</button>
+        <button type="submit" class="btn btn-secondary" value="cancel" autofocus>{% translate "Cancel" %}</button>
         <button type="submit" class="btn btn-primary" value="confirm" id="publish-dialog-confirm-btn">Confirm &amp; Publish</button>
       </form>
     </dialog>
@@ -566,7 +570,7 @@
       <li class="builder-module-card" data-module-card data-module-key="__MOD_KEY__" data-module-id="">
         <div class="builder-card-header">
           <div class="builder-card-title-group">
-            <h3>Module <span data-module-pos>__MOD_NUM__</span></h3>
+            <h3>{% translate "Module" %} <span data-module-pos>__MOD_NUM__</span></h3>
             <span class="status-badge status-badge--neutral" data-module-lesson-count>0 lessons</span>
           </div>
           <div class="builder-card-actions">
@@ -590,10 +594,10 @@
           <div class="builder-lessons-wrap">
             <div class="builder-toolbar">
               <h4>Lessons in this module</h4>
-              <button type="button" class="btn btn-secondary builder-btn-sm" data-add-lesson>Add lesson</button>
+              <button type="button" class="btn btn-secondary builder-btn-sm" data-add-lesson>{% translate "Add lesson" %}</button>
             </div>
             <ol class="builder-card-list" data-lesson-list></ol>
-            <div class="builder-empty-box" data-lessons-empty>No lessons in this module yet. Click <strong>Add lesson</strong> to add a Video or Written lesson.</div>
+            <div class="builder-empty-box" data-lessons-empty>No lessons in this module yet. Click <strong>{% translate "Add lesson" %}</strong> to add a Video or Written lesson.</div>
           </div>
           <div class="builder-toolbar">
             <p class="builder-toolbar-copy">Optional knowledge check for this module</p>
@@ -649,7 +653,7 @@
     <template id="builder-lesson-template">
       <li class="builder-lesson-card" data-lesson-card data-lesson-key="__LESSON_KEY__" data-lesson-id="" data-has-existing-video="false" data-video-duration="">
         <div class="builder-lesson-header">
-          <h4>Lesson <span data-lesson-pos>__LESSON_NUM__</span></h4>
+          <h4>{% translate "Lesson" %} <span data-lesson-pos>__LESSON_NUM__</span></h4>
           <div class="builder-card-actions">
             <button type="button" class="btn btn-secondary builder-btn-sm" data-move-lesson="up">Move up</button>
             <button type="button" class="btn btn-secondary builder-btn-sm" data-move-lesson="down">Move down</button>
@@ -810,7 +814,7 @@
                 </div>
               </div>
               <div class="builder-toolbar" style="margin-top: var(--space-3);">
-                <button type="button" class="btn btn-secondary builder-btn-sm" data-add-option>Add option</button>
+                <button type="button" class="btn btn-secondary builder-btn-sm" data-add-option>{% translate "Add option" %}</button>
               </div>
             </fieldset>
           </div>

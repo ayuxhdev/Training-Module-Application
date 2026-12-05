@@ -1,10 +1,11 @@
 {% extends "base.html" %}
-{% block title %}{% if form.instance.pk %}Edit{% else %}Add{% endif %} job-role training requirement | Garden's Need Training{% endblock %}
+{% load i18n %}
+{% block title %}{% if form.instance.pk %}{% translate "Edit" %}{% else %}Add{% endif %} job-role training requirement | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
-      <li><a href="{% url 'training:assignment-list' %}">Assignments</a></li>
+      <li><a href="{% url 'training:assignment-list' %}">{% translate "Assignments" %}</a></li>
       <li><a href="{% url 'training:role-requirement-list' %}">Job-role requirements</a></li>
       <li aria-current="page">{% if form.instance.pk %}Edit requirement{% else %}Add requirement{% endif %}</li>
     </ol>
@@ -36,7 +37,7 @@
       <div class="catalog-fields">{{ form.as_div }}</div>
       <div class="catalog-form-actions">
         {% if form.instance.pk or can_create_requirement %}<button class="btn btn-primary" type="submit">Save requirement</button>{% endif %}
-        <a class="btn btn-secondary" href="{% url 'training:role-requirement-list' %}">Cancel</a>
+        <a class="btn btn-secondary" href="{% url 'training:role-requirement-list' %}">{% translate "Cancel" %}</a>
       </div>
     </form>
   </section>

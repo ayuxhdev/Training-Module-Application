@@ -3,6 +3,8 @@
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import OperationalError
 from django.db.models import Q
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import never_cache
 from rest_framework import generics
 from rest_framework.exceptions import APIException, PermissionDenied as APIPermissionDenied
 from rest_framework.parsers import JSONParser
@@ -11,6 +13,7 @@ from rest_framework.response import Response
 from certifications.models import Certificate
 
 from . import certificate_management_services as services
+from .certificate_views import require_premium_certificate_support
 from .certificate_management_serializers import (
     CertificateManagementDetailSerializer, CertificateManagementQuerySerializer,
     CertificateManagementSerializer, CertificateRevocationResultSerializer,
@@ -46,11 +49,18 @@ class CertificateManagementListView(TrainingManagementMixin, generics.ListAPIVie
         return certificates.order_by("-issued_at", "pk")
 
 
+@method_decorator(never_cache, name="dispatch")
 class CertificateManagementDetailView(TrainingManagementMixin, generics.RetrieveAPIView):
     serializer_class = CertificateManagementDetailSerializer
     queryset = Certificate.objects.all()
     http_method_names = ["get", "head", "options"]
     method_permissions = {method: services.VIEW_PERMISSION for method in ("GET", "HEAD", "OPTIONS")}
+
+
+    def get_object(self):
+        certificate = super().get_object()
+        require_premium_certificate_support(self.request, certificate)
+        return certificate
 
 
 class CertificateRevocationView(TrainingManagementMixin, generics.GenericAPIView):

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Certificate signatures" %}{% endblock %}
+{% block content %}
+<div class="catalog-workspace">
+  <header class="page-header">
+    <div class="page-header-main">
+      <h1>{% translate "Certificate signatures" %}</h1>
+      <p class="muted">{% translate "Upload an authorized signature, then activate the design for future certificates." %}</p>
+    </div>
+  </header>
+  <section class="catalog-panel" aria-labelledby="active-design-heading">
+    <header class="catalog-panel-heading"><h2 id="active-design-heading">{% translate "Active design" %}</h2></header>
+    <div class="catalog-panel-body">
+      {% if active_design_id %}
+        <p>{% blocktranslate %}Design {{ active_design_id }} is active.{% endblocktranslate %}</p>
+        {% if can_activate %}
+        <form method="post" action="{% url 'certifications:certificate-design-deactivate' %}">
+          {% csrf_token %}<button type="submit" class="btn btn-secondary">{% translate "Pause future premium issuance" %}</button>
+        </form>
+        {% endif %}
+      {% else %}
+        <p>{% translate "Premium certificates are pending an authorized design. Training completion continues independently." %}</p>
+      {% endif %}
+    </div>
+  </section>
+  <section class="catalog-panel" aria-labelledby="stage-design-heading">
+    <header class="catalog-panel-heading"><h2 id="stage-design-heading">{% translate "Upload a design revision" %}</h2></header>
+    <form method="post" action="{% url 'certifications:certificate-signature-upload' %}" enctype="multipart/form-data" class="catalog-panel-body form-stack">
+      {% csrf_token %}
+      {{ form }}
+      <div class="catalog-form-actions"><button type="submit" class="btn btn-primary">{% translate "Upload revision" %}</button></div>
+    </form>
+  </section>
+  <section class="catalog-panel" aria-labelledby="certificate-design-history">
+    <header class="catalog-panel-heading"><h2 id="certificate-design-history">{% translate "Design history" %}</h2></header>
+    <div class="catalog-panel-body table-scroll">
+      <table class="catalog-table">
+        <thead><tr><th scope="col">{% translate "Design" %}</th><th scope="col">{% translate "Signatory" %}</th><th scope="col">{% translate "Created" %}</th><th scope="col">{% translate "Status" %}</th></tr></thead>
+        <tbody>
+          {% for design in page_obj %}
+            <tr>
+              <th scope="row">{{ design.pk }}</th>
+              <td>{{ design.signatory_name }}</td>
+              <td><time datetime="{{ design.created_at|date:'c' }}">{{ design.created_at|date:"j F Y" }}</time></td>
+              <td>
+                {% if design.pk == active_design_id %}
+                  {% translate "Active" %}
+                {% elif can_activate %}
+                  <form method="post" action="{% url 'certifications:certificate-design-activate' design.pk %}">
+                    {% csrf_token %}<button type="submit" class="btn btn-secondary">{% translate "Activate" %}</button>
+                  </form>
+                {% else %}
+                  {% translate "Inactive" %}
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4">{% translate "No certificate designs have been uploaded." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if page_obj.has_other_pages %}
+      <nav class="record-actions" aria-label="{% translate 'Certificate design pages' %}">
+        {% if page_obj.has_previous %}<a class="btn btn-secondary" rel="prev" href="?page={{ page_obj.previous_page_number }}">{% translate "Previous" %}</a>{% endif %}
+        {% if page_obj.has_next %}<a class="btn btn-secondary" rel="next" href="?page={{ page_obj.next_page_number }}">{% translate "Next" %}</a>{% endif %}
+      </nav>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -13,6 +13,7 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import get_language, gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
@@ -21,6 +22,7 @@ from accounts.lifecycle_authorization import require_lifecycle_permission
 from audit.mixins import AuditedFormMixin
 from audit.services import audit_snapshot, record_event
 from organization.models import Employee
+from training.localization import approved_hindi_content
 from training.models import Lesson, LessonProgress, TrainingAssignment, TrainingVersion
 
 from . import exam_services
@@ -435,7 +437,25 @@ def assessment_overview(request, assignment_pk, assessment_pk):
 	)
 	if assessment.is_revised_final and exam_services.expire_due_attempts(assignment_id=assignment.pk):
 		assignment.refresh_from_db(fields=["status"])
-	return render(request, "assessments/learner_overview.html", _assessment_state(assignment, assessment))
+	state = _assessment_state(assignment, assessment)
+	translation = (
+		approved_hindi_content(assignment.training_version)
+		if assessment.is_revised_final else None
+	)
+	hindi_selected = (get_language() or "en").split("-")[0] == "hi"
+	state.update(
+		hindi_available=translation is not None,
+		hindi_requested=hindi_selected,
+		assessment_heading=(
+			translation[f"assessment.{assessment.pk}.title"]
+			if hindi_selected and translation else assessment.title
+		),
+		translated_instructions=(
+			translation[f"assessment.{assessment.pk}.instructions"]
+			if hindi_selected and translation else ""
+		),
+	)
+	return render(request, "assessments/learner_overview.html", state)
 
 
 def _try_complete_assignment(assignment, actor=None):
@@ -509,7 +529,11 @@ def start_attempt(request, assignment_pk, assessment_pk):
 	)
 	try:
 		if assessment.is_revised_final:
-			attempt, _ = exam_services.start_attempt(request.user, assignment.pk, assessment.pk)
+			preferred = (get_language() or "en").split("-")[0]
+			attempt, _ = exam_services.start_attempt(
+				request.user, assignment.pk, assessment.pk,
+				content_language=request.POST.get("content_language", preferred),
+			)
 		else:
 			attempt, _ = _start_attempt_operation(request, assignment.pk, assessment.pk)
 	except exam_services.ExamConflict as exc:
@@ -572,9 +596,32 @@ def attempt_detail(request, pk):
 	attempt = _owned_attempt(request, pk)
 	if attempt.assessment.is_revised_final:
 		attempt = exam_services.get_attempt(request.user, pk)
+		exam_language = attempt.content_language
+		title = attempt.assessment.title
+		if exam_language == "hi":
+			translation = approved_hindi_content(attempt.assignment.training_version)
+			if translation is not None:
+				title = translation[f"assessment.{attempt.assessment_id}.title"]
 		if attempt.status != AssessmentAttempt.Status.IN_PROGRESS:
-			return render(request, "assessments/exam_result.html", {"attempt": attempt})
+			return render(request, "assessments/exam_result.html", {
+				"attempt": attempt, "exam_heading": title, "exam_language": exam_language,
+			})
 		state = _exam_state_payload(attempt)
+		state["messages"] = {
+			"answered": _("Answered"),
+			"unanswered": _("Unanswered"),
+			"saving": _("Saving answers..."),
+			"saved": _("Answers saved."),
+			"unsaved": _("Unsaved changes."),
+			"reload_conflict": _("Answers changed in another session. Reload to use the answers saved on the server."),
+			"save_error": _("Answers are unsaved. Reconnect and select Retry."),
+			"deadline_error": _("Couldn't verify the deadline. Reload to continue."),
+			"status_error": _("Couldn't verify the exam status. Reconnect and select Retry."),
+			"checking": _("Checking the final assessment status."),
+			"confirm": _("Submit this final assessment?"),
+			"submit_conflict": _("The saved answers changed. Reload before submitting."),
+			"submit_error": _("Submission could not be confirmed. Retry to check the server before submitting again."),
+		}
 		questions = []
 		for question in state["questions"]:
 			answer = state["saved_answers"].get(str(question["id"]))
@@ -587,6 +634,7 @@ def attempt_detail(request, pk):
 			})
 		return render(request, "assessments/exam_attempt.html", {
 			"attempt": attempt, "questions": questions, "state": state,
+			"exam_heading": title, "exam_language": exam_language,
 			"max_response_length": MAX_RESPONSE_LENGTH,
 		})
 	if attempt.status == AssessmentAttempt.Status.IN_PROGRESS:
@@ -764,7 +812,7 @@ def submit_attempt(request, pk):
 
 
 class ExamGradeForm(forms.Form):
-	marks = forms.DecimalField(label="Awarded marks", min_value=0, max_digits=8, decimal_places=2)
+	marks = forms.DecimalField(label=_("Awarded marks"), min_value=0, max_digits=8, decimal_places=2)
 	remarks = forms.CharField(
 		required=False, max_length=MAX_RESPONSE_LENGTH, widget=forms.Textarea(attrs={"rows": 3}),
 	)
@@ -772,7 +820,7 @@ class ExamGradeForm(forms.Form):
 	def __init__(self, answer, data=None):
 		super().__init__(data, prefix=f"grade-{answer.pk}")
 		self.fields["marks"] = forms.DecimalField(
-			label="Awarded marks", min_value=0, max_value=answer.points_possible, max_digits=8, decimal_places=2,
+			label=_("Awarded marks"), min_value=0, max_value=answer.points_possible, max_digits=8, decimal_places=2,
 		)
 		if not answer.response_text:
 			self.initial["marks"] = 0
@@ -814,6 +862,10 @@ def exam_review(request, pk):
 	can_grade = pending and attempt.assignment.employee.is_active and attempt.assignment.status in (
 		TrainingAssignment.Status.ASSIGNED, TrainingAssignment.Status.IN_PROGRESS,
 	)
+	content_language = attempt.content_language
+	translation = (
+		approved_hindi_content(attempt.assignment.training_version) or {} if content_language == "hi" else {}
+	)
 	rows = []
 	data = request.POST if request.method == "POST" else None
 	for answer in written:
@@ -822,6 +874,8 @@ def exam_review(request, pk):
 		rows.append({
 			"answer": answer,
 			"item": item,
+			"prompt": translation.get(f"question.{item.pk}.prompt", item.question_revision.prompt),
+			"criteria": translation.get(f"question.{item.pk}.evaluation_criteria", item.evaluation_criteria),
 			"grade": ExamGradeForm(answer, data) if can_grade and descriptive else None,
 			"descriptive": descriptive,
 		})
@@ -847,4 +901,5 @@ def exam_review(request, pk):
 			error, status = "Correct the marks or remarks before finalizing.", 400
 	return render(request, "assessments/exam_review.html", {
 		"attempt": attempt, "rows": rows, "can_grade": can_grade, "error": error,
+		"content_language": content_language,
 	}, status=status)

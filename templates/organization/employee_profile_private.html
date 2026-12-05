@@ -1,18 +1,19 @@
+{% load i18n %}
 {% if show_private_profile %}
   <section class="org-panel" aria-labelledby="employee-personal-heading">
     <header class="org-panel-heading"><h2 id="employee-personal-heading">Personal information</h2></header>
     <dl class="org-profile">
-      <div><dt>Date of birth</dt><dd>{{ employee.date_of_birth|date:"Y-m-d"|default:"Not provided" }}</dd></div>
-      <div><dt>Age</dt><dd>{{ employee.age|default_if_none:"Not available" }}</dd></div>
+      <div><dt>{% translate "Date of birth" %}</dt><dd>{{ employee.date_of_birth|date:"Y-m-d"|default:"Not provided" }}</dd></div>
+      <div><dt>{% translate "Age" %}</dt><dd>{{ employee.age|default_if_none:"Not available" }}</dd></div>
       <div><dt>Personal email</dt><dd>{{ employee.personal_email|default:"Not provided" }}</dd></div>
       <div><dt>Personal phone</dt><dd>{{ employee.personal_phone|default:"Not provided" }}</dd></div>
     </dl>
   </section>
   <section class="org-panel" aria-labelledby="employee-qualifications-heading">
-    <header class="org-panel-heading"><h2 id="employee-qualifications-heading">Education and qualifications</h2></header>
+    <header class="org-panel-heading"><h2 id="employee-qualifications-heading">{% translate "Education and qualifications" %}</h2></header>
     <div class="org-panel-body">
       {% if qualifications %}
-        <div class="table-scroll" role="region" aria-label="Education and qualifications" tabindex="0">
+        <div class="table-scroll" role="region" aria-label="{% translate 'Education and qualifications' %}" tabindex="0">
           <table class="org-table">
             <thead><tr><th scope="col">Qualification</th><th scope="col">Type</th><th scope="col">Institution</th><th scope="col">Year</th></tr></thead>
             <tbody>

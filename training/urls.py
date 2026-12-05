@@ -8,7 +8,7 @@ from .builder_views import (
     course_builder_preview_view,
     course_builder_publish_view,
 )
-from . import physical_views
+from . import localization_views, physical_views
 from .views import (
     LessonCreateView,
     LessonUpdateView,
@@ -81,6 +81,8 @@ urlpatterns = [
     path("versions/<int:version_pk>/builder/", CourseBuilderVersionView.as_view(), name="builder-version"),
     path("versions/<int:version_pk>/builder/clone/", clone_version_to_draft_view, name="builder-version-clone"),
     path("versions/<int:version_pk>/builder/preview/", course_builder_preview_view, name="builder-preview"),
+    path("versions/<int:version_pk>/translation/hindi/", localization_views.edit_translation, name="translation-edit"),
+    path("versions/<int:version_pk>/translation/hindi/approve/", localization_views.approve_translation, name="translation-approve"),
     path("versions/<int:version_pk>/builder/publish/", course_builder_publish_view, name="builder-publish"),
     path("versions/<int:pk>/edit/", TrainingVersionUpdateView.as_view(), name="version-update"),
     path("versions/<int:pk>/publish/", publish_version, name="version-publish"),

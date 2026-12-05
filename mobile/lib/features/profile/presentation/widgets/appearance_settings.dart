@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:training_app/core/presentation/components/cinematic_notice.dart';
 import 'package:training_app/core/theme/appearance_controller.dart';
@@ -19,7 +20,7 @@ class AppearanceSettings extends ConsumerWidget {
             Expanded(
               child: Semantics(
                 header: true,
-                child: Text(
+                child: LocalizedText(
                   'Appearance',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
@@ -85,7 +86,7 @@ class AppearanceSettings extends ConsumerWidget {
                   : 'Could not save appearance. Your choice is active for this session.',
               child: OutlinedButton(
                 onPressed: controller.retry,
-                child: const Text('Retry appearance setting'),
+                child: const LocalizedText('Retry appearance setting'),
               ),
             ),
           ),

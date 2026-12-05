@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
@@ -219,7 +220,7 @@ class _AssignmentReportScreenState
       if (auth is! AuthAuthenticated ||
           !canViewAssignmentReports(auth.identity)) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Assignment reports')),
+          appBar: AppBar(title: const LocalizedText('Assignment reports')),
           body: const Center(
             child: Text(
               'You do not have permission to view assignment reports.',
@@ -299,7 +300,7 @@ class _AssignmentReportScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Assignment reports'),
+        title: const LocalizedText('Assignment reports'),
         actions: [
           Semantics(
             label: 'Filter assignments, $activeCount active',
@@ -488,7 +489,7 @@ class _AssignmentReportScreenState
       chips.add(
         InputChip(
           avatar: const Icon(Icons.warning_amber_rounded, size: 16),
-          label: const Text('Overdue only'),
+          label: const LocalizedText('Overdue only'),
           onDeleted: () =>
               _applyQuery(_query.copyWith(clearOverdue: true, page: 1)),
         ),
@@ -558,7 +559,7 @@ class _AssignmentReportScreenState
         action: _query.hasActiveFilters
             ? OutlinedButton.icon(
                 icon: const Icon(Icons.filter_alt_off),
-                label: const Text('Reset filters'),
+                label: const LocalizedText('Reset filters'),
                 onPressed: _clearAllFilters,
               )
             : null,
@@ -602,7 +603,7 @@ class _AssignmentReportScreenState
 
           final prevButton = TextButton.icon(
             icon: const Icon(Icons.chevron_left),
-            label: const Text('Previous'),
+            label: const LocalizedText('Previous'),
             onPressed: page.page > 1 && !isLoading
                 ? () {
                     final newPage = page.page - 1;
@@ -619,7 +620,7 @@ class _AssignmentReportScreenState
           );
 
           final nextButton = TextButton.icon(
-            label: const Text('Next'),
+            label: const LocalizedText('Next'),
             icon: const Icon(Icons.chevron_right),
             onPressed: page.hasMore && !isLoading
                 ? () {
@@ -1128,7 +1129,7 @@ class _AssignmentReportFilterSheetState
                           ),
                         const DropdownMenuItem(
                           value: null,
-                          child: Text('All statuses'),
+                          child: LocalizedText('All statuses'),
                         ),
                         ...widget.filterOptions.statuses.map(
                           (s) => DropdownMenuItem(
@@ -1169,7 +1170,7 @@ class _AssignmentReportFilterSheetState
                           ),
                         const DropdownMenuItem(
                           value: null,
-                          child: Text('All departments'),
+                          child: LocalizedText('All departments'),
                         ),
                         ...widget.filterOptions.departments.map(
                           (d) => DropdownMenuItem(
@@ -1212,7 +1213,7 @@ class _AssignmentReportFilterSheetState
                           ),
                         const DropdownMenuItem(
                           value: null,
-                          child: Text('All job roles'),
+                          child: LocalizedText('All job roles'),
                         ),
                         ...widget.filterOptions.jobRoles.map(
                           (r) => DropdownMenuItem(
@@ -1255,7 +1256,7 @@ class _AssignmentReportFilterSheetState
                           ),
                         const DropdownMenuItem(
                           value: null,
-                          child: Text('All courses'),
+                          child: LocalizedText('All courses'),
                         ),
                         ...widget.filterOptions.trainings.map(
                           (t) => DropdownMenuItem(
@@ -1310,7 +1311,7 @@ class _AssignmentReportFilterSheetState
                             ),
                           const DropdownMenuItem(
                             value: null,
-                            child: Text('All versions'),
+                            child: LocalizedText('All versions'),
                           ),
                           ...availableVersions.map(
                             (v) => DropdownMenuItem(
@@ -1333,7 +1334,7 @@ class _AssignmentReportFilterSheetState
                     // Overdue Only Switch
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Overdue assignments only'),
+                      title: const LocalizedText('Overdue assignments only'),
                       subtitle: const Text(
                         'Show only assignments that have passed their deadline.',
                       ),
@@ -1352,10 +1353,13 @@ class _AssignmentReportFilterSheetState
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: [
-                TextButton(onPressed: _reset, child: const Text('Reset')),
+                TextButton(
+                  onPressed: _reset,
+                  child: const LocalizedText('Reset'),
+                ),
                 FilledButton(
                   onPressed: _apply,
-                  child: const Text('Apply filters'),
+                  child: const LocalizedText('Apply filters'),
                 ),
               ],
             ),

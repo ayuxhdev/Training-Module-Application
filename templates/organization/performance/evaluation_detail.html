@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}Performance evaluation | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="org-workspace management-workspace">
@@ -10,19 +11,19 @@
     <a class="btn btn-secondary" href="{% url 'organization:performance-evaluations' %}">Back to evaluations</a>
   </header>
   <section class="org-panel" aria-labelledby="evaluation-details-heading">
-    <header class="org-panel-heading"><h2 id="evaluation-details-heading">Evaluation details</h2></header>
+    <header class="org-panel-heading"><h2 id="evaluation-details-heading">{% translate "Evaluation details" %}</h2></header>
     <dl class="org-profile">
       <div><dt>Job role at evaluation</dt><dd>{{ evaluation.job_role_name_snapshot }}</dd></div>
-      <div><dt>Evaluator</dt><dd>{{ evaluation.evaluator.get_username }}</dd></div>
-      <div><dt>Designated reviewer</dt><dd>{{ evaluation.reviewer.get_username|default:"None designated" }}</dd></div>
+      <div><dt>{% translate "Evaluator" %}</dt><dd>{{ evaluation.evaluator.get_username }}</dd></div>
+      <div><dt>{% translate "Designated reviewer" %}</dt><dd>{{ evaluation.reviewer.get_username|default:"None designated" }}</dd></div>
       {% if evaluation.finalized_at %}
         <div><dt>Finalized</dt><dd>{{ evaluation.finalized_at|date:"Y-m-d H:i" }}</dd></div>
       {% endif %}
-      {% if not form %}<div><dt>Remarks</dt><dd>{{ evaluation.remarks|default:"None"|linebreaksbr }}</dd></div>{% endif %}
+      {% if not form %}<div><dt>{% translate "Remarks" %}</dt><dd>{{ evaluation.remarks|default:"None"|linebreaksbr }}</dd></div>{% endif %}
     </dl>
   </section>
   <section class="org-panel" aria-labelledby="evaluation-competencies-heading">
-    <header class="org-panel-heading"><h2 id="evaluation-competencies-heading">Competency observations</h2></header>
+    <header class="org-panel-heading"><h2 id="evaluation-competencies-heading">{% translate "Competency observations" %}</h2></header>
     {% if form %}
       <form method="post" class="form-stack org-form">
         {% csrf_token %}
@@ -48,7 +49,7 @@
             {% include "components/management_field.html" with field=field %}
           {% endfor %}
         </div>
-        <div class="org-form-actions"><button class="btn btn-primary" type="submit">Apply action</button></div>
+        <div class="org-form-actions"><button class="btn btn-primary" type="submit">{% translate "Apply action" %}</button></div>
       </form>
     {% else %}
       <div class="org-panel-body">
@@ -56,13 +57,13 @@
           <section class="management-form-section" aria-labelledby="observed-{{ row.item.pk }}">
             <h3 id="observed-{{ row.item.pk }}">{{ row.item.competency_name_snapshot }}</h3>
             <dl class="org-profile">
-              {% if row.item.competency_description_snapshot %}<div><dt>Competency criteria</dt><dd>{{ row.item.competency_description_snapshot|linebreaksbr }}</dd></div>{% endif %}
+              {% if row.item.competency_description_snapshot %}<div><dt>{% translate "Competency criteria" %}</dt><dd>{{ row.item.competency_description_snapshot|linebreaksbr }}</dd></div>{% endif %}
               <div><dt>Rating scale</dt><dd>{{ row.item.scale_name_snapshot }}</dd></div>
-              <div><dt>Expected level</dt><dd>{{ row.item.expected_label }} ({{ row.item.expected_value }})</dd></div>
-              <div><dt>Observed level</dt><dd>{{ row.observed_label }}</dd></div>
-              <div><dt>Gap</dt><dd>{{ row.item.gap|default_if_none:"Not assessed" }}</dd></div>
-              <div><dt>Evidence</dt><dd>{{ row.item.evidence|default:"None"|linebreaksbr }}</dd></div>
-              <div><dt>Remarks</dt><dd>{{ row.item.remarks|default:"None"|linebreaksbr }}</dd></div>
+              <div><dt>{% translate "Expected level" %}</dt><dd>{{ row.item.expected_label }} ({{ row.item.expected_value }})</dd></div>
+              <div><dt>{% translate "Observed level" %}</dt><dd>{{ row.observed_label }}</dd></div>
+              <div><dt>{% translate "Gap" %}</dt><dd>{{ row.item.gap|default_if_none:"Not assessed" }}</dd></div>
+              <div><dt>{% translate "Evidence" %}</dt><dd>{{ row.item.evidence|default:"None"|linebreaksbr }}</dd></div>
+              <div><dt>{% translate "Remarks" %}</dt><dd>{{ row.item.remarks|default:"None"|linebreaksbr }}</dd></div>
             </dl>
           </section>
         {% empty %}

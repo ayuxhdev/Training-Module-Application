@@ -53,6 +53,7 @@ class TrainingVersion(TimestampedModel):
     change_summary = models.TextField(blank=True)
     delivery_type = models.CharField(max_length=10, choices=DeliveryType, default=DeliveryType.DIGITAL)
     revised_final = models.BooleanField(default=False, editable=False)
+    uses_premium_certificate = models.BooleanField(default=False, editable=False)
     physical_delivery_notes = models.TextField(blank=True, default="")
     attendance_required = models.BooleanField(default=False)
     practical_evaluation_criteria = models.TextField(blank=True, default="")
@@ -122,6 +123,7 @@ class TrainingVersion(TimestampedModel):
                     "Published versions may only transition to retired.")
         elif self.status == self.Status.DRAFT:
             require(not self.revised_final, "Examination policy is set during publication.")
+            require(not self.uses_premium_certificate, "Certificate policy is set during publication.")
         else:
             require(self.status == self.Status.PUBLISHED and self.pk, "Create a draft before publishing.")
             self.validate_physical_configuration()
@@ -140,6 +142,10 @@ class TrainingVersion(TimestampedModel):
                 require(not self.modules.exists() and not self.assessments.exists(),
                         "Physical-only training cannot include online lessons or assessments. Choose Hybrid to keep them.")
                 self.revised_final = False
+            from .localization import validate_hindi_publication
+
+            validate_hindi_publication(self)
+            self.uses_premium_certificate = True
 
     def validate_delete(self):
         require(self.original().status == self.Status.DRAFT, "Published training versions cannot be deleted.")
@@ -513,5 +519,6 @@ class VideoWatchSession(AssignmentLessonRecord):
         # Seeking backwards is allowed. Session duration is not unique content coverage.
 
 
-# Register physical-training models with the training app.
+# Register curriculum translations and physical-training models with the training app.
+from .localization_models import TrainingVersionTranslation  # noqa: E402, F401
 from .physical_models import PhysicalTrainingParticipant, PhysicalTrainingSession, PracticalEvaluation  # noqa: E402, F401
