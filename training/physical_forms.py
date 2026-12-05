@@ -1,22 +1,25 @@
 from django import forms
 from django.contrib.auth import get_user_model
 from django.db.models import Q
+from django.utils.translation import gettext as _, gettext_lazy
 
 from .models import PhysicalTrainingParticipant, PhysicalTrainingSession, TrainingAssignment, TrainingVersion
 from .physical_services import RECORD_PHYSICAL_ATTENDANCE, RECORD_PRACTICAL_EVALUATION
 
 
 class PhysicalSessionForm(forms.Form):
-    version = forms.ModelChoiceField(queryset=TrainingVersion.objects.none(), label="Training version")
+    version = forms.ModelChoiceField(queryset=TrainingVersion.objects.none(), label=gettext_lazy("Training version"))
     scheduled_at = forms.DateTimeField(
-        label="Starts at",
+        label=gettext_lazy("Starts at"),
         widget=forms.DateTimeInput(format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"}),
     )
-    location = forms.CharField(max_length=200)
-    trainer = forms.ModelChoiceField(queryset=get_user_model().objects.none())
-    instructions = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 3}))
+    location = forms.CharField(label=gettext_lazy("Location"), max_length=200)
+    trainer = forms.ModelChoiceField(queryset=get_user_model().objects.none(), label=gettext_lazy("Trainer"))
+    instructions = forms.CharField(
+        label=gettext_lazy("Instructions"), required=False, widget=forms.Textarea(attrs={"rows": 3}),
+    )
     remarks = forms.CharField(
-        label="Staff remarks", required=False, widget=forms.Textarea(attrs={"rows": 3}),
+        label=gettext_lazy("Staff remarks"), required=False, widget=forms.Textarea(attrs={"rows": 3}),
     )
 
     def __init__(self, *args, session=None, **kwargs):
@@ -57,7 +60,9 @@ class AssignmentChoiceField(forms.ModelChoiceField):
 
 
 class PhysicalParticipantForm(forms.Form):
-    assignment = AssignmentChoiceField(queryset=TrainingAssignment.objects.none(), label="Employee assignment")
+    assignment = AssignmentChoiceField(
+        queryset=TrainingAssignment.objects.none(), label=gettext_lazy("Employee assignment"),
+    )
 
     def __init__(self, *args, session, actor, **kwargs):
         super().__init__(*args, **kwargs)
@@ -70,16 +75,23 @@ class PhysicalParticipantForm(forms.Form):
 
 
 class PhysicalAttendanceForm(forms.Form):
-    attendance = forms.ChoiceField(choices=(
-        (PhysicalTrainingParticipant.Attendance.PRESENT, "Present"),
-        (PhysicalTrainingParticipant.Attendance.ABSENT, "Absent"),
+    attendance = forms.ChoiceField(label=gettext_lazy("Attendance"), choices=(
+        (PhysicalTrainingParticipant.Attendance.PRESENT, gettext_lazy("Present")),
+        (PhysicalTrainingParticipant.Attendance.ABSENT, gettext_lazy("Absent")),
     ))
 
 
 class PracticalEvaluationForm(forms.Form):
-    marks_obtained = forms.DecimalField(label="Marks obtained", min_value=0, max_digits=7, decimal_places=2, required=False)
-    remarks = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 3}))
-    action = forms.ChoiceField(choices=(("pending", "Save as pending"), ("finalized", "Finalize evaluation")))
+    marks_obtained = forms.DecimalField(
+        label=gettext_lazy("Marks obtained"), min_value=0, max_digits=7, decimal_places=2, required=False,
+    )
+    remarks = forms.CharField(
+        label=gettext_lazy("Remarks"), required=False, widget=forms.Textarea(attrs={"rows": 3}),
+    )
+    action = forms.ChoiceField(label=gettext_lazy("Action"), choices=(
+        ("pending", gettext_lazy("Save as pending")),
+        ("finalized", gettext_lazy("Finalize evaluation")),
+    ))
 
     def __init__(self, *args, participant, **kwargs):
         super().__init__(*args, **kwargs)
@@ -87,16 +99,19 @@ class PracticalEvaluationForm(forms.Form):
         if evaluation is not None:
             self.initial.update(marks_obtained=evaluation.marks_obtained, remarks=evaluation.remarks)
             if evaluation.status == evaluation.Status.FINALIZED:
-                self.fields["action"].choices = (("finalized", "Save correction"),)
+                self.fields["action"].choices = (("finalized", _("Save correction")),)
                 self.initial["action"] = "finalized"
         version = participant.session.training_version
         self.fields["marks_obtained"].help_text = (
-            f"Maximum {version.practical_maximum_marks}; passing mark {version.practical_passing_marks}."
+            _("Maximum %(maximum)s; passing mark %(passing)s.") % {
+                "maximum": version.practical_maximum_marks,
+                "passing": version.practical_passing_marks,
+            }
         )
 
 
 class SessionStatusForm(forms.Form):
-    status = forms.ChoiceField(choices=(
-        (PhysicalTrainingSession.Status.COMPLETED, "Completed"),
-        (PhysicalTrainingSession.Status.CANCELLED, "Cancelled"),
+    status = forms.ChoiceField(label=gettext_lazy("Status"), choices=(
+        (PhysicalTrainingSession.Status.COMPLETED, gettext_lazy("Completed")),
+        (PhysicalTrainingSession.Status.CANCELLED, gettext_lazy("Cancelled")),
     ))

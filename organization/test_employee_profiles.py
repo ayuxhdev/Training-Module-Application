@@ -7,11 +7,14 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.template.loader import render_to_string
+from django.test import SimpleTestCase
 from django.urls import reverse
+from django.utils import timezone, translation
 
 from certifications.services import issue_completed_assignment_certificate
 from config.model_test_utils import CurriculumTestCase
-from training.models import TrainingAssignment
+from training.models import TrainingAssignment, TrainingVersion
 
 from .models import Employee, EmployeeExperience, EmployeeQualification
 from .profile_history import employee_learning_history
@@ -247,3 +250,51 @@ class ExpandedEmployeeProfileTests(CurriculumTestCase):
         own = employee_learning_history(self.employee_user, self.employee)
         self.assertEqual(own["certificates"][0]["number"], certificate.certificate_number)
         self.assertEqual(own["certificates"][0]["pk"], certificate.pk)
+
+    def test_profile_links_only_in_scope_physical_training_evidence(self):
+        version = TrainingVersion.objects.create(
+            training=self.training, version_number=2, title="Safety practical", created_by=self.user,
+            delivery_type=TrainingVersion.DeliveryType.PHYSICAL,
+            physical_delivery_notes="Bring protective equipment.", attendance_required=True,
+        )
+        version.status = TrainingVersion.Status.PUBLISHED
+        version.published_by = self.user
+        version.published_at = timezone.now()
+        version.save()
+        assignment = TrainingAssignment.objects.create(
+            employee=self.employee, training_version=version, assigned_by=self.user,
+            department_at_assignment=self.department, job_role_at_assignment=self.role,
+        )
+        physical_url = reverse("training:assignment-detail", args=[assignment.pk])
+        digital_url = reverse("training:assignment-detail", args=[self.assignment.pk])
+
+        self.client.force_login(self.manager_user)
+        response = self.client.get(self.detail_url())
+        self.assertContains(response, f'href="{physical_url}#physical-progress-heading"')
+        self.assertNotContains(response, f'href="{digital_url}#physical-progress-heading"')
+        self.assertContains(self.client.get(physical_url), 'id="physical-progress-heading"')
+
+        outside_user = get_user_model().objects.create_user(username="profile-outside-manager")
+        outside_user.groups.add(Group.objects.get(name="Manager"))
+        self.add_employee("A3-OUTSIDE-MANAGER", user=outside_user)
+        self.client.force_login(outside_user)
+        self.assertEqual(self.client.get(self.detail_url()).status_code, 404)
+        self.assertEqual(self.client.get(physical_url).status_code, 404)
+
+
+class EmployeeAssessmentHistoryDisplayTests(SimpleTestCase):
+    def test_pending_grade_is_not_a_failure_and_expired_pass_keeps_its_result(self):
+        with translation.override("en"):
+            page = render_to_string("organization/employee_profile_learning.html", {
+                "learning": {"can_view_assignments": True, "attempts": [
+                    {"status": "PENDING_REVIEW", "passed": None, "score_points": 99, "maximum_points": 100},
+                    {"status": "EXPIRED", "passed": True, "score_points": 10, "maximum_points": 10},
+                ]},
+            })
+
+        self.assertIn("Pending evaluation</span>", page)
+        self.assertIn("Passed</span>", page)
+        self.assertIn("Time expired</span>", page)
+        self.assertNotIn("Not passed", page)
+        self.assertNotIn("99 / 100", page)
+        self.assertIn("10 / 10", page)

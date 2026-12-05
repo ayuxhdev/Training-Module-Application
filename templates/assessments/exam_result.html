@@ -1,23 +1,23 @@
 {% extends "base.html" %}
 {% load tz i18n %}
-{% block title %}{{ exam_heading }} | Examination result | Garden's Need Training{% endblock %}
+{% block title %}{{ exam_heading }} | {% translate "Examination result" %} | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
   <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
       <li><a href="{% url 'training:assignment-detail' attempt.assignment_id %}">{% translate "Assignment" %}</a></li>
       <li><a href="{% url 'assessments:learner-overview' attempt.assignment_id attempt.assessment_id %}">{{ exam_heading }}</a></li>
-      <li aria-current="page">Attempt {{ attempt.attempt_number }} result</li>
+      <li aria-current="page">{% blocktranslate with number=attempt.attempt_number %}Attempt {{ number }} result{% endblocktranslate %}</li>
     </ol>
   </nav>
   <header class="page-header">
     <div class="page-header-main">
-      <h1>{{ exam_heading }} result</h1>
-      <p class="muted">Attempt {{ attempt.attempt_number }}</p>
+      <h1>{% blocktranslate %}{{ exam_heading }} result{% endblocktranslate %}</h1>
+      <p class="muted">{% blocktranslate with number=attempt.attempt_number %}Attempt {{ number }}{% endblocktranslate %}</p>
     </div>
     <div class="header-badges">
       <span class="status-badge {% if attempt.passed %}status-completed{% elif attempt.status == 'PENDING_REVIEW' %}status-in_progress{% else %}status-inactive{% endif %}">
-        {% if attempt.passed is True %}{% translate "Passed" %}{% elif attempt.passed is False %}{% translate "Not passed" %}{% else %}{{ attempt.get_status_display }}{% endif %}
+        {% if attempt.passed is True %}{% translate "Passed" %}{% elif attempt.passed is False %}{% translate "Not passed" %}{% else %}{% translate attempt.get_status_display %}{% endif %}
       </span>
     </div>
   </header>
@@ -42,7 +42,7 @@
     <p class="catalog-notice" role="status">{% translate "Time expired. The server submitted your saved answers." %}</p>
   {% endif %}
   {% if attempt.submitted_at %}
-    <p>Recorded <time datetime="{{ attempt.submitted_at|date:'c' }}">{{ attempt.submitted_at|localtime|date:"Y-m-d H:i T" }}</time>.</p>
+    <p>{% translate "Recorded at" %} <time datetime="{{ attempt.submitted_at|date:'c' }}">{{ attempt.submitted_at|localtime|date:"Y-m-d H:i T" }}</time>.</p>
   {% endif %}
   <p>
     <a class="btn btn-primary" href="{% url 'assessments:learner-overview' attempt.assignment_id attempt.assessment_id %}">{% translate "View attempts and next steps" %}</a>

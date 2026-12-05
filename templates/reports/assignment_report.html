@@ -77,19 +77,18 @@
       <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">{% translate "Team assignments" %}</a>
       <a class="btn btn-primary"
          href="{% url 'reports:assignment-report-export' %}{% if page_query %}?{{ page_query }}{% endif %}"
-         aria-label="Download the filtered assignment report as a CSV file">{% translate "Download CSV" %}</a>
+         aria-label="{% translate 'Download the filtered assignment report as a CSV file' %}">{% translate "Download CSV" %}</a>
     </div>
   </header>
 
   <p class="catalog-notice">
-    {% if role == "company" %}<strong>Reporting scope:</strong> company-wide.
-    {% else %}<strong>Reporting scope:</strong> assignments for employees in your reporting team.{% endif %}
+    {% if role == "company" %}<strong>{% translate "Reporting scope:" %}</strong> {% translate "company-wide." %}
+    {% else %}<strong>{% translate "Reporting scope:" %}</strong> {% translate "assignments for employees in your reporting team." %}{% endif %}
   </p>
 
   {% if export_limit_exceeded %}
     <p class="catalog-validation" role="alert">
-      This report contains more than {{ export_max_rows }} assignments, so no CSV was generated.
-      Narrow the filters and try again.
+      {% blocktranslate %}This report contains more than {{ export_max_rows }} assignments, so no CSV was generated. Narrow the filters and try again.{% endblocktranslate %}
     </p>
   {% endif %}
 
@@ -97,11 +96,11 @@
     <header class="catalog-panel-heading">
       <div class="management-section-copy">
         <h2 id="assignment-report-filters-heading">{% translate "Filter assignments" %}</h2>
-        <p>Use these filters to narrow the results.</p>
+        <p>{% translate "Use these filters to narrow the results." %}</p>
       </div>
     </header>
     <form method="get" class="form-stack catalog-form">
-      {% if filter_form.errors %}<p class="catalog-validation" role="alert">Please review the filters below and correct any errors.</p>{% endif %}
+      {% if filter_form.errors %}<p class="catalog-validation" role="alert">{% translate "Please review the filters below and correct any errors." %}</p>{% endif %}
       {{ filter_form.non_field_errors }}
       <div class="catalog-fields report-filters">
         <div>
@@ -148,19 +147,19 @@
     <header class="catalog-panel-heading">
       <div class="management-section-copy">
         <h2 id="assignment-report-results-heading">{% translate "Assignment results" %}</h2>
-        <p>Employee, training, timeline and completion information for assignments in scope.</p>
+        <p>{% translate "Employee, training, timeline and completion information for assignments in scope." %}</p>
       </div>
       <div class="page-header-actions">
         <a class="btn btn-secondary"
            href="{% url 'reports:assignment-report-export' %}{% if page_query %}?{{ page_query }}{% endif %}"
-           aria-label="Download the filtered assignment report as a CSV file">{% translate "Download CSV" %}</a>
+           aria-label="{% translate 'Download the filtered assignment report as a CSV file' %}">{% translate "Download CSV" %}</a>
       </div>
     </header>
     <div class="management-results-bar">
       {% if paginator.count %}
-        <p class="muted">Showing {{ page_obj.start_index }}-{{ page_obj.end_index }} of {{ paginator.count }} assignments.</p>
+        <p class="muted">{% blocktranslate with start=page_obj.start_index end=page_obj.end_index total=paginator.count %}Showing {{ start }}-{{ end }} of {{ total }} assignments.{% endblocktranslate %}</p>
       {% else %}
-        <p class="muted">Showing 0 assignments.</p>
+        <p class="muted">{% translate "Showing 0 assignments." %}</p>
       {% endif %}
       {% if page_obj.has_other_pages %}
         <nav class="record-actions" aria-label="Assignment report pages">
@@ -170,7 +169,7 @@
           {% else %}
             <span class="btn btn-secondary" aria-disabled="true">{% translate "Previous" %}</span>
           {% endif %}
-          <span class="muted">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+          <span class="muted">{% blocktranslate with current=page_obj.number total=paginator.num_pages %}Page {{ current }} of {{ total }}{% endblocktranslate %}</span>
           {% if page_obj.has_next %}
             <a class="btn btn-secondary" rel="next" aria-label="{% translate 'Next page' %}"
                href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">{% translate "Next" %}</a>
@@ -180,7 +179,7 @@
         </nav>
       {% endif %}
     </div>
-    <p class="management-scroll-hint" id="report-table-help">Scroll horizontally to view all columns. Keyboard: focus this table region and use the arrow keys.</p>
+    <p class="management-scroll-hint" id="report-table-help">{% translate "Scroll horizontally to view all columns. Keyboard: focus this table region and use the arrow keys." %}</p>
     <div class="table-scroll catalog-table-scroll management-table-region" role="region" aria-label="Assignment report results" aria-describedby="report-table-help" tabindex="0">
       <table class="catalog-table assignment-report-table">
         <thead>
@@ -205,7 +204,7 @@
             <td class="col-department">{{ assignment.department_at_assignment.name }}</td>
             <td class="col-job-role">{{ assignment.job_role_at_assignment.name }}</td>
             <td class="col-training">{{ assignment.training_version.training.catalog_title }}</td>
-            <td class="col-version">{{ assignment.training_version.title }} · Version {{ assignment.training_version.version_number }}</td>
+            <td class="col-version">{{ assignment.training_version.title }} · {% blocktranslate with version=assignment.training_version.version_number %}Version {{ version }}{% endblocktranslate %}</td>
             <td class="col-date"><time datetime="{{ assignment.assigned_at|date:'c' }}">{{ assignment.assigned_at|date:"M j, Y" }}</time></td>
             <td class="col-date">
               {% if assignment.due_at %}
@@ -214,7 +213,7 @@
                 <span class="muted">{% translate "No deadline" %}</span>
               {% endif %}
             </td>
-            <td class="col-status"><span class="status-badge status-{{ assignment.status|lower }}">{{ assignment.get_status_display }}</span></td>
+            <td class="col-status"><span class="status-badge status-{{ assignment.status|lower }}">{% translate assignment.get_status_display %}</span></td>
             <td class="col-overdue">
               {% if assignment.is_overdue %}
                 <span class="status-badge status-overdue">{% translate "Overdue" %}</span>
@@ -242,7 +241,7 @@
             </td>
           </tr>
         {% empty %}
-          <tr><td class="catalog-empty" colspan="11">No assignments match the selected filters within your reporting scope.</td></tr>
+          <tr><td class="catalog-empty" colspan="11">{% translate "No assignments match the selected filters within your reporting scope." %}</td></tr>
         {% endfor %}
         </tbody>
       </table>

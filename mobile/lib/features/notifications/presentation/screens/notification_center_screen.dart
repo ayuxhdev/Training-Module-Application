@@ -161,8 +161,10 @@ class _NotificationCenterScreenState
                       children: [
                         CinematicHero(
                           eyebrow: 'Notification center',
-                          title: 'Your updates',
-                          subtitle: 'Stay in step with your training.',
+                          title: context.tr('Your updates'),
+                          subtitle: context.tr(
+                            'Stay in step with your training.',
+                          ),
                           icon: Icons.notifications_none_rounded,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,11 +173,23 @@ class _NotificationCenterScreenState
                                 liveRegion: true,
                                 child: Text(
                                   unread.isLoading
-                                      ? 'Checking unread notifications…'
+                                      ? context.tr(
+                                          'Checking unread notifications…',
+                                        )
                                       : unread.hasError ||
                                             unread.asData?.value == null
-                                      ? 'Unread count unavailable'
-                                      : '${unread.asData!.value} unread · ${feed.count} notification${feed.count == 1 ? '' : 's'}',
+                                      ? context.tr('Unread count unavailable')
+                                      : context.tr(
+                                          feed.count == 1
+                                              ? '{unread} unread · {total} notification'
+                                              : '{unread} unread · {total} notifications',
+                                          {
+                                            'unread': context.number(
+                                              unread.asData!.value!,
+                                            ),
+                                            'total': context.number(feed.count),
+                                          },
+                                        ),
                                 ),
                               ),
                               if (unread.hasError)
@@ -184,7 +198,9 @@ class _NotificationCenterScreenState
                                     notificationUnreadCountProvider,
                                   ),
                                   icon: const Icon(Icons.refresh),
-                                  label: const Text('Refresh unread count'),
+                                  label: const LocalizedText(
+                                    'Refresh unread count',
+                                  ),
                                 ),
                               if (feed.busy)
                                 Padding(
@@ -193,7 +209,9 @@ class _NotificationCenterScreenState
                                   ),
                                   child: Semantics(
                                     liveRegion: true,
-                                    child: const Text('Saving read status…'),
+                                    child: const LocalizedText(
+                                      'Saving read status…',
+                                    ),
                                   ),
                                 ),
                             ],
@@ -204,7 +222,9 @@ class _NotificationCenterScreenState
                             padding: EdgeInsets.only(bottom: AppSpacing.sm),
                             child: Semantics(
                               liveRegion: true,
-                              child: const Text('Updating notifications…'),
+                              child: const LocalizedText(
+                                'Updating notifications…',
+                              ),
                             ),
                           ),
                         if (feed.filterError != null)
@@ -355,7 +375,15 @@ class _NotificationCenterScreenState
           Semantics(
             liveRegion: true,
             child: Text(
-              'Showing ${feed.items.length} of ${feed.count} notification${feed.count == 1 ? '' : 's'}',
+              context.tr(
+                feed.count == 1
+                    ? 'Showing {shown} of {total} notification'
+                    : 'Showing {shown} of {total} notifications',
+                {
+                  'shown': context.number(feed.items.length),
+                  'total': context.number(feed.count),
+                },
+              ),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colors.onSurfaceVariant,
               ),
@@ -389,8 +417,10 @@ class _NotificationCenterScreenState
       return EmptyView(
         icon: Icons.search_off_outlined,
         title: 'No matching notifications',
-        message:
-            'No notifications match "${feed.query}". Try adjusting your search query.',
+        message: context.tr(
+          'No notifications match "{query}". Try adjusting your search query.',
+          {'query': feed.query},
+        ),
         action: TextButton(
           style: TextButton.styleFrom(
             minimumSize: const Size(48, 48),
@@ -442,7 +472,7 @@ class _NotificationCenterScreenState
                   : () =>
                         ref.read(notificationListProvider.notifier).loadMore(),
               icon: const Icon(Icons.expand_more),
-              label: Text(
+              label: LocalizedText(
                 feed.loadingMore ? 'Loading more…' : 'Load more notifications',
               ),
             ),
@@ -476,6 +506,7 @@ class _NotificationCard extends StatelessWidget {
     final locale = MaterialLocalizations.of(context);
     final received =
         '${locale.formatMediumDate(local)}, ${locale.formatTimeOfDay(TimeOfDay.fromDateTime(local))}';
+    final readStatus = context.tr(item.isRead ? 'Read' : 'Unread');
     return Card(
       margin: const EdgeInsets.only(bottom: AppSpacing.md),
       color: item.isRead ? colors.surface : colors.surfaceContainerLow,
@@ -516,9 +547,9 @@ class _NotificationCard extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             Semantics(
-              label: 'Status: ${item.isRead ? "Read" : "Unread"}',
+              label: context.tr('Status: {status}', {'status': readStatus}),
               child: Text(
-                item.isRead ? 'Read' : 'Unread',
+                readStatus,
                 style: theme.textTheme.labelLarge?.copyWith(
                   color: item.isRead ? colors.onSurfaceVariant : colors.primary,
                 ),
@@ -528,7 +559,7 @@ class _NotificationCard extends StatelessWidget {
             Text(item.message, style: theme.textTheme.bodyLarge),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'Received $received',
+              context.tr('Received {date}', {'date': received}),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colors.onSurfaceVariant,
               ),
@@ -547,9 +578,11 @@ class _NotificationCard extends StatelessWidget {
                     '/learning/assignments/${item.assignmentId}',
                   ),
                   icon: const Icon(Icons.arrow_forward),
-                  label: LocalizedText(
-                    'Open training',
-                    semanticsLabel: 'Open training for ${item.title}',
+                  label: Text(
+                    context.tr('Open training'),
+                    semanticsLabel: context.tr('Open training for {title}', {
+                      'title': item.title,
+                    }),
                   ),
                 ),
                 if (!item.isRead)
@@ -561,8 +594,10 @@ class _NotificationCard extends StatelessWidget {
                     onPressed: working ? null : onRead,
                     icon: const Icon(Icons.mark_email_read_outlined),
                     label: Text(
-                      'Mark as read',
-                      semanticsLabel: 'Mark ${item.title} as read',
+                      context.tr('Mark as read'),
+                      semanticsLabel: context.tr('Mark {title} as read', {
+                        'title': item.title,
+                      }),
                     ),
                   ),
               ],

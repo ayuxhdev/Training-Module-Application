@@ -1,33 +1,33 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}Physical session | Garden's Need Training{% endblock %}
+{% block title %}{% translate "Session details" %} | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
   <nav aria-label="{% translate 'Breadcrumb' %}"><ol class="breadcrumbs">
-    <li><a href="{% url 'training:physical-session-list' %}">Physical training sessions</a></li>
-    <li aria-current="page">Session details</li>
+    <li><a href="{% url 'training:physical-session-list' %}">{% translate "Physical training sessions" %}</a></li>
+    <li aria-current="page">{% translate "Session details" %}</li>
   </ol></nav>
   <header class="page-header">
     <div class="page-header-main">
       <h1>{{ session.training_version }}</h1>
-      <p class="muted">{{ session.get_status_display }} &middot; {{ session.scheduled_at|date:"DATETIME_FORMAT" }} &middot; {{ session.location }}</p>
+      <p class="muted">{% translate session.get_status_display %} &middot; {{ session.scheduled_at|date:"DATETIME_FORMAT" }} &middot; {{ session.location }}</p>
     </div>
     {% if perms.training.manage_physical_sessions and session.status == 'SCHEDULED' %}
-      <nav class="catalog-actions" aria-label="Session actions">
-        <a class="btn btn-secondary" href="{% url 'training:physical-session-edit' session.pk %}">Edit session</a>
-        <a class="btn btn-primary" href="{% url 'training:physical-participant-add' session.pk %}">Add participant</a>
+      <nav class="catalog-actions" aria-label="{% translate 'Session actions' %}">
+        <a class="btn btn-secondary" href="{% url 'training:physical-session-edit' session.pk %}">{% translate "Edit session" %}</a>
+        <a class="btn btn-primary" href="{% url 'training:physical-participant-add' session.pk %}">{% translate "Add participant" %}</a>
       </nav>
     {% endif %}
   </header>
   <section class="catalog-panel" aria-labelledby="session-information">
-    <header class="catalog-panel-heading"><h2 id="session-information">Session information</h2></header>
+    <header class="catalog-panel-heading"><h2 id="session-information">{% translate "Session information" %}</h2></header>
     <div class="catalog-panel-body">
       <dl class="detail-list">
         <div><dt>{% translate "Trainer" %}</dt><dd>{{ session.trainer.get_username }}</dd></div>
-        {% if session.instructions %}<div><dt>Session instructions</dt><dd>{{ session.instructions|linebreaksbr }}</dd></div>{% endif %}
-        {% if session.remarks %}<div><dt>Staff remarks</dt><dd>{{ session.remarks|linebreaksbr }}</dd></div>{% endif %}
+        {% if session.instructions %}<div><dt>{% translate "Session instructions" %}</dt><dd>{{ session.instructions|linebreaksbr }}</dd></div>{% endif %}
+        {% if session.remarks %}<div><dt>{% translate "Staff remarks" %}</dt><dd>{{ session.remarks|linebreaksbr }}</dd></div>{% endif %}
         {% if session.training_version.requires_practical_evaluation %}
-          <div><dt>Practical evaluation criteria</dt><dd>{{ session.training_version.practical_evaluation_criteria|linebreaksbr }}</dd></div>
+          <div><dt>{% translate "Practical evaluation criteria" %}</dt><dd>{{ session.training_version.practical_evaluation_criteria|linebreaksbr }}</dd></div>
         {% endif %}
       </dl>
       {% if perms.training.manage_physical_sessions and session.status == 'SCHEDULED' %}
@@ -35,29 +35,29 @@
           {% csrf_token %}
           {{ status_form.status.label_tag }}
           {{ status_form.status }}
-          <button type="submit" class="btn btn-secondary">Update status</button>
+          <button type="submit" class="btn btn-secondary">{% translate "Update status" %}</button>
         </form>
       {% endif %}
     </div>
   </section>
   <section class="catalog-panel" aria-labelledby="participant-list">
-    <header class="catalog-panel-heading"><h2 id="participant-list">Participants</h2></header>
-    <div class="table-scroll catalog-table-scroll" role="region" aria-label="Participants" tabindex="0">
+    <header class="catalog-panel-heading"><h2 id="participant-list">{% translate "Participants" %}</h2></header>
+    <div class="table-scroll catalog-table-scroll" role="region" aria-label="{% translate 'Participants' %}" tabindex="0">
       <table class="catalog-table">
         <thead><tr><th scope="col">{% translate "Employee" %}</th><th scope="col">{% translate "Assignment status" %}</th><th scope="col">{% translate "Attendance" %}</th><th scope="col">{% translate "Practical evaluation" %}</th><th scope="col">{% translate "Actions" %}</th></tr></thead>
         <tbody>
           {% for participant in page %}
             <tr>
               <th scope="row">{{ participant.assignment.employee.display_name }}</th>
-              <td>{{ participant.assignment.get_status_display }}</td>
-              <td>{{ participant.get_attendance_display }}</td>
+              <td>{% translate participant.assignment.get_status_display %}</td>
+              <td>{% translate participant.get_attendance_display %}</td>
               <td>
                 {% if session.training_version.requires_practical_evaluation %}
                   {% with evaluation=participant.practical_evaluation %}
                     {% if evaluation.status == 'FINALIZED' %}{% if evaluation.passed %}{% translate "Passed" %}{% else %}{% translate "Not passed" %}{% endif %}
                     {% else %}{% translate "Pending" %}{% endif %}
                   {% endwith %}
-                {% else %}Not required{% endif %}
+                {% else %}{% translate "Not required" %}{% endif %}
               </td>
               <td class="catalog-table-actions">
                 {% if session_started and session.status != 'CANCELLED' and participant.assignment.employee.is_active and participant.assignment.status in open_statuses and participant.assignment.employee.user_id != user.pk %}
@@ -71,7 +71,7 @@
               </td>
             </tr>
           {% empty %}
-            <tr><td class="catalog-empty" colspan="5">No participants have been added.</td></tr>
+            <tr><td class="catalog-empty" colspan="5">{% translate "No participants have been added." %}</td></tr>
           {% endfor %}
         </tbody>
       </table>

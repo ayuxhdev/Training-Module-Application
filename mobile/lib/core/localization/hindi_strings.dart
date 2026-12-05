@@ -89,6 +89,26 @@ const hindiStrings = <String, String>{
   'Date joined': 'कार्यग्रहण की तिथि',
   'Training catalog': 'प्रशिक्षण सूची',
   'Course catalog': 'पाठ्यक्रम सूची',
+  'Find courses and open their version history.':
+      'पाठ्यक्रम खोजें और उनके पिछले संस्करण देखें।',
+  'Create course': 'पाठ्यक्रम बनाएँ',
+  'Add a course to the training catalog.':
+      'प्रशिक्षण सूची में पाठ्यक्रम जोड़ें।',
+  'Browse versions across all courses.': 'सभी पाठ्यक्रमों के संस्करण देखें।',
+  'Assignable versions': 'असाइन किए जा सकने वाले संस्करण',
+  'See which published versions can be assigned.':
+      'देखें कि कौन से प्रकाशित संस्करण असाइन किए जा सकते हैं।',
+  'Browse questions and revisions.': 'प्रश्न और उनके संशोधन देखें।',
+  'Review required training by job role.':
+      'पद के अनुसार आवश्यक प्रशिक्षण देखें।',
+  'Set required training by job role.':
+      'पद के अनुसार आवश्यक प्रशिक्षण तय करें।',
+  'Browse versions for this course.': 'इस पाठ्यक्रम के संस्करण देखें।',
+  'Add a draft for this course.': 'इस पाठ्यक्रम का मसौदा जोड़ें।',
+  'You do not have permission to manage training.':
+      'आपको प्रशिक्षण प्रबंधित करने की अनुमति नहीं है।',
+  'No training tools are available for this account.':
+      'इस खाते के लिए कोई प्रशिक्षण साधन उपलब्ध नहीं है।',
   'Course details': 'पाठ्यक्रम विवरण',
   'Training course': 'प्रशिक्षण पाठ्यक्रम',
   'New course': 'नया पाठ्यक्रम',
@@ -191,6 +211,14 @@ const hindiStrings = <String, String>{
   'Lesson not found': 'पाठ नहीं मिला',
   'No lessons found in this module.': 'इस मॉड्यूल में कोई पाठ नहीं मिला।',
   'Back to lessons': 'पाठों पर लौटें',
+  'Read-only replay. Recorded completion and watched coverage will not change.': 'वीडियो दोबारा देखने से दर्ज पूर्णता या देखे गए हिस्से में कोई बदलाव नहीं होगा।',
+  'Protected video': 'सुरक्षित वीडियो',
+  'Lesson completed': 'पाठ पूरा हुआ',
+  'Watched coverage: {percent}%': 'देखा गया हिस्सा: {percent}%',
+  'Confirmed watched coverage': 'देखे गए हिस्से की पुष्टि',
+  'Watch {percent}% to complete this lesson.':
+      'यह पाठ पूरा करने के लिए {percent}% देखें।',
+  'Progress saved': 'प्रगति सहेजी गई',
   'Previous': 'पिछला',
   'Next': 'अगला',
   'Next page': 'अगला पृष्ठ',
@@ -304,6 +332,9 @@ const hindiStrings = <String, String>{
   'Certificate configuration is pending. Your training is complete.':
       'प्रमाणपत्र की व्यवस्था लंबित है। आपका प्रशिक्षण पूरा है।',
   'Check certificate availability': 'प्रमाणपत्र की उपलब्धता देखें',
+  'Open a completed assignment in Learning to check certificate availability.': 'प्रमाणपत्र की उपलब्धता देखने के लिए प्रशिक्षण में पूरा किया गया असाइनमेंट खोलें।',
+  'Open Learning': 'प्रशिक्षण खोलें',
+  'Issued {date}': '{date} को जारी',
   'Get certificate': 'प्रमाणपत्र प्राप्त करें',
   'Unable to prepare certificate for printing. Please try again.':
       'प्रमाणपत्र प्रिंट के लिए तैयार नहीं हो सका। फिर से प्रयास करें।',
@@ -317,6 +348,23 @@ const hindiStrings = <String, String>{
   'Notification center': 'सूचना केंद्र',
   'Your updates': 'आपके अपडेट',
   'Stay in step with your training.': 'अपने प्रशिक्षण की सूचनाएँ देखें।',
+  'Checking unread notifications…': 'अपठित सूचनाएँ देखी जा रही हैं…',
+  'Unread count unavailable': 'अपठित सूचनाओं की संख्या उपलब्ध नहीं है',
+  '{unread} unread · {total} notification': '{unread} अपठित · {total} सूचना',
+  '{unread} unread · {total} notifications': '{unread} अपठित · {total} सूचनाएँ',
+  'Showing {shown} of {total} notification':
+      '{total} सूचना में से {shown} दिखाई गई',
+  'Showing {shown} of {total} notifications':
+      '{total} सूचनाओं में से {shown} दिखाई गईं',
+  'No notifications match "{query}". Try adjusting your search query.':
+      '"{query}" से कोई सूचना मेल नहीं खाती। खोज शब्द बदलकर देखें।',
+  'Loading more…': 'और सूचनाएँ लोड हो रही हैं…',
+  'Load more notifications': 'और सूचनाएँ लोड करें',
+  'Status: {status}': 'स्थिति: {status}',
+  'Received {date}': 'प्राप्ति: {date}',
+  'Open training for {title}': '{title} का प्रशिक्षण खोलें',
+  'Mark {title} as read': '{title} को पढ़ा हुआ चिह्नित करें',
+  'Mark as read': 'पढ़ा हुआ चिह्नित करें',
   'Search notifications': 'सूचनाएँ खोजें',
   'Mark all as read': 'सभी को पढ़ा हुआ चिह्नित करें',
   'Unread': 'अपठित',
@@ -392,6 +440,18 @@ const hindiStrings = <String, String>{
   'Resume assessment': 'आकलन जारी रखें',
   'Start assessment': 'आकलन शुरू करें',
   'Attempt history': 'प्रयासों का इतिहास',
+  'Passed at deadline': 'समय सीमा पर उत्तीर्ण',
+  'Your responses were recorded. The result will appear after manual evaluation.':
+      'आपके उत्तर दर्ज हो गए हैं। परिणाम जाँच के बाद दिखेगा।',
+  'The server graded the answers saved before the deadline.':
+      'समय सीमा से पहले सहेजे गए उत्तरों का मूल्यांकन हो गया है।',
+  'Your result is confirmed. Take a moment to celebrate your progress.':
+      'आपके परिणाम की पुष्टि हो गई है। अपनी प्रगति का आनंद लें।',
+  'Check eligibility and attempt history before continuing.':
+      'आगे बढ़ने से पहले पात्रता और पिछले प्रयास देखें।',
+  'Score: {score} / {maximum}': 'अंक: {score} / {maximum}',
+  'Passing requires every objective answer to be correct and any required manual evaluation to pass.': 'उत्तीर्ण होने के लिए हर वस्तुनिष्ठ उत्तर सही होना चाहिए और आवश्यक लिखित मूल्यांकन में भी उत्तीर्ण होना होगा।',
+  'Submitted: {date}': 'जमा किया गया: {date}',
   'Put your learning into practice.': 'अपने ज्ञान को परखें।',
   'Hindi is not available for this exam. Switch the app language to English in Profile to start it.': 'यह परीक्षा हिन्दी में उपलब्ध नहीं है। इसे शुरू करने के लिए प्रोफ़ाइल में ऐप की भाषा अंग्रेज़ी चुनें।',
   'Attempt {number}': 'प्रयास {number}',

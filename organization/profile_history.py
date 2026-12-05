@@ -48,7 +48,9 @@ def employee_learning_history(user, employee):
                 assignments=list(assignments.select_related("training_version__training").order_by(
                     "-assigned_at", "-pk",
                 )[:PROFILE_SECTION_LIMIT]),
-                attempts=list(recent_attempts(assignments, limit=PROFILE_SECTION_LIMIT)),
+                attempts=list(recent_attempts(
+                    assignments, limit=PROFILE_SECTION_LIMIT, include_pending_review=True,
+                )),
             )
 
     can_open_certificate = is_owner or user.has_perm("certifications.view_certificate")

@@ -2,7 +2,7 @@
 {% if learning.can_view_assignments or shell_role and shell_role != 'employee' %}
   <section class="org-panel" aria-labelledby="employee-training-nav-heading">
     <header class="org-panel-heading">
-      <h2 id="employee-training-nav-heading">Training &amp; assignments</h2>
+      <h2 id="employee-training-nav-heading">{% translate "Training & assignments" %}</h2>
       {% if learning.can_view_assignments %}<p>Most recent {{ learning.limit }} assignments</p>{% endif %}
     </header>
     <div class="org-panel-body">
@@ -15,18 +15,24 @@
         {% if learning.metrics.eligible %}
           <p class="muted"><strong>{{ learning.metrics.completion_percent|floatformat:1 }}% complete</strong> across {{ learning.metrics.eligible }} eligible assignment{{ learning.metrics.eligible|pluralize }}.</p>
         {% else %}
-          <p class="muted">No eligible assignments yet.</p>
+          <p class="muted">{% translate "No eligible assignments yet." %}</p>
         {% endif %}
         {% if learning.assignments %}
-          <div class="table-scroll" role="region" aria-label="Recent training assignments" tabindex="0">
+          <div class="table-scroll" role="region" aria-label="{% translate 'Recent training assignments' %}" tabindex="0">
             <table class="org-table">
               <thead><tr><th scope="col">{% translate "Training" %}</th><th scope="col">{% translate "Assigned" %}</th><th scope="col">{% translate "Due" %}</th><th scope="col">{% translate "Status" %}</th></tr></thead>
               <tbody>
                 {% for assignment in learning.assignments %}
                   <tr>
-                    <th scope="row"><a href="{% url 'training:assignment-detail' assignment.pk %}">{{ assignment.training_version.training.catalog_title }}{% if assignment.training_version.title != assignment.training_version.training.catalog_title %} &middot; {{ assignment.training_version.title }}{% endif %} (v{{ assignment.training_version.version_number }})</a></th>
+                    {% url 'training:assignment-detail' assignment.pk as assignment_url %}
+                    <th scope="row">
+                      <a href="{{ assignment_url }}">{{ assignment.training_version.training.catalog_title }}{% if assignment.training_version.title != assignment.training_version.training.catalog_title %} &middot; {{ assignment.training_version.title }}{% endif %} (v{{ assignment.training_version.version_number }})</a>
+                      {% if assignment.training_version.uses_physical_delivery and assignment.status != "CANCELLED" %}
+                        <br><a href="{{ assignment_url }}#physical-progress-heading">{% translate "In-person training" %}</a>
+                      {% endif %}
+                    </th>
                     <td>{{ assignment.assigned_at|date:"Y-m-d" }}</td>
-                    <td>{{ assignment.due_at|date:"Y-m-d"|default:"No due date" }}</td>
+                    <td>{% if assignment.due_at %}{{ assignment.due_at|date:"Y-m-d" }}{% else %}{% translate "No due date" %}{% endif %}</td>
                     <td>{% include "components/status_badge.html" with status=assignment.status label=assignment.get_status_display only %}</td>
                   </tr>
                 {% endfor %}
@@ -37,10 +43,10 @@
       {% endif %}
       {% if shell_role and shell_role != 'employee' %}
         <div class="record-actions">
-          <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">View team assignments</a>
-          <a class="btn btn-secondary" href="{% url 'reports:assignment-report' %}">View assignment report</a>
+          <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">{% translate "View team assignments" %}</a>
+          <a class="btn btn-secondary" href="{% url 'reports:assignment-report' %}">{% translate "View assignment report" %}</a>
           {% if shell_can_view_certificates %}
-            <a class="btn btn-secondary" href="{% url 'certifications:certificate-list' %}">View certificates</a>
+            <a class="btn btn-secondary" href="{% url 'certifications:certificate-list' %}">{% translate "View certificates" %}</a>
           {% endif %}
         </div>
       {% endif %}
@@ -54,19 +60,24 @@
       {% if learning.attempts %}
         <div class="table-scroll" role="region" aria-label="{% translate 'Recent assessment results' %}" tabindex="0">
           <table class="org-table">
-            <thead><tr><th scope="col">{% translate "Assessment" %}</th><th scope="col">Result</th><th scope="col">{% translate "Score" %}</th><th scope="col">{% translate "Date" %}</th></tr></thead>
+            <thead><tr><th scope="col">{% translate "Assessment" %}</th><th scope="col">{% translate "Result" %}</th><th scope="col">{% translate "Score" %}</th><th scope="col">{% translate "Date" %}</th></tr></thead>
             <tbody>
               {% for attempt in learning.attempts %}
                 <tr>
                   <th scope="row">{{ attempt.assessment.title }}</th>
-                  <td>{% if attempt.status == "EXPIRED" %}
-                    {% include "components/status_badge.html" with status="EXPIRED" label="Expired" only %}
-                  {% elif attempt.passed %}
-                    {% include "components/status_badge.html" with status="PASSED" label="Passed" only %}
-                  {% else %}
-                    {% include "components/status_badge.html" with status="NOT_PASSED" label="Not passed" only %}
-                  {% endif %}</td>
-                  <td>{{ attempt.score_points|floatformat:-2 }} / {{ attempt.maximum_points|floatformat:-2 }}</td>
+                  <td>
+                    {% if attempt.status == "PENDING_REVIEW" %}
+                      {% include "components/status_badge.html" with status="PENDING_REVIEW" label="Pending evaluation" only %}
+                    {% elif attempt.passed %}
+                      {% include "components/status_badge.html" with status="PASSED" label="Passed" only %}
+                    {% else %}
+                      {% include "components/status_badge.html" with status="NOT_PASSED" label="Not passed" only %}
+                    {% endif %}
+                    {% if attempt.status == "EXPIRED" or attempt.finalization_reason == "DEADLINE" %}
+                      <span class="muted">{% translate "Time expired" %}</span>
+                    {% endif %}
+                  </td>
+                  <td>{% if attempt.status == "PENDING_REVIEW" %}—{% else %}{{ attempt.score_points|floatformat:-2 }} / {{ attempt.maximum_points|floatformat:-2 }}{% endif %}</td>
                   <td>{{ attempt.submitted_at|date:"Y-m-d" }}</td>
                 </tr>
               {% endfor %}
@@ -74,7 +85,7 @@
           </table>
         </div>
       {% else %}
-        <p class="muted">No assessment results yet.</p>
+        <p class="muted">{% translate "No assessment results yet." %}</p>
       {% endif %}
     </div>
   </section>
@@ -84,7 +95,7 @@
     <header class="org-panel-heading"><h2 id="employee-certificates-heading">{% translate "Certificates" %}</h2><p>Most recent {{ learning.limit }} certificates</p></header>
     <div class="org-panel-body">
       {% if learning.certificates %}
-        <div class="table-scroll" role="region" aria-label="Recent certificates" tabindex="0">
+        <div class="table-scroll" role="region" aria-label="{% translate 'Recent certificates' %}" tabindex="0">
           <table class="org-table">
             <thead><tr><th scope="col">{% translate "Training" %}</th><th scope="col">{% translate "Issued" %}</th><th scope="col">{% translate "Status" %}</th></tr></thead>
             <tbody>
@@ -108,7 +119,7 @@
           </table>
         </div>
       {% else %}
-        <p class="muted">No certificates have been issued.</p>
+        <p class="muted">{% translate "No certificates have been issued." %}</p>
       {% endif %}
     </div>
   </section>

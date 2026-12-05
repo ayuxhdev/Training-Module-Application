@@ -100,10 +100,11 @@
       <div class="catalog-panel-body">
         {% if certificate_availability.status == 'pending_configuration' %}
           <p role="status">{% translate "Training is complete. The certificate is waiting for an authorized signature and template." %}</p>
+        {% else %}
+          <form method="post" action="{% url 'certifications:certificate-claim' assignment.pk %}">
+            {% csrf_token %}<button type="submit" class="btn btn-primary">{% translate "Request certificate" %}</button>
+          </form>
         {% endif %}
-        <form method="post" action="{% url 'certifications:certificate-claim' assignment.pk %}">
-          {% csrf_token %}<button type="submit" class="btn btn-primary">{% translate "Request certificate" %}</button>
-        </form>
       </div>
     </section>
   {% endif %}
@@ -185,7 +186,7 @@
           </ul>
         </section>
       {% empty %}
-        <p class="empty-state">No lessons are available for this assignment.</p>
+        <p class="empty-state">{% translate "No lessons are available for this assignment." %}</p>
       {% endfor %}
       <section aria-labelledby="management-assessments-heading">
         <h3 id="management-assessments-heading">{% translate "Assessment results" %}</h3>
@@ -202,7 +203,7 @@
               {% if assessment.submitted_at %}<p>Closed: <time datetime="{{ assessment.submitted_at|date:'c' }}">{{ assessment.submitted_at|date:"M j, Y, g:i A T" }}</time></p>{% endif %}
             </li>
           {% empty %}
-            <li>No assessments are available for this training version.</li>
+            <li>{% translate "No assessments are available for this training version." %}</li>
           {% endfor %}
         </ul>
       </section>
@@ -220,14 +221,14 @@
 <section class="catalog-panel catalog-curriculum learning-section" aria-labelledby="assignment-learning-heading">
   <header class="catalog-panel-heading">
     <h2 id="assignment-learning-heading">{% translate "Learning progress" %}</h2>
-    <p>Review lessons and continue the assigned training.</p>
+    <p>{% translate "Review lessons and continue the assigned training." %}</p>
   </header>
   <div class="catalog-panel-body">
-  <section aria-label="Assigned lessons">
+  <section aria-label="{% translate 'Assigned lessons' %}">
   <h2>{% translate "Lessons" %}</h2>
   {% if module_items %}
   <div class="learning-layout">
-    <nav class="learning-curriculum" aria-label="Lesson navigation">
+    <nav class="learning-curriculum" aria-label="{% translate 'Lesson navigation' %}">
       {% for item in module_items %}
         <h3>{% training_text learning_translation 'module' item.module.pk 'title' item.module.title %}</h3>
         {% training_text learning_translation 'module' item.module.pk 'description' item.module.description as module_description %}
@@ -237,13 +238,13 @@
             <li class="{% if entry.progress.completed_at %}is-completed{% else %}is-pending{% endif %}{% if entry.lesson.pk == selected_lesson.pk %} is-active{% endif %}">
               <a href="{% url 'training:assignment-detail' assignment.pk %}?lesson={{ entry.lesson.pk }}"{% if entry.lesson.pk == selected_lesson.pk %} aria-current="page"{% endif %}>
                 <span class="lesson-status-icon" aria-hidden="true">{% if entry.progress.completed_at %}✓{% else %}○{% endif %}</span>
-                <span>{% training_text learning_translation 'lesson' entry.lesson.pk 'title' entry.lesson.title %}</span><span class="visually-hidden">, {% if entry.progress.completed_at %}{% translate "Completed" %}{% else %}Incomplete{% endif %}</span>
+                <span>{% training_text learning_translation 'lesson' entry.lesson.pk 'title' entry.lesson.title %}</span><span class="visually-hidden">, {% if entry.progress.completed_at %}{% translate "Completed" %}{% else %}{% translate "Incomplete" %}{% endif %}</span>
               </a>
               <span class="muted">{{ entry.lesson.get_content_type_display }} · {% if entry.lesson.is_required %}{% translate "Required" %}{% else %}{% translate "Optional" %}{% endif %}</span>
-              {% if entry.progress.completed_at %}<span class="status-badge status-completed" aria-hidden="true">{% translate "Completed" %}</span>{% else %}<span class="status-badge" aria-hidden="true">Incomplete</span>{% endif %}
+              {% if entry.progress.completed_at %}<span class="status-badge status-completed" aria-hidden="true">{% translate "Completed" %}</span>{% else %}<span class="status-badge" aria-hidden="true">{% translate "Incomplete" %}</span>{% endif %}
             </li>
           {% empty %}
-            <li class="empty-state">No lessons in this module.</li>
+            <li class="empty-state">{% translate "No lessons in this module." %}</li>
           {% endfor %}
         </ol>
       {% endfor %}
@@ -253,10 +254,10 @@
     {% training_text learning_translation 'lesson' selected_lesson.pk 'body' selected_lesson.body as lesson_body %}
     {% training_text learning_translation 'module' selected_lesson.module_id 'title' selected_lesson.module.title as module_title %}
     <article class="learning-lesson"{% if learning_translation %} lang="hi"{% endif %}>
-      <p class="muted">{{ selected_lesson.module.title }} · Lesson {{ selected_lesson.position }}</p>
+      <p class="muted">{{ module_title }} · {% translate "Lesson" %} {{ selected_lesson.position }}</p>
       <h2>{{ lesson_title }}</h2>
       <p>{{ selected_lesson.get_content_type_display }} · {% if selected_lesson.is_required %}{% translate "Required" %}{% else %}{% translate "Optional" %}{% endif %}</p>
-      <p id="lesson-completion">{% if selected_progress.completed_at %}{% translate "Completed" %}{% else %}Incomplete{% endif %}</p>
+      <p id="lesson-completion">{% if selected_progress.completed_at %}{% translate "Completed" %}{% else %}{% translate "Incomplete" %}{% endif %}</p>
       {% if selected_lesson.content_type == 'TEXT' %}
         <div class="lesson-text">{{ lesson_body|linebreaks }}</div>
         {% if can_record_progress and not selected_progress.completed_at %}
@@ -286,7 +287,7 @@
             <div class="midnight-player is-controls-visible" id="video-player" role="region" aria-label="Protected video player">
               <div class="video-top-hud">
                 <div class="lesson-badge-pill">
-                  <span class="lesson-badge-tag">{{ selected_lesson.module.title }} · Lesson {{ selected_lesson.position }}</span>
+                  <span class="lesson-badge-tag">{{ module_title }} · {% translate "Lesson" %} {{ selected_lesson.position }}</span>
                   <span class="lesson-badge-title">{{ lesson_title }}</span>
                 </div>
               </div>
@@ -338,7 +339,7 @@
           <p role="alert">Video is unavailable.</p>
         {% endif %}
       {% endif %}
-      <nav class="lesson-steps" aria-label="Previous and next lessons">
+      <nav class="lesson-steps" aria-label="{% translate 'Previous and next lessons' %}">
         {% if previous_lesson %}<a href="{% url 'training:assignment-detail' assignment.pk %}?lesson={{ previous_lesson.pk }}">{% translate "Previous lesson" %}: {% training_text learning_translation 'lesson' previous_lesson.pk 'title' previous_lesson.title %}</a>{% endif %}
         {% if next_lesson %}<a href="{% url 'training:assignment-detail' assignment.pk %}?lesson={{ next_lesson.pk }}">{% translate "Next lesson" %}: {% training_text learning_translation 'lesson' next_lesson.pk 'title' next_lesson.title %}</a>{% endif %}
       </nav>
@@ -346,7 +347,7 @@
     {% endif %}
   </div>
   {% else %}
-    <p class="empty-state">No lessons are available for this assignment.</p>
+    <p class="empty-state">{% translate "No lessons are available for this assignment." %}</p>
   {% endif %}
 </section>
   </div>
@@ -356,16 +357,16 @@
   <section class="catalog-panel" aria-labelledby="assignment-assessments-heading">
     <header class="catalog-panel-heading">
       <h2 id="assignment-assessments-heading">{% translate "Assessments" %}</h2>
-      <p>Review prerequisites, results and available attempts.</p>
+      <p>{% translate "Review prerequisites, results and available attempts." %}</p>
     </header>
     <div class="catalog-panel-body">
     {% for assessment in assignment.training_version.assessments.all %}
       <div class="assignment-assessment">
         <strong>{% if assessment.is_revised_final %}{% training_text learning_translation 'assessment' assessment.pk 'title' assessment.title %}{% else %}{{ assessment.title }}{% endif %}</strong> ({{ assessment.get_kind_display }})
-        <a class="action-link" href="{% url 'assessments:learner-overview' assignment.pk assessment.pk %}">View assessment</a>
+        <a class="action-link" href="{% url 'assessments:learner-overview' assignment.pk assessment.pk %}">{% translate "View assessment" %}</a>
       </div>
     {% empty %}
-      <p class="empty-state">No assessments are available for this training version.</p>
+      <p class="empty-state">{% translate "No assessments are available for this training version." %}</p>
     {% endfor %}
     </div>
   </section>

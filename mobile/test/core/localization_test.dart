@@ -14,6 +14,25 @@ void main() {
     },
   );
 
+  test('Hindi notification and playback labels preserve supplied values', () {
+    const language = AppLocalizations(Locale('hi'));
+    expect(
+      language.text('{unread} unread · {total} notifications', {
+        'unread': 2,
+        'total': 3,
+      }),
+      '2 अपठित · 3 सूचनाएँ',
+    );
+    expect(
+      language.text('Watched coverage: {percent}%', {'percent': 57}),
+      'देखा गया हिस्सा: 57%',
+    );
+    expect(
+      language.text('Open training for {title}', {'title': 'Safety Basics'}),
+      'Safety Basics का प्रशिक्षण खोलें',
+    );
+  });
+
   testWidgets('Hindi labels wrap at large font scale in both themes', (
     tester,
   ) async {

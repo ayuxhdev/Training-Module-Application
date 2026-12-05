@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:training_app/core/errors/api_error.dart';
+import 'package:training_app/core/localization/language_controller.dart';
 import 'package:training_app/core/presentation/components/cinematic_notice.dart';
 import 'package:training_app/core/presentation/components/status_badge.dart';
 import 'package:training_app/core/router/app_router.dart';
@@ -38,6 +39,11 @@ import '../../../notifications/notification_fixtures.dart';
 class _Assessments extends Mock implements AssessmentRepository {}
 
 class _Certificates extends Mock implements CertificateRepository {}
+
+class _HindiLanguage extends LanguageController {
+  @override
+  LanguageState build() => const LanguageState(language: 'hi');
+}
 
 class _Auth extends AuthController {
   @override
@@ -137,6 +143,7 @@ void main() {
     bool dark = false,
     double scale = 1,
     bool reducedMotion = false,
+    bool useHindi = false,
   }) async {
     tester.platformDispatcher.platformBrightnessTestValue = dark
         ? Brightness.dark
@@ -151,6 +158,8 @@ void main() {
       overrides: [
         notificationUnreadCountProvider.overrideWith(ZeroUnreadController.new),
         authControllerProvider.overrideWith(() => auth),
+        if (useHindi)
+          languageControllerProvider.overrideWith(_HindiLanguage.new),
         assessmentRepositoryProvider.overrideWithValue(assessments),
         certificateRepositoryProvider.overrideWithValue(certificates),
         dashboardDataProvider.overrideWith((_) async {
@@ -1231,6 +1240,31 @@ void main() {
       ).called(1);
     },
   );
+
+  testWidgets('Hindi history preserves the server-confirmed expiry result', (
+    tester,
+  ) async {
+    catalog['assessments'][0].addAll({
+      'can_start': false,
+      'can_resume': false,
+      'ongoing_attempt_id': null,
+      'attempts': [
+        summaryJson(status: 'EXPIRED')
+          ..addAll({'revised_exam': true, 'finalization_reason': 'DEADLINE'}),
+      ],
+    });
+    await open(tester, overviewPath, useHindi: true);
+
+    final label = find.text('समय सीमा पर उत्तीर्ण');
+    await tester.scrollUntilVisible(
+      label,
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(label, findsOneWidget);
+    expect(find.text('Passed at deadline'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('empty assessment catalog does not create an attempt', (
     tester,

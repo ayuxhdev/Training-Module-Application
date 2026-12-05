@@ -16,22 +16,22 @@
       {% if version %}
         <li><a href="{% url 'training:version-detail' version.pk %}">Version {{ version.version_number }}</a></li>
       {% endif %}
-      <li aria-current="page">Unified Builder</li>
+      <li aria-current="page">{% translate "Unified Builder" %}</li>
     </ol>
   </nav>
 
   <header class="builder-hero">
     <div class="builder-hero-copy">
-      <p class="builder-hero-eyebrow">Unified Course Builder</p>
+      <p class="builder-hero-eyebrow">{% translate "Unified Course Builder" %}</p>
       <h1>
         {% if builder_mode == 'create' %}
-          Create Training Course
+          {% translate "Create Training Course" %}
         {% else %}
           {{ builder_state.training.catalog_title|default:training.catalog_title }}
         {% endif %}
       </h1>
       <p class="builder-hero-subtitle">
-        Author catalog metadata, curriculum modules, lessons, and assessments in one place.
+        {% translate "Author catalog metadata, curriculum modules, lessons, and assessments in one place." %}
       </p>
       <div class="builder-hero-badges">
         {% if builder_state.version.status == 'PUBLISHED' %}
@@ -46,11 +46,11 @@
         </span>
         <span class="status-badge status-badge--neutral" id="builder-hero-delivery-badge">
           {% if builder_state.version.delivery_type == 'PHYSICAL' %}
-            Physical (instructor-led)
+            {% translate "Physical (instructor-led)" %}
           {% elif builder_state.version.delivery_type == 'HYBRID' %}
-            Hybrid (blended)
+            {% translate "Hybrid (blended)" %}
           {% else %}
-            Digital (self-paced)
+            {% translate "Digital (self-paced)" %}
           {% endif %}
         </span>
       </div>
@@ -62,15 +62,15 @@
         {% if version.status == 'DRAFT' and perms.training.change_training_translation or version.status == 'DRAFT' and perms.training.approve_training_translation %}
           <a class="btn btn-secondary" href="{% url 'training:translation-edit' version.pk %}">{% translate "Hindi translation" %}</a>
         {% endif %}
-        <a class="btn btn-secondary" href="{% url 'training:version-detail' version.pk %}">Version details</a>
+        <a class="btn btn-secondary" href="{% url 'training:version-detail' version.pk %}">{% translate "Version details" %}</a>
       {% endif %}
-      <a class="btn btn-secondary" href="{% url 'training:training-list' %}">Back to catalog</a>
+      <a class="btn btn-secondary" href="{% url 'training:training-list' %}">{% translate "Back to catalog" %}</a>
     </div>
   </header>
 
   {% if errors %}
     <div class="builder-banner builder-banner--error" role="alert" id="builder-error-banner">
-      <h2>Please review the errors below</h2>
+      <h2>{% translate "Please review the errors below" %}</h2>
       <ul>
         {% for error in errors %}
           <li>{{ error }}</li>
@@ -123,7 +123,7 @@
 
         <dl class="detail-list" style="margin-top: var(--space-4);">
           <div><dt>Modules</dt><dd>{{ builder_state.modules|length }}</dd></div>
-          <div><dt>Delivery type</dt><dd>{{ source_version.get_delivery_type_display }}</dd></div>
+          <div><dt>{% translate "Delivery type" %}</dt><dd>{{ source_version.get_delivery_type_display }}</dd></div>
           <div><dt>Final assessment</dt><dd>{{ builder_state.final_assessment.title|default:"Not configured" }} ({{ builder_state.final_assessment.questions|length }} question{{ builder_state.final_assessment.questions|length|pluralize }})</dd></div>
         </dl>
 
@@ -161,10 +161,10 @@
   {% else %}
     <nav class="builder-steps" aria-label="Course builder steps">
       <ol class="builder-steps-list">
-        <li><a class="builder-step-link is-active" href="#section-details" data-step-link="details"><span class="builder-step-num" aria-hidden="true">1</span><span>Training Details</span></a></li>
-        <li><a class="builder-step-link" href="#section-curriculum" data-step-link="curriculum"><span class="builder-step-num" aria-hidden="true">2</span><span>Curriculum Content</span></a></li>
+        <li><a class="builder-step-link is-active" href="#section-details" data-step-link="details"><span class="builder-step-num" aria-hidden="true">1</span><span>{% translate "Training Details" %}</span></a></li>
+        <li><a class="builder-step-link" href="#section-curriculum" data-step-link="curriculum"><span class="builder-step-num" aria-hidden="true">2</span><span>{% translate "Curriculum Content" %}</span></a></li>
         <li><a class="builder-step-link" href="#section-assessments" data-step-link="assessments"><span class="builder-step-num" aria-hidden="true">3</span><span>{% translate "Assessments" %}</span></a></li>
-        <li><a class="builder-step-link" href="#section-publish" data-step-link="publish"><span class="builder-step-num" aria-hidden="true">4</span><span>Preview &amp; Publish</span></a></li>
+        <li><a class="builder-step-link" href="#section-publish" data-step-link="publish"><span class="builder-step-num" aria-hidden="true">4</span><span>{% translate "Preview & Publish" %}</span></a></li>
       </ol>
     </nav>
 
@@ -190,14 +190,14 @@
         <details class="builder-section" open data-step="details">
           <summary class="builder-section-summary">
             <span class="builder-step-pill" aria-hidden="true">Step 1</span>
-            <span class="builder-section-title">Training Details &amp; Delivery</span>
+            <span class="builder-section-title">{% translate "Training Details & Delivery" %}</span>
             <span class="builder-section-meta" data-section-meta="details">Catalog &amp; version metadata</span>
           </summary>
 
           <div class="builder-section-body">
             <div class="builder-grid">
               <div class="builder-field{% if builder_state.training.errors.code %} has-server-error{% endif %}">
-                <label for="id_training_code">Training code<span class="builder-required-mark" aria-hidden="true">*</span></label>
+                <label for="id_training_code">{% translate "Training code" %}<span class="builder-required-mark" aria-hidden="true">*</span></label>
                 <span id="hint-training-code" class="builder-field-hint">Unique short identifier (max 40 characters, e.g., SAFE-101).</span>
                 <input id="id_training_code" name="code" type="text" maxlength="40" value="{{ builder_state.training.code }}" required autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="hint-training-code" data-error="err-training-code"{% if builder_state.training.errors.code %} aria-invalid="true"{% endif %}>
                 <div id="err-training-code" class="builder-field-error">
@@ -206,7 +206,7 @@
               </div>
 
               <div class="builder-field{% if builder_state.training.errors.catalog_title %} has-server-error{% endif %}">
-                <label for="id_catalog_title">Catalog title<span class="builder-required-mark" aria-hidden="true">*</span></label>
+                <label for="id_catalog_title">{% translate "Catalog title" %}<span class="builder-required-mark" aria-hidden="true">*</span></label>
                 <span id="hint-catalog-title" class="builder-field-hint">Displayed in the catalog, assignments, and certificates.</span>
                 <input id="id_catalog_title" name="catalog_title" type="text" maxlength="200" value="{{ builder_state.training.catalog_title }}" required aria-describedby="hint-catalog-title" data-error="err-catalog-title"{% if builder_state.training.errors.catalog_title %} aria-invalid="true"{% endif %}>
                 <div id="err-catalog-title" class="builder-field-error">
@@ -215,7 +215,7 @@
               </div>
 
               <div class="builder-field{% if builder_state.training.errors.category %} has-server-error{% endif %}">
-                <label for="id_training_category">Category (optional)</label>
+                <label for="id_training_category">{% translate "Category (optional)" %}</label>
                 <span id="hint-training-category" class="builder-field-hint">Group trainings by subject area (e.g., Safety, Nursery Ops).</span>
                 <input id="id_training_category" name="category" type="text" maxlength="120" list="training-categories-list" value="{{ builder_state.training.category }}" aria-describedby="hint-training-category" data-error="err-training-category">
                 <datalist id="training-categories-list">
@@ -227,24 +227,24 @@
               </div>
 
               <div class="builder-field">
-                <span class="builder-field-hint">Catalog availability</span>
+                <span class="builder-field-hint">{% translate "Catalog availability" %}</span>
                 <label class="builder-checkbox-card" for="id_training_is_active">
                   <input id="id_training_is_active" name="is_active" type="checkbox"{% if builder_state.training.is_active %} checked{% endif %}>
                   <span class="builder-checkbox-copy">
-                    <span>Active in training catalog</span>
-                    <small>Inactive trainings cannot receive new role requirements.</small>
+                    <span>{% translate "Active in training catalog" %}</span>
+                    <small>{% translate "Inactive trainings cannot receive new role requirements." %}</small>
                   </span>
                 </label>
               </div>
 
               <div class="builder-field builder-field--full">
-                <label for="id_training_description">Catalog description (optional)</label>
+                <label for="id_training_description">{% translate "Catalog description (optional)" %}</label>
                 <textarea id="id_training_description" name="training_description" rows="2">{{ builder_state.training.description }}</textarea>
               </div>
             </div>
 
             <fieldset class="builder-fieldset">
-              <legend>Target job roles (optional)</legend>
+              <legend>{% translate "Target job roles (optional)" %}</legend>
               <span class="builder-field-hint">Tag active job roles intended for this training.</span>
               {% if job_roles %}
                 <div class="builder-role-grid">
@@ -280,24 +280,24 @@
               </div>
 
               <div class="builder-field">
-                <label for="id_version_change_summary">Change summary (optional)</label>
+                <label for="id_version_change_summary">{% translate "Change summary (optional)" %}</label>
                 <textarea id="id_version_change_summary" name="change_summary" rows="2">{{ builder_state.version.change_summary }}</textarea>
               </div>
 
               <div class="builder-field">
-                <label for="id_version_description">Version overview (optional)</label>
+                <label for="id_version_description">{% translate "Version overview (optional)" %}</label>
                 <textarea id="id_version_description" name="version_description" rows="3">{{ builder_state.version.description }}</textarea>
               </div>
 
               <div class="builder-field">
-                <label for="id_learning_objectives">Learning objectives (optional)</label>
+                <label for="id_learning_objectives">{% translate "Learning objectives (optional)" %}</label>
                 <textarea id="id_learning_objectives" name="learning_objectives" rows="3">{{ builder_state.version.learning_objectives }}</textarea>
               </div>
             </div>
 
             <fieldset class="builder-fieldset">
-              <legend>Delivery type</legend>
-              <noscript><p class="builder-field-hint">Enable JavaScript to change delivery type and edit its requirements on this page.</p></noscript>
+              <legend>{% translate "Delivery type" %}</legend>
+              <noscript><p class="builder-field-hint">{% translate "Enable JavaScript to change delivery type and edit its requirements on this page." %}</p></noscript>
               <div class="builder-delivery-grid">
                 {% for dtype in delivery_types %}
                   <label class="builder-delivery-card" for="id_delivery_{{ dtype.value }}">
@@ -308,14 +308,14 @@
                            data-delivery-radio
                            {% if builder_state.version.delivery_type == dtype.value %}checked{% endif %}>
                     <span class="builder-delivery-copy">
-                      <span class="builder-delivery-title">{{ dtype.label }}</span>
+                      <span class="builder-delivery-title">{% translate dtype.label %}</span>
                       <span class="builder-delivery-desc">
                         {% if dtype.value == 'DIGITAL' %}
-                          Self-paced videos, written lessons, and automated grading.
+                          {% translate "Self-paced videos, written lessons, and automated grading." %}
                         {% elif dtype.value == 'PHYSICAL' %}
-                          In-person training with attendance or practical evaluation.
+                          {% translate "In-person training with attendance or practical evaluation." %}
                         {% else %}
-                          Online learning and in-person training, both required.
+                          {% translate "Online learning and in-person training, both required." %}
                         {% endif %}
                       </span>
                     </span>
@@ -325,19 +325,19 @@
 
               <fieldset id="physical-delivery-settings" class="builder-fieldset" style="margin-top: var(--space-3);"
                         {% if builder_state.version.delivery_type == 'DIGITAL' %}hidden disabled{% endif %}>
-                <legend>In-person requirements</legend>
+                <legend>{% translate "In-person requirements" %}</legend>
                 <div class="builder-field">
-                  <label for="id_physical_delivery_notes">Physical training instructions</label>
+                  <label for="id_physical_delivery_notes">{% translate "Physical training instructions" %}</label>
                   <textarea id="id_physical_delivery_notes" name="physical_delivery_notes" rows="3">{{ builder_state.version.physical_delivery_notes }}</textarea>
                 </div>
                 <input type="hidden" name="attendance_required_present" value="1">
                 <label class="builder-checkbox-card" for="id_attendance_required">
                   <input id="id_attendance_required" name="attendance_required" type="checkbox"{% if builder_state.version.attendance_required %} checked{% endif %}>
-                  <span class="builder-checkbox-copy">Require attendance</span>
+                  <span class="builder-checkbox-copy">{% translate "Require attendance" %}</span>
                 </label>
                 <div class="builder-field">
-                  <label for="id_practical_evaluation_criteria">Practical evaluation criteria</label>
-                  <p class="builder-field-hint">To require a practical evaluation, enter the criteria and both marks.</p>
+                  <label for="id_practical_evaluation_criteria">{% translate "Practical evaluation criteria" %}</label>
+                  <p class="builder-field-hint">{% translate "To require a practical evaluation, enter the criteria and both marks." %}</p>
                   <textarea id="id_practical_evaluation_criteria" name="practical_evaluation_criteria" rows="3">{{ builder_state.version.practical_evaluation_criteria }}</textarea>
                 </div>
                 <div class="builder-grid">
@@ -346,7 +346,7 @@
                     <input id="id_practical_maximum_marks" name="practical_maximum_marks" type="number" min="0.01" max="99999.99" step="0.01" value="{{ builder_state.version.practical_maximum_marks|default:'' }}">
                   </div>
                   <div class="builder-field">
-                    <label for="id_practical_passing_marks">Passing marks</label>
+                    <label for="id_practical_passing_marks">{% translate "Passing marks" %}</label>
                     <input id="id_practical_passing_marks" name="practical_passing_marks" type="number" min="0.01" max="99999.99" step="0.01" value="{{ builder_state.version.practical_passing_marks|default:'' }}">
                   </div>
                 </div>
@@ -354,9 +354,9 @@
               <div id="discard-online-content" class="builder-banner builder-banner--warning" hidden>
                 <label for="id_discard_online_content">
                   <input id="id_discard_online_content" type="checkbox" disabled>
-                  Remove this draft's online curriculum and final assessment when saving Physical delivery.
+                  {% translate "Remove this draft's online curriculum and final assessment when saving Physical delivery." %}
                 </label>
-                <p>Choose Hybrid to keep the online content.</p>
+                <p>{% translate "Choose Hybrid to keep the online content." %}</p>
               </div>
             </fieldset>
           </div>
@@ -369,7 +369,7 @@
         <details class="builder-section" open data-step="curriculum">
           <summary class="builder-section-summary">
             <span class="builder-step-pill" aria-hidden="true">Step 2</span>
-            <span class="builder-section-title">Curriculum Content (Modules &amp; Lessons)</span>
+            <span class="builder-section-title">{% translate "Curriculum Content (Modules & Lessons)" %}</span>
             <span class="builder-section-meta" data-section-meta="curriculum">{{ builder_state.modules|length }} module{{ builder_state.modules|length|pluralize }}</span>
           </summary>
 
@@ -398,42 +398,42 @@
         <details class="builder-section" open data-step="assessments">
           <summary class="builder-section-summary">
             <span class="builder-step-pill" aria-hidden="true">Step 3</span>
-            <span class="builder-section-title">Final Assessment &amp; Questions</span>
+            <span class="builder-section-title">{% translate "Final Assessment & Questions" %}</span>
             <span class="builder-section-meta" data-section-meta="assessments">{{ builder_state.final_assessment.questions|length }} question{{ builder_state.final_assessment.questions|length|pluralize }}</span>
           </summary>
 
           <fieldset class="builder-section-body builder-online-fields">
             <fieldset class="builder-fieldset" id="final-assessment-settings" data-final-id="{{ builder_state.final_assessment.id|default:'' }}">
-              <legend>Final assessment settings (R07 objective scoring)</legend>
+              <legend>{% translate "Final assessment settings (R07 objective scoring)" %}</legend>
               <div class="builder-grid">
                 <div class="builder-field{% if builder_state.final_assessment.errors.title %} has-server-error{% endif %}">
-                  <label for="id_final_title">Final assessment title<span class="builder-required-mark" aria-hidden="true">*</span></label>
+                  <label for="id_final_title">{% translate "Final assessment title" %}<span class="builder-required-mark" aria-hidden="true">*</span></label>
                   <input id="id_final_title" name="final_assessment_title" type="text" maxlength="200" value="{{ builder_state.final_assessment.title|default:'Final Assessment' }}" required data-error="err-final-title">
-                  <div id="err-final-title" class="builder-field-error">Enter a title for the Final Assessment.</div>
+                  <div id="err-final-title" class="builder-field-error">{% translate "Enter a title for the Final Assessment." %}</div>
                 </div>
 
                 <div class="builder-field">
-                  <h4>Final assessment rules</h4>
+                  <h4>{% translate "Final assessment rules" %}</h4>
                   {% if is_read_only and not version.revised_final %}
                     <p>Historical pass threshold: {{ builder_state.final_assessment.pass_percentage }}%.</p>
                   {% else %}
-                    <p>All objective answers must be correct. Question and option order is shuffled automatically for each attempt.</p>
+                    <p>{% translate "All objective answers must be correct. Question and option order is shuffled automatically for each attempt." %}</p>
                     <input type="hidden" name="final_pass_percentage" value="100.00">
                   {% endif %}
                 </div>
 
                 <div class="builder-field{% if builder_state.final_assessment.errors.max_attempts %} has-server-error{% endif %}">
-                  <label for="id_final_max_attempts">Max attempts<span class="builder-required-mark" aria-hidden="true">*</span></label>
-                  <span id="hint-final-attempts" class="builder-field-hint">Allowed range: 1 to 3 attempts (R07 ceiling: 3).</span>
+                  <label for="id_final_max_attempts">{% translate "Max attempts" %}<span class="builder-required-mark" aria-hidden="true">*</span></label>
+                  <span id="hint-final-attempts" class="builder-field-hint">{% translate "Allowed range: 1 to 3 attempts (R07 ceiling: 3)." %}</span>
                   <input id="id_final_max_attempts" name="final_max_attempts" type="number" min="1" max="3" step="1" value="{{ builder_state.final_assessment.max_attempts|default:3 }}" required aria-describedby="hint-final-attempts" data-error="err-final-attempts">
-                  <div id="err-final-attempts" class="builder-field-error">Max attempts must be between 1 and 3.</div>
+                  <div id="err-final-attempts" class="builder-field-error">{% translate "Max attempts must be between 1 and 3." %}</div>
                 </div>
 
                 <div class="builder-field{% if builder_state.final_assessment.errors.time_limit_minutes %} has-server-error{% endif %}">
-                  <label for="id_final_time_limit">Exam duration (minutes)</label>
-                  <span id="hint-final-time" class="builder-field-hint">Required before publication. The deadline continues if the learner leaves the exam.</span>
+                  <label for="id_final_time_limit">{% translate "Exam duration (minutes)" %}</label>
+                  <span id="hint-final-time" class="builder-field-hint">{% translate "Required before publication. The deadline continues if the learner leaves the exam." %}</span>
                   <input id="id_final_time_limit" name="final_time_limit_minutes" type="number" min="1" step="1" value="{{ builder_state.final_assessment.time_limit_minutes|default:'' }}" aria-describedby="hint-final-time" data-error="err-final-time">
-                  <div id="err-final-time" class="builder-field-error">Time limit must be at least 1 minute.</div>
+                  <div id="err-final-time" class="builder-field-error">{% translate "Time limit must be at least 1 minute." %}</div>
                 </div>
 
 
@@ -441,10 +441,10 @@
             </fieldset>
 
             <div class="builder-toolbar">
-              <p class="builder-toolbar-copy">Build inline questions or reuse frozen approved questions from the Question Bank.</p>
+              <p class="builder-toolbar-copy">{% translate "Build inline questions or reuse frozen approved questions from the Question Bank." %}</p>
               <div class="builder-card-actions">
                 <button type="button" class="btn btn-primary builder-btn-sm" data-add-question="final">{% translate "Add new question" %}</button>
-                <button type="button" class="btn btn-secondary builder-btn-sm" data-open-bank-dialog="final">Add from Question Bank</button>
+                <button type="button" class="btn btn-secondary builder-btn-sm" data-open-bank-dialog="final">{% translate "Add from Question Bank" %}</button>
               </div>
             </div>
 
@@ -467,8 +467,8 @@
         <details class="builder-section" open data-step="publish">
           <summary class="builder-section-summary">
             <span class="builder-step-pill" aria-hidden="true">Step 4</span>
-            <span class="builder-section-title">Preview &amp; Publish Readiness</span>
-            <span class="builder-section-meta" data-section-meta="publish">Checklist</span>
+            <span class="builder-section-title">{% translate "Preview & Publish Readiness" %}</span>
+            <span class="builder-section-meta" data-section-meta="publish">{% translate "Checklist" %}</span>
           </summary>
 
           <div class="builder-section-body">
@@ -477,8 +477,8 @@
             </div>
 
             <ul id="builder-readiness-list" style="margin: 0; padding-inline-start: var(--space-4); display: grid; gap: var(--space-2);">
-              <li>For Digital or Hybrid delivery, prepare online lessons and an objective final assessment.</li>
-              <li>For Physical or Hybrid delivery, provide instructions and require attendance, a practical evaluation, or both.</li>
+              <li>{% translate "For Digital or Hybrid delivery, prepare online lessons and an objective final assessment." %}</li>
+              <li>{% translate "For Physical or Hybrid delivery, provide instructions and require attendance, a practical evaluation, or both." %}</li>
             </ul>
           </div>
         </details>
@@ -486,11 +486,11 @@
 
       <div class="builder-action-bar">
         <div class="builder-action-status">
-          <span id="builder-dirty-status">Draft editor ready</span>
+          <span id="builder-dirty-status">{% translate "Draft editor ready" %}</span>
         </div>
         <div class="builder-action-buttons">
           <button type="submit" class="btn btn-secondary" name="submit_action" value="save_draft">{% translate "Save draft" %}</button>
-          <button type="submit" class="btn btn-secondary" name="submit_action" value="preview">Save &amp; Preview</button>
+          <button type="submit" class="btn btn-secondary" name="submit_action" value="preview">{% translate "Save & Preview" %}</button>
           {% if can_publish %}
             <button type="submit" class="btn btn-primary" name="submit_action" value="publish" id="builder-publish-btn">{% translate "Publish training" %}</button>
           {% endif %}
@@ -501,13 +501,13 @@
     <!-- Native Modal 1: Question Bank Reuse Picker (no role="dialog" / aria-modal) -->
     <dialog id="question-bank-dialog" class="builder-dialog" closedby="any" aria-labelledby="bank-dialog-title">
       <div class="builder-dialog-header">
-        <h1 id="bank-dialog-title">Question Bank Picker</h1>
+        <h1 id="bank-dialog-title">{% translate "Question Bank Picker" %}</h1>
         <button type="button" class="btn btn-ghost builder-btn-sm" data-close-bank-dialog aria-label="Close Question Bank picker">{% translate "Close" %}</button>
       </div>
       <div class="builder-dialog-body">
         <search class="builder-bank-search-row">
           <div class="builder-field">
-            <label for="bank-search-input">Search frozen active questions</label>
+            <label for="bank-search-input">{% translate "Search frozen active questions" %}</label>
             <input type="search" id="bank-search-input" placeholder="Search by code, topic, or prompt…" autofocus autocorrect="off" autocapitalize="none" spellcheck="false">
           </div>
         </search>
@@ -540,19 +540,19 @@
               </button>
             </li>
           {% empty %}
-            <li class="builder-empty-box">No active frozen questions found in the Question Bank.</li>
+            <li class="builder-empty-box">{% translate "No active frozen questions found in the Question Bank." %}</li>
           {% endfor %}
         </ul>
       </div>
       <div class="builder-dialog-footer">
-        <button type="button" class="btn btn-secondary" data-close-bank-dialog>Done</button>
+        <button type="button" class="btn btn-secondary" data-close-bank-dialog>{% translate "Done" %}</button>
       </div>
     </dialog>
 
     <!-- Native Modal 2: Publish Confirmation Dialog (safe Cancel gets autofocus) -->
     <dialog id="publish-confirm-dialog" class="builder-dialog" aria-labelledby="publish-dialog-title">
       <div class="builder-dialog-header">
-        <h1 id="publish-dialog-title">Publish training version?</h1>
+        <h1 id="publish-dialog-title">{% translate "Publish training version?" %}</h1>
         <button type="button" class="btn btn-ghost builder-btn-sm" data-close-publish-dialog aria-label="Close publish confirmation">{% translate "Close" %}</button>
       </div>
       <div class="builder-dialog-body">
@@ -561,7 +561,7 @@
       </div>
       <form method="dialog" class="builder-dialog-footer">
         <button type="submit" class="btn btn-secondary" value="cancel" autofocus>{% translate "Cancel" %}</button>
-        <button type="submit" class="btn btn-primary" value="confirm" id="publish-dialog-confirm-btn">Confirm &amp; Publish</button>
+        <button type="submit" class="btn btn-primary" value="confirm" id="publish-dialog-confirm-btn">{% translate "Confirm & Publish" %}</button>
       </form>
     </dialog>
 
@@ -615,7 +615,7 @@
                 <input id="quiz-pass-__MOD_KEY__" type="number" min="0" max="100" step="0.01" data-quiz-field="pass_percentage" value="80.00">
               </div>
               <div class="builder-field">
-                <label for="quiz-attempts-__MOD_KEY__">Max attempts</label>
+                <label for="quiz-attempts-__MOD_KEY__">{% translate "Max attempts" %}</label>
                 <input id="quiz-attempts-__MOD_KEY__" type="number" min="1" step="1" data-quiz-field="max_attempts" value="3">
               </div>
               <div class="builder-field">
@@ -640,7 +640,7 @@
               <h4>Module quiz questions</h4>
               <div class="builder-card-actions">
                 <button type="button" class="btn btn-secondary builder-btn-sm" data-add-question="quiz">Add quiz question</button>
-                <button type="button" class="btn btn-secondary builder-btn-sm" data-open-bank-dialog="quiz">Add from Question Bank</button>
+                <button type="button" class="btn btn-secondary builder-btn-sm" data-open-bank-dialog="quiz">{% translate "Add from Question Bank" %}</button>
               </div>
             </div>
             <ol class="builder-card-list" data-quiz-questions-list></ol>
