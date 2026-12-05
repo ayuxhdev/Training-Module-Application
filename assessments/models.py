@@ -42,6 +42,8 @@ class QuestionRevision(TimestampedModel):
     class QuestionType(models.TextChoices):
         SINGLE_CHOICE = "SINGLE_CHOICE", "Single choice"
         TRUE_FALSE = "TRUE_FALSE", "True or false"
+        BEHAVIORAL = "BEHAVIORAL", "Behavioral observation (Phase A7)"
+        DESCRIPTIVE = "DESCRIPTIVE", "Descriptive response (Phase A7)"
 
     class Status(models.TextChoices):
         DRAFT = "DRAFT", "Draft"
@@ -70,6 +72,10 @@ class QuestionRevision(TimestampedModel):
         if old and old.status == self.Status.FROZEN:
             self.require_frozen(old)
         elif self.status == self.Status.FROZEN:
+            require(
+                self.question_type in (self.QuestionType.SINGLE_CHOICE, self.QuestionType.TRUE_FALSE),
+                "Behavioral and descriptive questions require Phase A7 evaluation workflows and cannot be frozen or published yet.",
+            )
             validate_freezable_prompt(self.prompt)
             require(self.pk is not None, "Create a draft question before freezing it.")
             options = list(self.options.all())
@@ -128,6 +134,8 @@ class Assessment(VersionContent):
     max_attempts = models.PositiveIntegerField(default=3, validators=[MinValueValidator(1)])
     time_limit_minutes = models.PositiveIntegerField(null=True, blank=True, validators=[MinValueValidator(1)])
     is_required = models.BooleanField(default=True)
+    shuffle_questions = models.BooleanField(default=False)
+    shuffle_options = models.BooleanField(default=False)
     question_revisions = models.ManyToManyField(QuestionRevision, through="AssessmentQuestion", related_name="assessments")
 
     class Meta:
@@ -156,6 +164,13 @@ class Assessment(VersionContent):
         require(self.questions.exists(), "Published assessments require questions.")
         for item in self.questions.select_related("question_revision__question"):
             item.full_clean()
+            require(
+                item.question_revision.question_type in (
+                    QuestionRevision.QuestionType.SINGLE_CHOICE,
+                    QuestionRevision.QuestionType.TRUE_FALSE,
+                ),
+                "Published assessments currently support only Single choice and True/False questions.",
+            )
             require(item.question_revision.status == QuestionRevision.Status.FROZEN, "Published assessments require frozen question revisions.")
             require(item.question_revision.question.is_active, "New publications cannot use inactive questions.")
 

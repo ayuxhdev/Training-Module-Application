@@ -1,0 +1,831 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if builder_mode == 'create' %}New Training (Builder){% else %}Course Builder: {{ builder_state.training.catalog_title|default:training.catalog_title }}{% endif %} | Garden's Need Training{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'training/builder.css' %}">
+
+<div class="builder-workspace" id="builder-workspace" data-builder-mode="{{ builder_mode }}">
+  <nav aria-label="Breadcrumb">
+    <ol class="breadcrumbs">
+      <li><a href="{% url 'training:training-list' %}">Training</a></li>
+      {% if training %}
+        <li><a href="{% url 'training:training-detail' training.pk %}">{{ training.catalog_title }}</a></li>
+      {% endif %}
+      {% if version %}
+        <li><a href="{% url 'training:version-detail' version.pk %}">Version {{ version.version_number }}</a></li>
+      {% endif %}
+      <li aria-current="page">Unified Builder</li>
+    </ol>
+  </nav>
+
+  <header class="builder-hero">
+    <div class="builder-hero-copy">
+      <p class="builder-hero-eyebrow">Unified Course Builder</p>
+      <h1>
+        {% if builder_mode == 'create' %}
+          Create Training Course
+        {% else %}
+          {{ builder_state.training.catalog_title|default:training.catalog_title }}
+        {% endif %}
+      </h1>
+      <p class="builder-hero-subtitle">
+        Author catalog metadata, curriculum modules, lessons, and assessments in one place.
+      </p>
+      <div class="builder-hero-badges">
+        {% if builder_state.version.status == 'PUBLISHED' %}
+          {% include "components/status_badge.html" with status="PUBLISHED" label="Published" %}
+        {% elif builder_state.version.status == 'RETIRED' %}
+          {% include "components/status_badge.html" with status="RETIRED" label="Retired" %}
+        {% else %}
+          {% include "components/status_badge.html" with status="DRAFT" label="Draft" %}
+        {% endif %}
+        <span class="status-badge status-badge--info" id="builder-hero-version-badge">
+          Version {{ builder_state.version.version_number|default:1 }}
+        </span>
+        <span class="status-badge status-badge--neutral" id="builder-hero-delivery-badge">
+          {% if builder_state.version.delivery_type == 'PHYSICAL' %}
+            Physical (Phase A6 draft)
+          {% elif builder_state.version.delivery_type == 'HYBRID' %}
+            Hybrid (Phase A6 draft)
+          {% else %}
+            Digital (self-paced)
+          {% endif %}
+        </span>
+      </div>
+    </div>
+
+    <div class="builder-hero-actions">
+      {% if version %}
+        <a class="btn btn-secondary" href="{% url 'training:builder-preview' version.pk %}">Preview course</a>
+        <a class="btn btn-secondary" href="{% url 'training:version-detail' version.pk %}">Version details</a>
+      {% endif %}
+      <a class="btn btn-secondary" href="{% url 'training:training-list' %}">Back to catalog</a>
+    </div>
+  </header>
+
+  {% if errors %}
+    <div class="builder-banner builder-banner--error" role="alert" id="builder-error-banner">
+      <h2>Please review the errors below</h2>
+      <ul>
+        {% for error in errors %}
+          <li>{{ error }}</li>
+        {% endfor %}
+      </ul>
+      {% if reselect_videos_notice %}
+        <p><strong>Video selection notice:</strong> Your text inputs, selections, modules, and questions have been preserved, but browser security clears file pickers after a failed submission. Re-select any newly added video files before saving again (previously saved videos remain attached).</p>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if is_read_only %}
+    {% if read_only_published_mode or read_only_version_mode %}
+      <div class="builder-banner builder-banner--warning" role="status">
+        <p>
+          <strong>Read-only {{ source_version.get_status_display|lower }} version (v{{ source_version.version_number }}):</strong>
+          Published and retired training versions are immutable. Existing learner assignments remain pinned to this snapshot.
+          {% if can_clone_to_draft %}
+            Start an editable draft to make changes without affecting active assignments.
+          {% endif %}
+        </p>
+      </div>
+
+      <section class="builder-section" style="padding: var(--space-6);" aria-labelledby="readonly-summary-heading">
+        <div class="builder-toolbar" style="margin-bottom: var(--space-4);">
+          <div>
+            <h2 id="readonly-summary-heading" style="margin: 0;">{{ source_version.title }}</h2>
+            <p class="builder-toolbar-copy">
+              Code: {{ training.code }}
+              {% if training.category %} · Category: {{ training.category }}{% endif %}
+              · Delivery: {{ source_version.get_delivery_type_display }}
+            </p>
+          </div>
+          {% if can_clone_to_draft %}
+            <form method="post" action="{% url 'training:builder-version-clone' source_version.pk %}">
+              {% csrf_token %}
+              <button class="btn btn-primary" type="submit">
+                {% if read_only_published_mode %}Start editable draft (v{{ next_version_number }}){% else %}Create new editable draft{% endif %}
+              </button>
+            </form>
+          {% endif %}
+        </div>
+
+        {% if source_version.description %}
+          <p>{{ source_version.description }}</p>
+        {% endif %}
+        {% if source_version.learning_objectives %}
+          <p><strong>Learning objectives:</strong> {{ source_version.learning_objectives|linebreaksbr }}</p>
+        {% endif %}
+
+        <dl class="detail-list" style="margin-top: var(--space-4);">
+          <div><dt>Modules</dt><dd>{{ builder_state.modules|length }}</dd></div>
+          <div><dt>Delivery type</dt><dd>{{ source_version.get_delivery_type_display }}</dd></div>
+          <div><dt>Final assessment</dt><dd>{{ builder_state.final_assessment.title|default:"Not configured" }} ({{ builder_state.final_assessment.questions|length }} question{{ builder_state.final_assessment.questions|length|pluralize }})</dd></div>
+        </dl>
+
+        {% if builder_state.modules %}
+          <h3 style="margin-top: var(--space-6);">Curriculum outline</h3>
+          <ol class="builder-card-list">
+            {% for mod in builder_state.modules %}
+              <li class="builder-module-card" style="padding: var(--space-4);">
+                <strong>Module {{ forloop.counter }}: {{ mod.title }}</strong>
+                <p class="builder-field-hint">{{ mod.lessons|length }} lesson{{ mod.lessons|length|pluralize }}{% if mod.quiz.enabled %} · Module quiz included{% endif %}</p>
+              </li>
+            {% endfor %}
+          </ol>
+        {% endif %}
+      </section>
+    {% elif empty_training_entry_mode %}
+      <div class="builder-banner builder-banner--info" role="status">
+        <p>
+          <strong>No versions created yet:</strong>
+          Catalog record <strong>{{ training.catalog_title }}</strong> ({{ training.code }}) does not have any training versions yet.
+        </p>
+      </div>
+
+      <section class="builder-section" style="padding: var(--space-6);" aria-labelledby="empty-entry-heading">
+        <h2 id="empty-entry-heading" style="margin-top: 0;">Initialize Version 1 Draft</h2>
+        <p>{{ training.description|default:"No catalog description provided yet." }}</p>
+        {% if can_clone_to_draft %}
+          <form method="post" action="{% url 'training:builder-training' training.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-primary" type="submit">Start editable draft (v1)</button>
+          </form>
+        {% endif %}
+      </section>
+    {% endif %}
+  {% else %}
+    <nav class="builder-steps" aria-label="Course builder steps">
+      <ol class="builder-steps-list">
+        <li><a class="builder-step-link is-active" href="#section-details" data-step-link="details"><span class="builder-step-num" aria-hidden="true">1</span><span>Training Details</span></a></li>
+        <li><a class="builder-step-link" href="#section-curriculum" data-step-link="curriculum"><span class="builder-step-num" aria-hidden="true">2</span><span>Curriculum Content</span></a></li>
+        <li><a class="builder-step-link" href="#section-assessments" data-step-link="assessments"><span class="builder-step-num" aria-hidden="true">3</span><span>Assessments</span></a></li>
+        <li><a class="builder-step-link" href="#section-publish" data-step-link="publish"><span class="builder-step-num" aria-hidden="true">4</span><span>Preview &amp; Publish</span></a></li>
+      </ol>
+    </nav>
+
+    <div id="builder-live-announcer" class="visually-hidden" aria-live="polite"></div>
+
+    <form id="course-builder-form"
+          method="post"
+          action="{{ submit_url }}"
+          enctype="multipart/form-data"
+          class="builder-form"
+          data-training-id="{{ builder_state.training.id|default:'' }}"
+          data-version-id="{{ builder_state.version.id|default:'' }}">
+      {% csrf_token %}
+      <input type="hidden" name="builder_payload" id="builder-payload-input" value="">
+      <input type="hidden" name="version_lock_token" id="builder-lock-token" value="{{ builder_state.version_lock_token|default:'' }}">
+      <input type="hidden" name="is_active_present" value="1">
+      <input type="hidden" name="target_job_role_ids_present" value="1">
+      <input type="hidden" id="builder-confirmed-action" value="" disabled>
+
+      <!-- Step 1: Training Details & Delivery -->
+      <section class="builder-section-group" id="section-details">
+        <h2 id="heading-details" class="visually-hidden">Step 1: Training Details and Delivery</h2>
+        <details class="builder-section" open data-step="details">
+          <summary class="builder-section-summary">
+            <span class="builder-step-pill" aria-hidden="true">Step 1</span>
+            <span class="builder-section-title">Training Details &amp; Delivery</span>
+            <span class="builder-section-meta" data-section-meta="details">Catalog &amp; version metadata</span>
+          </summary>
+
+          <div class="builder-section-body">
+            <div class="builder-grid">
+              <div class="builder-field{% if builder_state.training.errors.code %} has-server-error{% endif %}">
+                <label for="id_training_code">Training code<span class="builder-required-mark" aria-hidden="true">*</span></label>
+                <span id="hint-training-code" class="builder-field-hint">Unique short identifier (max 40 characters, e.g., SAFE-101).</span>
+                <input id="id_training_code" name="code" type="text" maxlength="40" value="{{ builder_state.training.code }}" required autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="hint-training-code" data-error="err-training-code"{% if builder_state.training.errors.code %} aria-invalid="true"{% endif %}>
+                <div id="err-training-code" class="builder-field-error">
+                  {% if builder_state.training.errors.code %}{{ builder_state.training.errors.code|join:" " }}{% else %}Enter a unique training code.{% endif %}
+                </div>
+              </div>
+
+              <div class="builder-field{% if builder_state.training.errors.catalog_title %} has-server-error{% endif %}">
+                <label for="id_catalog_title">Catalog title<span class="builder-required-mark" aria-hidden="true">*</span></label>
+                <span id="hint-catalog-title" class="builder-field-hint">Displayed in the catalog, assignments, and certificates.</span>
+                <input id="id_catalog_title" name="catalog_title" type="text" maxlength="200" value="{{ builder_state.training.catalog_title }}" required aria-describedby="hint-catalog-title" data-error="err-catalog-title"{% if builder_state.training.errors.catalog_title %} aria-invalid="true"{% endif %}>
+                <div id="err-catalog-title" class="builder-field-error">
+                  {% if builder_state.training.errors.catalog_title %}{{ builder_state.training.errors.catalog_title|join:" " }}{% else %}Enter a catalog title.{% endif %}
+                </div>
+              </div>
+
+              <div class="builder-field{% if builder_state.training.errors.category %} has-server-error{% endif %}">
+                <label for="id_training_category">Category (optional)</label>
+                <span id="hint-training-category" class="builder-field-hint">Group trainings by subject area (e.g., Safety, Nursery Ops).</span>
+                <input id="id_training_category" name="category" type="text" maxlength="120" list="training-categories-list" value="{{ builder_state.training.category }}" aria-describedby="hint-training-category" data-error="err-training-category">
+                <datalist id="training-categories-list">
+                  {% for cat in existing_categories %}
+                    <option value="{{ cat }}"></option>
+                  {% endfor %}
+                </datalist>
+                <div id="err-training-category" class="builder-field-error">{{ builder_state.training.errors.category|join:" " }}</div>
+              </div>
+
+              <div class="builder-field">
+                <span class="builder-field-hint">Catalog availability</span>
+                <label class="builder-checkbox-card" for="id_training_is_active">
+                  <input id="id_training_is_active" name="is_active" type="checkbox"{% if builder_state.training.is_active %} checked{% endif %}>
+                  <span class="builder-checkbox-copy">
+                    <span>Active in training catalog</span>
+                    <small>Inactive trainings cannot receive new role requirements.</small>
+                  </span>
+                </label>
+              </div>
+
+              <div class="builder-field builder-field--full">
+                <label for="id_training_description">Catalog description (optional)</label>
+                <textarea id="id_training_description" name="training_description" rows="2">{{ builder_state.training.description }}</textarea>
+              </div>
+            </div>
+
+            <fieldset class="builder-fieldset">
+              <legend>Target job roles (optional)</legend>
+              <span class="builder-field-hint">Tag active job roles intended for this training.</span>
+              {% if job_roles %}
+                <div class="builder-role-grid">
+                  {% for role in job_roles %}
+                    <label class="builder-checkbox-card" for="id_job_role_{{ role.id }}">
+                      <input id="id_job_role_{{ role.id }}"
+                             type="checkbox"
+                             name="target_job_role_ids"
+                             value="{{ role.id }}"
+                             data-job-role-checkbox
+                             {% if role.id in builder_state.training.target_job_role_ids %}checked{% endif %}>
+                      <span class="builder-checkbox-copy">
+                        <span>{{ role.name }}</span>
+                        <small>{{ role.code }}</small>
+                      </span>
+                    </label>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <p class="builder-field-hint">No active job roles configured yet.</p>
+              {% endif %}
+            </fieldset>
+
+            <hr style="border: 0; border-top: var(--border-subtle); margin: 0;">
+
+            <div class="builder-grid">
+              <div class="builder-field{% if builder_state.version.errors.title %} has-server-error{% endif %}">
+                <label for="id_version_title">Version title (v{{ builder_state.version.version_number|default:1 }})<span class="builder-required-mark" aria-hidden="true">*</span></label>
+                <input id="id_version_title" name="version_title" type="text" maxlength="200" value="{{ builder_state.version.title }}" required data-error="err-version-title"{% if builder_state.version.errors.title %} aria-invalid="true"{% endif %}>
+                <div id="err-version-title" class="builder-field-error">
+                  {% if builder_state.version.errors.title %}{{ builder_state.version.errors.title|join:" " }}{% else %}Enter a version title.{% endif %}
+                </div>
+              </div>
+
+              <div class="builder-field">
+                <label for="id_version_change_summary">Change summary (optional)</label>
+                <textarea id="id_version_change_summary" name="change_summary" rows="2">{{ builder_state.version.change_summary }}</textarea>
+              </div>
+
+              <div class="builder-field">
+                <label for="id_version_description">Version overview (optional)</label>
+                <textarea id="id_version_description" name="version_description" rows="3">{{ builder_state.version.description }}</textarea>
+              </div>
+
+              <div class="builder-field">
+                <label for="id_learning_objectives">Learning objectives (optional)</label>
+                <textarea id="id_learning_objectives" name="learning_objectives" rows="3">{{ builder_state.version.learning_objectives }}</textarea>
+              </div>
+            </div>
+
+            <fieldset class="builder-fieldset">
+              <legend>Delivery type</legend>
+              <div class="builder-delivery-grid">
+                {% for dtype in delivery_types %}
+                  <label class="builder-delivery-card" for="id_delivery_{{ dtype.value }}">
+                    <input id="id_delivery_{{ dtype.value }}"
+                           type="radio"
+                           name="delivery_type"
+                           value="{{ dtype.value }}"
+                           data-delivery-radio
+                           {% if builder_state.version.delivery_type == dtype.value %}checked{% endif %}>
+                    <span class="builder-delivery-copy">
+                      <span class="builder-delivery-title">{{ dtype.label }}</span>
+                      <span class="builder-delivery-desc">
+                        {% if dtype.value == 'DIGITAL' %}
+                          Self-paced videos, written lessons, and automated grading. Ready to publish.
+                        {% elif dtype.value == 'PHYSICAL' %}
+                          Instructor-led classroom planning (Phase A6 draft only).
+                        {% else %}
+                          Blended digital and in-person planning (Phase A6 draft only).
+                        {% endif %}
+                      </span>
+                    </span>
+                  </label>
+                {% endfor %}
+              </div>
+
+              <div id="delivery-phase-a6-warning"
+                   class="builder-banner builder-banner--warning"
+                   style="margin-top: var(--space-3);"
+                   {% if builder_state.version.delivery_type == 'DIGITAL' %}hidden{% endif %}>
+                <p><strong>Draft planning only:</strong> Physical and Hybrid completion, attendance, and practical evaluation unlock in Phase A6. Only Digital trainings can be published right now.</p>
+              </div>
+
+              <div id="physical-notes-field"
+                   class="builder-field"
+                   style="margin-top: var(--space-3);"
+                   {% if builder_state.version.delivery_type == 'DIGITAL' %}hidden{% endif %}>
+                <label for="id_physical_delivery_notes">Physical / hybrid delivery planning notes (optional)</label>
+                <textarea id="id_physical_delivery_notes" name="physical_delivery_notes" rows="2">{{ builder_state.version.physical_delivery_notes }}</textarea>
+              </div>
+            </fieldset>
+          </div>
+        </details>
+      </section>
+
+      <!-- Step 2: Modules & Lessons -->
+      <section class="builder-section-group" id="section-curriculum">
+        <h2 id="heading-curriculum" class="visually-hidden">Step 2: Modules and Lessons</h2>
+        <details class="builder-section" open data-step="curriculum">
+          <summary class="builder-section-summary">
+            <span class="builder-step-pill" aria-hidden="true">Step 2</span>
+            <span class="builder-section-title">Curriculum Content (Modules &amp; Lessons)</span>
+            <span class="builder-section-meta" data-section-meta="curriculum">{{ builder_state.modules|length }} module{{ builder_state.modules|length|pluralize }}</span>
+          </summary>
+
+          <div class="builder-section-body">
+            <div class="builder-toolbar">
+              <p class="builder-toolbar-copy">Organize lessons into modules in learning order. Video lessons verify MP4, WebM, or MOV uploads automatically.</p>
+              <button type="button" class="btn btn-primary builder-btn-sm" data-add-module>Add module</button>
+            </div>
+
+            <ol id="builder-modules-list" class="builder-card-list">
+              {% for module in builder_state.modules %}
+                {% include "training/components/builder_module_card.html" with module=module m_number=forloop.counter lesson_content_types=lesson_content_types question_types=question_types %}
+              {% endfor %}
+            </ol>
+
+            <div id="builder-modules-empty" class="builder-empty-box"{% if builder_state.modules %} hidden{% endif %}>
+              No modules added yet. Click <strong>Add module</strong> to begin building the curriculum.
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- Step 3: Final Assessment & Questions -->
+      <section class="builder-section-group" id="section-assessments">
+        <h2 id="heading-assessments" class="visually-hidden">Step 3: Final Assessment and Questions</h2>
+        <details class="builder-section" open data-step="assessments">
+          <summary class="builder-section-summary">
+            <span class="builder-step-pill" aria-hidden="true">Step 3</span>
+            <span class="builder-section-title">Final Assessment &amp; Questions</span>
+            <span class="builder-section-meta" data-section-meta="assessments">{{ builder_state.final_assessment.questions|length }} question{{ builder_state.final_assessment.questions|length|pluralize }}</span>
+          </summary>
+
+          <div class="builder-section-body">
+            <fieldset class="builder-fieldset" id="final-assessment-settings" data-final-id="{{ builder_state.final_assessment.id|default:'' }}">
+              <legend>Final assessment settings (R07 objective scoring)</legend>
+              <div class="builder-grid">
+                <div class="builder-field{% if builder_state.final_assessment.errors.title %} has-server-error{% endif %}">
+                  <label for="id_final_title">Final assessment title<span class="builder-required-mark" aria-hidden="true">*</span></label>
+                  <input id="id_final_title" name="final_assessment_title" type="text" maxlength="200" value="{{ builder_state.final_assessment.title|default:'Final Assessment' }}" required data-error="err-final-title">
+                  <div id="err-final-title" class="builder-field-error">Enter a title for the Final Assessment.</div>
+                </div>
+
+                <div class="builder-field{% if builder_state.final_assessment.errors.pass_percentage %} has-server-error{% endif %}">
+                  <label for="id_final_pass_percentage">Pass percentage (%)<span class="builder-required-mark" aria-hidden="true">*</span></label>
+                  <span id="hint-final-pass" class="builder-field-hint">R07 standard objective pass threshold is 100.00%.</span>
+                  <input id="id_final_pass_percentage" name="final_pass_percentage" type="number" min="0" max="100" step="0.01" value="{{ builder_state.final_assessment.pass_percentage|default:'100.00' }}" required aria-describedby="hint-final-pass" data-error="err-final-pass">
+                  <div id="err-final-pass" class="builder-field-error">Enter a pass percentage between 0 and 100.</div>
+                </div>
+
+                <div class="builder-field{% if builder_state.final_assessment.errors.max_attempts %} has-server-error{% endif %}">
+                  <label for="id_final_max_attempts">Max attempts<span class="builder-required-mark" aria-hidden="true">*</span></label>
+                  <span id="hint-final-attempts" class="builder-field-hint">Allowed range: 1 to 3 attempts (R07 ceiling: 3).</span>
+                  <input id="id_final_max_attempts" name="final_max_attempts" type="number" min="1" max="3" step="1" value="{{ builder_state.final_assessment.max_attempts|default:3 }}" required aria-describedby="hint-final-attempts" data-error="err-final-attempts">
+                  <div id="err-final-attempts" class="builder-field-error">Max attempts must be between 1 and 3.</div>
+                </div>
+
+                <div class="builder-field{% if builder_state.final_assessment.errors.time_limit_minutes %} has-server-error{% endif %}">
+                  <label for="id_final_time_limit">Time limit (minutes, optional)</label>
+                  <span id="hint-final-time" class="builder-field-hint">Leave blank for an untimed assessment.</span>
+                  <input id="id_final_time_limit" name="final_time_limit_minutes" type="number" min="1" step="1" value="{{ builder_state.final_assessment.time_limit_minutes|default:'' }}" aria-describedby="hint-final-time" data-error="err-final-time">
+                  <div id="err-final-time" class="builder-field-error">Time limit must be at least 1 minute.</div>
+                </div>
+
+                <div class="builder-field">
+                  <label class="builder-checkbox-card" for="id_final_shuffle_questions">
+                    <input id="id_final_shuffle_questions" name="final_shuffle_questions" type="checkbox"{% if builder_state.final_assessment.shuffle_questions %} checked{% endif %}>
+                    <span class="builder-checkbox-copy">
+                      <span>Shuffle questions (Phase A7 metadata)</span>
+                      <small>Saved for Phase A7 execution — question order remains fixed during attempts until Phase A7.</small>
+                    </span>
+                  </label>
+                </div>
+
+                <div class="builder-field">
+                  <label class="builder-checkbox-card" for="id_final_shuffle_options">
+                    <input id="id_final_shuffle_options" name="final_shuffle_options" type="checkbox"{% if builder_state.final_assessment.shuffle_options %} checked{% endif %}>
+                    <span class="builder-checkbox-copy">
+                      <span>Shuffle options (Phase A7 metadata)</span>
+                      <small>Saved for Phase A7 execution — option order remains fixed during attempts until Phase A7.</small>
+                    </span>
+                  </label>
+                </div>
+              </div>
+            </fieldset>
+
+            <div class="builder-toolbar">
+              <p class="builder-toolbar-copy">Build inline questions or reuse frozen approved questions from the Question Bank.</p>
+              <div class="builder-card-actions">
+                <button type="button" class="btn btn-primary builder-btn-sm" data-add-question="final">Add new question</button>
+                <button type="button" class="btn btn-secondary builder-btn-sm" data-open-bank-dialog="final">Add from Question Bank</button>
+              </div>
+            </div>
+
+            <ol id="builder-final-questions-list" class="builder-card-list">
+              {% for question in builder_state.final_assessment.questions %}
+                {% include "training/components/builder_question_card.html" with question=question q_number=forloop.counter scope="final" question_types=question_types %}
+              {% endfor %}
+            </ol>
+
+            <div id="builder-final-questions-empty" class="builder-empty-box"{% if builder_state.final_assessment.questions %} hidden{% endif %}>
+              No questions added to the Final Assessment yet. Add a new question or reuse one from the Question Bank.
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- Step 4: Preview & Publish Readiness -->
+      <section class="builder-section-group" id="section-publish">
+        <h2 id="heading-publish" class="visually-hidden">Step 4: Preview and Publish Readiness</h2>
+        <details class="builder-section" open data-step="publish">
+          <summary class="builder-section-summary">
+            <span class="builder-step-pill" aria-hidden="true">Step 4</span>
+            <span class="builder-section-title">Preview &amp; Publish Readiness</span>
+            <span class="builder-section-meta" data-section-meta="publish">Checklist</span>
+          </summary>
+
+          <div class="builder-section-body">
+            <div class="builder-banner builder-banner--info">
+              <p><strong>Publication lifecycle:</strong> Publishing creates an immutable <code>PUBLISHED</code> training snapshot, freezes draft objective questions automatically, and unlocks learner assignments.</p>
+            </div>
+
+            <ul id="builder-readiness-list" style="margin: 0; padding-inline-start: var(--space-4); display: grid; gap: var(--space-2);">
+              <li>Digital delivery selected</li>
+              <li>At least one module with at least one lesson</li>
+              <li>Final assessment configured with at least one objective question</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+
+      <div class="builder-action-bar">
+        <div class="builder-action-status">
+          <span id="builder-dirty-status">Draft editor ready</span>
+        </div>
+        <div class="builder-action-buttons">
+          <button type="submit" class="btn btn-secondary" name="submit_action" value="save_draft">Save draft</button>
+          <button type="submit" class="btn btn-secondary" name="submit_action" value="preview">Save &amp; Preview</button>
+          {% if can_publish %}
+            <button type="submit" class="btn btn-primary" name="submit_action" value="publish" id="builder-publish-btn">Publish training</button>
+          {% endif %}
+        </div>
+      </div>
+    </form>
+
+    <!-- Native Modal 1: Question Bank Reuse Picker (no role="dialog" / aria-modal) -->
+    <dialog id="question-bank-dialog" class="builder-dialog" closedby="any" aria-labelledby="bank-dialog-title">
+      <div class="builder-dialog-header">
+        <h1 id="bank-dialog-title">Question Bank Picker</h1>
+        <button type="button" class="btn btn-ghost builder-btn-sm" data-close-bank-dialog aria-label="Close Question Bank picker">Close</button>
+      </div>
+      <div class="builder-dialog-body">
+        <search class="builder-bank-search-row">
+          <div class="builder-field">
+            <label for="bank-search-input">Search frozen active questions</label>
+            <input type="search" id="bank-search-input" placeholder="Search by code, topic, or prompt…" autofocus autocorrect="off" autocapitalize="none" spellcheck="false">
+          </div>
+        </search>
+        <p id="bank-results-count" class="builder-field-hint" role="status"></p>
+        <ul id="bank-question-list" class="builder-bank-list">
+          {% for item in question_bank %}
+            <li class="builder-bank-item"
+                data-bank-item
+                data-revision-id="{{ item.revision_id }}"
+                data-question-id="{{ item.question_id }}"
+                data-code="{{ item.code }}"
+                data-topic="{{ item.topic }}"
+                data-revision-number="{{ item.revision_number }}"
+                data-question-type="{{ item.question_type }}"
+                data-prompt="{{ item.prompt }}">
+              <div class="builder-bank-item-copy">
+                <div class="builder-bank-item-meta">
+                  <strong>{{ item.code }}</strong>
+                  <span>Rev {{ item.revision_number }}</span>
+                  <span>{{ item.question_type_label }}</span>
+                  {% if item.topic %}<span>Topic: {{ item.topic }}</span>{% endif %}
+                  <span>{{ item.option_count }} option{{ item.option_count|pluralize }}</span>
+                </div>
+                <p class="builder-bank-item-prompt">{{ item.prompt }}</p>
+              </div>
+              <button type="button"
+                      class="btn btn-secondary builder-btn-sm"
+                      data-add-bank-question="{{ item.revision_id }}">
+                Add to Assessment
+              </button>
+            </li>
+          {% empty %}
+            <li class="builder-empty-box">No active frozen questions found in the Question Bank.</li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div class="builder-dialog-footer">
+        <button type="button" class="btn btn-secondary" data-close-bank-dialog>Done</button>
+      </div>
+    </dialog>
+
+    <!-- Native Modal 2: Publish Confirmation Dialog (safe Cancel gets autofocus) -->
+    <dialog id="publish-confirm-dialog" class="builder-dialog" aria-labelledby="publish-dialog-title">
+      <div class="builder-dialog-header">
+        <h1 id="publish-dialog-title">Publish training version?</h1>
+        <button type="button" class="btn btn-ghost builder-btn-sm" data-close-publish-dialog aria-label="Close publish confirmation">Close</button>
+      </div>
+      <div class="builder-dialog-body">
+        <p>Publishing makes this version immutable and immediately eligible for employee training assignments. Any draft objective questions attached to this version will be frozen automatically.</p>
+        <div id="publish-dialog-warnings" class="builder-banner builder-banner--warning" hidden></div>
+      </div>
+      <form method="dialog" class="builder-dialog-footer">
+        <button type="submit" class="btn btn-secondary" value="cancel" autofocus>Cancel</button>
+        <button type="submit" class="btn btn-primary" value="confirm" id="publish-dialog-confirm-btn">Confirm &amp; Publish</button>
+      </form>
+    </dialog>
+
+    <!-- Blueprint <template> nodes for accessible DOM creation -->
+    <template id="builder-module-template">
+      <li class="builder-module-card" data-module-card data-module-key="__MOD_KEY__" data-module-id="">
+        <div class="builder-card-header">
+          <div class="builder-card-title-group">
+            <h3>Module <span data-module-pos>__MOD_NUM__</span></h3>
+            <span class="status-badge status-badge--neutral" data-module-lesson-count>0 lessons</span>
+          </div>
+          <div class="builder-card-actions">
+            <button type="button" class="btn btn-secondary builder-btn-sm" data-move-module="up">Move up</button>
+            <button type="button" class="btn btn-secondary builder-btn-sm" data-move-module="down">Move down</button>
+            <button type="button" class="btn btn-danger builder-btn-sm" data-remove-module>Remove module</button>
+          </div>
+        </div>
+        <div class="builder-card-body">
+          <div class="builder-grid">
+            <div class="builder-field builder-field--full">
+              <label for="mod-title-__MOD_KEY__">Module title<span class="builder-required-mark" aria-hidden="true">*</span></label>
+              <input id="mod-title-__MOD_KEY__" type="text" maxlength="200" data-mod-field="title" value="" required data-error="err-mod-title-__MOD_KEY__">
+              <div id="err-mod-title-__MOD_KEY__" class="builder-field-error">Enter a module title.</div>
+            </div>
+            <div class="builder-field builder-field--full">
+              <label for="mod-desc-__MOD_KEY__">Module description (optional)</label>
+              <textarea id="mod-desc-__MOD_KEY__" rows="2" data-mod-field="description"></textarea>
+            </div>
+          </div>
+          <div class="builder-lessons-wrap">
+            <div class="builder-toolbar">
+              <h4>Lessons in this module</h4>
+              <button type="button" class="btn btn-secondary builder-btn-sm" data-add-lesson>Add lesson</button>
+            </div>
+            <ol class="builder-card-list" data-lesson-list></ol>
+            <div class="builder-empty-box" data-lessons-empty>No lessons in this module yet. Click <strong>Add lesson</strong> to add a Video or Written lesson.</div>
+          </div>
+          <div class="builder-toolbar">
+            <p class="builder-toolbar-copy">Optional knowledge check for this module</p>
+            <button type="button" class="btn btn-secondary builder-btn-sm" data-toggle-module-quiz aria-expanded="false">Include module quiz</button>
+          </div>
+          <div class="builder-quiz-panel" data-module-quiz-panel data-quiz-id="" hidden>
+            <div class="builder-grid">
+              <div class="builder-field">
+                <label for="quiz-title-__MOD_KEY__">Module quiz title<span class="builder-required-mark" aria-hidden="true">*</span></label>
+                <input id="quiz-title-__MOD_KEY__" type="text" maxlength="200" data-quiz-field="title" value="" data-error="err-quiz-title-__MOD_KEY__">
+                <div id="err-quiz-title-__MOD_KEY__" class="builder-field-error">Enter a title for this module quiz.</div>
+              </div>
+              <div class="builder-field">
+                <label for="quiz-pass-__MOD_KEY__">Pass percentage (%)</label>
+                <input id="quiz-pass-__MOD_KEY__" type="number" min="0" max="100" step="0.01" data-quiz-field="pass_percentage" value="80.00">
+              </div>
+              <div class="builder-field">
+                <label for="quiz-attempts-__MOD_KEY__">Max attempts</label>
+                <input id="quiz-attempts-__MOD_KEY__" type="number" min="1" step="1" data-quiz-field="max_attempts" value="3">
+              </div>
+              <div class="builder-field">
+                <label for="quiz-time-__MOD_KEY__">Time limit (minutes, optional)</label>
+                <input id="quiz-time-__MOD_KEY__" type="number" min="1" step="1" data-quiz-field="time_limit_minutes" value="">
+              </div>
+              <div class="builder-field">
+                <label class="builder-checkbox-card">
+                  <input type="checkbox" data-quiz-field="is_required" checked>
+                  <span class="builder-checkbox-copy"><span>Required before Final Assessment</span></span>
+                </label>
+              </div>
+              <div class="builder-field">
+                <label class="builder-checkbox-card">
+                  <input type="checkbox" data-quiz-field="shuffle_questions">
+                  <span class="builder-checkbox-copy"><span>Shuffle questions (Phase A7 metadata)</span><small>Order remains fixed until Phase A7.</small></span>
+                </label>
+              </div>
+              <div class="builder-field">
+                <label class="builder-checkbox-card">
+                  <input type="checkbox" data-quiz-field="shuffle_options">
+                  <span class="builder-checkbox-copy"><span>Shuffle options (Phase A7 metadata)</span><small>Order remains fixed until Phase A7.</small></span>
+                </label>
+              </div>
+            </div>
+            <div class="builder-toolbar">
+              <h4>Module quiz questions</h4>
+              <div class="builder-card-actions">
+                <button type="button" class="btn btn-secondary builder-btn-sm" data-add-question="quiz">Add quiz question</button>
+                <button type="button" class="btn btn-secondary builder-btn-sm" data-open-bank-dialog="quiz">Add from Question Bank</button>
+              </div>
+            </div>
+            <ol class="builder-card-list" data-quiz-questions-list></ol>
+            <div class="builder-empty-box" data-quiz-questions-empty>No questions in this module quiz yet.</div>
+          </div>
+        </div>
+      </li>
+    </template>
+
+    <template id="builder-lesson-template">
+      <li class="builder-lesson-card" data-lesson-card data-lesson-key="__LESSON_KEY__" data-lesson-id="" data-has-existing-video="false" data-video-duration="">
+        <div class="builder-lesson-header">
+          <h4>Lesson <span data-lesson-pos>__LESSON_NUM__</span></h4>
+          <div class="builder-card-actions">
+            <button type="button" class="btn btn-secondary builder-btn-sm" data-move-lesson="up">Move up</button>
+            <button type="button" class="btn btn-secondary builder-btn-sm" data-move-lesson="down">Move down</button>
+            <button type="button" class="btn btn-danger builder-btn-sm" data-remove-lesson>Remove</button>
+          </div>
+        </div>
+        <div class="builder-grid">
+          <div class="builder-field">
+            <label for="lesson-title-__LESSON_KEY__">Lesson title<span class="builder-required-mark" aria-hidden="true">*</span></label>
+            <input id="lesson-title-__LESSON_KEY__" type="text" maxlength="200" data-lesson-field="title" value="" required data-error="err-lesson-title-__LESSON_KEY__">
+            <div id="err-lesson-title-__LESSON_KEY__" class="builder-field-error">Enter a lesson title.</div>
+          </div>
+          <div class="builder-field">
+            <label for="lesson-type-__LESSON_KEY__">Lesson type<span class="builder-required-mark" aria-hidden="true">*</span></label>
+            <select id="lesson-type-__LESSON_KEY__" data-lesson-field="content_type">
+              {% for ctype in lesson_content_types %}
+                <option value="{{ ctype.value }}"{% if ctype.value == 'VIDEO' %} selected{% endif %}>{{ ctype.label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="builder-field builder-field--full">
+            <label class="builder-checkbox-card">
+              <input type="checkbox" data-lesson-field="is_required" checked>
+              <span class="builder-checkbox-copy"><span>Required for completion</span><small>Learners must complete required lessons before taking the Final Assessment.</small></span>
+            </label>
+          </div>
+        </div>
+        <div class="builder-grid" data-lesson-video-panel>
+          <div class="builder-field">
+            <label for="lesson-file-__LESSON_KEY__">Video file (MP4, WebM, MOV)</label>
+            <span id="hint-lesson-file-__LESSON_KEY__" class="builder-field-hint">Max 2 GB. Length and SHA-256 integrity are verified automatically.</span>
+            <input id="lesson-file-__LESSON_KEY__" type="file" name="lesson_video___LESSON_KEY__" accept=".mp4,.webm,.mov" data-lesson-file aria-describedby="hint-lesson-file-__LESSON_KEY__">
+          </div>
+          <div class="builder-field">
+            <label for="lesson-watch-__LESSON_KEY__">Minimum watch coverage (%)</label>
+            <span id="hint-lesson-watch-__LESSON_KEY__" class="builder-field-hint">Server-enforced completion threshold (default 90.00%).</span>
+            <input id="lesson-watch-__LESSON_KEY__" type="number" min="0" max="100" step="0.01" data-lesson-field="minimum_watch_percent" value="90.00" aria-describedby="hint-lesson-watch-__LESSON_KEY__">
+          </div>
+        </div>
+        <div class="builder-field builder-field--full" data-lesson-text-panel hidden>
+          <label for="lesson-body-__LESSON_KEY__">Written lesson content<span class="builder-required-mark" aria-hidden="true">*</span></label>
+          <textarea id="lesson-body-__LESSON_KEY__" rows="5" class="builder-textarea--tall" data-lesson-field="body" data-error="err-lesson-body-__LESSON_KEY__"></textarea>
+          <div id="err-lesson-body-__LESSON_KEY__" class="builder-field-error">Enter content for this written lesson.</div>
+        </div>
+      </li>
+    </template>
+
+    <template id="builder-question-template">
+      <li class="builder-question-card"
+          data-question-card
+          data-question-key="__Q_KEY__"
+          data-question-id=""
+          data-revision-id=""
+          data-item-id=""
+          data-revision-status="DRAFT"
+          data-revision-number="1"
+          data-is-frozen="false"
+          data-use-bank="false"
+          data-has-loaded-options="true">
+        <div class="builder-card-header">
+          <div class="builder-card-title-group">
+            <h4>Question <span data-question-pos>__Q_NUM__</span></h4>
+            <span class="status-badge status-badge--warning" data-question-status-badge>Draft question</span>
+          </div>
+          <div class="builder-card-actions">
+            <button type="button" class="btn btn-secondary builder-btn-sm" data-move-question="up">Move up</button>
+            <button type="button" class="btn btn-secondary builder-btn-sm" data-move-question="down">Move down</button>
+            <button type="button" class="btn btn-danger builder-btn-sm" data-remove-question>Remove</button>
+          </div>
+        </div>
+        <div class="builder-card-body">
+          <div class="builder-frozen-panel" data-frozen-panel hidden>
+            <div>
+              <strong>Frozen revision link (Rev <span data-frozen-rev-num>1</span>):</strong>
+              <span>Keeping the frozen link reuses the approved question snapshot without mutating it.</span>
+            </div>
+            <div data-customize-wrap hidden>
+              <label class="builder-checkbox-card">
+                <input type="checkbox" data-customize-revision>
+                <span class="builder-checkbox-copy"><span>Customize as New Revision</span><small>Unchecked = Keep Frozen Link</small></span>
+              </label>
+            </div>
+            <p class="builder-field-hint" data-bank-save-hint hidden>Linked from Question Bank. Save draft to load editable options if you wish to customize into a new revision.</p>
+          </div>
+          <div class="builder-grid">
+            <div class="builder-field">
+              <label for="q-type-__Q_KEY__">Question type<span class="builder-required-mark" aria-hidden="true">*</span></label>
+              <select id="q-type-__Q_KEY__" data-q-field="question_type">
+                {% for qtype in question_types %}
+                  <option value="{{ qtype.value }}"{% if qtype.value == 'SINGLE_CHOICE' %} selected{% endif %}>
+                    {{ qtype.label }}{% if not qtype.publishable %} (Draft boundary — cannot publish yet){% endif %}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="builder-field">
+              <label for="q-points-__Q_KEY__">Points<span class="builder-required-mark" aria-hidden="true">*</span></label>
+              <input id="q-points-__Q_KEY__" type="number" min="0.01" step="0.01" data-q-field="points" value="1.00" required data-error="err-q-points-__Q_KEY__">
+              <div id="err-q-points-__Q_KEY__" class="builder-field-error">Enter a positive point value (at least 0.01).</div>
+            </div>
+            <div class="builder-field">
+              <label for="q-code-__Q_KEY__">Question code (optional)</label>
+              <span id="hint-q-code-__Q_KEY__" class="builder-field-hint">Leave blank to auto-generate a unique code.</span>
+              <input id="q-code-__Q_KEY__" type="text" maxlength="40" data-q-field="code" value="" aria-describedby="hint-q-code-__Q_KEY__" autocorrect="off" autocapitalize="none" spellcheck="false">
+            </div>
+            <div class="builder-field">
+              <label for="q-topic-__Q_KEY__">Topic (optional)</label>
+              <input id="q-topic-__Q_KEY__" type="text" maxlength="120" data-q-field="topic" value="">
+            </div>
+            <div class="builder-field builder-field--full">
+              <label for="q-prompt-__Q_KEY__">Question prompt<span class="builder-required-mark" aria-hidden="true">*</span></label>
+              <textarea id="q-prompt-__Q_KEY__" rows="3" data-q-field="prompt" required data-error="err-q-prompt-__Q_KEY__"></textarea>
+              <div id="err-q-prompt-__Q_KEY__" class="builder-field-error">Enter a clear question prompt before saving or publishing.</div>
+            </div>
+            <div class="builder-field builder-field--full">
+              <label for="q-expl-__Q_KEY__">Explanation (author &amp; post-submission review only)</label>
+              <textarea id="q-expl-__Q_KEY__" rows="2" data-q-field="explanation"></textarea>
+            </div>
+          </div>
+          <div class="builder-banner builder-banner--warning" data-a7-question-warning hidden>
+            <p><strong>Draft boundary (Phase A7):</strong> Behavioral and descriptive questions cannot be frozen or published until Phase A7 evaluation workflows are implemented. Switch to Single choice or True or false before publishing.</p>
+          </div>
+          <div data-options-wrap>
+            <fieldset class="builder-fieldset">
+              <legend>Answer options (select exactly one correct answer)</legend>
+              <div class="builder-options-wrap" data-option-list>
+                <div class="builder-option-row" data-option-row data-option-id="">
+                  <label class="builder-option-correct">
+                    <input type="radio" name="correct___Q_KEY__" data-option-correct checked>
+                    <span>Correct</span>
+                  </label>
+                  <div class="builder-field">
+                    <label class="visually-hidden" for="opt-text-__Q_KEY__-1">Option 1 text</label>
+                    <input id="opt-text-__Q_KEY__-1" type="text" data-option-text value="" required data-error="err-opt-__Q_KEY__-1">
+                    <div id="err-opt-__Q_KEY__-1" class="builder-field-error">Option text cannot be blank.</div>
+                  </div>
+                  <button type="button" class="btn btn-secondary builder-btn-sm" data-remove-option disabled>Remove</button>
+                </div>
+                <div class="builder-option-row" data-option-row data-option-id="">
+                  <label class="builder-option-correct">
+                    <input type="radio" name="correct___Q_KEY__" data-option-correct>
+                    <span>Correct</span>
+                  </label>
+                  <div class="builder-field">
+                    <label class="visually-hidden" for="opt-text-__Q_KEY__-2">Option 2 text</label>
+                    <input id="opt-text-__Q_KEY__-2" type="text" data-option-text value="" required data-error="err-opt-__Q_KEY__-2">
+                    <div id="err-opt-__Q_KEY__-2" class="builder-field-error">Option text cannot be blank.</div>
+                  </div>
+                  <button type="button" class="btn btn-secondary builder-btn-sm" data-remove-option disabled>Remove</button>
+                </div>
+              </div>
+              <div class="builder-toolbar" style="margin-top: var(--space-3);">
+                <button type="button" class="btn btn-secondary builder-btn-sm" data-add-option>Add option</button>
+              </div>
+            </fieldset>
+          </div>
+        </div>
+      </li>
+    </template>
+
+    <template id="builder-option-template">
+      <div class="builder-option-row" data-option-row data-option-id="">
+        <label class="builder-option-correct">
+          <input type="radio" name="correct___Q_KEY__" data-option-correct>
+          <span>Correct</span>
+        </label>
+        <div class="builder-field">
+          <label class="visually-hidden" for="opt-text-__Q_KEY__-__OPT_NUM__">Option __OPT_NUM__ text</label>
+          <input id="opt-text-__Q_KEY__-__OPT_NUM__" type="text" data-option-text value="" required data-error="err-opt-__Q_KEY__-__OPT_NUM__">
+          <div id="err-opt-__Q_KEY__-__OPT_NUM__" class="builder-field-error">Option text cannot be blank.</div>
+        </div>
+        <button type="button" class="btn btn-secondary builder-btn-sm" data-remove-option>Remove</button>
+      </div>
+    </template>
+
+    {{ question_bank|json_script:"builder-question-bank-json" }}
+    <script src="{% static 'training/builder.js' %}" defer></script>
+  {% endif %}
+</div>
+{% endblock %}

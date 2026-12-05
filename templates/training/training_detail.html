@@ -5,7 +5,12 @@
   <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li><a href="{% url 'training:training-list' %}">Training</a></li><li>{{ training.catalog_title }}</li></ol></nav>
   <header class="page-header">
     <div class="page-header-main"><h1>{{ training.catalog_title }}</h1><p class="muted">{{ training.code }}</p></div>
-    {% if perms.training.change_training %}<a class="btn btn-secondary" href="{% url 'training:training-update' training.pk %}">Edit training</a>{% endif %}
+    {% if perms.training.change_training or perms.training.view_trainingversion and perms.training.change_trainingversion %}
+      <div class="catalog-actions">
+        {% if perms.training.view_trainingversion and perms.training.change_trainingversion %}<a class="btn btn-primary" href="{% url 'training:builder-training' training.pk %}">Open in Unified Builder</a>{% endif %}
+        {% if perms.training.change_training %}<a class="btn btn-secondary" href="{% url 'training:training-update' training.pk %}">Edit training</a>{% endif %}
+      </div>
+    {% endif %}
   </header>
   <section class="catalog-panel" aria-labelledby="training-information-heading">
     <header class="catalog-panel-heading"><h2 id="training-information-heading">Training information</h2>{% if training.is_active %}{% include "components/status_badge.html" with status="ACTIVE" label="Active" %}{% else %}{% include "components/status_badge.html" with status="INACTIVE" label="Inactive" %}{% endif %}</header>

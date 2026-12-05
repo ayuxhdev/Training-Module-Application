@@ -1,5 +1,13 @@
 from django.urls import path
 
+from .builder_views import (
+    CourseBuilderCreateView,
+    CourseBuilderTrainingEntryView,
+    CourseBuilderVersionView,
+    clone_version_to_draft_view,
+    course_builder_preview_view,
+    course_builder_publish_view,
+)
 from .views import (
     LessonCreateView,
     LessonUpdateView,
@@ -47,12 +55,18 @@ urlpatterns = [
     path("assignments/<int:assignment_pk>/lessons/<int:lesson_pk>/sessions/<int:session_pk>/media/", video_media, name="video-media"),
     path("assignments/<int:assignment_pk>/lessons/<int:lesson_pk>/sessions/<int:session_pk>/end/", end_video_session, name="video-session-end"),
     path("trainings/", TrainingListView.as_view(), name="training-list"),
+    path("trainings/builder/", CourseBuilderCreateView.as_view(), name="builder-create"),
     path("trainings/new/", TrainingCreateView.as_view(), name="training-create"),
     path("trainings/<int:pk>/", TrainingDetailView.as_view(), name="training-detail"),
+    path("trainings/<int:training_pk>/builder/", CourseBuilderTrainingEntryView.as_view(), name="builder-training"),
     path("trainings/<int:pk>/edit/", TrainingUpdateView.as_view(), name="training-update"),
     path("trainings/<int:training_pk>/versions/", TrainingVersionListView.as_view(), name="version-list"),
     path("trainings/<int:training_pk>/versions/new/", TrainingVersionCreateView.as_view(), name="version-create"),
     path("versions/<int:pk>/", TrainingVersionDetailView.as_view(), name="version-detail"),
+    path("versions/<int:version_pk>/builder/", CourseBuilderVersionView.as_view(), name="builder-version"),
+    path("versions/<int:version_pk>/builder/clone/", clone_version_to_draft_view, name="builder-version-clone"),
+    path("versions/<int:version_pk>/builder/preview/", course_builder_preview_view, name="builder-preview"),
+    path("versions/<int:version_pk>/builder/publish/", course_builder_publish_view, name="builder-publish"),
     path("versions/<int:pk>/edit/", TrainingVersionUpdateView.as_view(), name="version-update"),
     path("versions/<int:pk>/publish/", publish_version, name="version-publish"),
     path("versions/<int:pk>/retire/", retire_version, name="version-retire"),

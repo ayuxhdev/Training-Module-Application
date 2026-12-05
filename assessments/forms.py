@@ -17,6 +17,16 @@ class QuestionRevisionForm(forms.ModelForm):
         model = QuestionRevision
         fields = ["question_type", "prompt", "explanation"]
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["question_type"].choices = [
+            choice for choice in QuestionRevision.QuestionType.choices
+            if choice[0] in (
+                QuestionRevision.QuestionType.SINGLE_CHOICE,
+                QuestionRevision.QuestionType.TRUE_FALSE,
+            )
+        ]
+
 
 class QuestionOptionForm(forms.ModelForm):
     class Meta:
