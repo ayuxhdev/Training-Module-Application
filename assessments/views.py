@@ -13,7 +13,7 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.translation import get_language, gettext as _
+from django.utils.translation import get_language, gettext as _, gettext_lazy, gettext_noop
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
@@ -382,26 +382,26 @@ def _assessment_state(assignment, assessment):
 	) for attempt in attempts)
 	reason = None
 	if passed:
-		reason = "You have already passed this assessment."
+		reason = gettext_noop("You have already passed this assessment.")
 	elif assignment.status not in (TrainingAssignment.Status.ASSIGNED, TrainingAssignment.Status.IN_PROGRESS):
-		reason = "This assignment no longer accepts attempts."
+		reason = gettext_noop("This assignment no longer accepts attempts.")
 	elif ongoing:
-		reason = "An attempt is already in progress."
+		reason = gettext_noop("An attempt is already in progress.")
 	elif pending:
-		reason = "Your previous attempt is pending evaluation."
+		reason = gettext_noop("Your previous attempt is pending evaluation.")
 	elif len(attempts) >= assessment.attempt_limit:
-		reason = "The attempt limit has been reached."
+		reason = gettext_noop("The attempt limit has been reached.")
 	elif _attempt_total(assessment) <= 0:
-		reason = "This assessment has no scorable questions."
+		reason = gettext_noop("This assessment has no scorable questions.")
 	elif assessment.kind == Assessment.Kind.QUIZ and not _module_lessons_complete(assignment, assessment.module):
-		reason = "Complete the required module lessons before starting this quiz."
+		reason = gettext_noop("Complete the required module lessons before starting this quiz.")
 	elif assessment.kind == Assessment.Kind.FINAL:
 		required_lessons = Lesson.objects.filter(module__training_version=assignment.training_version, is_required=True)
 		completed_lessons = LessonProgress.objects.filter(
 			assignment=assignment, completed_at__isnull=False,
 		).values("lesson_id")
 		if required_lessons.exclude(pk__in=completed_lessons).exists():
-			reason = "Complete required lessons before the final assessment."
+			reason = gettext_noop("Complete required lessons before the final assessment.")
 		else:
 			required_quizzes = Assessment.objects.filter(
 			training_version=assignment.training_version, kind=Assessment.Kind.QUIZ, is_required=True,
@@ -410,7 +410,7 @@ def _assessment_state(assignment, assessment):
 				assignment=assignment, status=AssessmentAttempt.Status.SUBMITTED, passed=True,
 			).values("assessment_id")
 			if required_quizzes.exclude(pk__in=passed_quizzes).exists():
-				reason = "Pass required quizzes before the final assessment."
+				reason = gettext_noop("Pass required quizzes before the final assessment.")
 	return {
 		"assignment": assignment, "assessment": assessment, "attempts": attempts,
 		"ongoing": ongoing, "pending": pending, "passed": passed, "unavailable_reason": reason,
@@ -812,9 +812,10 @@ def submit_attempt(request, pk):
 
 
 class ExamGradeForm(forms.Form):
-	marks = forms.DecimalField(label=_("Awarded marks"), min_value=0, max_digits=8, decimal_places=2)
+	marks = forms.DecimalField(label=gettext_lazy("Awarded marks"), min_value=0, max_digits=8, decimal_places=2)
 	remarks = forms.CharField(
-		required=False, max_length=MAX_RESPONSE_LENGTH, widget=forms.Textarea(attrs={"rows": 3}),
+		label=gettext_lazy("Evaluator remarks"), required=False, max_length=MAX_RESPONSE_LENGTH,
+		widget=forms.Textarea(attrs={"rows": 3}),
 	)
 
 	def __init__(self, answer, data=None):
@@ -898,8 +899,9 @@ def exam_review(request, pk):
 			else:
 				return redirect("assessments:exam-review", pk=pk)
 		else:
-			error, status = "Correct the marks or remarks before finalizing.", 400
+			error, status = _("Correct the marks or remarks before finalizing."), 400
 	return render(request, "assessments/exam_review.html", {
 		"attempt": attempt, "rows": rows, "can_grade": can_grade, "error": error,
 		"content_language": content_language,
+		"review_heading": translation.get(f"assessment.{attempt.assessment_id}.title", attempt.assessment.title),
 	}, status=status)

@@ -294,8 +294,12 @@ class _AssessmentCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                title: Text('Attempt ${attempt.attemptNumber}'),
-                subtitle: Text(attemptLabel(attempt)),
+                title: Text(
+                  context.tr('Attempt {number}', {
+                    'number': context.number(attempt.attemptNumber),
+                  }),
+                ),
+                subtitle: Text(context.tr(attemptLabel(attempt))),
                 trailing: const ExcludeSemantics(
                   child: Icon(Icons.chevron_right),
                 ),

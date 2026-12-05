@@ -49,6 +49,9 @@ class AssignmentDetailScreen extends ConsumerWidget {
           final formattedDate = dueDate != null
               ? assignmentDeadlineLabel(dueDate, context: context)
               : context.tr('No due date');
+          final version = context.tr('Version: {number}', {
+            'number': context.number(detail.versionNumber),
+          });
 
           return RefreshIndicator(
             onRefresh: () async {
@@ -70,8 +73,8 @@ class AssignmentDetailScreen extends ConsumerWidget {
                           title: detail.trainingTitle,
                           subtitle:
                               detail.deliveryType == TrainingDelivery.digital
-                              ? 'Version: ${detail.versionNumber}'
-                              : 'Version: ${detail.versionNumber} · ${detail.deliveryType.label}',
+                              ? version
+                              : '$version · ${context.tr(detail.deliveryType.label)}',
                           icon: Icons.play_lesson_outlined,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -2,7 +2,7 @@
 <section class="dashboard-panel" aria-labelledby="recent-failures-heading">
   <header class="dashboard-panel-heading">
     <h2 id="recent-failures-heading">{% translate "Recent assessment failures" %}</h2>
-    {% if recent_attempts %}<span class="dashboard-panel-count">{{ recent_attempts|length }} recent</span>{% endif %}
+    {% if recent_attempts %}<span class="dashboard-panel-count">{% blocktranslate with total=recent_attempts|length %}{{ total }} recent{% endblocktranslate %}</span>{% endif %}
   </header>
   {% if recent_attempts %}
     <ul class="dashboard-failures">
@@ -21,6 +21,6 @@
       {% endfor %}
     </ul>
   {% else %}
-    <p class="dashboard-panel-empty">There are no recent assessment failures to review.</p>
+    <p class="dashboard-panel-empty">{% translate "There are no recent assessment failures to review." %}</p>
   {% endif %}
 </section>

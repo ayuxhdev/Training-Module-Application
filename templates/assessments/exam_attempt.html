@@ -1,20 +1,20 @@
 {% extends "base.html" %}
 {% load static tz i18n %}
-{% block title %}{{ exam_heading }} | Attempt {{ attempt.attempt_number }} | Garden's Need Training{% endblock %}
+{% block title %}{{ exam_heading }} | {% blocktranslate with number=attempt.attempt_number %}Attempt {{ number }}{% endblocktranslate %} | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
   <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
       <li><a href="{% url 'training:assignment-detail' attempt.assignment_id %}">{% translate "Assignment" %}</a></li>
       <li><a href="{% url 'assessments:learner-overview' attempt.assignment_id attempt.assessment_id %}">{{ exam_heading }}</a></li>
-      <li aria-current="page">Attempt {{ attempt.attempt_number }}</li>
+      <li aria-current="page">{% blocktranslate with number=attempt.attempt_number %}Attempt {{ number }}{% endblocktranslate %}</li>
     </ol>
   </nav>
   <header class="page-header">
     <div class="page-header-main">
       <h1>{{ exam_heading }}</h1>
       <p class="muted">{% translate "Exam language" %}: {% if exam_language == "hi" %}{% translate "Hindi" %}{% else %}{% translate "English" %}{% endif %}</p>
-      <p class="muted">Attempt {{ attempt.attempt_number }} of {{ attempt.assessment.attempt_limit }}</p>
+      <p class="muted">{% blocktranslate with number=attempt.attempt_number limit=attempt.assessment.attempt_limit %}Attempt {{ number }} of {{ limit }}{% endblocktranslate %}</p>
     </div>
   </header>
 
@@ -34,8 +34,8 @@
         <span class="timer-countdown" role="timer" data-exam-countdown>{% translate "Checking time" %}</span>
       </div>
       <p class="timer-deadline-note">
-        Deadline <time datetime="{{ attempt.deadline_at|date:'c' }}">{{ attempt.deadline_at|localtime|date:"Y-m-d H:i T" }}</time>.
-        Answers saved before the deadline will be submitted automatically.
+        {% translate "Deadline" %} <time datetime="{{ attempt.deadline_at|date:'c' }}">{{ attempt.deadline_at|localtime|date:"Y-m-d H:i T" }}</time>.
+        {% translate "Answers saved before the deadline will be submitted automatically." %}
       </p>
     </div>
     <div class="assessment-info-card">
@@ -50,7 +50,7 @@
         <ol>
           {% for question in questions %}
             <li>
-              <a href="#exam-question-{{ question.id }}">Question {{ question.position }}</a>
+              <a href="#exam-question-{{ question.id }}">{% blocktranslate with position=question.position %}Question {{ position }}{% endblocktranslate %}</a>
               <span class="muted" data-exam-indicator="{{ question.id }}">{% if question.answered %}{% translate "Answered" %}{% else %}{% translate "Unanswered" %}{% endif %}</span>
             </li>
           {% endfor %}

@@ -4,8 +4,8 @@
 {% block content %}
 <div class="catalog-workspace">
   <nav aria-label="{% translate 'Breadcrumb' %}"><ol class="breadcrumbs">
-    <li><a href="{% url 'training:physical-session-list' %}">Physical training sessions</a></li>
-    {% if session %}<li><a href="{% url 'training:physical-session-detail' session.pk %}">Session details</a></li>{% endif %}
+    <li><a href="{% url 'training:physical-session-list' %}">{% translate "Physical training sessions" %}</a></li>
+    {% if session %}<li><a href="{% url 'training:physical-session-detail' session.pk %}">{% translate "Session details" %}</a></li>{% endif %}
     <li aria-current="page">{{ title }}</li>
   </ol></nav>
   <header class="page-header">

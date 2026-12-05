@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{{ certificate.certificate_number }} | {{ certificate.training_title_snapshot }} certificate | Garden's Need Training{% endblock %}
+{% block title %}{{ certificate.certificate_number }} | {% blocktranslate with title=certificate.training_title_snapshot %}{{ title }} certificate{% endblocktranslate %} | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace certificate-workspace">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
       <li><a href="{% url 'certifications:certificate-list' %}">{% translate "Certificates" %}</a></li>
       <li aria-current="page">{{ certificate.certificate_number }}</li>
@@ -16,7 +16,7 @@
       <p class="muted">{% blocktranslate with number=certificate.certificate_number %}Certificate number {{ number }}{% endblocktranslate %}</p>
     </div>
     <div class="header-badges">
-      <span class="status-badge {% if certificate.revoked_at %}status-inactive{% else %}status-completed{% endif %}" aria-label="Certificate status: {% if certificate.revoked_at %}revoked{% else %}valid{% endif %}">
+      <span class="status-badge {% if certificate.revoked_at %}status-inactive{% else %}status-completed{% endif %}" aria-label="{% if certificate.revoked_at %}{% translate 'Certificate status: revoked' %}{% else %}{% translate 'Certificate status: valid' %}{% endif %}">
         {% if certificate.revoked_at %}{% translate "Revoked" %}{% else %}{% translate "Valid" %}{% endif %}
       </span>
       {% if not certificate.design_id and not certificate.revoked_at %}
@@ -46,44 +46,45 @@
       </section>
     {% endif %}
   {% else %}
-  <article class="certificate-credential-card" aria-label="Certificate of completion">
+  <article class="certificate-credential-card" aria-label="{% translate 'Certificate of Completion' %}">
     <div class="certificate-watermark">Garden’s Need Training Academy</div>
-    <h2 class="certificate-header-title">Certificate of Completion</h2>
-    <p class="muted certificate-lead-text">This is to certify that</p>
+    <h2 class="certificate-header-title">{% translate "Certificate of Completion" %}</h2>
+    <p class="muted certificate-lead-text">{% translate "This is to certify that" %}</p>
     <div class="certificate-recipient">{{ certificate.employee_name_snapshot }}</div>
-    <p class="muted certificate-employee-code">Employee code: <strong>{{ certificate.employee_code_snapshot }}</strong></p>
-    <p class="muted certificate-completion-text">has successfully completed the accredited training curriculum for</p>
+    <p class="muted certificate-employee-code">{% translate "Employee code" %}: <strong>{{ certificate.employee_code_snapshot }}</strong></p>
+    <p class="muted certificate-completion-text">{% translate "has successfully completed the accredited training curriculum for" %}</p>
     <div class="certificate-training-title">{{ certificate.training_title_snapshot }}</div>
-    <p class="muted certificate-version-text">Version {{ certificate.version_number_snapshot }}</p>
+    <p class="muted certificate-version-text">{% blocktranslate with version=certificate.version_number_snapshot %}Version {{ version }}{% endblocktranslate %}</p>
 
     {% if certificate.revoked_at %}
-      <div class="certificate-revocation-banner" role="status" aria-label="Certificate revocation notice">
-        <span class="certificate-revocation-badge">REVOKED</span>
+      <div class="certificate-revocation-banner" role="status" aria-label="{% translate 'Certificate revocation notice' %}">
+        <span class="certificate-revocation-badge">{% translate "Revoked" %}</span>
         <p class="certificate-revocation-details">
-          This certificate was revoked on <time datetime="{{ certificate.revoked_at|date:'c' }}">{{ certificate.revoked_at|date:"M j, Y" }}</time>{% if certificate.revoked_by %} by {{ certificate.revoked_by }}{% endif %}.
-          {% if certificate.revocation_reason %}<span class="certificate-revocation-reason">Reason: {{ certificate.revocation_reason|linebreaksbr }}</span>{% endif %}
+          {% translate "This certificate was revoked on" %} <time datetime="{{ certificate.revoked_at|date:'c' }}">{{ certificate.revoked_at|date:"M j, Y" }}</time>.
+          {% if certificate.revoked_by %}{% blocktranslate with actor=certificate.revoked_by %}Revoked by {{ actor }}.{% endblocktranslate %}{% endif %}
+          {% if certificate.revocation_reason %}<span class="certificate-revocation-reason">{% translate "Reason" %}: {{ certificate.revocation_reason|linebreaksbr }}</span>{% endif %}
         </p>
       </div>
     {% endif %}
 
     <div class="certificate-meta-row">
       <div>
-        <span>Certificate number:</span>
+        <span>{% translate "Certificate number" %}:</span>
         <strong style="display: block; font-family: var(--font-family-mono, monospace);">{{ certificate.certificate_number }}</strong>
       </div>
       <div>
-        <span>Issued on:</span>
+        <span>{% translate "Issued on" %}:</span>
         <strong style="display: block;"><time datetime="{{ certificate.issued_at|date:'c' }}">{{ certificate.issued_at|date:"M j, Y" }}</time></strong>
       </div>
       <div>
-        <span>Verification status:</span>
+        <span>{% translate "Verification status" %}:</span>
         <strong style="display: block; color: {% if certificate.revoked_at %}var(--color-danger-foreground){% else %}var(--color-success-foreground){% endif %};">
-          {% if certificate.revoked_at %}Revoked{% else %}Verified Record{% endif %}
+          {% if certificate.revoked_at %}{% translate "Revoked" %}{% else %}{% translate "Verified Record" %}{% endif %}
         </strong>
       </div>
     </div>
     <div class="certificate-print-seal" aria-hidden="true">
-      Authoritative Record &bull; Garden’s Need Training Academy
+      {% translate "Authoritative Record" %} &bull; Garden’s Need Training Academy
     </div>
   </article>
   {% endif %}
@@ -102,7 +103,7 @@
       <section aria-labelledby="certificate-training-heading">
         <h3 id="certificate-training-heading">{% translate "Training earned" %}</h3>
         <p><strong>{{ certificate.training_title_snapshot }}</strong></p>
-        <p class="muted">Version {{ certificate.version_number_snapshot }}</p>
+        <p class="muted">{% blocktranslate with version=certificate.version_number_snapshot %}Version {{ version }}{% endblocktranslate %}</p>
       </section>
       <section aria-labelledby="certificate-issue-heading">
         <h3 id="certificate-issue-heading">{% translate "Issuance" %}</h3>
@@ -142,15 +143,15 @@
     <section class="catalog-panel catalog-editor" aria-labelledby="certificate-revoke-heading">
       <header class="catalog-panel-heading">
         <h2 id="certificate-revoke-heading">{% translate "Revoke certificate" %}</h2>
-        <p>Revocation changes this certificate’s status; it does not delete the certificate record.</p>
+        <p>{% translate "Revocation changes this certificate’s status; it does not delete the certificate record." %}</p>
       </header>
       <form method="post" action="{% url 'certifications:certificate-revoke' certificate.pk %}" class="form-stack catalog-form">
         {% csrf_token %}
-        <p class="catalog-notice">Provide a reason to record why this certificate is being revoked. This action cannot be undone.</p>
+        <p class="catalog-notice">{% translate "Provide a reason to record why this certificate is being revoked. This action cannot be undone." %}</p>
         <div>
           <label for="reason">{% translate "Revocation reason" %}</label>
           <textarea id="reason" name="reason" maxlength="1000" required aria-describedby="certificate-revocation-reason-help"></textarea>
-          <span id="certificate-revocation-reason-help" class="helptext">Enter a reason of up to 1,000 characters.</span>
+          <span id="certificate-revocation-reason-help" class="helptext">{% translate "Enter a reason of up to 1,000 characters." %}</span>
         </div>
         <div class="catalog-form-actions">
           <button class="btn btn-primary" type="submit">{% translate "Revoke certificate" %}</button>

@@ -195,7 +195,7 @@ class _AssessmentAttemptScreenState
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             if (state.phase == AssessmentPhase.uncertain)
-                              const Text(
+                              const LocalizedText(
                                 'Submission is not confirmed. Check its status before trying again.',
                               ),
                             OutlinedButton(
@@ -516,14 +516,16 @@ class _AssessmentAttemptScreenState
       children: [
         CinematicHero(
           eyebrow: 'Assessment result',
-          title: attemptLabel(summary),
-          subtitle: summary.status == AttemptStatus.pendingReview
-              ? 'Your responses were recorded. The result will appear after manual evaluation.'
-              : summary.finalizationReason == 'DEADLINE'
-              ? 'The server graded the answers saved before the deadline.'
-              : summary.passed == true
-              ? 'Your result is confirmed. Take a moment to celebrate your progress.'
-              : 'Check eligibility and attempt history before continuing.',
+          title: context.tr(attemptLabel(summary)),
+          subtitle: context.tr(
+            summary.status == AttemptStatus.pendingReview
+                ? 'Your responses were recorded. The result will appear after manual evaluation.'
+                : summary.finalizationReason == 'DEADLINE'
+                ? 'The server graded the answers saved before the deadline.'
+                : summary.passed == true
+                ? 'Your result is confirmed. Take a moment to celebrate your progress.'
+                : 'Check eligibility and attempt history before continuing.',
+          ),
           icon: summary.passed == true
               ? Icons.verified_outlined
               : Icons.assignment_outlined,
@@ -552,7 +554,9 @@ class _AssessmentAttemptScreenState
               ),
               const SizedBox(height: 20),
               Text(
-                'Attempt ${summary.attemptNumber}',
+                context.tr('Attempt {number}', {
+                  'number': context.number(summary.attemptNumber),
+                }),
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
@@ -561,7 +565,10 @@ class _AssessmentAttemptScreenState
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text(
-                    'Score: ${summary.scorePoints} / ${summary.maximumPoints}',
+                    context.tr('Score: {score} / {maximum}', {
+                      'score': summary.scorePoints!,
+                      'maximum': summary.maximumPoints,
+                    }),
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -569,12 +576,21 @@ class _AssessmentAttemptScreenState
                 ),
               Text(
                 summary.revisedExam
-                    ? 'Passing requires every objective answer to be correct and any required manual evaluation to pass.'
-                    : 'Passing score: ${summary.passPercentageSnapshot}%',
+                    ? context.tr(
+                        'Passing requires every objective answer to be correct and any required manual evaluation to pass.',
+                      )
+                    : context.tr('Passing score: {score}%', {
+                        'score': summary.passPercentageSnapshot,
+                      }),
               ),
               if (summary.submittedAt != null)
                 Text(
-                  'Submitted: ${localDateLabel(summary.submittedAt!)}',
+                  context.tr('Submitted: {date}', {
+                    'date': localDateLabel(
+                      summary.submittedAt!,
+                      context: context,
+                    ),
+                  }),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.onSurfaceVariant,
                   ),

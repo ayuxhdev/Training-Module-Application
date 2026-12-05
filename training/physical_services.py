@@ -3,6 +3,7 @@
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from accounts.lifecycle_authorization import require_lifecycle_permission
 from accounts.website_access import website_account_is_eligible
@@ -164,7 +165,7 @@ def set_physical_session_status(actor, session_id, *, status):
     if session.status == status:
         return session
     if status not in (session.Status.COMPLETED, session.Status.CANCELLED):
-        raise ValidationError("Choose Completed or Cancelled.")
+        raise ValidationError(_("Choose Completed or Cancelled."))
     before = _session_snapshot(session)
     session.status = status
     session.save(using=using)
@@ -177,7 +178,7 @@ def add_physical_participant(actor, session_id, *, assignment_id):
     session = PhysicalTrainingSession.objects.get(pk=session_id)
     assignment = lock_physical_assignment(assignment_id, session._state.db)
     if assignment.training_version_id != session.training_version_id:
-        raise ValidationError("The assignment does not belong to this session's training version.")
+        raise ValidationError(_("The assignment does not belong to this session's training version."))
     session = PhysicalTrainingSession.objects.select_for_update().get(pk=session_id)
     using = session._state.db
     actor = _authorize(actor, MANAGE_PHYSICAL_SESSIONS, using)
@@ -214,7 +215,7 @@ def record_physical_attendance(actor, participant_id, *, attendance):
     participant = _lock_participant(participant_id)
     actor = _authorize_evidence(actor, participant, RECORD_PHYSICAL_ATTENDANCE)
     if attendance not in (participant.Attendance.PRESENT, participant.Attendance.ABSENT):
-        raise ValidationError("Choose Present or Absent.")
+        raise ValidationError(_("Choose Present or Absent."))
     if participant.attendance == attendance:
         return participant
     before = {

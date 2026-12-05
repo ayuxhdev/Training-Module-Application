@@ -14,7 +14,7 @@
         </div>
       </div>
     </dl>
-    <p class="dashboard-metric-note">Completion is based on eligible assignments; cancelled assignments are excluded. Overdue assignments are also counted in Assigned or In progress.</p>
+    <p class="dashboard-metric-note">{% translate "Completion is based on eligible assignments; cancelled assignments are excluded. Overdue assignments are also counted in Assigned or In progress." %}</p>
     <dl class="dashboard-assignment-states">
       <div><dt><span class="dashboard-state-dot" aria-hidden="true"></span>{% translate "Assigned" %}</dt><dd>{{ metrics.assigned }}</dd></div>
       <div><dt><span class="dashboard-state-dot dashboard-state-dot--info" aria-hidden="true"></span>{% translate "In progress" %}</dt><dd>{{ metrics.in_progress }}</dd></div>

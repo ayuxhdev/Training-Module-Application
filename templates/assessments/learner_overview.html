@@ -1,20 +1,20 @@
 {% extends "base.html" %}
-{% block title %}{{ assessment.title }} | Assessment overview | Garden's Need Training{% endblock %}
 {% load tz i18n %}
+{% block title %}{{ assessment_heading }} | {% translate 'Assessment overview' %} | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
   <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
       <li><a href="{% url 'training:assignment-list' %}">{% translate "Assignments" %}</a></li>
       <li><a href="{% url 'training:assignment-detail' assignment.pk %}">{{ assignment.training_version.training.catalog_title }}</a></li>
-      <li aria-current="page">{{ assessment.title }}</li>
+      <li aria-current="page">{{ assessment_heading }}</li>
     </ol>
   </nav>
 
   <header class="page-header">
     <div class="page-header-main">
       <h1>{{ assessment_heading }}</h1>
-      <p class="muted">{{ assessment.get_kind_display }}{% if assessment.module %} · {{ assessment.module.title }}{% endif %}</p>
+      <p class="muted">{% translate assessment.get_kind_display %}{% if assessment.module %} · {{ assessment.module.title }}{% endif %}</p>
     </div>
     <div class="header-badges">
       <span class="status-badge {% if passed %}status-completed{% elif ongoing or pending %}status-in_progress{% elif attempts %}status-inactive{% else %}status-assigned{% endif %}">
@@ -26,7 +26,7 @@
   <div class="result-metrics-grid">
     <div class="result-metric-card">
       <span class="result-score-label">{% translate "Pass threshold" %}</span>
-      <p><strong>{% if assessment.is_revised_final %}100% objective accuracy{% else %}{{ assessment.pass_percentage }}%{% endif %}</strong></p>
+      <p><strong>{% if assessment.is_revised_final %}{% translate "100% objective accuracy" %}{% else %}{{ assessment.pass_percentage }}%{% endif %}</strong></p>
     </div>
     <div class="result-metric-card">
       <span class="result-score-label">{% translate "Attempts used" %}</span>
@@ -34,7 +34,7 @@
     </div>
     <div class="result-metric-card">
       <span class="result-score-label">{% translate "Time limit" %}</span>
-      <p><strong>{% if assessment.time_limit_minutes %}{{ assessment.time_limit_minutes }} minutes{% else %}{% translate "No time limit" %}{% endif %}</strong></p>
+      <p><strong>{% if assessment.time_limit_minutes %}{% blocktranslate count minutes=assessment.time_limit_minutes %}{{ minutes }} minute{% plural %}{{ minutes }} minutes{% endblocktranslate %}{% else %}{% translate "No time limit" %}{% endif %}</strong></p>
     </div>
     <div class="result-metric-card">
       <span class="result-score-label">{% translate "Assessment status" %}</span>
@@ -49,7 +49,7 @@
         {% if translated_instructions %}<div lang="hi">{{ translated_instructions|linebreaks }}</div>{% endif %}
         <p>{% translate "All objective answers must be correct. Written answers that require grading must also meet the assessment's criteria." %}</p>
         <p>{% translate "The timer continues while you are away. The server submits your last saved answers when time runs out." %}</p>
-        <p><strong>{{ attempts_remaining }} attempt{{ attempts_remaining|pluralize }} remaining.</strong> Resuming an active exam does not use another attempt.</p>
+        <p><strong>{% blocktranslate count count=attempts_remaining %}{{ count }} attempt remaining.{% plural %}{{ count }} attempts remaining.{% endblocktranslate %}</strong> {% translate "Resuming an active exam does not use another attempt." %}</p>
       </div>
     </section>
   {% endif %}
@@ -58,21 +58,21 @@
     <div class="catalog-panel">
       <header class="catalog-panel-heading">
         <h2>{% translate "Attempt in progress" %}</h2>
-        <p>You have an ongoing attempt for this assessment.</p>
+        <p>{% translate "You have an ongoing attempt for this assessment." %}</p>
       </header>
       <div class="catalog-panel-body">
         <p>
-          <a class="btn btn-primary" href="{% url 'assessments:attempt-detail' ongoing.pk %}">Resume attempt {{ ongoing.attempt_number }}</a>
+          <a class="btn btn-primary" href="{% url 'assessments:attempt-detail' ongoing.pk %}">{% blocktranslate with number=ongoing.attempt_number %}Resume attempt {{ number }}{% endblocktranslate %}</a>
           {% if ongoing.deadline_at %}
-            <span class="muted">(Submit by: <time datetime="{{ ongoing.deadline_at|date:'c' }}">{{ ongoing.deadline_at|localtime|date:"Y-m-d H:i T" }}</time>)</span>
+            <span class="muted">({% translate "Submit by" %}: <time datetime="{{ ongoing.deadline_at|date:'c' }}">{{ ongoing.deadline_at|localtime|date:"Y-m-d H:i T" }}</time>)</span>
           {% endif %}
         </p>
       </div>
     </div>
   {% elif unavailable_reason %}
     <div class="catalog-notice" role="status">
-      <strong>Assessment unavailable:</strong>
-      <p>{{ unavailable_reason }}</p>
+      <strong>{% translate "Assessment unavailable" %}:</strong>
+      <p>{% translate unavailable_reason %}</p>
     </div>
   {% else %}
     <div class="catalog-panel">
@@ -103,7 +103,7 @@
   <section class="catalog-panel" aria-label="{% translate 'Attempt history' %}">
     <header class="catalog-panel-heading">
       <h2>{% translate "Attempt history" %}</h2>
-      <p>Your recorded attempts and results.</p>
+      <p>{% translate "Your recorded attempts and results." %}</p>
     </header>
     <div class="catalog-panel-body">
       {% if attempts %}
@@ -111,14 +111,14 @@
           {% for attempt in attempts %}
             <li class="result-answer-card {% if attempt.passed %}is-correct{% elif attempt.status != 'IN_PROGRESS' and attempt.status != 'PENDING_REVIEW' %}is-incorrect{% endif %}">
               <div class="assessment-question-header">
-                <a class="catalog-record-link" href="{% url 'assessments:attempt-detail' attempt.pk %}">Attempt {{ attempt.attempt_number }}</a>
+                <a class="catalog-record-link" href="{% url 'assessments:attempt-detail' attempt.pk %}">{% blocktranslate with number=attempt.attempt_number %}Attempt {{ number }}{% endblocktranslate %}</a>
                 <span class="status-badge {% if attempt.passed %}status-completed{% elif attempt.status == 'IN_PROGRESS' or attempt.status == 'PENDING_REVIEW' %}status-in_progress{% else %}status-inactive{% endif %}">
-                  {{ attempt.get_status_display }}
+                  {% translate attempt.get_status_display %}
                 </span>
               </div>
               <p class="muted">
                 {% if attempt.passed %}{% translate "Passed" %}{% elif attempt.status == 'PENDING_REVIEW' %}{% translate "Pending evaluation" %}{% elif attempt.status != 'IN_PROGRESS' %}{% translate "Not passed" %}{% else %}{% translate "In progress" %}{% endif %}
-                {% if attempt.score_points != None %} · {{ attempt.score_points }} / {{ attempt.maximum_points }} points{% endif %}
+                {% if attempt.score_points != None %} · {% blocktranslate with score=attempt.score_points maximum=attempt.maximum_points %}{{ score }} / {{ maximum }} points{% endblocktranslate %}{% endif %}
               </p>
             </li>
           {% endfor %}

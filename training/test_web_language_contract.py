@@ -21,3 +21,39 @@ class WebsiteLanguageTests(SimpleTestCase):
         self.assertEqual(training_text(approved, "lesson", 7, "title", "Original title"), "Approved title")
         self.assertEqual(training_text(None, "lesson", 7, "title", "Original title"), "Original title")
         self.assertEqual(training_text(approved, "question", 8, "evaluation_criteria", "Private source rubric"), "")
+
+    def test_selected_lesson_uses_the_approved_module_title_in_both_locations(self):
+        module = {"pk": 4, "title": "Original module"}
+        lesson = {
+            "pk": 7, "module_id": 4, "module": module, "position": 1, "title": "Original lesson",
+            "content_type": "VIDEO", "video_file": "synthetic.mp4", "video_duration_seconds": 12,
+        }
+        with override("hi"):
+            html = render_to_string("training/assignment_detail.html", {
+                "assignment": {"pk": 3, "training_version": {"uses_digital_delivery": True}},
+                "learning_translation": {"module.4.title": "Approved module", "lesson.7.title": "Approved lesson"},
+                "can_learn": True,
+                "can_record_progress": True,
+                "module_items": [{"module": module, "lessons": [{"lesson": lesson}]}],
+                "selected_lesson": lesson,
+                "selected_progress": {},
+            })
+
+        self.assertEqual(html.count("Approved module"), 3)
+        self.assertNotIn("Original module", html)
+        self.assertIn(reverse("training:video-session-start", args=[3, 7]), html)
+
+    def test_certificate_claim_action_is_offered_only_when_ready(self):
+        claim_url = reverse("certifications:certificate-claim", args=[3])
+        with override("en"):
+            for status in ("pending_configuration", "ready"):
+                with self.subTest(status=status):
+                    html = render_to_string("training/assignment_detail.html", {
+                        "assignment": {"pk": 3, "training_version": {}},
+                        "certificate_availability": {"status": status},
+                    })
+                    if status == "ready":
+                        self.assertIn(f'action="{claim_url}"', html)
+                    else:
+                        self.assertNotIn(claim_url, html)
+                        self.assertIn("waiting for an authorized signature", html)

@@ -4,6 +4,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -92,14 +93,14 @@ def session_detail(request, pk):
 def session_create(request):
     _authorized(request, MANAGE_PHYSICAL_SESSIONS)
     form = PhysicalSessionForm(request.POST if request.method == "POST" else None)
-    context = {"title": "Schedule physical training"}
+    context = {"title": _("Schedule physical training")}
     if request.method == "POST":
         if form.is_valid():
             try:
                 session = create_physical_session(request.user, form.cleaned_data["version"].pk, **form.session_values)
             except ValidationError as error:
                 return _invalid(request, form, error, **context)
-            messages.success(request, "Physical session scheduled.")
+            messages.success(request, _("Physical session scheduled."))
             return redirect("training:physical-session-detail", pk=session.pk)
         return _form_page(request, form, status=400, **context)
     return _form_page(request, form, **context)
@@ -112,14 +113,14 @@ def session_edit(request, pk):
     _authorized(request, MANAGE_PHYSICAL_SESSIONS)
     session = _session(request, pk)
     form = PhysicalSessionForm(request.POST if request.method == "POST" else None, session=session)
-    context = {"title": "Edit physical session", "session": session}
+    context = {"title": _("Edit physical session"), "session": session}
     if request.method == "POST":
         if form.is_valid():
             try:
                 update_physical_session(request.user, pk, **form.session_values)
             except ValidationError as error:
                 return _invalid(request, form, error, **context)
-            messages.success(request, "Physical session updated.")
+            messages.success(request, _("Physical session updated."))
             return redirect("training:physical-session-detail", pk=pk)
         return _form_page(request, form, status=400, **context)
     return _form_page(request, form, **context)
@@ -133,14 +134,14 @@ def session_status(request, pk):
     session = _session(request, pk)
     form = SessionStatusForm(request.POST)
     if not form.is_valid():
-        return _form_page(request, form, title="Change session status", session=session, status=400)
+        return _form_page(request, form, title=_("Change session status"), session=session, status=400)
     try:
         set_physical_session_status(request.user, pk, status=form.cleaned_data["status"])
     except ValidationError as error:
         for message in error.messages:
             messages.error(request, message)
     else:
-        messages.success(request, "Session status saved.")
+        messages.success(request, _("Session status saved."))
     return redirect("training:physical-session-detail", pk=pk)
 
 
@@ -153,14 +154,14 @@ def participant_add(request, pk):
     form = PhysicalParticipantForm(
         request.POST if request.method == "POST" else None, session=session, actor=request.user,
     )
-    context = {"title": "Add participant", "session": session}
+    context = {"title": _("Add participant"), "session": session}
     if request.method == "POST":
         if form.is_valid():
             try:
                 add_physical_participant(request.user, pk, assignment_id=form.cleaned_data["assignment"].pk)
             except ValidationError as error:
                 return _invalid(request, form, error, **context)
-            messages.success(request, "Participant added.")
+            messages.success(request, _("Participant added."))
             return redirect("training:physical-session-detail", pk=pk)
         return _form_page(request, form, status=400, **context)
     return _form_page(request, form, **context)
@@ -175,14 +176,14 @@ def participant_attendance(request, pk, participant_pk):
         request.POST if request.method == "POST" else None,
         initial={"attendance": participant.attendance},
     )
-    context = {"title": "Record attendance", "session": participant.session, "participant": participant}
+    context = {"title": _("Record attendance"), "session": participant.session, "participant": participant}
     if request.method == "POST":
         if form.is_valid():
             try:
                 record_physical_attendance(request.user, participant_pk, attendance=form.cleaned_data["attendance"])
             except ValidationError as error:
                 return _invalid(request, form, error, **context)
-            messages.success(request, "Attendance saved.")
+            messages.success(request, _("Attendance saved."))
             return redirect("training:physical-session-detail", pk=pk)
         return _form_page(request, form, status=400, **context)
     return _form_page(request, form, **context)
@@ -196,7 +197,7 @@ def participant_evaluation(request, pk, participant_pk):
     if not participant.session.training_version.requires_practical_evaluation:
         raise PermissionDenied
     form = PracticalEvaluationForm(request.POST if request.method == "POST" else None, participant=participant)
-    context = {"title": "Practical evaluation", "session": participant.session, "participant": participant}
+    context = {"title": _("Practical evaluation"), "session": participant.session, "participant": participant}
     if request.method == "POST":
         if form.is_valid():
             try:
@@ -206,7 +207,7 @@ def participant_evaluation(request, pk, participant_pk):
                 )
             except ValidationError as error:
                 return _invalid(request, form, error, **context)
-            messages.success(request, "Practical evaluation saved.")
+            messages.success(request, _("Practical evaluation saved."))
             return redirect("training:physical-session-detail", pk=pk)
         return _form_page(request, form, status=400, **context)
     return _form_page(request, form, **context)

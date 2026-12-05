@@ -71,10 +71,13 @@ def published_training_count():
 	).values("training_id").distinct().count()
 
 
-def recent_attempts(assignments, failures_only=False, limit=10):
+def recent_attempts(assignments, failures_only=False, limit=10, *, include_pending_review=False):
+	statuses = (AssessmentAttempt.Status.SUBMITTED, AssessmentAttempt.Status.EXPIRED)
+	if include_pending_review and not failures_only:
+		statuses += (AssessmentAttempt.Status.PENDING_REVIEW,)
 	attempts = AssessmentAttempt.objects.filter(
 		assignment__in=assignments,
-		status__in=(AssessmentAttempt.Status.SUBMITTED, AssessmentAttempt.Status.EXPIRED),
+		status__in=statuses,
 		submitted_at__isnull=False,
 	)
 	if failures_only:

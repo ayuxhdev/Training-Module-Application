@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}Notifications | Garden's Need Training{% endblock %}
+{% block title %}{% translate "Notifications" %} | Garden's Need Training{% endblock %}
 {% block content %}
 <style>
   .notification-history { display: grid; gap: var(--space-4); }
@@ -24,7 +24,7 @@
       <h2 id="notification-filters-heading">{% translate "Find notifications" %}</h2>
     </header>
     <form method="get" action="{% url 'notifications:inbox' %}" class="form-stack catalog-form">
-      {% if filter_form.errors %}<p class="catalog-validation" role="alert">Please correct the notification filters.</p>{% endif %}
+      {% if filter_form.errors %}<p class="catalog-validation" role="alert">{% translate "Please correct the notification filters." %}</p>{% endif %}
       <div class="catalog-fields">
         {% for field in filter_form %}
           <div>
@@ -42,10 +42,10 @@
   </section>
   {% if page_obj.paginator.count %}
     <p class="muted" aria-live="polite">
-      Showing {{ page_obj.start_index }}-{{ page_obj.end_index }} of {{ page_obj.paginator.count }} notifications.
+      {% blocktranslate with start=page_obj.start_index end=page_obj.end_index total=page_obj.paginator.count %}Showing {{ start }}-{{ end }} of {{ total }} notifications.{% endblocktranslate %}
     </p>
   {% else %}
-    <p class="muted" aria-live="polite">Showing 0 notifications.</p>
+    <p class="muted" aria-live="polite">{% translate "Showing 0 notifications." %}</p>
   {% endif %}
   {% if notification_items %}
     <div class="notification-history">
@@ -53,15 +53,15 @@
         {% with notification=item.notification %}
           <article class="card" aria-labelledby="notification-{{ notification.pk }}-title">
             <div class="card-body">
-              <span class="status-badge{% if notification.read_at %} status-badge--neutral{% endif %}">{% if notification.read_at %}Read{% else %}Unread{% endif %}</span>
+              <span class="status-badge{% if notification.read_at %} status-badge--neutral{% endif %}">{% if notification.read_at %}{% translate "Read" %}{% else %}{% translate "Unread" %}{% endif %}</span>
               <h2 id="notification-{{ notification.pk }}-title">{{ notification.title }}</h2>
               <p>{{ notification.message|linebreaksbr }}</p>
               <p class="muted"><time datetime="{{ notification.created_at|date:'c' }}">{{ notification.created_at|date:"M j, Y, H:i" }}</time></p>
               <div class="page-header-actions">
                 {% if item.can_open_assignment %}
-                  <a class="btn btn-secondary" href="{% url 'training:assignment-detail' notification.assignment_id %}">View assignment<span class="visually-hidden"> for {{ notification.title }}</span></a>
+                  <a class="btn btn-secondary" href="{% url 'training:assignment-detail' notification.assignment_id %}" aria-label="{% blocktranslate with title=notification.title %}View assignment for {{ title }}{% endblocktranslate %}">{% translate "View assignment" %}</a>
                 {% else %}
-                  <span class="muted">Assignment unavailable with your current access.</span>
+                  <span class="muted">{% translate "Assignment unavailable with your current access." %}</span>
                 {% endif %}
                 {% if not notification.read_at %}
                   <form method="post" action="{% url 'notifications:mark-read' notification.pk %}{% if return_query %}?{{ return_query }}{% endif %}">
@@ -76,14 +76,14 @@
       {% endfor %}
     </div>
     {% if page_obj.has_other_pages %}
-      <nav class="page-header-actions form-section" aria-label="Notification pages">
+      <nav class="page-header-actions form-section" aria-label="{% translate 'Notification pages' %}">
         {% if page_obj.has_previous %}
-          <a class="btn btn-secondary" rel="prev" aria-label="Previous notification page"
+          <a class="btn btn-secondary" rel="prev" aria-label="{% translate 'Previous notification page' %}"
              href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">{% translate "Previous" %}</a>
         {% endif %}
-        <span aria-current="page">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        <span aria-current="page">{% blocktranslate with current=page_obj.number total=page_obj.paginator.num_pages %}Page {{ current }} of {{ total }}{% endblocktranslate %}</span>
         {% if page_obj.has_next %}
-          <a class="btn btn-secondary" rel="next" aria-label="Next notification page"
+          <a class="btn btn-secondary" rel="next" aria-label="{% translate 'Next notification page' %}"
              href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">{% translate "Next" %}</a>
         {% endif %}
       </nav>
@@ -92,10 +92,10 @@
     <section class="empty-state" aria-labelledby="empty-notifications-heading">
       {% if has_active_filters %}
         <h2 id="empty-notifications-heading">{% translate "No matching notifications" %}</h2>
-        <p>Try changing your search or read-status filter.</p>
+        <p>{% translate "Try changing your search or read-status filter." %}</p>
       {% else %}
-        <h2 id="empty-notifications-heading">You're all caught up</h2>
-        <p>You have no notifications yet. Training updates will appear here.</p>
+        <h2 id="empty-notifications-heading">{% translate "You're all caught up" %}</h2>
+        <p>{% translate "You have no notifications yet. Training updates will appear here." %}</p>
       {% endif %}
     </section>
   {% endif %}

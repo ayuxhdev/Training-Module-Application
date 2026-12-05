@@ -34,7 +34,7 @@ class LessonListScreen extends ConsumerWidget {
         title: const LocalizedText('Lessons'),
         actions: [
           IconButton(
-            tooltip: 'Module assessments',
+            tooltip: context.tr('Module assessments'),
             icon: const Icon(Icons.quiz_outlined),
             onPressed: () => context.push(
               '/learning/assignments/$assignmentId/assessments?module=$moduleId',

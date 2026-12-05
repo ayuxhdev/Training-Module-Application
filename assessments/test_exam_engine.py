@@ -13,8 +13,11 @@ from django.core.exceptions import ValidationError
 from django.db import close_old_connections, connection, transaction
 from django.http import Http404
 from django.test import TestCase, TransactionTestCase
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext, ngettext, override
 
+from accounts.language_preferences import store_language
 from audit.models import AuditLog
 from config.role_requirement_test_config import ENGINE, IntegrationConfig, validate_settings
 from config.role_requirement_test_runner import require_authorized_connection
@@ -26,7 +29,7 @@ from .models import Assessment, AssessmentAttempt, AssessmentQuestion, Question,
 
 
 class ExamFixtures:
-    def prepare_exam(self, *, lower_limit=3):
+    def prepare_exam(self, *, lower_limit=3, final_required=True):
         users = get_user_model().objects
         self.author = users.create_user(username="revised-author")
         self.learner = users.create_user(username="revised-learner")
@@ -47,7 +50,7 @@ class ExamFixtures:
         self.assessment = Assessment.objects.create(
             training_version=self.version, kind=Assessment.Kind.FINAL, title="Exam",
             time_limit_minutes=10, max_attempts=lower_limit, pass_percentage=Decimal("100"),
-            shuffle_questions=True, shuffle_options=True,
+            shuffle_questions=True, shuffle_options=True, is_required=final_required,
         )
         self.objective, self.correct, self.wrong = self.question(
             "A7-OBJ", QuestionRevision.QuestionType.MULTIPLE_CHOICE, 1,
@@ -96,9 +99,44 @@ class ExamFixtures:
         return save_answers(self.learner, attempt.pk, revision=revision, answers=answers)
 
 
+class RevisedExamPublicationTests(ExamFixtures, TestCase):
+    def test_optional_final_draft_cannot_publish_until_final_is_required(self):
+        with self.assertRaisesMessage(ValidationError, "The final assessment must be required."):
+            self.prepare_exam(final_required=False)
+        self.version.refresh_from_db()
+        self.assertEqual(self.version.status, TrainingVersion.Status.DRAFT)
+        self.assertFalse(self.version.revised_final)
+        self.assessment.refresh_from_db()
+        self.assertFalse(self.assessment.is_required)
+        self.assessment.is_required = True
+        self.assessment.save()
+        self.version.status = TrainingVersion.Status.PUBLISHED
+        self.version.published_at = timezone.now()
+        self.version.published_by = self.author
+        self.version.save()
+        self.version.refresh_from_db()
+        self.assertEqual(self.version.status, TrainingVersion.Status.PUBLISHED)
+        self.assertTrue(self.version.revised_final)
+
+
 class RevisedExamEngineTests(ExamFixtures, TestCase):
     def setUp(self):
         self.prepare_exam()
+
+    def test_learner_overview_localizes_rules_and_duration_for_hindi_preference(self):
+        store_language(self.learner, "hi")
+        self.client.force_login(self.learner)
+        response = self.client.get(reverse("assessments:learner-overview", args=[
+            self.assignment.pk, self.assessment.pk,
+        ]))
+        with override("hi"):
+            rule = gettext("100% objective accuracy")
+            duration = ngettext("%(minutes)s minute", "%(minutes)s minutes", 10) % {"minutes": 10}
+        self.assertEqual(response.headers["Content-Language"], "hi")
+        self.assertNotEqual(rule, "100% objective accuracy")
+        self.assertNotEqual(duration, "10 minutes")
+        self.assertContains(response, rule)
+        self.assertContains(response, duration)
 
     def test_partial_multiple_answer_and_behavioural_response_never_pass(self):
         attempt, _ = self.start()

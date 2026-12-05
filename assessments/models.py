@@ -7,6 +7,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from config.model_utils import TimestampedModel, protect_delete, require
 from training.models import Lesson, TrainingAssignment, VersionContent
@@ -188,6 +189,7 @@ class Assessment(VersionContent):
             require(not self.is_required, "Module quizzes are optional in revised training.")
         advanced = advanced and self.kind == self.Kind.FINAL
         if advanced:
+            require(self.is_required, _("The final assessment must be required."))
             require(self.time_limit_minutes is not None, "Set an examination duration for the final assessment.")
             require(self.time_limit_minutes <= 2_147_483_647, "The examination duration is out of range.")
             require(1 <= self.max_attempts <= 3, "The final assessment allows at most three attempts.")

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/presentation/components/cinematic_components.dart';
 import 'package:training_app/core/presentation/components/empty_view.dart';
 import 'package:training_app/core/presentation/components/error_view.dart';
@@ -13,12 +15,68 @@ import 'package:training_app/features/learning/presentation/screens/learning_scr
 import 'dart:async';
 
 void main() {
-  Widget createTestWidget(ProviderContainer container) {
+  Widget createTestWidget(
+    ProviderContainer container, {
+    Locale locale = const Locale('en'),
+  }) {
     return UncontrolledProviderScope(
       container: container,
-      child: const MaterialApp(home: LearningScreen()),
+      child: MaterialApp(
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        home: const LearningScreen(),
+      ),
     );
   }
+
+  testWidgets('Hindi Learning uses localized labels around authored content', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [
+        assignmentListProvider.overrideWith(
+          (ref) async => [
+            Assignment(
+              id: 1,
+              trainingId: 2,
+              trainingTitle: 'Safety Basics',
+              versionNumber: 1,
+              status: 'ASSIGNED',
+              isOverdue: false,
+              deliveryType: TrainingDelivery.hybrid,
+              progressSummary: ProgressSummary(
+                requiredLessonsCompleted: 1,
+                requiredLessonsTotal: 2,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      createTestWidget(container, locale: const Locale('hi')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('अपना प्रशिक्षण जारी रखें।'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('अंतिम तिथि: कोई अंतिम तिथि नहीं'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Safety Basics'), findsOneWidget);
+    expect(find.textContaining('संस्करण:'), findsOneWidget);
+    expect(find.textContaining('मिश्रित'), findsOneWidget);
+    expect(find.text('अंतिम तिथि: कोई अंतिम तिथि नहीं'), findsOneWidget);
+    expect(find.textContaining('प्रगति:'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('shows learning skeleton until the empty response arrives', (
     tester,

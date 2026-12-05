@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}Profile | Garden's Need Training{% endblock %}
+{% block title %}{% translate "Profile" %} | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="org-workspace account-profile">
   <header class="page-header">
@@ -8,12 +8,12 @@
     <a class="btn btn-secondary" href="{% url 'accounts:password-change' %}">{% translate "Change password" %}</a>
   </header>
   <section class="org-panel" aria-labelledby="account-details-heading">
-    <header class="org-panel-heading"><h2 id="account-details-heading">{% translate "Account details" %}</h2><p>Read-only account information</p></header>
+    <header class="org-panel-heading"><h2 id="account-details-heading">{% translate "Account details" %}</h2><p>{% translate "Read-only account information" %}</p></header>
     <dl class="org-profile">
       <div><dt>{% translate "Username" %}</dt><dd>{{ user.get_username }}</dd></div>
-      <div><dt>Employee Code</dt><dd>{{ profile_employee.employee_code|default:"Not assigned" }}</dd></div>
-      <div><dt>{% translate "Department" %}</dt><dd>{{ profile_employee.department.name|default:"Not assigned" }}</dd></div>
-      <div><dt>{% translate "Job Role" %}</dt><dd>{{ profile_employee.job_role.name|default:"Not assigned" }}</dd></div>
+      <div><dt>{% translate "Employee code" %}</dt><dd>{{ profile_employee.employee_code|default:_("Not assigned") }}</dd></div>
+      <div><dt>{% translate "Department" %}</dt><dd>{{ profile_employee.department.name|default:_("Not assigned") }}</dd></div>
+      <div><dt>{% translate "Job role" %}</dt><dd>{{ profile_employee.job_role.name|default:_("Not assigned") }}</dd></div>
     </dl>
   </section>
 </div>

@@ -1,14 +1,85 @@
 msgid ""
 msgstr "Project-Id-Version: Garden's Need Training\nLanguage: hi\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n > 1);\n"
 
+msgid "%(count)s attempt remaining."
+msgid_plural "%(count)s attempts remaining."
+msgstr[0] "%(count)s प्रयास शेष है।"
+msgstr[1] "%(count)s प्रयास शेष हैं।"
+
+msgid "%(exam_heading)s result"
+msgstr "%(exam_heading)s का परिणाम"
+
+msgid "%(minutes)s minute"
+msgid_plural "%(minutes)s minutes"
+msgstr[0] "%(minutes)s मिनट"
+msgstr[1] "%(minutes)s मिनट"
+
+msgid "%(overdue)s overdue assignment"
+msgid_plural "%(overdue)s overdue assignments"
+msgstr[0] "%(overdue)s असाइनमेंट की समय सीमा पार हो गई है"
+msgstr[1] "%(overdue)s असाइनमेंट की समय सीमा पार हो गई है"
+
+msgid "%(score)s / %(maximum)s points"
+msgstr "%(maximum)s में से %(score)s अंक"
+
+msgid "%(total)s matching account"
+msgid_plural "%(total)s matching accounts"
+msgstr[0] "खोज से %(total)s खाता मिला"
+msgstr[1] "खोज से %(total)s खाते मिले"
+
+msgid "%(total)s recent"
+msgstr "हाल के %(total)s"
+
+msgid "(up to 10 latest)"
+msgstr "(अधिकतम 10 नवीनतम)"
+
 msgid "A Hindi translation field is invalid or too long."
 msgstr "हिन्दी अनुवाद का एक फ़ील्ड अमान्य है या बहुत लंबा है।"
 
 msgid "A translation contains fields outside the selected training version."
 msgstr "अनुवाद में चुने गए प्रशिक्षण संस्करण के बाहर के फ़ील्ड हैं।"
 
+msgid "Account created"
+msgstr "खाता बनाया गया"
+
+msgid "Account information"
+msgstr "खाते की जानकारी"
+
+msgid "Account oversight and provisioning"
+msgstr "खातों की निगरानी और प्रावधान"
+
+msgid "Active account. Sign-in remains subject to existing authentication and Employee eligibility checks."
+msgstr "खाता सक्रिय है। साइन-इन के लिए मौजूदा प्रमाणीकरण और कर्मचारी पात्रता की जाँच आवश्यक है।"
+
+msgid "Active accounts"
+msgstr "सक्रिय खाते"
+
+msgid "Active employees and certificates associated with assignments in your reporting scope."
+msgstr "आपके रिपोर्टिंग दायरे में सक्रिय कर्मचारी और प्रशिक्षण असाइनमेंट से जुड़े प्रमाणपत्र।"
+
+msgid "Active in training catalog"
+msgstr "प्रशिक्षण सूची में सक्रिय"
+
+msgid "Add from Question Bank"
+msgstr "प्रश्न बैंक से जोड़ें"
+
+msgid "Add participant"
+msgstr "प्रतिभागी जोड़ें"
+
+msgid "All"
+msgstr "सभी"
+
+msgid "All objective answers must be correct. Question and option order is shuffled automatically for each attempt."
+msgstr "सभी वस्तुनिष्ठ उत्तर सही होने चाहिए। हर प्रयास के लिए प्रश्न और विकल्प अपने आप नए क्रम में आते हैं।"
+
+msgid "Allowed range: 1 to 3 attempts (R07 ceiling: 3)."
+msgstr "एक से तीन प्रयासों की अनुमति है।"
+
 msgid "An answer refers to a question outside this attempt."
 msgstr "एक उत्तर ऐसे प्रश्न से जुड़ा है जो इस प्रयास में नहीं है।"
+
+msgid "An attempt is already in progress."
+msgstr "एक प्रयास पहले से जारी है।"
 
 msgid "Answer option"
 msgstr "उत्तर विकल्प"
@@ -25,8 +96,176 @@ msgstr "मूल्यांकन के निर्देश"
 msgid "Assessment title"
 msgstr "मूल्यांकन का शीर्षक"
 
+msgid "Assessment unavailable"
+msgstr "आकलन उपलब्ध नहीं है"
+
+msgid "Assigned lessons"
+msgstr "सौंपे गए पाठ"
+
+msgid "Assignment unavailable with your current access."
+msgstr "आपकी वर्तमान पहुँच में यह असाइनमेंट उपलब्ध नहीं है।"
+
+msgid "Attempt %(number)s"
+msgstr "प्रयास %(number)s"
+
+msgid "Attempt %(number)s of %(limit)s"
+msgstr "प्रयास %(number)s / %(limit)s"
+
+msgid "Attempt %(number)s result"
+msgstr "प्रयास %(number)s का परिणाम"
+
+msgid "Attendance saved."
+msgstr "उपस्थिति सहेजी गई।"
+
+msgid "Author catalog metadata, curriculum modules, lessons, and assessments in one place."
+msgstr "प्रशिक्षण का विवरण, मॉड्यूल, पाठ और आकलन एक ही स्थान पर बनाएँ।"
+
+msgid "Authoritative Record"
+msgstr "आधिकारिक अभिलेख"
+
+msgid "Awarded marks"
+msgstr "दिए गए अंक"
+
+msgid "Back to catalog"
+msgstr "प्रशिक्षण सूची पर वापस जाएँ"
+
+msgid "Build inline questions or reuse frozen approved questions from the Question Bank."
+msgstr "यहीं नए प्रश्न बनाएँ या प्रश्न बैंक के स्वीकृत, स्थिर प्रश्न फिर से इस्तेमाल करें।"
+
+msgid "Catalog availability"
+msgstr "सूची में उपलब्धता"
+
+msgid "Catalog description (optional)"
+msgstr "सूची में विवरण (वैकल्पिक)"
+
+msgid "Catalog title"
+msgstr "सूची में शीर्षक"
+
+msgid "Category (optional)"
+msgstr "श्रेणी (वैकल्पिक)"
+
+msgid "Certificate pages"
+msgstr "प्रमाणपत्र पृष्ठ"
+
+msgid "Certificate revocation notice"
+msgstr "प्रमाणपत्र रद्दीकरण सूचना"
+
+msgid "Certificate status: revoked"
+msgstr "प्रमाणपत्र स्थिति: रद्द"
+
+msgid "Certificate status: valid"
+msgstr "प्रमाणपत्र स्थिति: मान्य"
+
+msgid "Change session status"
+msgstr "सत्र की स्थिति बदलें"
+
+msgid "Change summary (optional)"
+msgstr "परिवर्तनों का सारांश (वैकल्पिक)"
+
+msgid "Checklist"
+msgstr "जाँच सूची"
+
+msgid "Choose Completed or Cancelled."
+msgstr "पूर्ण या रद्द चुनें।"
+
+msgid "Choose Hybrid to keep the online content."
+msgstr "ऑनलाइन सामग्री रखने के लिए मिश्रित प्रशिक्षण चुनें।"
+
+msgid "Choose Present or Absent."
+msgstr "उपस्थित या अनुपस्थित चुनें।"
+
+msgid "Complete required lessons before the final assessment."
+msgstr "अंतिम आकलन से पहले अनिवार्य पाठ पूरे करें।"
+
+msgid "Complete the required module lessons before starting this quiz."
+msgstr "यह क्विज़ शुरू करने से पहले मॉड्यूल के अनिवार्य पाठ पूरे करें।"
+
+msgid "Completion is based on eligible assignments; cancelled assignments are excluded. Overdue assignments are also counted in Assigned or In progress."
+msgstr "पूर्णता की गणना पात्र असाइनमेंट पर आधारित है। रद्द किए गए असाइनमेंट शामिल नहीं हैं। समय सीमा पार कर चुके असाइनमेंट भी आवंटित या जारी श्रेणी में गिने जाते हैं।"
+
+msgid "Confirm & Publish"
+msgstr "पुष्टि करें और प्रकाशित करें"
+
+msgid "Confirm Employee link"
+msgstr "कर्मचारी लिंक की पुष्टि करें"
+
+msgid "Correct the marks or remarks before finalizing."
+msgstr "अंतिम रूप देने से पहले अंक या टिप्पणियाँ ठीक करें।"
+
+msgid "Counts describe Django User accounts. Staff and Superuser counts may overlap. Employee linking does not imply that the Employee is active."
+msgstr "ये संख्याएँ Django उपयोगकर्ता खातों की हैं। स्टाफ़ और सुपरयूज़र की गिनती में कुछ खाते दोनों में हो सकते हैं। खाते से जुड़े कर्मचारी का सक्रिय होना आवश्यक नहीं है।"
+
+msgid "Create Training Course"
+msgstr "प्रशिक्षण पाठ्यक्रम बनाएँ"
+
+msgid "Create inactive account"
+msgstr "निष्क्रिय खाता बनाएँ"
+
+msgid "Create user account"
+msgstr "उपयोगकर्ता खाता बनाएँ"
+
+msgid "Current employee, department, published training and certificate counts."
+msgstr "वर्तमान कर्मचारियों, विभागों, प्रकाशित प्रशिक्षणों और प्रमाणपत्रों की संख्या।"
+
+msgid "Curriculum Content"
+msgstr "पाठ्यक्रम सामग्री"
+
+msgid "Curriculum Content (Modules & Lessons)"
+msgstr "पाठ्यक्रम सामग्री (मॉड्यूल और पाठ)"
+
+msgid "Dashboard unavailable"
+msgstr "डैशबोर्ड उपलब्ध नहीं है"
+
+msgid "Delivery type"
+msgstr "प्रशिक्षण का माध्यम"
+
 msgid "Descriptive evaluation criteria"
 msgstr "वर्णनात्मक मूल्यांकन के मानदंड"
+
+msgid "Digital"
+msgstr "डिजिटल"
+
+msgid "Digital (self-paced)"
+msgstr "डिजिटल (अपनी गति से)"
+
+msgid "Django admin (technical)"
+msgstr "Django प्रशासन (तकनीकी)"
+
+msgid "Done"
+msgstr "हो गया"
+
+msgid "Download the filtered assignment report as a CSV file"
+msgstr "फ़िल्टर की गई असाइनमेंट रिपोर्ट CSV फ़ाइल के रूप में डाउनलोड करें"
+
+msgid "Draft editor ready"
+msgstr "मसौदा संपादन के लिए तैयार"
+
+msgid "Edit business Groups"
+msgstr "व्यावसायिक समूह संपादित करें"
+
+msgid "Edit physical session"
+msgstr "प्रत्यक्ष प्रशिक्षण सत्र संपादित करें"
+
+msgid "Edit session"
+msgstr "सत्र संपादित करें"
+
+msgid "Employee assignment"
+msgstr "कर्मचारी का प्रशिक्षण असाइनमेंट"
+
+msgid "Employee code"
+msgstr "कर्मचारी कोड"
+
+msgid "Employee, training, timeline and completion information for assignments in scope."
+msgstr "आपके दायरे के असाइनमेंट के लिए कर्मचारी, प्रशिक्षण, समय सीमा और पूर्णता की जानकारी।"
+
+msgid "Enable JavaScript to change delivery type and edit its requirements on this page."
+msgstr "इस पृष्ठ पर प्रशिक्षण का तरीका और उसकी आवश्यकताएँ बदलने के लिए JavaScript चालू करें।"
+
+msgid "Enter a reason of up to 1,000 characters."
+msgstr "अधिकतम 1,000 वर्णों में कारण दर्ज करें।"
+
+msgid "Enter a title for the Final Assessment."
+msgstr "अंतिम आकलन का शीर्षक दर्ज करें।"
 
 msgid "Enter marks for each descriptive response."
 msgstr "हर वर्णनात्मक उत्तर के अंक दर्ज करें।"
@@ -40,6 +279,36 @@ msgstr "वर्णनात्मक उत्तर के लिए मा�
 msgid "Evaluation remarks must be at most %(limit)s characters."
 msgstr "मूल्यांकन संबंधी टिप्पणियाँ अधिकतम %(limit)s वर्ण की हो सकती हैं।"
 
+msgid "Exam duration (minutes)"
+msgstr "परीक्षा की अवधि (मिनट)"
+
+msgid "Fields marked with an asterisk are required."
+msgstr "तारे से चिह्नित फ़ील्ड अनिवार्य हैं।"
+
+msgid "Final Assessment & Questions"
+msgstr "अंतिम आकलन और प्रश्न"
+
+msgid "Final assessment rules"
+msgstr "अंतिम आकलन के नियम"
+
+msgid "Final assessment settings (R07 objective scoring)"
+msgstr "अंतिम आकलन की सेटिंग (वस्तुनिष्ठ अंकन)"
+
+msgid "Final assessment title"
+msgstr "अंतिम आकलन का शीर्षक"
+
+msgid "For Digital or Hybrid delivery, prepare online lessons and an objective final assessment."
+msgstr "डिजिटल या मिश्रित प्रशिक्षण के लिए ऑनलाइन पाठ और वस्तुनिष्ठ अंतिम आकलन तैयार करें।"
+
+msgid "For Physical or Hybrid delivery, provide instructions and require attendance, a practical evaluation, or both."
+msgstr "प्रत्यक्ष या मिश्रित प्रशिक्षण के लिए निर्देश दें और उपस्थिति, व्यावहारिक मूल्यांकन या दोनों अनिवार्य करें।"
+
+msgid "Grade each descriptive response against its criteria. Finalizing records the marks and closes the evaluation."
+msgstr "हर वर्णनात्मक उत्तर का मूल्यांकन उसके मानदंडों के अनुसार करें। अंतिम रूप देने पर अंक दर्ज हो जाते हैं और मूल्यांकन बंद हो जाता है।"
+
+msgid "Groups"
+msgstr "समूह"
+
 msgid "Hindi is unavailable for this examination. Select English to continue."
 msgstr "यह परीक्षा हिन्दी में उपलब्ध नहीं है। आगे बढ़ने के लिए अंग्रेज़ी चुनें।"
 
@@ -49,11 +318,77 @@ msgstr "हिन्दी अनुवाद स्वीकृत हुआ।
 msgid "Hindi translation saved."
 msgstr "हिन्दी अनुवाद सहेज लिया गया।"
 
+msgid "Hybrid"
+msgstr "मिश्रित"
+
+msgid "Hybrid (blended)"
+msgstr "मिश्रित (डिजिटल और प्रत्यक्ष)"
+
+msgid "In-person requirements"
+msgstr "प्रत्यक्ष प्रशिक्षण की आवश्यकताएँ"
+
+msgid "In-person training with attendance or practical evaluation."
+msgstr "उपस्थिति या व्यावहारिक मूल्यांकन के साथ प्रत्यक्ष प्रशिक्षण।"
+
+msgid "Inactive account: sign-in is disabled. This center does not set credentials or activate accounts."
+msgstr "निष्क्रिय खाता: साइन-इन बंद है। यहाँ लॉगिन जानकारी तय करने या खाते सक्रिय करने की सुविधा नहीं है।"
+
+msgid "Inactive accounts"
+msgstr "निष्क्रिय खाते"
+
+msgid "Inactive trainings cannot receive new role requirements."
+msgstr "निष्क्रिय प्रशिक्षण को नई पद आवश्यकताओं से नहीं जोड़ा जा सकता।"
+
+msgid "Incomplete"
+msgstr "अधूरा"
+
+msgid "Instructions"
+msgstr "निर्देश"
+
+msgid "Issued on"
+msgstr "जारी करने की तारीख"
+
+msgid "Last login"
+msgstr "पिछला साइन-इन"
+
 msgid "Learning objectives"
 msgstr "सीखने के उद्देश्य"
 
+msgid "Learning objectives (optional)"
+msgstr "सीखने के उद्देश्य (वैकल्पिक)"
+
+msgid "Lesson navigation"
+msgstr "पाठ नेविगेशन"
+
 msgid "Lesson title"
 msgstr "पाठ का शीर्षक"
+
+msgid "Link Employee"
+msgstr "कर्मचारी जोड़ें"
+
+msgid "Link existing Employee"
+msgstr "मौजूदा कर्मचारी जोड़ें"
+
+msgid "Linked Employee"
+msgstr "जुड़ा कर्मचारी"
+
+msgid "Linked to Employees"
+msgstr "कर्मचारियों से जुड़े"
+
+msgid "Management quick actions"
+msgstr "प्रबंधन के त्वरित विकल्प"
+
+msgid "Marks obtained"
+msgstr "प्राप्त अंक"
+
+msgid "Max attempts"
+msgstr "अधिकतम प्रयास"
+
+msgid "Max attempts must be between 1 and 3."
+msgstr "अधिकतम प्रयास एक से तीन के बीच होने चाहिए।"
+
+msgid "Maximum %(maximum)s; passing mark %(passing)s."
+msgstr "अधिकतम अंक %(maximum)s, उत्तीर्ण अंक %(passing)s।"
 
 msgid "Module description"
 msgstr "मॉड्यूल का विवरण"
@@ -61,26 +396,296 @@ msgstr "मॉड्यूल का विवरण"
 msgid "Module title"
 msgstr "मॉड्यूल का शीर्षक"
 
+msgid "Never"
+msgstr "कभी नहीं"
+
+msgid "Next notification page"
+msgstr "अगला सूचना पृष्ठ"
+
+msgid "No active frozen questions found in the Question Bank."
+msgstr "प्रश्न बैंक में कोई सक्रिय और स्थिर प्रश्न नहीं मिला।"
+
+msgid "No assessment results yet."
+msgstr "अभी कोई आकलन परिणाम नहीं है।"
+
+msgid "No assessments are available for this training version."
+msgstr "इस प्रशिक्षण संस्करण के लिए कोई आकलन उपलब्ध नहीं है।"
+
+msgid "No assignments match the selected filters within your reporting scope."
+msgstr "आपके रिपोर्टिंग दायरे में चुने गए फ़िल्टर से कोई असाइनमेंट मेल नहीं खाता।"
+
+msgid "No certificates have been issued."
+msgstr "अभी कोई प्रमाणपत्र जारी नहीं किया गया है।"
+
+msgid "No dashboard is available for this account."
+msgstr "इस खाते के लिए कोई डैशबोर्ड उपलब्ध नहीं है।"
+
+msgid "No due date"
+msgstr "कोई अंतिम तिथि नहीं"
+
+msgid "No eligible assignments yet."
+msgstr "अभी कोई पात्र असाइनमेंट नहीं है।"
+
+msgid "No employees in your reporting scope currently have incomplete training."
+msgstr "आपके रिपोर्टिंग दायरे में किसी कर्मचारी का प्रशिक्षण अभी अधूरा नहीं है।"
+
+msgid "No exams pending evaluation in your scope."
+msgstr "आपके कार्यक्षेत्र में कोई परीक्षा मूल्यांकन के लिए लंबित नहीं है।"
+
+msgid "No lessons are available for this assignment."
+msgstr "इस असाइनमेंट के लिए कोई पाठ उपलब्ध नहीं है।"
+
+msgid "No lessons in this module."
+msgstr "इस मॉड्यूल में कोई पाठ नहीं है।"
+
+msgid "No participants have been added."
+msgstr "कोई प्रतिभागी नहीं जोड़ा गया है।"
+
+msgid "No physical training sessions are available."
+msgstr "कोई प्रत्यक्ष प्रशिक्षण सत्र उपलब्ध नहीं है।"
+
+msgid "No recorded responses in your scope."
+msgstr "आपके कार्यक्षेत्र में कोई उत्तर दर्ज नहीं है।"
+
+msgid "No user accounts match this search."
+msgstr "इस खोज से कोई उपयोगकर्ता खाता मेल नहीं खाता।"
+
+msgid "None"
+msgstr "कोई नहीं"
+
+msgid "Not linked"
+msgstr "जुड़ा नहीं है"
+
+msgid "Not provided"
+msgstr "उपलब्ध नहीं"
+
+msgid "Not required"
+msgstr "आवश्यक नहीं"
+
+msgid "Notification pages"
+msgstr "सूचना पृष्ठ"
+
+msgid "Notifications, %(unread)s unread"
+msgstr "सूचनाएँ, %(unread)s अपठित"
+
+msgid "Online learning and in-person training, both required."
+msgstr "ऑनलाइन और प्रत्यक्ष प्रशिक्षण, दोनों अनिवार्य हैं।"
+
+msgid "Page %(current)s of %(total)s"
+msgstr "पृष्ठ %(current)s / %(total)s"
+
+msgid "Page %(number)s of %(pages)s"
+msgstr "पृष्ठ %(number)s / %(pages)s"
+
+msgid "Pagination"
+msgstr "पृष्ठ नेविगेशन"
+
+msgid "Participant added."
+msgstr "प्रतिभागी जोड़ा गया।"
+
+msgid "Participants"
+msgstr "प्रतिभागी"
+
+msgid "Pass required quizzes before the final assessment."
+msgstr "अंतिम आकलन से पहले अनिवार्य क्विज़ उत्तीर्ण करें।"
+
+msgid "Passing marks"
+msgstr "उत्तीर्ण अंक"
+
+msgid "Physical"
+msgstr "प्रत्यक्ष"
+
+msgid "Physical (instructor-led)"
+msgstr "प्रत्यक्ष (प्रशिक्षक के साथ)"
+
+msgid "Physical session scheduled."
+msgstr "प्रत्यक्ष प्रशिक्षण सत्र निर्धारित किया गया।"
+
+msgid "Physical session updated."
+msgstr "प्रत्यक्ष प्रशिक्षण सत्र अपडेट किया गया।"
+
 msgid "Physical training instructions"
 msgstr "प्रत्यक्ष प्रशिक्षण के निर्देश"
+
+msgid "Physical training sessions"
+msgstr "प्रत्यक्ष प्रशिक्षण सत्र"
+
+msgid "Please correct the errors below. Your entries have been preserved."
+msgstr "कृपया नीचे की त्रुटियाँ ठीक करें। आपकी प्रविष्टियाँ सुरक्षित हैं।"
+
+msgid "Please correct the notification filters."
+msgstr "कृपया सूचना फ़िल्टर ठीक करें।"
+
+msgid "Please enter a correct username and password."
+msgstr "कृपया सही उपयोगकर्ता नाम और पासवर्ड दर्ज करें।"
+
+msgid "Please review the errors below"
+msgstr "कृपया नीचे दी गई त्रुटियाँ देखें"
+
+msgid "Please review the filters below and correct any errors."
+msgstr "कृपया नीचे दिए गए फ़िल्टर देखें और त्रुटियाँ ठीक करें।"
+
+msgid "Please wait and try again."
+msgstr "कृपया प्रतीक्षा करें और फिर प्रयास करें।"
 
 msgid "Practical evaluation criteria"
 msgstr "व्यावहारिक मूल्यांकन के मानदंड"
 
+msgid "Practical evaluation saved."
+msgstr "व्यावहारिक मूल्यांकन सहेजा गया।"
+
+msgid "Preview & Publish"
+msgstr "पूर्वावलोकन और प्रकाशन"
+
+msgid "Preview & Publish Readiness"
+msgstr "पूर्वावलोकन और प्रकाशन की तैयारी"
+
+msgid "Previous and next lessons"
+msgstr "पिछले और अगले पाठ"
+
+msgid "Previous notification page"
+msgstr "पिछला सूचना पृष्ठ"
+
+msgid "Protected account. Business Group and Employee-link changes are unavailable here."
+msgstr "सुरक्षित खाता। व्यावसायिक समूह या कर्मचारी लिंक यहाँ बदले नहीं जा सकते।"
+
+msgid "Provide a reason to record why this certificate is being revoked. This action cannot be undone."
+msgstr "प्रमाणपत्र रद्द करने का कारण दर्ज करें। इस कार्रवाई को वापस नहीं लिया जा सकता।"
+
 msgid "Provide grades for every descriptive response in this examination."
 msgstr "इस परीक्षा के सभी वर्णनात्मक उत्तरों के अंक दर्ज करें।"
+
+msgid "Publish training version?"
+msgstr "प्रशिक्षण संस्करण प्रकाशित करें?"
 
 msgid "Published translations are locked. Work from a new draft."
 msgstr "प्रकाशित अनुवाद में बदलाव नहीं किया जा सकता। नया मसौदा खोलें।"
 
+msgid "Question %(position)s"
+msgstr "प्रश्न %(position)s"
+
+msgid "Question Bank Picker"
+msgstr "प्रश्न बैंक से चुनें"
+
 msgid "Question text"
 msgstr "प्रश्न का पाठ"
+
+msgid "Read"
+msgstr "पढ़ी गई"
+
+msgid "Read status"
+msgstr "पढ़ने की स्थिति"
+
+msgid "Read-only account information"
+msgstr "केवल देखने के लिए खाते की जानकारी"
+
+msgid "Recent certificates"
+msgstr "हाल के प्रमाणपत्र"
+
+msgid "Recent certificates: %(total)s"
+msgstr "हाल के प्रमाणपत्र: %(total)s"
+
+msgid "Recent training assignments"
+msgstr "हाल के प्रशिक्षण असाइनमेंट"
+
+msgid "Recorded at"
+msgstr "दर्ज करने का समय"
+
+msgid "Recorded responses"
+msgstr "दर्ज उत्तर"
 
 msgid "Reload the current translation before approving."
 msgstr "स्वीकृति से पहले मौजूदा अनुवाद दोबारा खोलें।"
 
+msgid "Remove this draft's online curriculum and final assessment when saving Physical delivery."
+msgstr "प्रत्यक्ष प्रशिक्षण सहेजते समय इस मसौदे की ऑनलाइन सामग्री और अंतिम आकलन हटाएँ।"
+
+msgid "Reporting scope:"
+msgstr "रिपोर्टिंग का दायरा:"
+
+msgid "Require attendance"
+msgstr "उपस्थिति अनिवार्य करें"
+
+msgid "Required before publication. The deadline continues if the learner leaves the exam."
+msgstr "प्रकाशन से पहले आवश्यक है। शिक्षार्थी के परीक्षा छोड़ने पर भी समय चलता रहता है।"
+
+msgid "Restricted to active Django Superusers. Account oversight and controlled account provisioning."
+msgstr "केवल सक्रिय Django सुपरयूज़र के लिए। यहाँ खातों की निगरानी और नियंत्रित खाता निर्माण होता है।"
+
+msgid "Result"
+msgstr "परिणाम"
+
+msgid "Resume attempt %(number)s"
+msgstr "प्रयास %(number)s जारी रखें"
+
+msgid "Resuming an active exam does not use another attempt."
+msgstr "चल रही परीक्षा फिर से खोलने पर नया प्रयास नहीं गिना जाता।"
+
+msgid "Review %(title)s"
+msgstr "%(title)s का मूल्यांकन"
+
+msgid "Review account status, assigned Groups and Employee links in the User Account Directory. Business Administrator membership does not grant access to this system area."
+msgstr "उपयोगकर्ता खाता निर्देशिका में खाते की स्थिति, सौंपे गए समूह और कर्मचारी लिंक देखें। बिज़नेस एडमिनिस्ट्रेटर की सदस्यता से इस क्षेत्र की पहुँच नहीं मिलती।"
+
+msgid "Review attempt %(number)s"
+msgstr "प्रयास %(number)s का मूल्यांकन"
+
+msgid "Review lessons and continue the assigned training."
+msgstr "पाठों की समीक्षा करें और सौंपा गया प्रशिक्षण जारी रखें।"
+
+msgid "Review pages"
+msgstr "मूल्यांकन पृष्ठ"
+
+msgid "Review prerequisites, results and available attempts."
+msgstr "पूर्व आवश्यकताएँ, परिणाम और उपलब्ध प्रयास देखें।"
+
+msgid "Review status"
+msgstr "मूल्यांकन की स्थिति"
+
+msgid "Revocation changes this certificate’s status; it does not delete the certificate record."
+msgstr "रद्द करने से प्रमाणपत्र की स्थिति बदलती है। प्रमाणपत्र का अभिलेख सुरक्षित रहता है।"
+
+msgid "Revoked by %(actor)s."
+msgstr "%(actor)s ने रद्द किया।"
+
+msgid "Save & Preview"
+msgstr "सहेजें और पूर्वावलोकन करें"
+
 msgid "Save answers as an object keyed by presented question ID."
 msgstr "हर उत्तर को उसके प्रदर्शित प्रश्न की पहचान के साथ सहेजें।"
+
+msgid "Save as pending"
+msgstr "लंबित के रूप में सहेजें"
+
+msgid "Save business Groups"
+msgstr "व्यावसायिक समूह सहेजें"
+
+msgid "Save correction"
+msgstr "सुधार सहेजें"
+
+msgid "Schedule session"
+msgstr "सत्र निर्धारित करें"
+
+msgid "Scheduled"
+msgstr "निर्धारित"
+
+msgid "Scroll horizontally if needed. Keyboard: focus this table region and use the arrow keys."
+msgstr "ज़रूरत हो तो क्षैतिज रूप से स्क्रॉल करें। कीबोर्ड से देखने के लिए तालिका पर फ़ोकस करें और तीर कुंजियों का उपयोग करें।"
+
+msgid "Scroll horizontally to view all columns. Keyboard: focus this table region and use the arrow keys."
+msgstr "सभी कॉलम देखने के लिए क्षैतिज रूप से स्क्रॉल करें। कीबोर्ड से देखने के लिए तालिका पर फ़ोकस करें और तीर कुंजियों का उपयोग करें।"
+
+msgid "Search frozen active questions"
+msgstr "सक्रिय और स्थिर प्रश्न खोजें"
+
+msgid "Search notifications"
+msgstr "सूचनाएँ खोजें"
+
+msgid "Search user accounts"
+msgstr "उपयोगकर्ता खाते खोजें"
+
+msgid "Search username, name, email or linked Employee code/name."
+msgstr "उपयोगकर्ता नाम, नाम, ईमेल या जुड़े कर्मचारी का कोड या नाम खोजें।"
 
 msgid "Select English or Hindi for this examination."
 msgstr "इस परीक्षा के लिए अंग्रेज़ी या हिन्दी चुनें।"
@@ -94,14 +699,104 @@ msgstr "प्रदर्शित प्रश्न से अलग-अल�
 msgid "Select one option from the presented question."
 msgstr "प्रदर्शित प्रश्न से एक विकल्प चुनें।"
 
+msgid "Self-paced videos, written lessons, and automated grading."
+msgstr "अपनी गति से वीडियो और लिखित पाठ देखें, और स्वचालित अंक पाएँ।"
+
+msgid "Server-recorded identity and access status"
+msgstr "सर्वर में दर्ज पहचान और पहुँच की स्थिति"
+
+msgid "Session actions"
+msgstr "सत्र की कार्रवाइयाँ"
+
+msgid "Session details"
+msgstr "सत्र का विवरण"
+
+msgid "Session information"
+msgstr "सत्र की जानकारी"
+
+msgid "Session instructions"
+msgstr "सत्र के निर्देश"
+
+msgid "Session status saved."
+msgstr "सत्र की स्थिति सहेजी गई।"
+
+msgid "Sessions"
+msgstr "सत्र"
+
+msgid "Showing %(start)s-%(end)s of %(total)s assignments."
+msgstr "कुल %(total)s में से %(start)s–%(end)s असाइनमेंट दिख रहे हैं।"
+
+msgid "Showing %(start)s-%(end)s of %(total)s certificates."
+msgstr "कुल %(total)s में से %(start)s–%(end)s प्रमाणपत्र दिख रहे हैं।"
+
+msgid "Showing %(start)s-%(end)s of %(total)s notifications."
+msgstr "कुल %(total)s में से %(start)s–%(end)s सूचनाएँ दिख रही हैं।"
+
+msgid "Showing 0 assignments."
+msgstr "कोई असाइनमेंट नहीं दिख रहा है।"
+
+msgid "Showing 0 certificates."
+msgstr "कोई प्रमाणपत्र नहीं दिख रहा है।"
+
+msgid "Showing 0 notifications."
+msgstr "कोई सूचना नहीं दिख रही है।"
+
+msgid "Staff"
+msgstr "स्टाफ़"
+
+msgid "Staff accounts"
+msgstr "स्टाफ़ खाते"
+
+msgid "Staff remarks"
+msgstr "स्टाफ़ की टिप्पणियाँ"
+
+msgid "Standard"
+msgstr "सामान्य"
+
+msgid "Starts at"
+msgstr "शुरू होने का समय"
+
+msgid "Submit by"
+msgstr "इस समय तक जमा करें"
+
+msgid "Superuser"
+msgstr "सुपरयूज़र"
+
+msgid "Superuser accounts"
+msgstr "सुपरयूज़र खाते"
+
 msgid "Supply only the language preference."
 msgstr "केवल भाषा की पसंद भेजें।"
 
 msgid "Supply the last saved answer revision."
 msgstr "पिछले सहेजे गए उत्तर का संस्करण भेजें।"
 
+msgid "System Administration navigation"
+msgstr "सिस्टम प्रशासन नेविगेशन"
+
+msgid "System Administration overview"
+msgstr "सिस्टम प्रशासन का सारांश"
+
+msgid "System access"
+msgstr "सिस्टम की पहुँच"
+
+msgid "System overview"
+msgstr "सिस्टम का सारांश"
+
+msgid "Target job roles (optional)"
+msgstr "लक्षित पद (वैकल्पिक)"
+
+msgid "Team overview"
+msgstr "टीम का सारांश"
+
 msgid "The Hindi approval is stale. Save and review the translation before publishing."
 msgstr "हिन्दी अनुवाद की पिछली स्वीकृति अब मान्य नहीं है। प्रकाशित करने से पहले अनुवाद सहेजें और उसकी समीक्षा करें।"
+
+msgid "The assignment does not belong to this session's training version."
+msgstr "यह असाइनमेंट इस सत्र के प्रशिक्षण संस्करण का नहीं है।"
+
+msgid "The attempt limit has been reached."
+msgstr "प्रयासों की सीमा पूरी हो गई है।"
 
 msgid "The draft changed. Reload before saving your translation."
 msgstr "मसौदा बदल गया है। अनुवाद सहेजने से पहले पृष्ठ दोबारा खोलें।"
@@ -109,17 +804,74 @@ msgstr "मसौदा बदल गया है। अनुवाद सह�
 msgid "The examination attempt limit has been reached."
 msgstr "परीक्षा के अनुमत प्रयास पूरे हो चुके हैं।"
 
+msgid "The final assessment must be required."
+msgstr "अंतिम आकलन अनिवार्य होना चाहिए।"
+
+msgid "The separate Django admin additionally requires staff access."
+msgstr "अलग Django प्रशासन के लिए स्टाफ़ पहुँच भी आवश्यक है।"
+
 msgid "The translation or source curriculum changed. Save and review the current draft."
 msgstr "अनुवाद या मूल पाठ्यक्रम बदल गया है। मौजूदा मसौदा सहेजें और उसकी समीक्षा करें।"
+
+msgid "There are no recent assessment failures to review."
+msgstr "समीक्षा के लिए हाल के कोई असफल आकलन नहीं हैं।"
+
+msgid "This assessment has no scorable questions."
+msgstr "इस आकलन में अंक देने योग्य कोई प्रश्न नहीं है।"
+
+msgid "This assignment no longer accepts attempts."
+msgstr "इस असाइनमेंट में अब प्रयास स्वीकार नहीं किए जाते।"
 
 msgid "This assignment no longer accepts examination attempts."
 msgstr "इस प्रशिक्षण कार्य के लिए अब परीक्षा के प्रयास स्वीकार नहीं किए जाते।"
 
+msgid "This center does not set passwords, deliver credentials, activate accounts or grant technical staff/Superuser access. Employee links cannot be replaced."
+msgstr "यहाँ पासवर्ड तय करने, लॉगिन जानकारी भेजने, खाते सक्रिय करने या तकनीकी स्टाफ़ या सुपरयूज़र पहुँच देने की सुविधा नहीं है। कर्मचारी लिंक बदले नहीं जा सकते।"
+
+msgid "This certificate was revoked on"
+msgstr "यह प्रमाणपत्र इस तारीख को रद्द किया गया था:"
+
 msgid "This examination no longer accepts evaluation."
 msgstr "इस परीक्षा का अब मूल्यांकन नहीं किया जा सकता।"
 
+msgid "This is to certify that"
+msgstr "यह प्रमाणित किया जाता है कि"
+
 msgid "This question type cannot be answered."
 msgstr "इस प्रकार के प्रश्न का उत्तर नहीं दिया जा सकता।"
+
+msgid "This report contains more than %(export_max_rows)s assignments, so no CSV was generated. Narrow the filters and try again."
+msgstr "इस रिपोर्ट में %(export_max_rows)s से अधिक असाइनमेंट हैं, इसलिए CSV नहीं बनाई गई। फ़िल्टर का दायरा घटाकर फिर प्रयास करें।"
+
+msgid "This response does not affect the examination score."
+msgstr "यह उत्तर परीक्षा के अंकों पर असर नहीं डालता।"
+
+msgid "Time expired"
+msgstr "समय समाप्त"
+
+msgid "Time limit must be at least 1 minute."
+msgstr "समय सीमा कम से कम एक मिनट होनी चाहिए।"
+
+msgid "To check certificate eligibility, open a completed assignment from My training."
+msgstr "प्रमाणपत्र की पात्रता देखने के लिए मेरे प्रशिक्षण से कोई पूर्ण असाइनमेंट खोलें।"
+
+msgid "To require a practical evaluation, enter the criteria and both marks."
+msgstr "व्यावहारिक मूल्यांकन अनिवार्य करने के लिए मानदंड और दोनों अंक दर्ज करें।"
+
+msgid "Total user accounts"
+msgstr "कुल उपयोगकर्ता खाते"
+
+msgid "Training & assignments"
+msgstr "प्रशिक्षण और असाइनमेंट"
+
+msgid "Training Details"
+msgstr "प्रशिक्षण का विवरण"
+
+msgid "Training Details & Delivery"
+msgstr "प्रशिक्षण का विवरण और तरीका"
+
+msgid "Training code"
+msgstr "प्रशिक्षण कोड"
 
 msgid "Training description"
 msgstr "प्रशिक्षण का विवरण"
@@ -127,8 +879,89 @@ msgstr "प्रशिक्षण का विवरण"
 msgid "Training title"
 msgstr "प्रशिक्षण का शीर्षक"
 
+msgid "Training version"
+msgstr "प्रशिक्षण संस्करण"
+
 msgid "Translate every field that contains English source text before approval."
 msgstr "स्वीकृति से पहले उन सभी फ़ील्ड का अनुवाद करें जिनमें मूल अंग्रेज़ी पाठ है।"
+
+msgid "Try changing your search or read-status filter."
+msgstr "खोज या पढ़ने की स्थिति का फ़िल्टर बदलकर देखें।"
+
+msgid "Unified Builder"
+msgstr "एकीकृत पाठ्यक्रम निर्माता"
+
+msgid "Unified Course Builder"
+msgstr "एकीकृत पाठ्यक्रम निर्माता"
+
+msgid "Unread"
+msgstr "अपठित"
+
+msgid "Update status"
+msgstr "स्थिति अपडेट करें"
+
+msgid "Use these filters to narrow the results."
+msgstr "परिणामों का दायरा घटाने के लिए इन फ़िल्टर का उपयोग करें।"
+
+msgid "User Account Directory"
+msgstr "उपयोगकर्ता खाता निर्देशिका"
+
+msgid "User account overview"
+msgstr "उपयोगकर्ता खातों का सारांश"
+
+msgid "User account pages"
+msgstr "उपयोगकर्ता खाते के पृष्ठ"
+
+msgid "User account: %(name)s"
+msgstr "उपयोगकर्ता खाता: %(name)s"
+
+msgid "Verification status"
+msgstr "सत्यापन की स्थिति"
+
+msgid "Verified Record"
+msgstr "सत्यापित अभिलेख"
+
+msgid "Version %(version)s"
+msgstr "संस्करण %(version)s"
+
+msgid "Version details"
+msgstr "संस्करण का विवरण"
+
+msgid "Version overview (optional)"
+msgstr "संस्करण का परिचय (वैकल्पिक)"
+
+msgid "View assignment for %(title)s"
+msgstr "%(title)s का असाइनमेंट देखें"
+
+msgid "View assignment report"
+msgstr "असाइनमेंट रिपोर्ट देखें"
+
+msgid "View certificate: %(number)s"
+msgstr "प्रमाणपत्र %(number)s देखें"
+
+msgid "View certificates"
+msgstr "प्रमाणपत्र देखें"
+
+msgid "View employee"
+msgstr "कर्मचारी देखें"
+
+msgid "View employee: %(name)s"
+msgstr "कर्मचारी देखें: %(name)s"
+
+msgid "View team assignments"
+msgstr "टीम के असाइनमेंट देखें"
+
+msgid "View user account: %(name)s"
+msgstr "उपयोगकर्ता खाता देखें: %(name)s"
+
+msgid "View user accounts"
+msgstr "उपयोगकर्ता खाते देखें"
+
+msgid "Without Employee links"
+msgstr "बिना कर्मचारी लिंक के"
+
+msgid "Workforce overview"
+msgstr "कार्यबल का सारांश"
 
 msgid "Written answers must be at most %(limit)s characters."
 msgstr "लिखित उत्तर अधिकतम %(limit)s वर्ण के हो सकते हैं।"
@@ -136,8 +969,38 @@ msgstr "लिखित उत्तर अधिकतम %(limit)s वर्�
 msgid "Written lesson"
 msgstr "लिखित पाठ"
 
+msgid "Yes,No"
+msgstr "हाँ,नहीं"
+
+msgid "You have already passed this assessment."
+msgstr "आप यह आकलन पहले ही उत्तीर्ण कर चुके हैं।"
+
 msgid "You have already passed this examination."
 msgstr "आप यह परीक्षा पहले ही उत्तीर्ण कर चुके हैं।"
 
+msgid "You have an ongoing attempt for this assessment."
+msgstr "इस आकलन का आपका एक प्रयास जारी है।"
+
+msgid "You have no notifications yet. Training updates will appear here."
+msgstr "अभी आपकी कोई सूचना नहीं है। प्रशिक्षण के अपडेट यहाँ दिखेंगे।"
+
+msgid "You're all caught up"
+msgstr "आपके लिए कोई नई सूचना नहीं है"
+
 msgid "Your previous attempt is pending evaluation."
 msgstr "आपके पिछले प्रयास का मूल्यांकन बाकी है।"
+
+msgid "Your recorded attempts and results."
+msgstr "आपके दर्ज प्रयास और परिणाम।"
+
+msgid "assignments for employees in your reporting team."
+msgstr "आपकी रिपोर्टिंग टीम के कर्मचारियों के असाइनमेंट।"
+
+msgid "company-wide."
+msgstr "पूरी कंपनी।"
+
+msgid "employees in your authorized reporting team."
+msgstr "आपकी अधिकृत रिपोर्टिंग टीम के कर्मचारी।"
+
+msgid "has successfully completed the accredited training curriculum for"
+msgstr "ने निम्नलिखित मान्यता प्राप्त प्रशिक्षण पाठ्यक्रम सफलतापूर्वक पूरा किया है:"

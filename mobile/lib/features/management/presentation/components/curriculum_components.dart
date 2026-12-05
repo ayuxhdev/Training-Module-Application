@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/presentation/components/custom_card.dart';
 import 'package:training_app/core/presentation/components/status_badge.dart';
 import 'package:training_app/core/theme/app_spacing.dart';
@@ -37,8 +38,8 @@ class TrainingNavigationCard extends StatelessWidget {
             child: Icon(icon, color: colors.onPrimaryContainer),
           ),
         ),
-        title: Text(title, style: theme.textTheme.titleSmall),
-        subtitle: Text(description),
+        title: LocalizedText(title, style: theme.textTheme.titleSmall),
+        subtitle: LocalizedText(description),
         trailing: const Icon(Icons.chevron_right),
         onTap: onTap,
       ),

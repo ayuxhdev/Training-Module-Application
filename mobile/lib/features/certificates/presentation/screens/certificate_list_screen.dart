@@ -45,13 +45,19 @@ class CertificateListScreen extends ConsumerWidget {
                 itemCount: certificates.isEmpty ? 2 : certificates.length + 1,
                 itemBuilder: (context, index) {
                   if (index == 0) {
-                    return const Padding(
-                      padding: EdgeInsets.only(bottom: 24),
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 24),
                       child: CinematicHero(
                         eyebrow: 'Your achievements',
-                        title: 'Learning worth celebrating.',
-                        subtitle: 'View your issued certificates and their recorded training details.',
+                        title: context.tr('Learning worth celebrating.'),
+                        subtitle: context.tr(
+                          'Open a completed assignment in Learning to check certificate availability.',
+                        ),
                         icon: Icons.workspace_premium_outlined,
+                        child: TextButton(
+                          onPressed: () => context.go('/learning'),
+                          child: const LocalizedText('Open Learning'),
+                        ),
                       ),
                     );
                   }
@@ -75,7 +81,12 @@ class CertificateListScreen extends ConsumerWidget {
                           ? Icons.block
                           : Icons.workspace_premium_outlined,
                       footer: Text(
-                        'Issued ${localDateLabel(certificate.issuedAt)}',
+                        context.tr('Issued {date}', {
+                          'date': localDateLabel(
+                            certificate.issuedAt,
+                            context: context,
+                          ),
+                        }),
                       ),
                       onTap: () => context.push(
                         '/profile/certificates/${certificate.id}',

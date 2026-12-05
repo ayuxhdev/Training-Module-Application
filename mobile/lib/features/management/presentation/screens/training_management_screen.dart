@@ -19,7 +19,9 @@ class TrainingManagementScreen extends ConsumerWidget {
       return Scaffold(
         appBar: AppBar(title: const LocalizedText('Training management')),
         body: const Center(
-          child: Text('You do not have permission to manage training.'),
+          child: LocalizedText(
+            'You do not have permission to manage training.',
+          ),
         ),
       );
     }
@@ -83,7 +85,7 @@ class TrainingManagementScreen extends ConsumerWidget {
             itemCount: shortcuts.isEmpty ? 1 : shortcuts.length,
             separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
             itemBuilder: (context, index) => shortcuts.isEmpty
-                ? const Text(
+                ? const LocalizedText(
                     'No training tools are available for this account.',
                   )
                 : shortcuts[index],

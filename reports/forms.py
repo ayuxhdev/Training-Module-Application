@@ -1,20 +1,26 @@
 from django import forms
+from django.utils.translation import gettext_lazy as _
 
 from organization.models import Department, JobRole
 from training.models import Training, TrainingAssignment, TrainingVersion
 
 
 class AssignmentReportFilterForm(forms.Form):
-	status = forms.ChoiceField(required=False)
-	department = forms.ModelChoiceField(queryset=Department.objects.none(), required=False)
-	job_role = forms.ModelChoiceField(queryset=JobRole.objects.none(), required=False)
-	training = forms.ModelChoiceField(queryset=Training.objects.none(), required=False)
-	training_version = forms.ModelChoiceField(queryset=TrainingVersion.objects.none(), required=False)
-	overdue_only = forms.BooleanField(required=False)
+	status = forms.ChoiceField(label=_("Status"), required=False)
+	department = forms.ModelChoiceField(label=_("Department"), queryset=Department.objects.none(), required=False)
+	job_role = forms.ModelChoiceField(label=_("Job role"), queryset=JobRole.objects.none(), required=False)
+	training = forms.ModelChoiceField(label=_("Training"), queryset=Training.objects.none(), required=False)
+	training_version = forms.ModelChoiceField(
+		label=_("Training version"), queryset=TrainingVersion.objects.none(), required=False,
+	)
+	overdue_only = forms.BooleanField(label=_("Overdue only"), required=False)
 
 	def __init__(self, *args, assignment_queryset, **kwargs):
 		super().__init__(*args, **kwargs)
-		self.fields["status"].choices = [("", "All statuses"), *TrainingAssignment.Status.choices]
+		self.fields["status"].choices = [
+			("", _("All statuses")),
+			*((value, _(label)) for value, label in TrainingAssignment.Status.choices),
+		]
 		scoped_assignments = assignment_queryset.order_by()
 		self.fields["department"].queryset = Department.objects.filter(
 			pk__in=scoped_assignments.values("department_at_assignment_id"),
