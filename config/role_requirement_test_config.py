@@ -7,6 +7,7 @@ uses a new disposable schema on the existing loopback MySQL 8 server.
 
 from dataclasses import dataclass, field
 from datetime import datetime
+import json
 import re
 import stat
 from pathlib import Path
@@ -26,6 +27,11 @@ PROFILE = "config.role_requirement_test_settings"
 ENGINE = "config.role_requirement_test_backend"
 INTEGRATION_PROFILE = "config.integration_test_settings"
 INTEGRATION_RUNNER = "config.integration_test_runner.IntegrationTestRunner"
+_SHORT_INTEGRATION_SCHEMA = re.compile(r"test_gn_(p[123](?:_(?:0[2-9]|[1-9][0-9]))?)")
+_SHORT_ACCOUNT_IDENTITY_SQL = (
+    "SELECT ATTRIBUTE, @@GLOBAL.mandatory_roles FROM information_schema.USER_ATTRIBUTES "
+    "WHERE USER = %s AND HOST = %s"
+)
 REQUIRED_PRIVILEGES = frozenset({
     "SELECT", "INSERT", "UPDATE", "DELETE", "CREATE", "ALTER", "INDEX", "REFERENCES",
 })
@@ -41,6 +47,11 @@ def required(environment, name):
     if not isinstance(value, str) or not value or value != value.strip():
         raise UnsafeTestTarget(f"{name} must be explicitly configured.")
     return value
+
+
+def _short_integration_suffix(database):
+    match = _SHORT_INTEGRATION_SCHEMA.fullmatch(database)
+    return match[1] if match else None
 
 
 @dataclass(frozen=True)
@@ -76,15 +87,25 @@ class DisposableConfig:
         if any(key.startswith(prefix) and key[len(prefix):] not in names for key in environment):
             raise UnsafeTestTarget(f"Unexpected {prefix} configuration.")
         database = required(environment, prefix + "DATABASE")
+        short_suffix = _short_integration_suffix(database) if cls is IntegrationConfig else None
         match = re.fullmatch(re.escape(cls.schema_prefix) + r"(\d{8})_([0-9a-f]{32})", database)
-        if database.casefold() in PROTECTED_DATABASES or not match:
-            raise UnsafeTestTarget("A unique disposable GUID database name is required.")
-        try:
-            datetime.strptime(match[1], "%Y%m%d")
-        except ValueError:
-            raise UnsafeTestTarget("Invalid disposable database date.") from None
+        if database.casefold() in PROTECTED_DATABASES or (short_suffix is None and not match):
+            message = (
+                "Use an approved short package database name or a unique disposable GUID database name."
+                if cls is IntegrationConfig else "A unique disposable GUID database name is required."
+            )
+            raise UnsafeTestTarget(message)
+        if short_suffix is None:
+            try:
+                datetime.strptime(match[1], "%Y%m%d")
+            except ValueError:
+                raise UnsafeTestTarget("Invalid disposable database date.") from None
         owner = required(environment, prefix + "OWNER")
-        if owner != match[2] or required(environment, prefix + "APPROVED_DATABASE") != database:
+        if (
+            not re.fullmatch(r"[0-9a-f]{32}", owner)
+            or (short_suffix is None and owner != match[2])
+            or required(environment, prefix + "APPROVED_DATABASE") != database
+        ):
             raise UnsafeTestTarget("Explicit database approval and ownership must match.")
         validate_execution_approval(environment, owner, prefix=prefix)
         if required(environment, prefix + "HOST") != "127.0.0.1" or required(environment, prefix + "PORT") != str(cls.port):
@@ -94,7 +115,7 @@ class DisposableConfig:
             raise UnsafeTestTarget("An explicit MySQL server UUID is required.")
         hostname = required(environment, prefix + "SERVER_HOSTNAME")
         user = required(environment, prefix + "USER")
-        if not re.fullmatch(re.escape(cls.user_prefix) + r"[0-9a-f]{16}", user):
+        if short_suffix is None and not re.fullmatch(re.escape(cls.user_prefix) + r"[0-9a-f]{16}", user):
             raise UnsafeTestTarget("A dedicated owner-named test account is required.")
         account = required(environment, prefix + "ACCOUNT")
         if account not in {f"{user}@localhost", f"{user}@127.0.0.1"}:
@@ -106,7 +127,7 @@ class DisposableConfig:
         if len(secret) < 50 or len(set(secret)) < 20 or "django-insecure" in secret:
             raise UnsafeTestTarget("A strong test-only signing key is required.")
         if cls is IntegrationConfig:
-            if user != cls.user_prefix + owner[:16] or account != user + "@127.0.0.1":
+            if user != cls.user_prefix + (short_suffix or owner[:16]) or account != user + "@127.0.0.1":
                 raise UnsafeTestTarget("Integration account must match its owner and loopback host.")
             if environment.get("DJANGO_SETTINGS_MODULE") not in (None, "", cls.profile):
                 raise UnsafeTestTarget("Unexpected Django settings override.")
@@ -142,6 +163,10 @@ class IntegrationConfig(DisposableConfig):
     port: ClassVar[int] = 3306
     profile: ClassVar[str] = INTEGRATION_PROFILE
     runner: ClassVar[str] = INTEGRATION_RUNNER
+
+    @property
+    def short_suffix(self):
+        return _short_integration_suffix(self.database)
 
 
 def validate_execution_approval(environment, owner, *, prefix="RR_TEST_"):
@@ -205,16 +230,18 @@ def validate_media(value, owner, *, media_prefix="gn-rr-media-"):
 
 
 def validate_database(config, database, *, maintenance=False):
-    if (
-        type(config) not in (DisposableConfig, IntegrationConfig)
-        or config.database.casefold() in PROTECTED_DATABASES
-        or not re.fullmatch(re.escape(config.schema_prefix) + r"\d{8}_[0-9a-f]{32}", config.database)
-        or not re.fullmatch(r"[0-9a-f]{32}", config.owner)
+    if type(config) not in (DisposableConfig, IntegrationConfig):
+        raise UnsafeTestTarget("The approved target is not a disposable schema.")
+    short_suffix = config.short_suffix if type(config) is IntegrationConfig else None
+    if config.database.casefold() in PROTECTED_DATABASES or not re.fullmatch(r"[0-9a-f]{32}", config.owner):
+        raise UnsafeTestTarget("The approved target is not a disposable schema.")
+    if short_suffix is None and (
+        not re.fullmatch(re.escape(config.schema_prefix) + r"\d{8}_[0-9a-f]{32}", config.database)
         or not config.database.endswith("_" + config.owner)
     ):
         raise UnsafeTestTarget("The approved target is not a disposable GUID schema.")
     if type(config) is IntegrationConfig and (
-        config.user != config.user_prefix + config.owner[:16]
+        config.user != config.user_prefix + (short_suffix or config.owner[:16])
         or config.account != config.user + "@127.0.0.1"
     ):
         raise UnsafeTestTarget("Integration connection ownership does not match the approved run.")
@@ -284,7 +311,27 @@ def verify_identity(cursor, config, database, *, initializing=False):
         or str(row[7]).lower() != "innodb" or row[8] not in (0, 1)
     ):
         raise UnsafeTestTarget("MySQL server, account, database or isolation identity mismatch.")
+    if type(config) is IntegrationConfig and config.short_suffix is not None:
+        _verify_short_account_identity(cursor, config)
     return bool(row[8])
+
+
+def _verify_short_account_identity(cursor, config):
+    # MySQL 8.0.22+ exposes the current account's own attributes without
+    # access to mysql.user. Only the provisioning DBA sets this binding.
+    cursor.execute(_SHORT_ACCOUNT_IDENTITY_SQL, (config.user, "127.0.0.1"))
+    rows = cursor.fetchall()
+    if len(rows) != 1 or len(rows[0]) != 2 or rows[0][1] != "":
+        raise UnsafeTestTarget("Short integration account metadata or mandatory roles are invalid.")
+    try:
+        attributes = json.loads(rows[0][0])
+    except (ValueError, TypeError):
+        raise UnsafeTestTarget("Short integration account attributes are invalid.") from None
+    if type(attributes) is not dict or (
+        attributes.get("gn_test_execution_owner") != config.owner
+        or attributes.get("gn_test_schema") != config.database
+    ):
+        raise UnsafeTestTarget("Short integration account ownership does not match the approved run.")
 
 
 def verify_grants(rows, config, partial_revokes):
@@ -307,12 +354,24 @@ def verify_grants(rows, config, partial_revokes):
         raise UnsafeTestTarget("Required disposable-schema privileges are missing.")
 
 
+def target_locks(config):
+    owner_lock = config.lock_prefix + config.owner
+    if type(config) is IntegrationConfig and config.short_suffix is not None:
+        # A package/run slot must be exclusive even across different owners.
+        return (config.lock_prefix + "resource:" + config.database, owner_lock)
+    return (owner_lock,)
+
+
 def preflight(cursor, config):
     partial_revokes = verify_identity(cursor, config, None)
-    cursor.execute("SELECT GET_LOCK(%s, 0)", (config.lock_prefix + config.owner,))
-    if cursor.fetchone() != (1,):
-        raise UnsafeTestTarget("Another runner owns the disposable target.")
-    cursor.execute("SHOW GRANTS FOR CURRENT_USER")
+    for lock in target_locks(config):
+        cursor.execute("SELECT GET_LOCK(%s, 0)", (lock,))
+        if cursor.fetchone() != (1,):
+            raise UnsafeTestTarget("Another runner owns the disposable target.")
+    if type(config) is IntegrationConfig and config.short_suffix is not None:
+        cursor.execute("SHOW GRANTS")
+    else:
+        cursor.execute("SHOW GRANTS FOR CURRENT_USER")
     verify_grants(cursor.fetchall(), config, partial_revokes)
     verify_no_other_sessions(cursor, config)
     cursor.execute("SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = %s", (config.database,))

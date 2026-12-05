@@ -28,8 +28,8 @@ from . import integration_test_runner as integration
 from . import role_requirement_test_runner as guarded
 from . import test_role_requirement_test_harness as fixtures
 from .role_requirement_test_config import (
-    IntegrationConfig, INTEGRATION_PROFILE, INTEGRATION_RUNNER, PROTECTED_DATABASES,
-    IDENTITY_SQL, UnsafeTestTarget, mark_verified, preflight, validate_config_approval,
+    DisposableConfig, IntegrationConfig, INTEGRATION_PROFILE, INTEGRATION_RUNNER, PROTECTED_DATABASES,
+    IDENTITY_SQL, UnsafeTestTarget, mark_verified, preflight, target_locks, validate_config_approval,
     validate_database, validate_settings, verify_grants, verify_identity,
 )
 
@@ -43,7 +43,27 @@ def identity(config, database):
     return tuple(row)
 
 
+SHORT_ACCOUNT_SQL = (
+    "SELECT ATTRIBUTE, @@GLOBAL.mandatory_roles FROM information_schema.USER_ATTRIBUTES "
+    "WHERE USER = %s AND HOST = %s"
+)
+
+
+def short_account_attributes(config):
+    return [(json.dumps({"gn_test_execution_owner": config.owner, "gn_test_schema": config.database}), "")]
+
+
 class Cursor(fixtures.FakeCursor):
+    def __init__(self, config, *, account_rows=None, grant_rows=None, **changes):
+        super().__init__(config, **changes)
+        self.account_rows = short_account_attributes(config) if account_rows is None else account_rows
+        self.grant_rows = grant_rows
+
+    def fetchall(self):
+        if self.calls[-1][0] == SHORT_ACCOUNT_SQL:
+            return self.account_rows
+        return super().fetchall() if self.grant_rows is None else self.grant_rows
+
     def fetchone(self):
         sql = self.calls[-1][0]
         if sql == IDENTITY_SQL:
@@ -72,6 +92,8 @@ class DriverCursor(fixtures.DriverCursor):
             self.session.isolation = "READ-COMMITTED"
 
     def fetchall(self):
+        if self.statement[0] == SHORT_ACCOUNT_SQL:
+            return self.session.account_rows
         if "information_schema.tables" in self.statement[0]:
             return [("django_content_type", "BASE TABLE", "")]
         return super().fetchall()
@@ -101,9 +123,10 @@ class DriverCursor(fixtures.DriverCursor):
 
 class DriverConnection(fixtures.DriverConnection):
     def __init__(self, config, database, leases, *, sessions=None,
-                 startup_isolation="READ-COMMITTED", **changes):
+                 startup_isolation="READ-COMMITTED", account_rows=None, **changes):
         super().__init__(config, database, **changes)
         self.isolation = startup_isolation
+        self.account_rows = short_account_attributes(config) if account_rows is None else account_rows
         self.connection_id = 701
         self.leases = leases
         self.sessions = sessions
@@ -320,6 +343,221 @@ class IntegrationHarnessTests(unittest.TestCase):
             with self.subTest(changes=changes), self.assertRaises(UnsafeTestTarget):
                 preflight(cursor, self.config)
             self.assertFalse(any(sql.startswith(("CREATE", "ALTER", "DROP", "DELETE")) for sql, _ in cursor.calls))
+
+
+    def short_environment(self, suffix="p1"):
+        schema, user = f"test_gn_{suffix}", f"gn_it_{suffix}"
+        return {
+            **self.environment,
+            "MYSQL_TEST_DATABASE": schema,
+            "MYSQL_TEST_APPROVED_DATABASE": schema,
+            "MYSQL_TEST_USER": user,
+            "MYSQL_TEST_ACCOUNT": f"{user}@127.0.0.1",
+        }
+
+    def use_short_target(self, suffix="p1"):
+        self.environment = self.short_environment(suffix)
+        self.config = IntegrationConfig.from_environment(self.environment)
+
+    def test_approved_short_pairs_keep_owner_and_legacy_names(self):
+        for suffix in ("p1", "p2", "p3", "p1_02", "p2_09", "p3_99"):
+            with self.subTest(suffix=suffix):
+                config = IntegrationConfig.from_environment(self.short_environment(suffix))
+                self.assertEqual(config.owner, self.owner)
+                self.assertEqual(config.media, self.media)
+                self.assertEqual(config.database_settings()["NAME"], f"test_gn_{suffix}")
+                self.assertEqual(config.database_settings()["TEST"]["NAME"], config.database)
+                self.assertEqual(config.account, f"gn_it_{suffix}@127.0.0.1")
+                self.assertEqual(target_locks(config), (f"gn_it:resource:{config.database}", f"gn_it:{self.owner}"))
+        self.assertEqual(IntegrationConfig.from_environment(self.environment), self.config)
+        self.assertEqual(target_locks(self.config), (f"gn_it:{self.owner}",))
+
+    def test_unsafe_or_mismatched_short_names_and_ownership_fail_before_connection(self):
+        for suffix in ("p0", "p4", "P1", "p01", "p1_00", "p1_01", "p1_2", "p1_002",
+                       "p1_100", "p1_0%", "p1_0_", "p1_??", "p1`", "p1 ", "p1\n", "p1_02.extra"):
+            with self.subTest(suffix=suffix), self.assertRaises(UnsafeTestTarget):
+                IntegrationConfig.from_environment(self.short_environment(suffix))
+        values = self.short_environment("p1_02")
+        for changes in (
+            {"MYSQL_TEST_USER": "gn_it_p2_02", "MYSQL_TEST_ACCOUNT": "gn_it_p2_02@127.0.0.1"},
+            {"MYSQL_TEST_USER": "gn_it_p1", "MYSQL_TEST_ACCOUNT": "gn_it_p1@127.0.0.1"},
+            {"MYSQL_TEST_ACCOUNT": "gn_it_p1_02@localhost"},
+            {"MYSQL_TEST_APPROVED_DATABASE": "test_gn_p1"},
+            {"MYSQL_TEST_OWNER": "Z" * 32, "MYSQL_TEST_EXCLUSIVE_OWNER": "Z" * 32},
+            {"MYSQL_TEST_EXCLUSIVE_OWNER": uuid4().hex},
+            {"MYSQL_TEST_ALLOW_CREATE": "unapproved"},
+            {"MYSQL_TEST_ALLOW_RESET": "unapproved"},
+            {"MYSQL_TEST_RETENTION": "drop"},
+            {"DJANGO_SETTINGS_MODULE": "config.qa_settings"},
+        ):
+            with self.subTest(fields=tuple(changes)), self.assertRaises(UnsafeTestTarget):
+                IntegrationConfig.from_environment({**values, **changes})
+        different_owner = uuid4().hex
+        with self.assertRaises(UnsafeTestTarget):
+            IntegrationConfig.from_environment({
+                **values, "MYSQL_TEST_OWNER": different_owner, "MYSQL_TEST_EXCLUSIVE_OWNER": different_owner,
+            })
+        config = IntegrationConfig.from_environment(values)
+        for protected in PROTECTED_DATABASES:
+            with self.subTest(protected=protected), self.assertRaises(UnsafeTestTarget):
+                validate_database(config, {**config.database_settings(), "NAME": protected})
+
+    def test_short_pairs_are_excluded_from_strict_role_profile(self):
+        values = {
+            key.replace("MYSQL_TEST_", "RR_TEST_"): value
+            for key, value in self.short_environment().items()
+            if key not in {"MYSQL_TEST_ALLOW_RESET", "MYSQL_TEST_RETENTION"}
+        }
+        role_media = self.media.with_name("gn-rr-media-" + self.owner)
+        role_media.mkdir()
+        self.addCleanup(role_media.rmdir)
+        values.update(RR_TEST_PORT="3308", RR_TEST_MEDIA_ROOT=str(role_media))
+        with self.assertRaises(UnsafeTestTarget):
+            DisposableConfig.from_environment(values)
+        legacy_role = {
+            **values, "RR_TEST_DATABASE": f"test_gn_rr_20261121_{self.owner}",
+            "RR_TEST_APPROVED_DATABASE": f"test_gn_rr_20261121_{self.owner}",
+            "RR_TEST_USER": f"gn_rr_{self.owner[:16]}",
+            "RR_TEST_ACCOUNT": f"gn_rr_{self.owner[:16]}@localhost",
+        }
+        config = DisposableConfig.from_environment(legacy_role)
+        self.assertEqual(config.database_settings()["PORT"], "3308")
+        self.assertEqual(target_locks(config), (f"gn_rr:{self.owner}",))
+
+    def test_short_account_binding_and_mandatory_roles_are_checked_before_lock(self):
+        self.use_short_target()
+        owner, schema = self.config.owner, self.config.database
+        valid_attributes = short_account_attributes(self.config)
+        for rows in (
+            [], valid_attributes * 2, [(None, "")], [("[]", "")], [("malformed JSON", "")],
+            [(json.dumps({"gn_test_execution_owner": uuid4().hex, "gn_test_schema": schema}), "")],
+            [(json.dumps({"gn_test_execution_owner": owner, "gn_test_schema": "test_gn_p2"}), "")],
+            [(valid_attributes[0][0], "unexpected_role")],
+        ):
+            cursor = Cursor(self.config, account_rows=rows)
+            with self.subTest(rows=rows), self.assertRaises(UnsafeTestTarget):
+                preflight(cursor, self.config)
+            self.assertEqual(cursor.calls, [(IDENTITY_SQL, None), (SHORT_ACCOUNT_SQL, (self.config.user, "127.0.0.1"))])
+
+    def test_short_preflight_rejects_wrong_server_wildcard_grants_and_existing_schema(self):
+        self.use_short_target("p2_02")
+        cursor = Cursor(self.config)
+        wrong_server = ("invalid-uuid", *identity(self.config, None)[1:])
+        with patch.object(cursor, "fetchone", return_value=wrong_server), self.assertRaises(UnsafeTestTarget):
+            preflight(cursor, self.config)
+        self.assertEqual(cursor.calls, [(IDENTITY_SQL, None)])
+        valid = fixtures.grants(self.config)
+        bad_grants = (
+            valid[1][0].replace(r"\_", "_"),
+            valid[1][0].replace("SELECT,", "DROP, SELECT,"),
+            "GRANT `mandatory_role` TO `gn_it_p2_02`@`127.0.0.1`",
+        )
+        for grant in bad_grants:
+            cursor = Cursor(self.config, grant_rows=[valid[0], (grant,)])
+            with self.subTest(grant=grant), self.assertRaises(UnsafeTestTarget):
+                preflight(cursor, self.config)
+            self.assertIn(("SHOW GRANTS", None), cursor.calls)
+        cursor = Cursor(self.config, collision=True)
+        with self.assertRaisesRegex(UnsafeTestTarget, "collision"):
+            preflight(cursor, self.config)
+        self.assertTrue(any("SCHEMATA" in sql for sql, _ in cursor.calls))
+        self.assertFalse(any(sql.startswith(("CREATE", "DROP", "DELETE")) for sql, _ in cursor.calls))
+
+    def test_distinct_owners_compete_for_same_authoritative_resource_lock(self):
+        self.use_short_target()
+        other_owner = uuid4().hex
+        other_media = self.media.with_name("gn-it-media-" + other_owner)
+        other_media.mkdir()
+        self.addCleanup(other_media.rmdir)
+        other = IntegrationConfig.from_environment({
+            **self.environment, "MYSQL_TEST_OWNER": other_owner, "MYSQL_TEST_EXCLUSIVE_OWNER": other_owner,
+            "MYSQL_TEST_MEDIA_ROOT": str(other_media),
+        })
+        first = DriverConnection(self.config, None, {})
+        second = DriverConnection(other, None, first.leases)
+        second.connection_id = first.connection_id + 1
+        self.addCleanup(first.close)
+        self.addCleanup(second.close)
+        target_lock, first_owner_lock = target_locks(self.config)
+        self.assertEqual(target_locks(other)[0], target_lock)
+        self.assertNotEqual(target_locks(other)[1], first_owner_lock)
+        with first.cursor() as cursor:
+            preflight(cursor, self.config)
+        self.assertEqual(first.leases, {target_lock: first.connection_id, first_owner_lock: first.connection_id})
+        # The driver simulates independent sessions. Even a second account owner
+        # attestation cannot bypass the first session's resource lock.
+        with second.cursor() as cursor, self.assertRaises(UnsafeTestTarget):
+            preflight(cursor, other)
+        self.assertEqual(second.calls[-1], ("SELECT GET_LOCK(%s, 0)", (target_lock,)))
+        self.assertNotIn(target_locks(other)[1], first.leases)
+
+    def test_short_runner_creates_once_under_both_locks_and_retains_execution_receipt(self):
+        self.use_short_target("p3_02")
+        runner, connections, opened, driver, migrate = self.real_runner(startup_isolation="REPEATABLE-READ")
+        receipt_path = self.media / integration.EXECUTION_RECEIPT
+
+        def execute(instance, labels, **kwargs):
+            instance.setup_databases(aliases={"default": False}, serialized_aliases=set())
+            maintenance, worker = opened
+            expected_locks = target_locks(self.config)
+            self.assertEqual(set(expected_locks), {
+                lock for lock, session in maintenance.leases.items() if session == maintenance.connection_id
+            })
+            self.assertTrue(receipt_path.is_file())
+            self.assertEqual(worker.isolation, "READ-COMMITTED")
+            with connections["default"].cursor() as cursor:
+                cursor.execute("SELECT 1")
+            instance.teardown_databases(self.config.database)
+            return 0
+
+        with patch("django.test.runner.DiscoverRunner.run_tests", execute):
+            self.assertEqual(runner.run_tests(["notifications.tests"]), 0)
+        self.assertEqual(driver.call_count, 2)
+        maintenance, worker = opened
+        create_sql = (f"CREATE DATABASE `{self.config.database}` "
+                      "CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci")
+        self.assertEqual([sql for sql, _ in maintenance.calls if sql.startswith("CREATE DATABASE")], [create_sql])
+        create_index = maintenance.calls.index((create_sql, None))
+        for lock in target_locks(self.config):
+            self.assertLess(maintenance.calls.index(("SELECT GET_LOCK(%s, 0)", (lock,))), create_index)
+            self.assertLess(maintenance.calls.index(("SELECT IS_USED_LOCK(%s)", (lock,))), create_index)
+            self.assertIn(("SELECT IS_USED_LOCK(%s)", (lock,)), worker.calls)
+        self.assertIn((SHORT_ACCOUNT_SQL, (self.config.user, "127.0.0.1")), worker.calls)
+        self.assertEqual(json.loads(receipt_path.read_text(encoding="ascii")), {
+            "owner": self.owner, "schema": self.config.database, "account": self.config.account,
+        })
+        with self.assertRaises(UnsafeTestTarget):
+            self.runner().preflight_only()
+        self.assertEqual(driver.call_count, 2)
+        migrate.assert_called_once_with("migrate", database="default", interactive=False, verbosity=0, run_syncdb=True)
+
+    def test_lost_short_resource_lock_quarantines_worker_even_when_owner_lock_survives(self):
+        self.use_short_target()
+        runner, connections, opened, _, _ = self.real_runner()
+        write = "DELETE FROM django_content_type"
+
+        def execute(instance, labels, **kwargs):
+            instance.setup_databases(aliases={"default": False}, serialized_aliases=set())
+            maintenance, worker = opened
+            stable_lock, owner_lock = target_locks(self.config)
+            connection = connections["default"]
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT 1")
+                del maintenance.leases[stable_lock]
+                self.assertEqual(maintenance.leases[owner_lock], maintenance.connection_id)
+                with self.assertRaises(UnsafeTestTarget):
+                    cursor.execute(write)
+            with self.assertRaises(UnsafeTestTarget):
+                connection.commit()
+            self.assertNotIn((write, None), worker.calls)
+            self.assertNotIn(("commit",), worker.transactions)
+            return 0
+
+        with patch("django.test.runner.DiscoverRunner.run_tests", execute), self.assertRaisesRegex(
+            UnsafeTestTarget, "target is quarantined",
+        ):
+            runner.run_tests(["notifications.tests"])
+        self.assertTrue((self.media / integration.EXECUTION_RECEIPT).is_file())
 
     def test_keepdb_parallel_debug_and_order_overrides_fail_before_connections(self):
         for changes in ({"keepdb": True}, {"parallel": 0}, {"parallel": 2},
