@@ -52,6 +52,7 @@ class EmployeeDirectorySerializer(serializers.Serializer):
 
 
 class EmployeeDirectoryDetailSerializer(EmployeeDirectorySerializer):
+    designation = serializers.CharField(read_only=True, allow_blank=True)
     reporting_manager_id = serializers.IntegerField(read_only=True, allow_null=True)
     date_joined = serializers.DateField()
     login_status = serializers.SerializerMethodField()
@@ -85,7 +86,7 @@ class EmployeeDirectoryFilterSerializer(serializers.Serializer):
 class EmployeeProfileWriteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Employee
-        fields = ("display_name", "department", "job_role", "reporting_manager", "date_joined")
+        fields = ("display_name", "department", "job_role", "reporting_manager", "date_joined", "designation")
 
     def to_internal_value(self, data):
         if isinstance(data, Mapping):
@@ -97,7 +98,10 @@ class EmployeeProfileWriteSerializer(serializers.ModelSerializer):
 
 class EmployeeCreateSerializer(EmployeeProfileWriteSerializer):
     class Meta(EmployeeProfileWriteSerializer.Meta):
-        fields = ("employee_code", "display_name", "user", "department", "job_role", "reporting_manager", "date_joined")
+        fields = (
+            "employee_code", "display_name", "user", "department", "job_role", "reporting_manager", "date_joined",
+            "designation",
+        )
 
     def validate_user(self, user):
         actor = getattr(self.context.get("request"), "user", None)

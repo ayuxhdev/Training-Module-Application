@@ -100,6 +100,45 @@ class EmployeeProfileAPITests(CurriculumTestCase):
         self.assertEqual(response.data["date_joined"], "2026-01-15")
         self.assertEqual(response.data["login_status"], "ACTIVE")
 
+    def test_designation_is_optional_and_writable_by_existing_authorized_roles(self):
+        self.assertEqual(self.update({"display_name": "Legacy request"}).data["designation"], "")
+        response = self.update({"designation": " Shift Lead "}, user=self.user)
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["designation"], "Shift Lead")
+        self.assertEqual(self.update({"designation": ""}).data["designation"], "")
+        self.assert_error(self.update({"designation": "x" * 151}), 400, "designation")
+
+    def test_existing_create_api_accepts_designation_without_requiring_it(self):
+        self.authenticate(self.admin)
+        url = "/api/v1/management/employees/"
+        required = {
+            "display_name": "New employee",
+            "department": self.department.pk,
+            "job_role": self.role.pk,
+            "date_joined": self.employee.date_joined.isoformat(),
+        }
+        response = self.client.post(url, {**required, "employee_code": "A3-LEGACY"}, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["designation"], "")
+        response = self.client.post(url, {
+            **required, "employee_code": "A3-DESIGNATION", "designation": "Shift Lead",
+        }, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["designation"], "Shift Lead")
+
+    def test_api_does_not_serialize_private_profile_or_accept_private_writes(self):
+        self.employee.personal_email = "private-a3@example.test"
+        self.employee.save()
+        self.authenticate(self.manager_user)
+        response = self.client.get(self.url())
+        self.assertEqual(response.status_code, 200, response.data)
+        for field in ("date_of_birth", "age", "personal_email", "personal_phone", "photo_key", "qualifications", "experiences"):
+            with self.subTest(field=field):
+                self.assertNotIn(field, response.data)
+                self.assert_error(self.update({field: "unauthorized"}), 400, field)
+        self.employee.refresh_from_db()
+        self.assertEqual(self.employee.personal_email, "private-a3@example.test")
+
     def test_coordinator_uses_existing_effective_edit_permission(self):
         response = self.update({"display_name": "Coordinator edit"}, user=self.user)
         self.assertEqual(response.status_code, 200, response.data)
@@ -297,13 +336,13 @@ class EmployeeProfileAPITests(CurriculumTestCase):
         self.assertNotIn("WHERE", locks[0])
         self.assertIn("WHERE", locks[1])
 
-    def test_get_shape_and_recursive_scope_remain_unchanged(self):
+    def test_get_shape_adds_designation_and_preserves_recursive_scope(self):
         self.authenticate(self.manager_user)
         response = self.client.get(self.url(self.descendant))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(set(response.data), {
             "id", "employee_code", "display_name", "department", "job_role", "reporting_manager",
-            "reporting_manager_id", "is_active", "date_joined", "login_status",
+            "reporting_manager_id", "is_active", "date_joined", "login_status", "designation",
         })
         self.assert_error(self.client.get(self.url(self.foreign)), 404)
         self.authenticate(self.employee_user)
@@ -313,7 +352,7 @@ class EmployeeProfileAPITests(CurriculumTestCase):
         self.assert_error(self.client.get(self.url(self.manager)), 404)
         self.assert_error(self.client.get(self.url(self.descendant)), 404)
 
-    def test_detail_serializer_adds_only_nullable_manager_id(self):
+    def test_detail_serializer_adds_nullable_manager_id_and_designation(self):
         for employee, manager_id in ((self.employee, self.manager.pk), (self.foreign, None)):
             with self.subTest(employee=employee.pk):
                 legacy = {
@@ -322,7 +361,7 @@ class EmployeeProfileAPITests(CurriculumTestCase):
                     "login_status": "ACTIVE" if employee.user_id else "NOT_LINKED",
                 }
                 detail = EmployeeDirectoryDetailSerializer(employee).data
-                self.assertEqual(detail, {**legacy, "reporting_manager_id": manager_id})
+                self.assertEqual(detail, {**legacy, "reporting_manager_id": manager_id, "designation": employee.designation})
                 self.authenticate(self.admin)
                 response = self.client.get(self.url(employee))
                 self.assertEqual(response.status_code, 200)

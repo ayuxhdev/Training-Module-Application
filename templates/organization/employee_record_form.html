@@ -1,0 +1,13 @@
+<fieldset class="management-form-section">
+  <legend>Record {{ index }}</legend>
+  <div class="org-fields management-fields">
+    {% for hidden in record.hidden_fields %}
+      {{ hidden }}
+      {{ hidden.errors }}
+    {% endfor %}
+    {{ record.non_field_errors }}
+    {% for field in record.visible_fields %}
+      {% include "components/management_field.html" with field=field only %}
+    {% endfor %}
+  </div>
+</fieldset>

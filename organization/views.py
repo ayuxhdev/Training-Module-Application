@@ -4,12 +4,14 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.models import Group
-from django.core.exceptions import PermissionDenied
-from django.db import connections, transaction
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError, connections, transaction
 from django.db.models import Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import never_cache
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from accounts.lifecycle_authorization import require_lifecycle_permission, share_locked_first
@@ -20,11 +22,17 @@ from .forms import (
 	DepartmentForm,
 	EmployeeDeactivateForm,
 	EmployeeDirectoryFilterForm,
+	EmployeeExperienceFormSet,
 	EmployeeForm,
+	EmployeeQualificationFormSet,
 	JobRoleForm,
+	PRIVATE_EMPLOYEE_FIELDS,
+	PRIVATE_EMPLOYEE_FORMSETS,
 	may_manage_linked_user,
 )
 from .models import Department, Employee, JobRole
+from .profile_access import can_edit_private_profile, can_view_private_profile, require_private_profile_write
+from .profile_history import employee_learning_history, employee_team
 from .scopes import employee_scope
 
 
@@ -52,19 +60,20 @@ def _lock_employee_references(*, job_role_id, department_id):
 	_lock_for_read(Department.objects.filter(pk=department_id))
 
 
-def _lock_linked_user_groups(actor, target):
+def _lock_linked_user_groups(actor, target=None):
 	# Supported membership writes lock the User first. Lock its current groups
 	# before interpreting their names, so a concurrent rename cannot confer or
 	# remove the Administrator protection during the employee mutation.
+	user_ids = (actor.pk, target.pk) if target is not None else (actor.pk,)
 	group_ids = (
-		get_user_model().groups.through.objects.filter(user_id__in=(actor.pk, target.pk))
+		get_user_model().groups.through.objects.filter(user_id__in=user_ids)
 		.order_by("group_id").values_list("group_id", flat=True).distinct()
 	)
 	for group_id in list(group_ids):
 		_lock_for_read(Group.objects.filter(pk=group_id))
 
 
-def _lock_employee_mutation_users(actor, permission, *, target_id=None, exclusive_target=False):
+def _lock_employee_mutation_users(actor, permission, *, target_id=None, exclusive_target=False, private_edit=False):
 	# Take User locks after hierarchy/Employee locks, like the account services.
 	# Holding the actor's User also serializes deactivation, which disables it
 	# in the same transaction as the Employee change.
@@ -83,11 +92,14 @@ def _lock_employee_mutation_users(actor, permission, *, target_id=None, exclusiv
 	if current_actor is None or not website_account_is_eligible(current_actor):
 		raise PermissionDenied
 	target = users.get(target_id)
-	if target is not None and not current_actor.is_superuser:
+	if (target is not None or private_edit) and not current_actor.is_superuser:
 		_lock_linked_user_groups(current_actor, target)
 	# A fresh permission check alone cannot stop a Group grant from being
 	# changed before commit. Keep the authoritative grant locked until then.
-	current_actor = require_lifecycle_permission(current_actor, permission, using=current_actor._state.db)
+	using = current_actor._state.db
+	current_actor = require_lifecycle_permission(current_actor, permission, using=using)
+	if private_edit:
+		require_private_profile_write(current_actor, using=using)
 	return current_actor, target
 
 
@@ -106,7 +118,7 @@ class EmployeeListView(LoginRequiredMixin, ListView):
 					"department",
 					"job_role",
 					"reporting_manager",
-				)
+				).defer("photo_key", *PRIVATE_EMPLOYEE_FIELDS)
 				if can_manage(self.request.user):
 					self._base_queryset = queryset
 				else:
@@ -133,7 +145,8 @@ class EmployeeListView(LoginRequiredMixin, ListView):
 		if search:
 			queryset = queryset.filter(
 				Q(display_name__icontains=search) |
-				Q(employee_code__icontains=search)
+				Q(employee_code__icontains=search) |
+				Q(designation__icontains=search)
 			)
 		department = filter_form.cleaned_data["department"]
 		if department:
@@ -169,6 +182,7 @@ class EmployeeListView(LoginRequiredMixin, ListView):
 		return context
 
 
+@method_decorator(never_cache, name="dispatch")
 class EmployeeDetailView(LoginRequiredMixin, DetailView):
 	model = Employee
 	template_name = "organization/employee_detail.html"
@@ -177,9 +191,35 @@ class EmployeeDetailView(LoginRequiredMixin, DetailView):
 	def get_queryset(self):
 		if not self.request.user.has_perm(VIEW_EMPLOYEES):
 			return Employee.objects.none()
-		queryset = Employee.objects.select_related("department", "job_role", "reporting_manager")
+		queryset = Employee.objects.select_related("department", "job_role", "reporting_manager", "user").defer(
+			"photo_key", "reporting_manager__photo_key",
+			*(f"reporting_manager__{field}" for field in PRIVATE_EMPLOYEE_FIELDS),
+		)
+		if not can_view_private_profile(self.request.user):
+			queryset = queryset.defer(*PRIVATE_EMPLOYEE_FIELDS)
 		return queryset if can_manage(self.request.user) else queryset.filter(
 			pk__in=employee_scope(self.request.user).values("pk"))
+
+
+	def get_context_data(self, **kwargs):
+		context = super().get_context_data(**kwargs)
+		employee = self.object
+		visible_employees = self.get_queryset()
+		context.update(
+			team=employee_team(employee, visible_employees),
+			manager_in_scope=bool(
+				employee.reporting_manager_id
+				and visible_employees.filter(pk=employee.reporting_manager_id).exists()
+			),
+			learning=employee_learning_history(self.request.user, employee),
+		)
+		if can_view_private_profile(self.request.user):
+			context.update(
+				show_private_profile=True,
+				qualifications=employee.qualifications.all(),
+				experiences=employee.experiences.all(),
+			)
+		return context
 
 
 class ManageEmployeeMixin(AuditedFormMixin, LoginRequiredMixin):
@@ -197,39 +237,108 @@ class ManageEmployeeMixin(AuditedFormMixin, LoginRequiredMixin):
 		return kwargs
 
 
+@method_decorator(never_cache, name="dispatch")
 class EmployeeWriteMixin(ManageEmployeeMixin):
-	def form_valid(self, form):
-		with transaction.atomic():
-			creating = self.object is None
-			if creating and form.instance.reporting_manager_id:
-				_lock_reporting_hierarchy()
-			candidate = form.cleaned_data["user"]
-			first_link = candidate is not None and (creating or "user" in form.changed_data)
-			# Saving an inactive Employee also disables the linked login. Guard
-			# that side effect in a split state without blocking profile-only edits.
-			disables_login = candidate is not None and not form.instance.is_active
-			if disables_login:
-				_lock_employee_references(
-					job_role_id=form.instance.job_role_id, department_id=form.instance.department_id,
-				)
-			target_id = candidate.pk if first_link or disables_login else None
-			actor, target = _lock_employee_mutation_users(
-				self.request.user, self.permission_required, target_id=target_id, exclusive_target=disables_login,
+	def get_form_kwargs(self):
+		kwargs = super().get_form_kwargs()
+		can_edit_private = can_edit_private_profile(self.request.user)
+		if self.request.method == "POST":
+			data = self.request.POST
+			private_requested = data.get("private_profile") == "1"
+			private_inputs = (
+				"private_profile" in data
+				or any(field in data for field in PRIVATE_EMPLOYEE_FIELDS)
+				or any(key.startswith(("qualifications-", "experiences-")) for key in data)
 			)
-			if target_id is not None:
-				if target is None:
-					form.add_error("user", "This login account is no longer available. Reload the form.")
-					return self.form_invalid(form)
-				if (first_link or target.is_active) and not may_manage_linked_user(actor, target):
-					form.add_error("user", (
-						"You cannot link a privileged login account." if first_link
-						else "You cannot disable this privileged login account."
-					))
-					return self.form_invalid(form)
-				form.instance.user = target
-			self.request.user = actor
-			return super().form_valid(form)
+			if (private_inputs and not (private_requested and can_edit_private)) or (
+				"photo" in data or "photo_key" in data or self.request.FILES
+			):
+				raise PermissionDenied
+			kwargs["private_profile"] = private_requested
+		else:
+			kwargs["private_profile"] = can_edit_private
+		return kwargs
 
+	def get_private_formsets(self, form):
+		if not form.private_profile:
+			return {}
+		if not hasattr(self, "profile_formsets"):
+			self.profile_formsets = {
+				prefix: factory(data=form.data if form.is_bound else None, instance=form.instance, prefix=prefix)
+				for prefix, factory in zip(PRIVATE_EMPLOYEE_FORMSETS, (
+					EmployeeQualificationFormSet, EmployeeExperienceFormSet,
+				), strict=True)
+			}
+		return self.profile_formsets
+
+	def get_context_data(self, **kwargs):
+		context = super().get_context_data(**kwargs)
+		context.update(self.get_private_formsets(context["form"]))
+		return context
+
+	def form_valid(self, form):
+		creating = self.object is None
+		try:
+			with transaction.atomic():
+				return self._save_employee_profile(form, creating=creating)
+		except (IntegrityError, ValidationError):
+			if creating:
+				self.object = None
+				form.instance.pk = None
+				form.instance._state.adding = True
+			form.add_error(None, "The profile could not be saved. Review the entries or reload the form.")
+			return self.form_invalid(form)
+
+	def _save_employee_profile(self, form, *, creating):
+		if creating and form.instance.reporting_manager_id:
+			_lock_reporting_hierarchy()
+		candidate = form.cleaned_data["user"]
+		first_link = candidate is not None and (creating or "user" in form.changed_data)
+		# Saving an inactive Employee also disables the linked login. Guard
+		# that side effect in a split state without blocking profile-only edits.
+		disables_login = candidate is not None and not form.instance.is_active
+		if disables_login:
+			_lock_employee_references(
+				job_role_id=form.instance.job_role_id, department_id=form.instance.department_id,
+			)
+		target_id = candidate.pk if first_link or disables_login else None
+		actor, target = _lock_employee_mutation_users(
+			self.request.user, self.permission_required, target_id=target_id, exclusive_target=disables_login,
+			private_edit=form.private_profile,
+		)
+		if target_id is not None:
+			if target is None:
+				form.add_error("user", "This login account is no longer available. Reload the form.")
+				return self.form_invalid(form)
+			if (first_link or target.is_active) and not may_manage_linked_user(actor, target):
+				form.add_error("user", (
+					"You cannot link a privileged login account." if first_link
+					else "You cannot disable this privileged login account."
+				))
+				return self.form_invalid(form)
+			form.instance.user = target
+
+		formsets = self.get_private_formsets(form)
+		if not all([formset.is_valid() for formset in formsets.values()]):
+			return self.form_invalid(form)
+
+		self.request.user = actor
+		response = super().form_valid(form)
+		if response.status_code != 302:
+			return response
+
+		changed_sections = [field for field in PRIVATE_EMPLOYEE_FIELDS if field in form.changed_data]
+		for prefix, formset in formsets.items():
+			if formset.has_changed():
+				formset.save()
+				changed_sections.append(prefix)
+		if changed_sections:
+			# Audit only which part changed, without personal details or record values.
+			record_event(
+				actor, "organization.employee.private_profile_updated", self.object,
+				after={"changed_fields": changed_sections},
+			)
+		return response
 
 class EmployeeCreateView(EmployeeWriteMixin, CreateView):
 	permission_required = "organization.add_employee"

@@ -1,0 +1,114 @@
+{% if learning.can_view_assignments or shell_role and shell_role != 'employee' %}
+  <section class="org-panel" aria-labelledby="employee-training-nav-heading">
+    <header class="org-panel-heading">
+      <h2 id="employee-training-nav-heading">Training &amp; assignments</h2>
+      {% if learning.can_view_assignments %}<p>Most recent {{ learning.limit }} assignments</p>{% endif %}
+    </header>
+    <div class="org-panel-body">
+      {% if learning.can_view_assignments %}
+        <div class="dashboard-kpis">
+          {% include "components/kpi_card.html" with label="Total assignments" value=learning.metrics.total only %}
+          {% include "components/kpi_card.html" with label="Completed" value=learning.metrics.completed only %}
+          {% include "components/kpi_card.html" with label="Overdue" value=learning.metrics.overdue only %}
+        </div>
+        {% if learning.metrics.eligible %}
+          <p class="muted"><strong>{{ learning.metrics.completion_percent|floatformat:1 }}% complete</strong> across {{ learning.metrics.eligible }} eligible assignment{{ learning.metrics.eligible|pluralize }}.</p>
+        {% else %}
+          <p class="muted">No eligible assignments yet.</p>
+        {% endif %}
+        {% if learning.assignments %}
+          <div class="table-scroll" role="region" aria-label="Recent training assignments" tabindex="0">
+            <table class="org-table">
+              <thead><tr><th scope="col">Training</th><th scope="col">Assigned</th><th scope="col">Due</th><th scope="col">Status</th></tr></thead>
+              <tbody>
+                {% for assignment in learning.assignments %}
+                  <tr>
+                    <th scope="row"><a href="{% url 'training:assignment-detail' assignment.pk %}">{{ assignment.training_version.training.catalog_title }}{% if assignment.training_version.title != assignment.training_version.training.catalog_title %} &middot; {{ assignment.training_version.title }}{% endif %} (v{{ assignment.training_version.version_number }})</a></th>
+                    <td>{{ assignment.assigned_at|date:"Y-m-d" }}</td>
+                    <td>{{ assignment.due_at|date:"Y-m-d"|default:"No due date" }}</td>
+                    <td>{% include "components/status_badge.html" with status=assignment.status label=assignment.get_status_display only %}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% endif %}
+      {% endif %}
+      {% if shell_role and shell_role != 'employee' %}
+        <div class="record-actions">
+          <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">View team assignments</a>
+          <a class="btn btn-secondary" href="{% url 'reports:assignment-report' %}">View assignment report</a>
+          {% if shell_can_view_certificates %}
+            <a class="btn btn-secondary" href="{% url 'certifications:certificate-list' %}">View certificates</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </section>
+{% endif %}
+{% if learning.can_view_assignments %}
+  <section class="org-panel" aria-labelledby="employee-assessments-heading">
+    <header class="org-panel-heading"><h2 id="employee-assessments-heading">Assessment results</h2><p>Most recent {{ learning.limit }} results</p></header>
+    <div class="org-panel-body">
+      {% if learning.attempts %}
+        <div class="table-scroll" role="region" aria-label="Recent assessment results" tabindex="0">
+          <table class="org-table">
+            <thead><tr><th scope="col">Assessment</th><th scope="col">Result</th><th scope="col">Score</th><th scope="col">Date</th></tr></thead>
+            <tbody>
+              {% for attempt in learning.attempts %}
+                <tr>
+                  <th scope="row">{{ attempt.assessment.title }}</th>
+                  <td>{% if attempt.status == "EXPIRED" %}
+                    {% include "components/status_badge.html" with status="EXPIRED" label="Expired" only %}
+                  {% elif attempt.passed %}
+                    {% include "components/status_badge.html" with status="PASSED" label="Passed" only %}
+                  {% else %}
+                    {% include "components/status_badge.html" with status="NOT_PASSED" label="Not passed" only %}
+                  {% endif %}</td>
+                  <td>{{ attempt.score_points|floatformat:-2 }} / {{ attempt.maximum_points|floatformat:-2 }}</td>
+                  <td>{{ attempt.submitted_at|date:"Y-m-d" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">No assessment results yet.</p>
+      {% endif %}
+    </div>
+  </section>
+{% endif %}
+{% if learning.can_view_certificates %}
+  <section class="org-panel" aria-labelledby="employee-certificates-heading">
+    <header class="org-panel-heading"><h2 id="employee-certificates-heading">Certificates</h2><p>Most recent {{ learning.limit }} certificates</p></header>
+    <div class="org-panel-body">
+      {% if learning.certificates %}
+        <div class="table-scroll" role="region" aria-label="Recent certificates" tabindex="0">
+          <table class="org-table">
+            <thead><tr><th scope="col">Training</th><th scope="col">Issued</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+              {% for certificate in learning.certificates %}
+                <tr>
+                  <th scope="row">
+                    {{ certificate.title }}
+                    {% if certificate.pk %}
+                      <a class="org-record-code" href="{% url 'certifications:certificate-detail' certificate.pk %}">{{ certificate.number }}</a>
+                    {% endif %}
+                  </th>
+                  <td>{{ certificate.issued_at|date:"Y-m-d" }}</td>
+                  <td>{% if certificate.revoked_at %}
+                    {% include "components/status_badge.html" with status="REVOKED" label="Revoked" only %}
+                  {% else %}
+                    {% include "components/status_badge.html" with status="VALID" label="Valid" only %}
+                  {% endif %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">No certificates have been issued.</p>
+      {% endif %}
+    </div>
+  </section>
+{% endif %}

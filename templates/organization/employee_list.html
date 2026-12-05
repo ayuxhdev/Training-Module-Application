@@ -72,7 +72,7 @@
         <tbody>
         {% for employee in employees %}
           <tr>
-            <th scope="row">{{ employee.display_name }}<span class="org-record-code">{{ employee.employee_code }}</span></th>
+            <th scope="row">{{ employee.display_name }}<span class="org-record-code">{{ employee.employee_code }}{% if employee.designation %} &middot; {{ employee.designation }}{% endif %}</span></th>
             <td>{{ employee.department.name }}</td>
             <td>{{ employee.job_role.name }}</td>
             <td>{% if employee.reporting_manager %}{{ employee.reporting_manager.display_name }}{% else %}<span class="muted">Not assigned</span>{% endif %}</td>
