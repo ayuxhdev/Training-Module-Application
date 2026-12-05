@@ -1,88 +1,33 @@
 """Private local uploads with an owned cleanup boundary around the DB commit."""
 
-import logging
-import shutil
 import tempfile
-from pathlib import Path, PurePosixPath
 
 from django.core.exceptions import ValidationError
-from django.core.files.storage import FileSystemStorage
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 
 from audit.services import audit_snapshot, record_event
 from training.forms import LessonForm
 from training.models import Lesson, Module
+from training.video_uploads import OwnedVideoUpload, VideoStorageUnavailable
 
 from .training_management_services import _locked_draft
 
 
-logger = logging.getLogger(__name__)
-
-
-class VideoStorageUnavailable(Exception):
-    pass
-
-
-class _OwnedUpload:
-    """Own an exclusive new directory, including any partial storage writes.
-
-    No existing file is ever a cleanup candidate. Other storage backends need
-    their own reviewed ownership/rollback contract rather than a guessed path.
-    """
+class _OwnedUpload(OwnedVideoUpload):
+    """Preserve this module's tempfile patch target for API upload directory reservation."""
 
     def __init__(self, instance, uploaded):
-        self.storage = instance.video_file.storage
-        if not isinstance(self.storage, FileSystemStorage):
-            raise VideoStorageUnavailable
-        self.root = Path(self.storage.path("")).resolve()
-        extension = uploaded.name.rsplit(".", 1)[-1].lower()
-        field = instance._meta.get_field("video_file")
-        generated = field.generate_filename(instance, "video." + extension).replace("\\", "/")
-        self.parent = Path(self.storage.path(str(PurePosixPath(generated).parent))).resolve()
-        if not self.parent.is_relative_to(self.root) or self.parent == self.root:
-            raise VideoStorageUnavailable
-        self.extension = extension
-        self.directory = None
-
-    def save(self, uploaded, max_length):
-        self.parent.mkdir(parents=True, exist_ok=True)
-        for _ in range(3):
-            self.directory = Path(tempfile.mkdtemp(prefix="upload-", dir=self.parent)).resolve()
-            self.prefix = self.directory.relative_to(self.root).as_posix() + "/"
-            # A historical row may reference a missing directory. Never reuse
-            # that key namespace and accidentally replace its missing media.
-            if not Lesson.objects.filter(video_file__startswith=self.prefix).exists():
-                break
-            self.directory.rmdir()
-            self.directory = None
-        else:
-            raise VideoStorageUnavailable
-        self.key = self.prefix + "video." + self.extension
-        name = self.storage.save(self.key, uploaded, max_length=max_length)
-        if not name.startswith(self.prefix):
-            raise VideoStorageUnavailable
-        return name
-
-    def cleanup_if_unreferenced(self):
-        if self.directory is None:
-            return
-        try:
-            # A commit failure can have an uncertain outcome. Never remove
-            # media still referenced by a committed row; retain it if DB state
-            # cannot be checked safely and request operational investigation.
-            if Lesson.objects.filter(video_file__startswith=self.prefix).exists():
-                return
-            resolved = self.directory.resolve()
-            if resolved != self.directory or resolved.parent != self.parent or not resolved.is_relative_to(self.root):
-                raise VideoStorageUnavailable
-            shutil.rmtree(resolved)
-        except Exception:
-            logger.error("Video upload cleanup requires investigation: operation %s", self.directory.name)
+        super().__init__(
+            instance,
+            uploaded,
+            mkdtemp=lambda *args, **kwargs: tempfile.mkdtemp(*args, **kwargs),
+        )
 
 
 def _save_video(actor, version_id, module_id, values, lesson_id=None):
     owned = None
+    commit_started = False
     try:
         # Finish the actual DB commit before reporting upload success. Reject
         # enclosing application transactions before any file can be created.
@@ -128,10 +73,11 @@ def _save_video(actor, version_id, module_id, values, lesson_id=None):
                 actor, "training.lesson.created" if creating else "training.lesson.updated", instance,
                 before=before, after={**audit_snapshot(instance), "changed_fields": changed},
             )
+            commit_started = True
         return instance
     except BaseException:
         if owned is not None:
-            owned.cleanup_if_unreferenced()
+            owned.cleanup_if_unreferenced(commit_started=commit_started)
         raise
 
 
