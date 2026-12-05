@@ -1,5 +1,7 @@
 from django.urls import path
 
+from . import performance_views
+
 from .views import (
     DepartmentCreateView,
     DepartmentListView,
@@ -17,6 +19,18 @@ from .views import (
 app_name = "organization"
 
 urlpatterns = [
+    path("performance/evaluations/", performance_views.evaluation_list, name="performance-evaluations"),
+    path("performance/evaluations/new/", performance_views.evaluation_create, name="performance-evaluation-create"),
+    path("performance/evaluations/<int:pk>/", performance_views.evaluation_detail, name="performance-evaluation"),
+    path("performance/training-needs/", performance_views.training_need_list, name="performance-needs"),
+    path("performance/training-needs/<int:pk>/", performance_views.training_need_detail, name="performance-need"),
+    path("performance/configuration/", performance_views.configuration_index, name="performance-configuration"),
+    path("performance/configuration/<slug:section>/", performance_views.configuration_index,
+         name="performance-configuration-section"),
+    path("performance/configuration/<slug:section>/new/", performance_views.configuration_edit,
+         name="performance-configuration-create"),
+    path("performance/configuration/<slug:section>/<int:pk>/", performance_views.configuration_edit,
+         name="performance-configuration-edit"),
     path("employees/", EmployeeListView.as_view(), name="employee-list"),
     path("employees/new/", EmployeeCreateView.as_view(), name="employee-create"),
     path("employees/<int:pk>/", EmployeeDetailView.as_view(), name="employee-detail"),

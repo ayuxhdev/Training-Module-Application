@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Start performance evaluation | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace">
+  <header class="page-header">
+    <div class="page-header-main"><h1>Start performance evaluation</h1></div>
+    <a class="btn btn-secondary" href="{% url 'organization:performance-evaluations' %}">Back to evaluations</a>
+  </header>
+  <section class="org-panel org-editor" aria-labelledby="evaluation-create-heading">
+    <header class="org-panel-heading"><h2 id="evaluation-create-heading">Evaluation details</h2></header>
+    <form method="post" class="form-stack org-form">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="org-fields management-fields">
+        {% for field in form %}
+          {% include "components/management_field.html" with field=field %}
+        {% endfor %}
+      </div>
+      <div class="org-form-actions"><button class="btn btn-primary" type="submit">Create draft</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

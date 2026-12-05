@@ -15,6 +15,11 @@
         <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">Team assignments</a>
         <a class="btn btn-secondary" href="{% url 'reports:assignment-report' %}">Assignment report</a>
       {% endif %}
+      {% if perms.organization.view_performanceevaluation %}
+        <a class="btn btn-secondary" href="{% url 'organization:performance-evaluations' %}">Performance</a>
+      {% elif perms.organization.configure_performance %}
+        <a class="btn btn-secondary" href="{% url 'organization:performance-configuration' %}">Performance configuration</a>
+      {% endif %}
       {% if perms.organization.add_employee %}<a class="btn btn-primary" href="{% url 'organization:employee-create' %}">Add employee</a>{% endif %}
     </div>
   </header>

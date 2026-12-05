@@ -1,0 +1,10 @@
+<nav class="page-header-actions" aria-label="Performance workspace">
+  <a class="btn btn-secondary" href="{% url 'organization:employee-list' %}">Employees</a>
+  {% if perms.organization.view_performanceevaluation %}
+    <a class="btn btn-secondary" href="{% url 'organization:performance-evaluations' %}">Evaluations</a>
+    <a class="btn btn-secondary" href="{% url 'organization:performance-needs' %}">Training needs</a>
+  {% endif %}
+  {% if perms.organization.configure_performance %}
+    <a class="btn btn-secondary" href="{% url 'organization:performance-configuration' %}">Configuration</a>
+  {% endif %}
+</nav>
