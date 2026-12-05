@@ -21,7 +21,7 @@ from MySQLdb import Error as DriverError
 
 from . import role_requirement_test_runner as guarded
 from .role_requirement_test_config import (
-    IntegrationConfig, INTEGRATION_PROFILE, UnsafeTestTarget, preflight,
+    IntegrationConfig, INTEGRATION_PROFILE, UnsafeTestTarget, preflight, target_locks,
     validate_config_approval, validate_media, validate_settings, verify_identity,
     verify_no_other_sessions,
 )
@@ -290,9 +290,10 @@ class IntegrationTestRunner(guarded.GuardedMySQLRunner):
         return raw
 
     def _verify_leases(self, cursor, worker_lock=None):
-        cursor.execute("SELECT IS_USED_LOCK(%s)", (self.config.lock_prefix + self.config.owner,))
-        if self._lock_owner is None or cursor.fetchone() != (self._lock_owner,):
-            raise self._lost("The exclusive advisory lock is no longer owned by this run.")
+        for lock in target_locks(self.config):
+            cursor.execute("SELECT IS_USED_LOCK(%s)", (lock,))
+            if self._lock_owner is None or cursor.fetchone() != (self._lock_owner,):
+                raise self._lost("The exclusive advisory lock is no longer owned by this run.")
         if worker_lock is not None:
             cursor.execute("SELECT IS_USED_LOCK(%s) = CONNECTION_ID()", (worker_lock,))
             if cursor.fetchone() != (1,):
