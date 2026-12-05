@@ -29,6 +29,7 @@ from .forms import (LessonForm, ModuleForm, RoleTrainingAssignmentForm,
 from .permissions import can_assign_company_training, can_assign_team_training
 from .models import (Lesson, LessonProgress, Module, RoleTrainingRequirement, Training, TrainingAssignment,
 						 TrainingVersion, VideoWatchSession, VIDEO_HEARTBEAT_TOLERANCE)
+from .video_uploads import OwnedVideoUpload, VideoStorageUnavailable
 
 
 class ContentPermissionMixin(AuditedFormMixin, LoginRequiredMixin, PermissionRequiredMixin):
@@ -1138,9 +1139,132 @@ class ModuleUpdateView(DraftModuleMixin, UpdateView):
 		return reverse("training:version-detail", kwargs={"pk": self.object.training_version_id})
 
 
+_VIDEO_STORAGE_UNAVAILABLE_MESSAGE = "Video storage is unavailable. Contact your administrator and try again."
+
+
+def _apply_validation_error_to_form(form, exc):
+	if hasattr(exc, "error_dict"):
+		for field, errors in exc.error_dict.items():
+			form.add_error(field if field in form.fields else None, errors)
+	else:
+		form.add_error(None, exc)
+
+
+def _refresh_lesson_form_instance(view, form, *, initial_module, lesson_id):
+	if lesson_id is None:
+		refreshed = Lesson(module=initial_module)
+		view.object = None
+	else:
+		refreshed = get_object_or_404(
+			Lesson.objects.select_related("module__training_version__training"),
+			pk=lesson_id,
+		)
+		view.object = refreshed
+	if form is not None:
+		form.instance = refreshed
+
+
+def _save_website_lesson(view, *, initial_module, lesson_id=None):
+	creating = lesson_id is None
+	version_id = initial_module.training_version_id
+	module_id = initial_module.pk
+	form = None
+	owned = None
+	commit_started = False
+	try:
+		try:
+			with transaction.atomic(durable=True):
+				try:
+					TrainingVersion.objects.select_for_update().get(
+						pk=version_id,
+						status=TrainingVersion.Status.DRAFT,
+					)
+					module = Module.objects.select_for_update().get(
+						pk=module_id,
+						training_version_id=version_id,
+					)
+					if creating:
+						instance = Lesson(module=module)
+					else:
+						instance = Lesson.objects.select_for_update().get(pk=lesson_id, module=module)
+						instance.module = module
+				except (TrainingVersion.DoesNotExist, Module.DoesNotExist, Lesson.DoesNotExist) as exc:
+					raise Http404 from exc
+				before = {} if creating else audit_snapshot(instance)
+				form = view.get_form_class()(
+					data=view.request.POST,
+					files=view.request.FILES,
+					instance=instance,
+					initial=view.get_initial(),
+					prefix=view.get_prefix(),
+				)
+				if not form.is_valid():
+					transaction.set_rollback(True)
+					saved_instance = None
+				else:
+					changed = list(form.changed_data)
+					if not creating and not changed:
+						saved_instance = instance
+					else:
+						saved_instance = form.save(commit=False)
+						if (
+							saved_instance.content_type == Lesson.ContentType.VIDEO
+							and "video_file" in form.files
+							and form.cleaned_data.get("video_file")
+						):
+							uploaded = form.cleaned_data["video_file"]
+							try:
+								owned = OwnedVideoUpload(saved_instance, uploaded)
+								name = owned.save(uploaded, saved_instance._meta.get_field("video_file").max_length)
+								# Already stored through the configured storage abstraction;
+								# prevent FileField.pre_save() from writing a second copy.
+								saved_instance.video_file = name
+							except OSError as exc:
+								raise VideoStorageUnavailable from exc
+						saved_instance.save()
+						record_event(
+							view.request.user,
+							"training.lesson.created" if creating else "training.lesson.updated",
+							saved_instance,
+							before=before,
+							after={**audit_snapshot(saved_instance), "changed_fields": changed},
+						)
+				commit_started = True
+		except BaseException:
+			if owned is not None:
+				owned.cleanup_if_unreferenced(commit_started=commit_started)
+			raise
+	except (ValidationError, IntegrityError) as exc:
+		if form is None:
+			raise
+		_refresh_lesson_form_instance(view, form, initial_module=initial_module, lesson_id=lesson_id)
+		if isinstance(exc, ValidationError):
+			_apply_validation_error_to_form(form, exc)
+		else:
+			form.add_error(None, "This record conflicts with an existing record.")
+		return view.form_invalid(form)
+	except VideoStorageUnavailable:
+		if form is None:
+			raise
+		_refresh_lesson_form_instance(view, form, initial_module=initial_module, lesson_id=lesson_id)
+		form.add_error(None, _VIDEO_STORAGE_UNAVAILABLE_MESSAGE)
+		return view.render_to_response(view.get_context_data(form=form), status=503)
+
+	if saved_instance is None:
+		_refresh_lesson_form_instance(view, form, initial_module=initial_module, lesson_id=lesson_id)
+		return view.form_invalid(form)
+
+	view.object = saved_instance
+	return redirect(view.get_success_url())
+
+
 class DraftLessonMixin(DraftVersionMixin):
 	def get_module(self):
-		return get_object_or_404(Module, pk=self.kwargs["module_pk"], training_version__status=TrainingVersion.Status.DRAFT)
+		return get_object_or_404(
+			Module.objects.select_related("training_version__training"),
+			pk=self.kwargs["module_pk"],
+			training_version__status=TrainingVersion.Status.DRAFT,
+		)
 
 	def get_queryset(self):
 		return Lesson.objects.filter(module=self.get_module())
@@ -1157,6 +1281,11 @@ class LessonCreateView(DraftLessonMixin, CreateView):
 		kwargs["instance"] = Lesson(module=self.get_module())
 		return kwargs
 
+	def post(self, request, *args, **kwargs):
+		self.object = None
+		initial_module = self.get_module()
+		return _save_website_lesson(self, initial_module=initial_module)
+
 	def get_success_url(self):
 		return reverse("training:version-detail", kwargs={"pk": self.object.module.training_version_id})
 
@@ -1168,7 +1297,17 @@ class LessonUpdateView(DraftLessonMixin, UpdateView):
 	template_name = "training/lesson_form.html"
 
 	def get_queryset(self):
-		return Lesson.objects.filter(module__training_version__status=TrainingVersion.Status.DRAFT)
+		return Lesson.objects.select_related("module__training_version__training").filter(
+			module__training_version__status=TrainingVersion.Status.DRAFT,
+		)
+
+	def post(self, request, *args, **kwargs):
+		self.object = self.get_object()
+		return _save_website_lesson(
+			self,
+			initial_module=self.object.module,
+			lesson_id=self.object.pk,
+		)
 
 	def get_success_url(self):
 		return reverse("training:version-detail", kwargs={"pk": self.object.module.training_version_id})
