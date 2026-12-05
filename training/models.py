@@ -42,8 +42,8 @@ class TrainingVersion(TimestampedModel):
 
     class DeliveryType(models.TextChoices):
         DIGITAL = "DIGITAL", "Digital (self-paced)"
-        PHYSICAL = "PHYSICAL", "Physical (instructor-led — Phase A6)"
-        HYBRID = "HYBRID", "Hybrid (blended — Phase A6)"
+        PHYSICAL = "PHYSICAL", "Physical (instructor-led)"
+        HYBRID = "HYBRID", "Hybrid (blended)"
 
     training = models.ForeignKey(Training, on_delete=models.PROTECT, related_name="versions")
     version_number = models.PositiveIntegerField(validators=[MinValueValidator(1)])
@@ -53,6 +53,16 @@ class TrainingVersion(TimestampedModel):
     change_summary = models.TextField(blank=True)
     delivery_type = models.CharField(max_length=10, choices=DeliveryType, default=DeliveryType.DIGITAL)
     physical_delivery_notes = models.TextField(blank=True, default="")
+    attendance_required = models.BooleanField(default=False)
+    practical_evaluation_criteria = models.TextField(blank=True, default="")
+    practical_maximum_marks = models.DecimalField(
+        max_digits=7, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal("0.01"))],
+    )
+    practical_passing_marks = models.DecimalField(
+        max_digits=7, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal("0.01"))],
+    )
     status = models.CharField(max_length=12, choices=Status, default=Status.DRAFT)
     published_at = models.DateTimeField(null=True, blank=True)
     published_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
@@ -70,6 +80,37 @@ class TrainingVersion(TimestampedModel):
         ]
         indexes = [models.Index(fields=["training", "status"], name="training_version_status_idx")]
 
+    @property
+    def uses_digital_delivery(self):
+        return self.delivery_type in (self.DeliveryType.DIGITAL, self.DeliveryType.HYBRID)
+
+    @property
+    def uses_physical_delivery(self):
+        return self.delivery_type in (self.DeliveryType.PHYSICAL, self.DeliveryType.HYBRID)
+
+    @property
+    def requires_practical_evaluation(self):
+        return self.practical_maximum_marks is not None
+
+    def validate_physical_configuration(self):
+        if not self.uses_physical_delivery:
+            return
+        require(bool(self.physical_delivery_notes.strip()), "Enter physical training instructions.")
+        has_criteria = bool(self.practical_evaluation_criteria.strip())
+        has_maximum = self.practical_maximum_marks is not None
+        has_minimum = self.practical_passing_marks is not None
+        if has_criteria or has_maximum or has_minimum:
+            require(has_criteria and has_maximum and has_minimum,
+                    "Set practical evaluation criteria, maximum marks, and passing marks.")
+            require(
+                all(isinstance(value, Decimal) and value.is_finite()
+                    for value in (self.practical_maximum_marks, self.practical_passing_marks))
+                and 0 < self.practical_passing_marks <= self.practical_maximum_marks,
+                "Practical passing marks must be positive and cannot exceed maximum marks.",
+            )
+        require(self.attendance_required or self.requires_practical_evaluation,
+                "Require attendance, practical evaluation, or both.")
+
     def clean(self):
         super().clean()
         old = self.original()
@@ -80,18 +121,20 @@ class TrainingVersion(TimestampedModel):
                     "Published versions may only transition to retired.")
         elif self.status != self.Status.DRAFT:
             require(self.status == self.Status.PUBLISHED and self.pk, "Create a draft before publishing.")
-            require(
-                self.delivery_type == self.DeliveryType.DIGITAL,
-                "Only Digital trainings can be published until Phase A6 physical and hybrid delivery tracking is implemented.",
-            )
-            require(self.assessments.filter(kind="FINAL").count() == 1, "Publication requires exactly one final assessment.")
-            require(self.modules.exists(), "Publication requires at least one module.")
-            for module in self.modules.all():
-                require(module.lessons.exists(), "Every published module must contain a lesson.")
-                for lesson in module.lessons.all():
-                    lesson.full_clean()
-            for assessment in self.assessments.all():
-                assessment.validate_for_publication()
+            self.validate_physical_configuration()
+            if self.uses_digital_delivery:
+                require(self.assessments.filter(kind="FINAL").count() == 1,
+                        "Publication requires exactly one final assessment.")
+                require(self.modules.exists(), "Publication requires at least one module.")
+                for module in self.modules.all():
+                    require(module.lessons.exists(), "Every published module must contain a lesson.")
+                    for lesson in module.lessons.all():
+                        lesson.full_clean()
+                for assessment in self.assessments.all():
+                    assessment.validate_for_publication()
+            else:
+                require(not self.modules.exists() and not self.assessments.exists(),
+                        "Physical-only training cannot include online lessons or assessments. Choose Hybrid to keep them.")
 
     def validate_delete(self):
         require(self.original().status == self.Status.DRAFT, "Published training versions cannot be deleted.")
@@ -313,12 +356,29 @@ class TrainingAssignment(TimestampedModel):
             require(self.started_at is not None, "In-progress assignments need a start time.")
         if self.status == self.Status.COMPLETED:
             require(self.pk is not None, "Save an assignment before completing it.")
-            required = Lesson.objects.filter(module__training_version_id=self.training_version_id, is_required=True)
-            require(not required.exclude(pk__in=self.lesson_progress.filter(completed_at__isnull=False).values("lesson_id")).exists(),
-                    "All required lessons must be completed.")
-            assessments = self.training_version.assessments.filter(is_required=True)
-            require(not assessments.exclude(pk__in=self.attempts.filter(status="SUBMITTED", passed=True).values("assessment_id")).exists(),
-                    "All required assessments must be passed.")
+            blockers = self.completion_blockers()
+            require(not blockers, blockers)
+
+    def completion_blockers(self):
+        version = TrainingVersion.objects.using(self._state.db).get(pk=self.training_version_id)
+        self.training_version = version
+        blockers = []
+        if not (version.uses_digital_delivery or version.uses_physical_delivery):
+            return ["The assignment has an unsupported delivery type."]
+        if version.uses_digital_delivery:
+            lessons = Lesson.objects.filter(module__training_version=version, is_required=True)
+            completed_lessons = self.lesson_progress.filter(completed_at__isnull=False).values("lesson_id")
+            if lessons.exclude(pk__in=completed_lessons).exists():
+                blockers.append("All required lessons must be completed.")
+            passed_assessments = self.attempts.filter(status="SUBMITTED", passed=True).values("assessment_id")
+            if version.assessments.filter(is_required=True).exclude(pk__in=passed_assessments).exists():
+                blockers.append("All required assessments must be passed.")
+        if version.uses_physical_delivery:
+            from .physical_services import qualifying_participation
+
+            if qualifying_participation(self) is None:
+                blockers.append("All required physical training components must be completed.")
+        return blockers
 
     def delete(self, *args, **kwargs):
         protect_delete("Cancel assignments instead of deleting history.")
@@ -444,3 +504,7 @@ class VideoWatchSession(AssignmentLessonRecord):
                 "Active watch time cannot exceed elapsed session time and heartbeat tolerance.",
             )
         # Seeking backwards is allowed. Session duration is not unique content coverage.
+
+
+# Register physical-training models with the training app.
+from .physical_models import PhysicalTrainingParticipant, PhysicalTrainingSession, PracticalEvaluation  # noqa: E402, F401

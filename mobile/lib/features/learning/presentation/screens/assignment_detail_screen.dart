@@ -8,6 +8,8 @@ import 'package:training_app/core/presentation/components/primary_button.dart';
 import 'package:training_app/core/presentation/components/status_badge.dart';
 import 'package:training_app/core/presentation/formatters/date_labels.dart';
 import 'package:training_app/core/theme/app_spacing.dart';
+import 'package:training_app/features/learning/domain/models/assignment.dart';
+import 'package:training_app/features/learning/domain/models/assignment_detail.dart';
 import 'package:training_app/features/learning/presentation/controllers/learning_controller.dart';
 
 class AssignmentDetailScreen extends ConsumerWidget {
@@ -40,6 +42,8 @@ class AssignmentDetailScreen extends ConsumerWidget {
         skipLoadingOnReload: false,
         data: (detail) {
           final dueDate = detail.dueAt;
+          final physicalOnly = detail.deliveryType == TrainingDelivery.physical;
+          final physical = detail.physical;
           final formattedDate = dueDate != null
               ? assignmentDeadlineLabel(dueDate)
               : 'No due date';
@@ -62,7 +66,10 @@ class AssignmentDetailScreen extends ConsumerWidget {
                         CinematicHero(
                           eyebrow: 'Your training',
                           title: detail.trainingTitle,
-                          subtitle: 'Version: ${detail.versionNumber}',
+                          subtitle:
+                              detail.deliveryType == TrainingDelivery.digital
+                              ? 'Version: ${detail.versionNumber}'
+                              : 'Version: ${detail.versionNumber} · ${detail.deliveryType.label}',
                           icon: Icons.play_lesson_outlined,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -87,19 +94,21 @@ class AssignmentDetailScreen extends ConsumerWidget {
                                           : null,
                                     ),
                               ),
-                              AppSpacing.gapLg,
-                              LearningProgress(
-                                completed: detail.requiredLessonsCompleted,
-                                total: detail.requiredLessonsTotal,
-                                label:
-                                    'Progress: ${detail.requiredLessonsCompleted}/${detail.requiredLessonsTotal} lessons',
-                              ),
+                              if (!physicalOnly) ...[
+                                AppSpacing.gapLg,
+                                LearningProgress(
+                                  completed: detail.requiredLessonsCompleted,
+                                  total: detail.requiredLessonsTotal,
+                                  label:
+                                      'Progress: ${detail.requiredLessonsCompleted}/${detail.requiredLessonsTotal} lessons',
+                                ),
+                              ],
                               AppSpacing.gapLg,
                               if (detail.status.toUpperCase() == 'CANCELLED')
                                 const Text(
                                   'This assignment was cancelled. Its learning content is unavailable.',
                                 )
-                              else
+                              else if (!physicalOnly)
                                 PrimaryButton(
                                   text: 'Start Training',
                                   onPressed: () => context.go(
@@ -109,14 +118,20 @@ class AssignmentDetailScreen extends ConsumerWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        OutlinedButton.icon(
-                          onPressed: () => context.push(
-                            '/learning/assignments/$assignmentId/assessments',
+                        if (physical != null) ...[
+                          AppSpacing.gapLg,
+                          _PhysicalTrainingCard(progress: physical),
+                        ],
+                        if (!physicalOnly) ...[
+                          AppSpacing.gapLg,
+                          OutlinedButton.icon(
+                            onPressed: () => context.push(
+                              '/learning/assignments/$assignmentId/assessments',
+                            ),
+                            icon: const Icon(Icons.quiz_outlined),
+                            label: const Text('Assessments and attempts'),
                           ),
-                          icon: const Icon(Icons.quiz_outlined),
-                          label: const Text('Assessments and attempts'),
-                        ),
+                        ],
                         if (detail.status.toUpperCase() == 'COMPLETED' &&
                             detail.certificateId != null) ...[
                           const SizedBox(height: 12),
@@ -140,6 +155,70 @@ class AssignmentDetailScreen extends ConsumerWidget {
         error: (error, stackTrace) => ApiErrorView(
           error: error,
           onRetry: () => ref.invalidate(assignmentDetailProvider(assignmentId)),
+        ),
+      ),
+    );
+  }
+}
+
+class _PhysicalTrainingCard extends StatelessWidget {
+  const _PhysicalTrainingCard({required this.progress});
+
+  final PhysicalProgress progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = MaterialLocalizations.of(context);
+    return Card(
+      child: Padding(
+        padding: AppSpacing.pagePadding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'In-person training',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            Text(
+              progress.complete
+                  ? 'Physical requirements met'
+                  : 'Physical requirements pending',
+            ),
+            if (progress.instructions.isNotEmpty) ...[
+              AppSpacing.gapMd,
+              Text(progress.instructions),
+            ],
+            if (progress.sessions.isEmpty) ...[
+              AppSpacing.gapMd,
+              const Text('No sessions assigned yet.'),
+            ],
+            for (final session in progress.sessions) ...[
+              const Divider(),
+              Text(
+                '${labels.formatMediumDate(session.scheduledAt.toLocal())} · '
+                '${labels.formatTimeOfDay(TimeOfDay.fromDateTime(session.scheduledAt.toLocal()))}',
+              ),
+              Text(session.location),
+              Text(switch (session.status) {
+                'CANCELLED' => 'Session cancelled',
+                'COMPLETED' => 'Session completed',
+                _ => 'Session scheduled',
+              }),
+              if (session.instructions.isNotEmpty) Text(session.instructions),
+              if (progress.attendanceRequired)
+                Text(switch (session.attendance) {
+                  'PRESENT' => 'Attendance: Present',
+                  'ABSENT' => 'Attendance: Absent',
+                  _ => 'Attendance: Not recorded',
+                }),
+              if (progress.practicalRequired)
+                Text(switch (session.practicalPassed) {
+                  true => 'Practical evaluation: Passed',
+                  false => 'Practical evaluation: Not passed',
+                  null => 'Practical evaluation: Pending',
+                }),
+            ],
+          ],
         ),
       ),
     );

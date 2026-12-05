@@ -115,14 +115,26 @@
         </div>
       {% endif %}
 
-      {% if delivery_type != 'DIGITAL' and physical_delivery_notes %}
-        <div class="builder-banner builder-banner--warning">
-          <p><strong>Delivery Planning Notes (Phase A6 Draft):</strong> {{ physical_delivery_notes|linebreaksbr }}</p>
-        </div>
+      {% if version.uses_physical_delivery %}
+        <section aria-labelledby="physical-delivery-preview-heading">
+          <h3 id="physical-delivery-preview-heading">In-person training</h3>
+          {% if physical_delivery_notes %}
+            <p>{{ physical_delivery_notes|linebreaksbr }}</p>
+          {% endif %}
+          <dl class="detail-list">
+            <div><dt>Attendance</dt><dd>{% if attendance_required %}Required{% else %}Not required{% endif %}</dd></div>
+            {% if practical_evaluation_criteria or practical_maximum_marks or practical_passing_marks %}
+              <div><dt>Practical evaluation criteria</dt><dd>{{ practical_evaluation_criteria|linebreaksbr }}</dd></div>
+              <div><dt>Maximum marks</dt><dd>{{ practical_maximum_marks|default_if_none:"?" }}</dd></div>
+              <div><dt>Passing marks</dt><dd>{{ practical_passing_marks|default_if_none:"?" }}</dd></div>
+            {% endif %}
+          </dl>
+        </section>
       {% endif %}
     </div>
   </section>
 
+  {% if version.uses_digital_delivery %}
   <section class="preview-panel" aria-labelledby="preview-curriculum-heading">
     <header class="preview-panel-heading">
       <h2 id="preview-curriculum-heading">Curriculum ({{ modules|length }} module{{ modules|length|pluralize }})</h2>
@@ -304,5 +316,6 @@
       {% endif %}
     </div>
   </section>
+  {% endif %}
 </div>
 {% endblock %}

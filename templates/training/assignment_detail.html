@@ -44,6 +44,9 @@
           <h3 id="assignment-training-heading">Assigned training</h3>
           <p><strong>{{ assignment.training_version.training.catalog_title }}</strong></p>
           <p>{{ assignment.training_version.title }} · Version {{ assignment.training_version.version_number }}</p>
+          {% if assignment.training_version.uses_physical_delivery %}
+            <p>Delivery: {{ assignment.training_version.get_delivery_type_display }}</p>
+          {% endif %}
           {% if perms.training.view_trainingversion %}
             <p><a class="btn btn-secondary" href="{% url 'training:version-detail' assignment.training_version_id %}">View training version</a></p>
           {% endif %}
@@ -91,6 +94,37 @@
       </section>
     {% endif %}
   {% endif %}
+{% if physical_progress %}
+  <section class="catalog-panel" aria-labelledby="physical-progress-heading">
+    <header class="catalog-panel-heading">
+      <h2 id="physical-progress-heading">In-person training</h2>
+      <p>{% if physical_progress.physical_complete %}Physical requirements met{% else %}Physical requirements pending{% endif %}</p>
+    </header>
+    <div class="catalog-panel-body">
+      {{ assignment.training_version.physical_delivery_notes|linebreaks }}
+      {% for session in physical_progress.sessions %}
+        <section aria-labelledby="physical-session-{{ session.id }}">
+          <h3 id="physical-session-{{ session.id }}">{{ session.location }}</h3>
+          <p>
+            <time datetime="{{ session.scheduled_at|date:'c' }}">{{ session.scheduled_at|date:"M j, Y, g:i A T" }}</time>
+            &middot; {{ session.status|lower|capfirst }}
+          </p>
+          {% if session.instructions %}{{ session.instructions|linebreaks }}{% endif %}
+          <dl class="detail-list">
+            {% if physical_progress.attendance_required %}
+              <div><dt>Attendance</dt><dd>{% if session.attendance == 'PRESENT' %}Present{% elif session.attendance == 'ABSENT' %}Absent{% else %}Not recorded{% endif %}</dd></div>
+            {% endif %}
+            {% if physical_progress.practical_required %}
+              <div><dt>Practical evaluation</dt><dd>{% if session.practical_status == 'FINALIZED' %}{% if session.practical_passed %}Passed{% else %}Not passed{% endif %}{% else %}Pending{% endif %}</dd></div>
+            {% endif %}
+          </dl>
+        </section>
+      {% empty %}
+        <p>No in-person sessions have been assigned yet.</p>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
 {% if management_progress %}
   <section class="catalog-panel" aria-labelledby="management-progress-heading">
     <header class="catalog-panel-heading">
@@ -98,6 +132,7 @@
       <p>Read-only recorded results for this assignment's pinned training version. Video coverage is not the same as playback position.</p>
     </header>
     <div class="catalog-panel-body">
+      {% if assignment.training_version.uses_digital_delivery %}
       {% for module in management_progress.modules %}
         <section aria-labelledby="progress-module-{{ forloop.counter }}">
           <h3 id="progress-module-{{ forloop.counter }}">{{ module.title }}</h3>
@@ -141,6 +176,7 @@
           {% endfor %}
         </ul>
       </section>
+      {% endif %}
       <section aria-labelledby="management-certificate-heading">
         <h3 id="management-certificate-heading">Certificate status</h3>
         <p>{{ management_progress.certificate_status }}</p>
@@ -150,7 +186,7 @@
     </div>
   </section>
 {% endif %}
-{% if can_learn %}
+{% if can_learn and assignment.training_version.uses_digital_delivery %}
 <section class="catalog-panel catalog-curriculum learning-section" aria-labelledby="assignment-learning-heading">
   <header class="catalog-panel-heading">
     <h2 id="assignment-learning-heading">Learning progress</h2>
@@ -282,7 +318,7 @@
   </div>
 </section>
 {% endif %}
-{% if assignment.employee.user == user and assignment.employee.is_active and assignment.training_version.status != 'DRAFT' %}
+{% if assignment.training_version.uses_digital_delivery and assignment.employee.user == user and assignment.employee.is_active and assignment.training_version.status != 'DRAFT' %}
   <section class="catalog-panel" aria-labelledby="assignment-assessments-heading">
     <header class="catalog-panel-heading">
       <h2 id="assignment-assessments-heading">Assessments</h2>

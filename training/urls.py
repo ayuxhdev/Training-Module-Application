@@ -8,6 +8,7 @@ from .builder_views import (
     course_builder_preview_view,
     course_builder_publish_view,
 )
+from . import physical_views
 from .views import (
     LessonCreateView,
     LessonUpdateView,
@@ -54,6 +55,20 @@ urlpatterns = [
     path("assignments/<int:assignment_pk>/lessons/<int:lesson_pk>/sessions/start/", start_video_session, name="video-session-start"),
     path("assignments/<int:assignment_pk>/lessons/<int:lesson_pk>/sessions/<int:session_pk>/media/", video_media, name="video-media"),
     path("assignments/<int:assignment_pk>/lessons/<int:lesson_pk>/sessions/<int:session_pk>/end/", end_video_session, name="video-session-end"),
+    path("physical-sessions/", physical_views.session_list, name="physical-session-list"),
+    path("physical-sessions/new/", physical_views.session_create, name="physical-session-create"),
+    path("physical-sessions/<int:pk>/", physical_views.session_detail, name="physical-session-detail"),
+    path("physical-sessions/<int:pk>/edit/", physical_views.session_edit, name="physical-session-edit"),
+    path("physical-sessions/<int:pk>/status/", physical_views.session_status, name="physical-session-status"),
+    path("physical-sessions/<int:pk>/participants/new/", physical_views.participant_add, name="physical-participant-add"),
+    path(
+        "physical-sessions/<int:pk>/participants/<int:participant_pk>/attendance/",
+        physical_views.participant_attendance, name="physical-attendance",
+    ),
+    path(
+        "physical-sessions/<int:pk>/participants/<int:participant_pk>/evaluation/",
+        physical_views.participant_evaluation, name="physical-evaluation",
+    ),
     path("trainings/", TrainingListView.as_view(), name="training-list"),
     path("trainings/builder/", CourseBuilderCreateView.as_view(), name="builder-create"),
     path("trainings/new/", TrainingCreateView.as_view(), name="training-create"),

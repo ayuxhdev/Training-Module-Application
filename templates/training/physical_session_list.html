@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Physical training sessions | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="catalog-workspace">
+  <header class="page-header">
+    <div class="page-header-main"><h1>Physical training sessions</h1></div>
+    {% if perms.training.manage_physical_sessions %}
+      <a class="btn btn-primary" href="{% url 'training:physical-session-create' %}">Schedule session</a>
+    {% endif %}
+  </header>
+  <section class="catalog-panel" aria-label="Sessions">
+    <div class="table-scroll catalog-table-scroll" role="region" aria-label="Physical sessions" tabindex="0">
+      <table class="catalog-table">
+        <thead><tr><th scope="col">Training</th><th scope="col">Starts at</th><th scope="col">Location</th><th scope="col">Trainer</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+          {% for session in page %}
+            <tr>
+              <th scope="row"><a href="{% url 'training:physical-session-detail' session.pk %}">{{ session.training_version }}</a></th>
+              <td>{{ session.scheduled_at|date:"DATETIME_FORMAT" }}</td>
+              <td>{{ session.location }}</td>
+              <td>{{ session.trainer.get_username }}</td>
+              <td>{{ session.get_status_display }}</td>
+            </tr>
+          {% empty %}
+            <tr><td class="catalog-empty" colspan="5">No physical training sessions are available.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% include "training/physical_pagination.html" %}
+</div>
+{% endblock %}

@@ -1080,7 +1080,7 @@ class UnifiedBuilderUnitTests(unittest.TestCase):
                     status=TrainingVersion.Status.PUBLISHED,
                 )
                 with patch.object(TrainingVersion, "original", return_value=None):
-                    with self.assertRaisesRegex(ValidationError, "Phase A6"):
+                    with self.assertRaisesRegex(ValidationError, "Enter physical training instructions"):
                         pub_ver.clean()
 
         # 2. Behavioral/Descriptive cannot be frozen in QuestionRevision.clean()
@@ -1897,8 +1897,33 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
                 },
             )
 
-    def test_physical_hybrid_and_behavioral_descriptive_publish_boundaries(self):
-        # Physical & Hybrid can be saved as draft, NEVER published
+    def test_publish_physical_directly_from_builder_without_digital_content(self):
+        version = publish_builder_version(
+            self.coordinator,
+            {
+                "training": {"code": "A6-DIRECT", "catalog_title": "Practical workshop"},
+                "version": {
+                    "title": "Practical workshop",
+                    "delivery_type": "PHYSICAL",
+                    "physical_delivery_notes": "Bring protective equipment.",
+                    "attendance_required": False,
+                    "practical_evaluation_criteria": "Demonstrate the safety procedure.",
+                    "practical_maximum_marks": "20.00",
+                    "practical_passing_marks": "15.00",
+                },
+                "modules": [],
+                "final_assessment": None,
+            },
+        )
+        self.assertEqual(version.status, TrainingVersion.Status.PUBLISHED)
+        self.assertFalse(version.modules.exists())
+        self.assertFalse(version.assessments.exists())
+        state = load_builder_state(version, include_question_bank=False)
+        self.assertEqual(state["version"]["practical_maximum_marks"], "20.00")
+        self.assertEqual(state["version"]["practical_passing_marks"], "15.00")
+
+    def test_incomplete_physical_configuration_and_a7_question_boundaries(self):
+        # Incomplete physical requirements are allowed only in drafts.
         for delivery_type in (TrainingVersion.DeliveryType.PHYSICAL, TrainingVersion.DeliveryType.HYBRID):
             with self.subTest(delivery_type=delivery_type):
                 draft_ver = save_builder_draft(

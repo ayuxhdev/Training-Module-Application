@@ -302,6 +302,10 @@ def _normalize_builder_state_for_ui(raw_state, *, section_errors=None, existing_
     version.setdefault("change_summary", "")
     version["delivery_type"] = version.get("delivery_type") or TrainingVersion.DeliveryType.DIGITAL
     version.setdefault("physical_delivery_notes", "")
+    version.setdefault("attendance_required", False)
+    version.setdefault("practical_evaluation_criteria", "")
+    version.setdefault("practical_maximum_marks", "")
+    version.setdefault("practical_passing_marks", "")
     lock_token = state.get("version_lock_token") or version.get("version_lock_token") or ""
     version["version_lock_token"] = lock_token
     version["errors"] = section_errors.get("version") or {}
@@ -426,8 +430,8 @@ def _preserve_submitted_state(request, base_state, *, parsed_payload=None, secti
             merged["version"] = {**merged.get("version", {}), **payload["version"]}
         if has_modules:
             merged["modules"] = payload.get("modules") or []
-        if has_final and payload.get("final_assessment") is not None:
-            merged["final_assessment"] = payload["final_assessment"]
+        if has_final:
+            merged["final_assessment"] = payload.get("final_assessment")
     else:
         t = merged.setdefault("training", {})
         v = merged.setdefault("version", {})
@@ -455,8 +459,14 @@ def _preserve_submitted_state(request, base_state, *, parsed_payload=None, secti
             v["change_summary"] = request.POST.get("change_summary", "")
         if "delivery_type" in request.POST:
             v["delivery_type"] = request.POST.get("delivery_type", TrainingVersion.DeliveryType.DIGITAL)
-        if "physical_delivery_notes" in request.POST:
-            v["physical_delivery_notes"] = request.POST.get("physical_delivery_notes", "")
+        for key in (
+            "physical_delivery_notes", "practical_evaluation_criteria",
+            "practical_maximum_marks", "practical_passing_marks",
+        ):
+            if key in request.POST:
+                v[key] = request.POST[key]
+        if "attendance_required_present" in request.POST:
+            v["attendance_required"] = "attendance_required" in request.POST
         fa = merged.setdefault("final_assessment", _default_final_assessment())
         if not isinstance(fa, dict):
             fa = _default_final_assessment()
@@ -1005,7 +1015,6 @@ def course_builder_preview_view(request, version_pk):
         "can_clone_to_draft": request.user.has_perm("training.add_trainingversion"),
         "can_publish_draft": (
             version.status == TrainingVersion.Status.DRAFT
-            and version.delivery_type == TrainingVersion.DeliveryType.DIGITAL
             and request.user.has_perm("training.change_trainingversion")
         ),
     })

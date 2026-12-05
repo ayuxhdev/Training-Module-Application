@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
-from training.models import Lesson, Module, TrainingAssignment
+from training.models import Lesson, Module, TrainingAssignment, TrainingVersion
+from training.physical_services import learner_physical_status
 from training.views import _progress_response, can_replay_completed_video
 
 
@@ -9,6 +10,7 @@ class AssignmentListSerializer(serializers.ModelSerializer):
 	training_title = serializers.CharField(source="training_version.title", read_only=True)
 	version_number = serializers.IntegerField(source="training_version.version_number", read_only=True)
 	is_overdue = serializers.BooleanField(read_only=True)
+	delivery_type = serializers.CharField(source="training_version.delivery_type", read_only=True)
 	progress_summary = serializers.SerializerMethodField()
 
 	class Meta:
@@ -16,7 +18,7 @@ class AssignmentListSerializer(serializers.ModelSerializer):
 		fields = (
 			"id", "training_id", "training_title", "version_number", "status",
 			"assigned_at", "due_at", "started_at", "completed_at", "is_overdue",
-			"progress_summary",
+			"progress_summary", "delivery_type",
 		)
 
 	def get_progress_summary(self, obj):
@@ -82,6 +84,8 @@ class AssignmentDetailSerializer(serializers.ModelSerializer):
 	version_number = serializers.IntegerField(source="training_version.version_number", read_only=True)
 	is_overdue = serializers.BooleanField(read_only=True)
 	certificate_id = serializers.IntegerField(source="certificate.pk", default=None, allow_null=True, read_only=True)
+	delivery_type = serializers.CharField(source="training_version.delivery_type", read_only=True)
+	physical = serializers.SerializerMethodField()
 	modules = serializers.SerializerMethodField()
 
 	class Meta:
@@ -89,8 +93,19 @@ class AssignmentDetailSerializer(serializers.ModelSerializer):
 		fields = (
 			"id", "training_id", "training_title", "version_number", "status",
 			"assigned_at", "due_at", "started_at", "completed_at", "is_overdue",
-			"certificate_id", "modules",
+			"certificate_id", "modules", "delivery_type", "physical",
 		)
+
+	def get_physical(self, obj):
+		version = obj.training_version
+		if (
+			not version.uses_physical_delivery
+			or version.status not in (TrainingVersion.Status.PUBLISHED, TrainingVersion.Status.RETIRED)
+			or obj.status == TrainingAssignment.Status.CANCELLED
+		):
+			return None
+		details = learner_physical_status(obj)
+		return {**details, "instructions": version.physical_delivery_notes}
 
 	def get_modules(self, obj):
 		return ModuleLearningSerializer(
