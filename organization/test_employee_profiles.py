@@ -1,0 +1,249 @@
+"""Focused A3 employee profile, privacy and reporting regressions."""
+
+from datetime import date
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group, Permission
+from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.urls import reverse
+
+from certifications.services import issue_completed_assignment_certificate
+from config.model_test_utils import CurriculumTestCase
+from training.models import TrainingAssignment
+
+from .models import Employee, EmployeeExperience, EmployeeQualification
+from .profile_history import employee_learning_history
+from .scopes import employee_scope
+
+
+class ExpandedEmployeeProfileTests(CurriculumTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        users = get_user_model().objects
+        cls.admin = users.create_user(username="a3-admin", is_superuser=True)
+        cls.manager_user = users.create_user(username="a3-manager")
+        cls.manager_user.groups.add(Group.objects.get(name="Manager"))
+        cls.user.groups.add(Group.objects.get(name="Training Coordinator"))
+        cls.employee_user.groups.add(Group.objects.get(name="Employee"))
+        cls.manager = Employee.objects.create(
+            employee_code="A3-MANAGER", display_name="Department head", user=cls.manager_user,
+            department=cls.department, job_role=cls.role, date_joined=cls.employee.date_joined,
+        )
+        cls.employee.reporting_manager = cls.manager
+        cls.employee.save()
+
+    def add_employee(self, code, *, manager=None, user=None):
+        return Employee.objects.create(
+            employee_code=code, display_name=code, reporting_manager=manager, user=user,
+            department=self.department, job_role=self.role, date_joined=self.employee.date_joined,
+        )
+
+    def detail_url(self, employee=None):
+        return reverse("organization:employee-detail", args=[(employee or self.employee).pk])
+
+    def edit_url(self):
+        return reverse("organization:employee-update", args=[self.employee.pk])
+
+    def employee_fields(self, **changes):
+        return {
+            "employee_code": self.employee.employee_code,
+            "display_name": self.employee.display_name,
+            "designation": self.employee.designation,
+            "user": self.employee.user_id,
+            "department": self.employee.department_id,
+            "job_role": self.employee.job_role_id,
+            "reporting_manager": self.manager.pk,
+            "date_joined": self.employee.date_joined.isoformat(),
+            **changes,
+        }
+
+    def private_record_fields(self, *, qualifications=0, existing_qualifications=0, experiences=0):
+        return {
+            "private_profile": "1",
+            "qualifications-TOTAL_FORMS": qualifications,
+            "qualifications-INITIAL_FORMS": existing_qualifications,
+            "experiences-TOTAL_FORMS": experiences,
+            "experiences-INITIAL_FORMS": 0,
+        }
+
+    def test_existing_required_fields_still_suffice_and_age_follows_the_birthday(self):
+        profile = self.add_employee("A3-LEGACY")
+        self.assertIsNone(profile.age)
+        self.assertEqual(profile.designation, "")
+        self.assertFalse(profile.qualifications.exists())
+        self.assertFalse(profile.experiences.exists())
+
+        profile.date_of_birth = date(1990, 6, 12)
+        profile.save()
+        for today, age in ((date(2020, 6, 11), 29), (date(2020, 6, 12), 30)):
+            with self.subTest(today=today), patch("organization.models.timezone.localdate", return_value=today):
+                self.assertEqual(profile.age, age)
+        profile.date_of_birth = date(2099, 6, 12)
+        with self.assertRaises(ValidationError):
+            profile.save()
+
+    def test_experience_dates_and_qualification_kind_are_validated(self):
+        with self.assertRaises(ValidationError):
+            EmployeeExperience.objects.create(
+                employee=self.employee, employer="Prior employer", job_title="Inspector",
+                started_on=date(2020, 3, 2), ended_on=date(2020, 3, 1),
+            )
+        with self.assertRaises(ValidationError):
+            EmployeeQualification.objects.create(employee=self.employee, kind="UNKNOWN", title="Unknown")
+
+    def test_manager_needs_an_explicit_grant_to_see_private_fields(self):
+        self.employee.designation = "Senior inspector"
+        self.employee.personal_email = "private-a3@example.test"
+        self.employee.photo_key = "reserved-a3-photo-key"
+        self.employee.save()
+        EmployeeQualification.objects.create(
+            employee=self.employee, kind=EmployeeQualification.Kind.EDUCATION, title="Private diploma",
+        )
+        EmployeeExperience.objects.create(
+            employee=self.employee, employer="Private employer", job_title="Inspector", started_on=date(2009, 1, 1),
+        )
+
+        self.client.force_login(self.manager_user)
+        denied_fields = self.client.get(self.detail_url())
+        self.assertContains(denied_fields, "Senior inspector")
+        for private_value in ("private-a3@example.test", "Private diploma", "Private employer", "reserved-a3-photo-key"):
+            self.assertNotContains(denied_fields, private_value)
+
+        grant = Permission.objects.get(content_type__app_label="organization", codename="view_employee_private_profile")
+        self.manager_user.user_permissions.add(grant)
+        allowed_fields = self.client.get(self.detail_url())
+        self.assertIn("no-store", allowed_fields.headers["Cache-Control"])
+        for private_value in ("private-a3@example.test", "Private diploma", "Private employer"):
+            self.assertContains(allowed_fields, private_value)
+        self.assertNotContains(allowed_fields, "reserved-a3-photo-key")
+        self.assertEqual(self.client.get(self.detail_url(self.add_employee("A3-OUTSIDE"))).status_code, 404)
+
+    def test_ordinary_editor_cannot_submit_private_fields(self):
+        self.client.force_login(self.user)
+        for grant_view in (False, True):
+            with self.subTest(grant_view=grant_view):
+                if grant_view:
+                    self.user.user_permissions.add(Permission.objects.get(
+                        content_type__app_label="organization", codename="view_employee_private_profile",
+                    ))
+                response = self.client.post(self.edit_url(), self.employee_fields(
+                    display_name="Must not persist", personal_email="forged-a3@example.test", private_profile="1",
+                ))
+                self.assertEqual(response.status_code, 403)
+        self.employee.refresh_from_db()
+        self.assertEqual(self.employee.display_name, "Employee One")
+        self.assertEqual(self.employee.personal_email, "")
+
+    def test_authorized_profile_edit_persists_multiple_records_and_legacy_edit_preserves_them(self):
+        fields = self.employee_fields(designation="Senior inspector", personal_email="private-a3@example.test")
+        fields.update(self.private_record_fields(qualifications=2, experiences=2))
+        fields.update({
+            "qualifications-0-kind": EmployeeQualification.Kind.EDUCATION,
+            "qualifications-0-title": "Education record",
+            "qualifications-1-kind": EmployeeQualification.Kind.PROFESSIONAL,
+            "qualifications-1-title": "Professional record",
+            "experiences-0-employer": "Prior employer",
+            "experiences-0-job_title": "Inspector",
+            "experiences-0-started_on": "2008-01-01",
+            "experiences-0-ended_on": "2009-01-01",
+            "experiences-1-employer": "Another employer",
+            "experiences-1-job_title": "Senior inspector",
+            "experiences-1-started_on": "2009-02-01",
+        })
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.post(self.edit_url(), fields).status_code, 302)
+        self.employee.refresh_from_db()
+        self.assertEqual(self.employee.designation, "Senior inspector")
+        self.assertEqual(self.employee.qualifications.count(), 2)
+        self.assertEqual(self.employee.experiences.count(), 2)
+
+        self.client.force_login(self.user)
+        legacy_fields = self.employee_fields(display_name="Updated")
+        del legacy_fields["designation"]
+        self.assertEqual(self.client.post(self.edit_url(), legacy_fields).status_code, 302)
+        self.employee.refresh_from_db()
+        self.assertEqual(self.employee.display_name, "Updated")
+        self.assertEqual(self.employee.designation, "Senior inspector")
+        self.assertEqual(self.employee.personal_email, "private-a3@example.test")
+        self.assertEqual(self.employee.qualifications.count(), 2)
+        self.assertEqual(self.employee.experiences.count(), 2)
+
+    def test_private_formset_rejects_record_id_from_another_employee_without_partial_update(self):
+        foreign = self.add_employee("A3-FOREIGN")
+        qualification = EmployeeQualification.objects.create(
+            employee=foreign, kind=EmployeeQualification.Kind.EDUCATION, title="Foreign diploma",
+        )
+        fields = self.employee_fields(display_name="Must not persist")
+        fields.update(self.private_record_fields(qualifications=1, existing_qualifications=1))
+        fields.update({
+            "qualifications-0-id": qualification.pk,
+            "qualifications-0-kind": EmployeeQualification.Kind.EDUCATION,
+            "qualifications-0-title": "Must not persist",
+            "qualifications-0-DELETE": "on",
+        })
+        self.client.force_login(self.admin)
+        response = self.client.post(self.edit_url(), fields)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "An existing profile record is invalid.")
+        self.employee.refresh_from_db()
+        qualification.refresh_from_db()
+        self.assertEqual(self.employee.display_name, "Employee One")
+        self.assertEqual(qualification.title, "Foreign diploma")
+        self.assertEqual(qualification.employee_id, foreign.pk)
+
+    def test_photo_submissions_are_disabled_even_for_an_authorized_editor(self):
+        self.client.force_login(self.admin)
+        for fields in (
+            {"photo_key": "must-not-be-stored"},
+            {"photo": SimpleUploadedFile("profile.jpg", b"synthetic-image", content_type="image/jpeg")},
+        ):
+            response = self.client.post(self.edit_url(), self.employee_fields(**fields))
+            self.assertEqual(response.status_code, 403)
+        self.employee.refresh_from_db()
+        self.assertEqual(self.employee.photo_key, "")
+
+    def test_deep_reporting_chain_preserves_each_manager_scope_and_own_learning(self):
+        middle_user = get_user_model().objects.create_user(username="a3-middle-manager")
+        middle_user.groups.add(Group.objects.get(name="Manager"))
+        middle = self.add_employee("A3-REGIONAL", manager=self.employee, user=middle_user)
+        supervisor = self.add_employee("A3-SUPERVISOR", manager=middle)
+        report = self.add_employee("A3-REPORT", manager=supervisor)
+        outside = self.add_employee("A3-OUTSIDE")
+        self.assertCountEqual(employee_scope(self.manager_user), (self.manager, self.employee, middle, supervisor, report))
+        self.assertCountEqual(employee_scope(middle_user), (middle, supervisor, report))
+
+        assignment = TrainingAssignment.objects.create(
+            employee=middle, training_version=self.version, department_at_assignment=middle.department,
+            job_role_at_assignment=middle.job_role, assigned_by=self.user,
+        )
+        own = employee_learning_history(middle_user, middle)
+        self.assertEqual([row.pk for row in own["assignments"]], [assignment.pk])
+        self.assertFalse(employee_learning_history(self.manager_user, outside)["can_view_assignments"])
+        self.client.force_login(middle_user)
+        self.assertEqual(self.client.get(self.detail_url(report)).status_code, 200)
+        self.assertEqual(self.client.get(self.detail_url(self.employee)).status_code, 404)
+
+    def test_history_uses_actual_progress_and_limits_certificate_access(self):
+        final_attempt = self.complete_assignment()
+        certificate = issue_completed_assignment_certificate(self.assignment.pk)
+        self.assertIsNotNone(certificate)
+
+        manager_history = employee_learning_history(self.manager_user, self.employee)
+        self.assertEqual(manager_history["metrics"]["completed"], 1)
+        self.assertEqual(manager_history["metrics"]["completion_percent"], 100)
+        self.assertIn(final_attempt, manager_history["attempts"])
+        self.assertEqual(len(manager_history["certificates"]), 1)
+        self.assertIsNone(manager_history["certificates"][0]["number"])
+        self.assertIsNone(manager_history["certificates"][0]["pk"])
+
+        self.client.force_login(self.manager_user)
+        manager_response = self.client.get(self.detail_url())
+        self.assertContains(manager_response, self.version.title)
+        self.assertNotContains(manager_response, certificate.certificate_number)
+
+        own = employee_learning_history(self.employee_user, self.employee)
+        self.assertEqual(own["certificates"][0]["number"], certificate.certificate_number)
+        self.assertEqual(own["certificates"][0]["pk"], certificate.pk)

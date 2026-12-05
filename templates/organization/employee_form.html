@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{% if form.instance.pk %}Edit employee: {{ form.instance.display_name }}{% else %}Add employee{% endif %} | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="org-workspace">
@@ -33,10 +34,25 @@
         <legend>Employment details</legend>
         <div class="org-fields management-fields">
           {% include "components/management_field.html" with field=form.date_joined %}
+          {% if form.designation %}{% include "components/management_field.html" with field=form.designation %}{% endif %}
         </div>
       </fieldset>
+      {% if form.private_profile %}
+        <input type="hidden" name="private_profile" value="1">
+        <fieldset class="management-form-section">
+          <legend>Personal information</legend>
+          <div class="org-fields management-fields">
+            {% if form.date_of_birth %}{% include "components/management_field.html" with field=form.date_of_birth %}{% endif %}
+            {% if form.personal_email %}{% include "components/management_field.html" with field=form.personal_email %}{% endif %}
+            {% if form.personal_phone %}{% include "components/management_field.html" with field=form.personal_phone %}{% endif %}
+          </div>
+        </fieldset>
+        {% include "organization/employee_record_formset.html" with formset=qualifications heading="Education and qualifications" add_label="Add another qualification" only %}
+        {% include "organization/employee_record_formset.html" with formset=experiences heading="Work experience" add_label="Add another work record" only %}
+      {% endif %}
       <div class="org-form-actions"><button class="btn btn-primary" type="submit">Save employee</button><a class="btn btn-secondary" href="{% url 'organization:employee-list' %}">Cancel</a></div>
     </form>
   </section>
 </div>
+{% if form.private_profile %}<script defer src="{% static 'organization/employee_profile.js' %}"></script>{% endif %}
 {% endblock %}

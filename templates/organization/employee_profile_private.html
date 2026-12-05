@@ -1,0 +1,58 @@
+{% if show_private_profile %}
+  <section class="org-panel" aria-labelledby="employee-personal-heading">
+    <header class="org-panel-heading"><h2 id="employee-personal-heading">Personal information</h2></header>
+    <dl class="org-profile">
+      <div><dt>Date of birth</dt><dd>{{ employee.date_of_birth|date:"Y-m-d"|default:"Not provided" }}</dd></div>
+      <div><dt>Age</dt><dd>{{ employee.age|default_if_none:"Not available" }}</dd></div>
+      <div><dt>Personal email</dt><dd>{{ employee.personal_email|default:"Not provided" }}</dd></div>
+      <div><dt>Personal phone</dt><dd>{{ employee.personal_phone|default:"Not provided" }}</dd></div>
+    </dl>
+  </section>
+  <section class="org-panel" aria-labelledby="employee-qualifications-heading">
+    <header class="org-panel-heading"><h2 id="employee-qualifications-heading">Education and qualifications</h2></header>
+    <div class="org-panel-body">
+      {% if qualifications %}
+        <div class="table-scroll" role="region" aria-label="Education and qualifications" tabindex="0">
+          <table class="org-table">
+            <thead><tr><th scope="col">Qualification</th><th scope="col">Type</th><th scope="col">Institution</th><th scope="col">Year</th></tr></thead>
+            <tbody>
+              {% for qualification in qualifications %}
+                <tr>
+                  <th scope="row">{{ qualification.title }}</th>
+                  <td>{{ qualification.get_kind_display }}</td>
+                  <td>{{ qualification.institution|default:"Not provided" }}</td>
+                  <td>{{ qualification.year_awarded|default_if_none:"Not provided" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">No qualifications recorded.</p>
+      {% endif %}
+    </div>
+  </section>
+  <section class="org-panel" aria-labelledby="employee-experience-heading">
+    <header class="org-panel-heading"><h2 id="employee-experience-heading">Work experience</h2></header>
+    <div class="org-panel-body">
+      {% if experiences %}
+        <div class="table-scroll" role="region" aria-label="Work experience" tabindex="0">
+          <table class="org-table">
+            <thead><tr><th scope="col">Employer</th><th scope="col">Role</th><th scope="col">Period</th></tr></thead>
+            <tbody>
+              {% for record in experiences %}
+                <tr>
+                  <th scope="row">{{ record.employer }}</th>
+                  <td>{{ record.job_title }}{% if record.description %}<p class="muted">{{ record.description|linebreaksbr }}</p>{% endif %}</td>
+                  <td>{{ record.started_on|date:"Y-m-d" }} &ndash; {{ record.ended_on|date:"Y-m-d"|default:"Present" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">No previous employment recorded.</p>
+      {% endif %}
+    </div>
+  </section>
+{% endif %}

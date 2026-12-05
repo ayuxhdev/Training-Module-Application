@@ -1,0 +1,14 @@
+<section class="form-stack" aria-labelledby="{{ formset.prefix }}-heading" data-employee-records data-limit="{{ formset.max_num }}">
+  <h2 id="{{ formset.prefix }}-heading">{{ heading }}</h2>
+  {{ formset.management_form }}
+  {{ formset.non_form_errors }}
+  <div class="form-stack" data-employee-record-list>
+    {% for record in formset %}
+      {% include "organization/employee_record_form.html" with record=record index=forloop.counter only %}
+    {% endfor %}
+  </div>
+  <template>
+    {% include "organization/employee_record_form.html" with record=formset.empty_form index="__number__" only %}
+  </template>
+  <div class="record-actions"><button class="btn btn-secondary" data-employee-record-add type="button" hidden>{{ add_label }}</button></div>
+</section>
