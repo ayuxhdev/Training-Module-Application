@@ -23,8 +23,8 @@ class LifecycleAuthorizationTests(SimpleTestCase):
         self.current = MagicMock(pk=71, is_active=True, is_superuser=False)
         self.connection = SimpleNamespace(in_atomic_block=True, vendor="mysql")
         self.enterContext(patch.object(authorization, "connections", {"default": self.connection}))
-        self.share_locked_first = authorization._share_locked_first
-        self.lock = self.enterContext(patch.object(authorization, "_share_locked_first"))
+        self.share_locked_first = authorization.share_locked_first
+        self.lock = self.enterContext(patch.object(authorization, "share_locked_first"))
         permissions = self.enterContext(patch.object(authorization.Permission, "objects"))
         permissions.using.return_value.filter.return_value.values_list.return_value = [4]
         self.grant_queryset = self.enterContext(patch.object(Group.permissions.through, "objects"))
