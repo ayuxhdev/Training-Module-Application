@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ title }} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <header class="page-header">
+    <div class="page-header-main"><h1>{{ title }}</h1></div>
+    <div class="page-header-actions">
+      {% if perms.organization.configure_learning_paths and path.status == "DRAFT" %}
+        <a class="btn btn-secondary" href="{% url 'development:path-edit' path.pk %}">{% translate "Edit learning path" %}</a> <a class="btn btn-secondary" href="{% url 'development:path-step-create' path.pk %}">{% translate "Add learning step" %}</a> <a class="btn btn-secondary" href="{% url 'development:path-transition' path.pk "publish" %}">{% translate "Publish learning path" %}</a>
+      {% elif perms.organization.configure_learning_paths and path.status == "PUBLISHED" %}
+        <a class="btn btn-secondary" href="{% url 'development:path-transition' path.pk "retire" %}">{% translate "Retire learning path" %}</a>
+      {% endif %}
+      {% if can_enroll %}<a class="btn btn-primary" href="{% url 'development:path-enroll' path.pk %}">{% translate "Enroll in learning path" %}</a>{% endif %}
+    </div>
+  </header>
+  {% include "organization/development/navigation.html" %}
+  <section class="org-panel" aria-labelledby="path-steps">
+    <header class="org-panel-heading"><h2 id="path-steps">{% translate "Learning steps" %}</h2></header>
+    <div class="org-panel-body">
+      <p>{{ path.get_status_display }}</p>
+      {% if description %}{{ description|linebreaks }}{% endif %}
+      <ol>
+        {% for step in steps %}
+          <li>
+            {{ step.training_version }}
+            {% if step.is_required %}{% translate "Required" %}{% else %}{% translate "Optional" %}{% endif %}
+            {% if path.status == "DRAFT" and perms.organization.configure_learning_paths %}<a class="btn btn-secondary" href="{% url 'development:path-step-edit' path.pk step.pk %}">{% translate "Edit learning step" %}</a> <a class="btn btn-secondary" href="{% url 'development:path-step-remove' path.pk step.pk %}">{% translate "Remove learning step" %}</a>{% endif %}
+          </li>
+        {% empty %}<li>{% translate "No learning steps have been added." %}</li>{% endfor %}
+      </ol>
+    </div>
+  </section>
+  <section class="org-panel" aria-labelledby="path-progress">
+    <header class="org-panel-heading"><h2 id="path-progress">{% translate "Enrollment progress" %}</h2></header>
+    <div class="org-panel-body">
+      {% for row in enrollment_page %}
+        <p><a href="{% url 'development:enrollment-detail' row.pk %}">{{ row.employee.display_name }}</a></p>
+      {% empty %}<p class="empty-state">{% translate "No enrollments are available." %}</p>{% endfor %}
+      {% include "organization/development/pagination.html" with page_obj=enrollment_page %}
+    </div>
+  </section>
+</div>
+{% endblock %}

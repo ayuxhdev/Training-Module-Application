@@ -10,6 +10,7 @@ from django.db.models import Max
 from django.http import Http404
 from django.utils import timezone
 from django.utils.text import slugify
+from django.utils.translation import gettext as _
 
 from accounts.lifecycle_authorization import require_lifecycle_permission
 from assessments.builder_services import (
@@ -2103,6 +2104,7 @@ def clone_published_version_to_draft(actor, source_version_id, *, using=None) ->
         )
         new_draft._state.db = using
         new_draft.save(using=using)
+        _clone_delivery_definitions(actor, source_version, new_draft, using=using)
 
         lessons_by_module = {}
         for lesson in source_lessons:
@@ -2158,6 +2160,29 @@ def clone_published_version_to_draft(actor, source_version_id, *, using=None) ->
             },
         )
         return new_draft, True
+
+
+def _clone_delivery_definitions(actor, source, draft, *, using):
+    from .delivery_services import CHECKLIST_CONFIGURE, FEEDBACK_CONFIGURE
+
+    common = ("position", "prompt", "prompt_hi", "kind", "required", "maximum_rating")
+    for manager, permission, fields in (
+        (source.practical_checklist, CHECKLIST_CONFIGURE, (*common, "minimum_rating")),
+        (source.feedback_questions, FEEDBACK_CONFIGURE, common),
+    ):
+        definitions = list(manager.using(using).all())
+        if not definitions:
+            continue
+        try:
+            require_lifecycle_permission(actor, permission, using=using)
+        except PermissionDenied as exc:
+            raise BuilderPermissionError(
+                _("You do not have permission to copy this version's practical checklist or feedback questions.")
+            ) from exc
+        for definition in definitions:
+            manager.model.objects.using(using).create(
+                training_version=draft, **{field: getattr(definition, field) for field in fields},
+            )
 
 
 def _strip_sensitive_preview_keys(value):

@@ -40,6 +40,7 @@ import 'package:training_app/features/management/presentation/screens/audit_log_
 import 'package:training_app/features/management/domain/models/management_models.dart';
 import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
 import 'package:training_app/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:training_app/features/development/presentation/development_screen.dart';
 import 'package:training_app/features/learning/presentation/screens/learning_screen.dart';
 import 'package:training_app/features/learning/presentation/screens/assignment_detail_screen.dart';
 import 'package:training_app/features/learning/presentation/screens/module_list_screen.dart';
@@ -269,6 +270,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path == '/profile/certificates' ||
             path.startsWith('/profile/certificates/');
         if (personal && !identity.canLearn) return identity.homePath;
+        if ((path == '/development' || path.startsWith('/development/')) &&
+            !identity.canLearn &&
+            !identity.canManage &&
+            !identity.canViewTeam) {
+          return identity.homePath;
+        }
         if (path.startsWith('/workspace/')) {
           final allowed = _canAccessWorkspacePath(path, identity);
           if (!allowed) return identity.homePath;
@@ -321,6 +328,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state, child) =>
             AppShell(location: state.uri.path, child: child),
         routes: [
+          GoRoute(
+            path: '/development',
+            builder: (_, _) => const DevelopmentScreen(),
+            routes: [
+              GoRoute(
+                path: ':section',
+                builder: (_, state) =>
+                    DevelopmentScreen(section: state.pathParameters['section']),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, state) => DevelopmentScreen(
+                      section: state.pathParameters['section'],
+                      recordId:
+                          int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
           GoRoute(
             path: '/workspace',
             builder: (context, state) => const WorkspaceScreen(),

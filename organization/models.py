@@ -198,3 +198,7 @@ class EmployeeExperience(TimestampedModel):
             errors["ended_on"] = "End date must be on or after the start date."
         if errors:
             raise ValidationError(errors)
+
+
+# Register employee development extensions with the existing application.
+from . import competency_models, development_models  # noqa: E402, F401

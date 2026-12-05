@@ -130,16 +130,18 @@ def _criteria_snapshot(employee):
         job_role_id=employee.job_role_id, job_role__is_active=True, is_active=True,
         competency__is_active=True, expected_level__scale__is_active=True,
     ).values_list(
-        "competency_id", "competency__name", "competency__description", "expected_level__scale__name",
+        "competency_id", "competency__name", "competency__description",
+        "expected_level__scale_id", "expected_level__scale__name",
         "expected_level__value", "expected_level__label",
         "expected_level__scale__levels__value", "expected_level__scale__levels__label",
     ).order_by("competency_id", "expected_level__scale__levels__value")
     criteria = {}
-    for competency_id, name, description, scale_name, expected, expected_label, value, label in rows:
+    for competency_id, name, description, scale_id, scale_name, expected, expected_label, value, label in rows:
         criterion = criteria.setdefault(competency_id, {
             "competency_id": competency_id,
             "competency_name_snapshot": name,
             "competency_description_snapshot": description,
+            "scale_id_snapshot": scale_id,
             "scale_name_snapshot": scale_name,
             "expected_value": expected,
             "expected_label": expected_label,

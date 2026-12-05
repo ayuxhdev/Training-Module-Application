@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Review training feedback" %}{% endblock %}
+{% block content %}
+<div class="catalog-workspace">
+  <header class="page-header"><h1>{% translate "Review training feedback" %}</h1></header>
+  <section class="catalog-panel">
+    <div class="catalog-panel-body">
+      <form method="get" class="form-stack">
+        <label for="feedback-version">{% translate "Training version" %}</label>
+        <select id="feedback-version" name="version">
+          <option value="">{% translate "All" %}</option>
+          {% for option in versions %}<option value="{{ option.pk }}" {% if option.pk == version.pk %}selected{% endif %}>{{ option }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-primary" type="submit">{% translate "Apply filters" %}</button>
+      </form>
+    </div>
+  </section>
+  {% if aggregate %}
+    <section class="catalog-panel">
+      <header class="catalog-panel-heading"><h2>{% translate "Feedback summary" %}</h2><p>{% blocktranslate count total=aggregate.submission_count %}One submission{% plural %}{{ total }} submissions{% endblocktranslate %}</p></header>
+      <div class="catalog-panel-body">
+        {% for question, values in summaries %}
+          <h3>{% include "training/delivery/prompt.html" %}</h3>
+          <ul>{% for label, count in values %}<li>{% if label == "written" %}{% translate "Written responses" %}{% else %}{{ label }}{% endif %} &middot; {{ count }}</li>{% endfor %}</ul>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+  <section class="catalog-panel">
+    <div class="catalog-panel-body">
+      <h2>{% translate "Individual submissions" %}</h2>
+      {% for item in page %}
+        <p><a href="{% url 'delivery:feedback-detail' item.pk %}">{{ item.assignment.employee.display_name }} &middot; {{ item.assignment.training_version }}</a></p>
+      {% empty %}
+        <p>{% translate "No feedback has been submitted in your scope." %}</p>
+      {% endfor %}
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}{% if version %}&amp;version={{ version.pk }}{% endif %}">{% translate "Previous" %}</a>{% endif %}
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}{% if version %}&amp;version={{ version.pk }}{% endif %}">{% translate "Next" %}</a>{% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -94,6 +94,14 @@
       </div>
     </div>
   </section>
+  {% if can_learn and assignment.status == 'COMPLETED' and assignment.training_version.feedback_questions.exists %}
+    <section class="catalog-panel" aria-labelledby="training-feedback-heading">
+      <header class="catalog-panel-heading"><h2 id="training-feedback-heading">{% translate "Training feedback" %}</h2></header>
+      <div class="catalog-panel-body">
+        <a class="btn btn-secondary" href="{% url 'delivery:feedback-submit' assignment.pk %}">{% translate "Open training feedback" %}</a>
+      </div>
+    </section>
+  {% endif %}
   {% if certificate_availability.status == 'ready' or certificate_availability.status == 'pending_configuration' %}
     <section class="catalog-panel" aria-labelledby="premium-certificate-heading">
       <header class="catalog-panel-heading"><h2 id="premium-certificate-heading">{% translate "Certificate" %}</h2></header>

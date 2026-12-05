@@ -8,10 +8,12 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from config.model_utils import TimestampedModel, protect_delete, require
 from organization.models import Employee
 
+from .delivery_models import convert_responses
 from .models import TrainingAssignment, TrainingVersion
 
 
@@ -25,6 +27,7 @@ class PhysicalTrainingSession(TimestampedModel):
         TrainingVersion, on_delete=models.PROTECT, related_name="physical_sessions",
     )
     scheduled_at = models.DateTimeField()
+    ends_at = models.DateTimeField(blank=True, null=True)
     location = models.CharField(max_length=200)
     trainer = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="physical_training_sessions",
@@ -52,6 +55,9 @@ class PhysicalTrainingSession(TimestampedModel):
         require(version.uses_physical_delivery and version.status in (version.Status.PUBLISHED, version.Status.RETIRED),
                 "Sessions require a published or retired physical or hybrid version.")
         require(bool(self.location.strip()), "Enter a location.")
+        if self.ends_at is not None:
+            require(_valid_time(self.ends_at) and _valid_time(self.scheduled_at) and self.ends_at > self.scheduled_at,
+                    _("Enter an end time after the session starts."))
         self.require_unchanged(old, ["training_version_id"])
         if old and old.status != self.Status.SCHEDULED:
             self.require_frozen(old)
@@ -59,7 +65,7 @@ class PhysicalTrainingSession(TimestampedModel):
             ~Q(attendance=PhysicalTrainingParticipant.Attendance.NOT_RECORDED)
             | Q(practical_evaluation__isnull=False)
         ).exists():
-            self.require_unchanged(old, ["scheduled_at", "location", "trainer_id", "instructions"])
+            self.require_unchanged(old, ["scheduled_at", "ends_at", "location", "trainer_id", "instructions"])
             require(self.status != self.Status.CANCELLED, "A session with recorded attendance or evaluations cannot be cancelled.")
         if self.status == self.Status.COMPLETED:
             require(_valid_time(self.scheduled_at) and self.scheduled_at <= timezone.now(),
@@ -159,6 +165,8 @@ class PracticalEvaluation(TimestampedModel):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="physical_practical_evaluations",
     )
     evaluated_at = models.DateTimeField()
+    checklist_answers = models.JSONField(default=dict, blank=True)
+    checklist_passed = models.BooleanField(null=True, blank=True, editable=False)
 
     class Meta:
         constraints = [
@@ -180,6 +188,7 @@ class PracticalEvaluation(TimestampedModel):
             and self.marks_obtained is not None
             and minimum is not None
             and self.marks_obtained >= minimum
+            and self.checklist_passed is not False
         )
 
     def lock_parents(self, using):
@@ -208,6 +217,10 @@ class PracticalEvaluation(TimestampedModel):
                 "Practical evaluations can be recorded only after the session starts.")
         if old and old.status == self.Status.FINALIZED:
             require(self.status == self.Status.FINALIZED, "A finalized evaluation cannot be reopened.")
+            self.require_unchanged(old, ["checklist_answers"])
+        criteria = list(version.practical_checklist.all())
+        checklist_passed = convert_responses(criteria, self.checklist_answers, require_complete=self.status == self.Status.FINALIZED)
+        self.checklist_passed = checklist_passed if criteria else None
         if self.status == self.Status.FINALIZED:
             require(self.marks_obtained is not None, "Enter marks before finalizing the evaluation.")
         if self.marks_obtained is not None:

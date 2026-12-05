@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ progress.title }} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <header class="page-header">
+    <div class="page-header-main"><h1>{{ progress.title }}</h1></div>
+  </header>
+  {% include "organization/development/navigation.html" %}
+  <section class="org-panel" aria-labelledby="learning-progress">
+    <header class="org-panel-heading"><h2 id="learning-progress">{% translate "Learning path progress" %}</h2></header>
+    <div class="org-panel-body">
+      <p>{{ enrollment.employee.display_name }}</p>
+      {% if progress.description %}{{ progress.description|linebreaks }}{% endif %}
+      <p>{% blocktranslate with done=progress.completed_count required=progress.required_count %}{{ done }} of {{ required }} required steps complete{% endblocktranslate %}</p>
+      <ol>
+        {% for step in progress.steps %}
+          <li>
+            {% if step.assignment_id %}<a href="{% url 'training:assignment-detail' step.assignment_id %}">{{ step.title }}</a>{% else %}{{ step.title }}{% endif %}
+            {% if step.status == "NOT_ASSIGNED" %}{% translate "Not assigned" %}
+            {% elif step.status == "ASSIGNED" %}{% translate "Assigned" %}
+            {% elif step.status == "IN_PROGRESS" %}{% translate "In progress" %}
+            {% elif step.status == "COMPLETED" %}{% translate "Completed" %}{% endif %}
+            {% if step.required %}{% translate "Required" %}{% else %}{% translate "Optional" %}{% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    </div>
+  </section>
+</div>
+{% endblock %}

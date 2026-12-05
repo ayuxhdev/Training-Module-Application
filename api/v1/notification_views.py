@@ -24,7 +24,7 @@ MAX_SEARCH_LENGTH = 100
 
 def _owned_notifications(request):
     return Notification.objects.filter(
-        employee=request.user.employee
+        employee=request.user.employee, assignment__isnull=False,
     )
 
 
@@ -142,9 +142,7 @@ class NotificationReadAllView(JWTActiveEmployeeAPIView):
     def post(self, request):
         _require_empty_payload(request)
 
-        updated = mark_notifications_read(
-            request.user.employee
-        )
+        updated = mark_notifications_read(request.user.employee, assignment_only=True)
 
         return Response(
             {"updated_count": updated}

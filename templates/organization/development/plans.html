@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Development plans" %} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <header class="page-header">
+    <div class="page-header-main"><h1>{% translate "Development plans" %}</h1></div>
+    <div class="page-header-actions">
+      {% if can_create %}<a class="btn btn-primary" href="{% url 'development:plan-create' %}">{% translate "New development plan" %}</a>{% endif %}
+    </div>
+  </header>
+  {% include "organization/development/navigation.html" %}
+  <section class="org-panel" aria-label="{% translate "Development plans" %}">
+    <div class="org-panel-body">
+      {% if page_obj.object_list %}
+        <div class="table-scroll" role="region" aria-label="{% translate "Development plans" %}" tabindex="0">
+          <table class="org-table">
+            <thead><tr><th scope="col">{% translate "Plan title" %}</th><th scope="col">{% translate "Employee" %}</th><th scope="col">{% translate "Period end" %}</th><th scope="col">{% translate "Status" %}</th></tr></thead>
+            <tbody>
+              {% for item in page_obj %}
+                <tr><th scope="row"><a href="{% url 'development:plan-detail' item.pk %}">{{ item.title }}</a></th><td>{{ item.employee.display_name }}</td><td>{{ item.period_end|date:"DATE_FORMAT" }}</td><td>{{ item.get_status_display }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include "organization/development/pagination.html" %}
+      {% else %}
+        <p class="empty-state">{% translate "No development plans are available." %}</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

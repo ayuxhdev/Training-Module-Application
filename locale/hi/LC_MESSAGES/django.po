@@ -1004,3 +1004,724 @@ msgstr "आपकी अधिकृत रिपोर्टिंग टीम
 
 msgid "has successfully completed the accredited training curriculum for"
 msgstr "ने निम्नलिखित मान्यता प्राप्त प्रशिक्षण पाठ्यक्रम सफलतापूर्वक पूरा किया है:"
+
+msgid "A development follow-up was scheduled. Open Development to see the details."
+msgstr "विकास की अनुवर्ती समीक्षा निर्धारित की गई है। विवरण के लिए विकास अनुभाग खोलें।"
+
+msgid "A minimum rating requires a mandatory criterion and must not exceed the maximum."
+msgstr "न्यूनतम रेटिंग अनिवार्य मानदंड के लिए है और अधिकतम से अधिक नहीं हो सकती।"
+
+msgid "A response is required before finalizing this evaluation."
+msgstr "इस मूल्यांकन को अंतिम रूप देने से पहले उत्तर दें।"
+
+msgid "A response refers to an unavailable question."
+msgstr "एक उत्तर अनुपलब्ध प्रश्न के लिए है।"
+
+msgid "Add item"
+msgstr "मद जोड़ें"
+
+msgid "Add trainer profile"
+msgstr "प्रशिक्षक प्रोफ़ाइल जोड़ें"
+
+msgid "Agenda"
+msgstr "कार्यसूची"
+
+msgid "An unsupported question field was provided."
+msgstr "प्रश्न का असमर्थित फ़ील्ड दिया गया है।"
+
+msgid "Answer every required question."
+msgstr "हर अनिवार्य प्रश्न का उत्तर दें।"
+
+msgid "Assignment deadline"
+msgstr "आवंटित प्रशिक्षण की अंतिम तिथि"
+
+msgid "Availability"
+msgstr "उपलब्धता"
+
+msgid "Checklist criterion"
+msgstr "जाँचसूची मानदंड"
+
+msgid "Choose a calendar range of at most 93 days."
+msgstr "अधिकतम 93 दिनों की अवधि चुनें।"
+
+msgid "Choose a rating within this question's configured range."
+msgstr "इस प्रश्न की निर्धारित सीमा में रेटिंग चुनें।"
+
+msgid "Choose a supported calendar date."
+msgstr "मान्य कैलेंडर तिथि चुनें।"
+
+msgid "Choose active competencies."
+msgstr "सक्रिय दक्षताएँ चुनें।"
+
+msgid "Choose an active employee with trainer or evaluator permission."
+msgstr "प्रशिक्षक या मूल्यांकन की अनुमति वाला सक्रिय कर्मचारी चुनें।"
+
+msgid "Choose an active trainer."
+msgstr "सक्रिय प्रशिक्षक चुनें।"
+
+msgid "Choose completed or not completed."
+msgstr "पूरा हुआ या पूरा नहीं हुआ चुनें।"
+
+msgid "Completed or not completed"
+msgstr "पूरा हुआ या पूरा नहीं हुआ"
+
+msgid "Configured rating"
+msgstr "निर्धारित रेटिंग"
+
+msgid "Development"
+msgstr "विकास"
+
+msgid "Development follow-up"
+msgstr "विकास की अनुवर्ती समीक्षा"
+
+msgid "Development follow-ups"
+msgstr "विकास की अनुवर्ती समीक्षाएँ"
+
+msgid "Development plans"
+msgstr "विकास योजनाएँ"
+
+msgid "Draft training version"
+msgstr "प्रशिक्षण का मसौदा संस्करण"
+
+msgid "Due development follow-ups"
+msgstr "लंबित विकास समीक्षाएँ"
+
+msgid "Edit profile"
+msgstr "प्रोफ़ाइल बदलें"
+
+msgid "Enable practical evaluation for this draft version first."
+msgstr "पहले इस मसौदा संस्करण के लिए व्यावहारिक मूल्यांकन सक्षम करें।"
+
+msgid "Ends at"
+msgstr "समाप्ति समय"
+
+msgid "Enter a maximum rating between 1 and 100."
+msgstr "1 से 100 के बीच अधिकतम रेटिंग दर्ज करें।"
+
+msgid "Enter a maximum rating between 2 and 10."
+msgstr "2 से 10 के बीच अधिकतम रेटिंग दर्ज करें।"
+
+msgid "Enter a positive position."
+msgstr "शून्य से बड़ा क्रमांक दर्ज करें।"
+
+msgid "Enter a prompt."
+msgstr "प्रश्न दर्ज करें।"
+
+msgid "Enter a response of at most 2,000 characters."
+msgstr "अधिकतम 2,000 अक्षरों का उत्तर दर्ज करें।"
+
+msgid "Enter an end time after the session starts."
+msgstr "सत्र शुरू होने के बाद का समाप्ति समय दर्ज करें।"
+
+msgid "Evaluator observation"
+msgstr "मूल्यांकनकर्ता की टिप्पणी"
+
+msgid "Feedback has already been submitted."
+msgstr "प्रतिक्रिया पहले ही भेजी जा चुकी है।"
+
+msgid "Feedback is optional. Authorized reviewers can see your name and responses."
+msgstr "प्रतिक्रिया देना वैकल्पिक है। अधिकृत समीक्षक आपका नाम और उत्तर देख सकते हैं।"
+
+msgid "Feedback is unavailable for this training version."
+msgstr "इस प्रशिक्षण संस्करण के लिए प्रतिक्रिया उपलब्ध नहीं है।"
+
+msgid "Feedback question"
+msgstr "प्रतिक्रिया का प्रश्न"
+
+msgid "Feedback questions"
+msgstr "प्रतिक्रिया के प्रश्न"
+
+msgid "Feedback requires your own completed assignment."
+msgstr "प्रतिक्रिया देने के लिए आपका अपना आवंटित प्रशिक्षण पूरा होना चाहिए।"
+
+msgid "Feedback summary"
+msgstr "प्रतिक्रिया सारांश"
+
+msgid "From"
+msgstr "से"
+
+msgid "Hindi prompt"
+msgstr "हिंदी प्रश्न"
+
+msgid "Individual submissions"
+msgstr "व्यक्तिगत प्रतिक्रियाएँ"
+
+msgid "List in trainer directory"
+msgstr "प्रशिक्षक निर्देशिका में दिखाएँ"
+
+msgid "Maximum rating"
+msgstr "अधिकतम रेटिंग"
+
+msgid "Minimum qualifying rating"
+msgstr "अर्हता के लिए न्यूनतम रेटिंग"
+
+msgid "Month"
+msgstr "महीना"
+
+msgid "Monthly training calendar"
+msgstr "मासिक प्रशिक्षण कैलेंडर"
+
+msgid "More events match this range. Narrow your dates or filters to see them."
+msgstr "इस अवधि में और गतिविधियाँ हैं। उन्हें देखने के लिए कम तिथियाँ चुनें या फ़िल्टर बदलें।"
+
+msgid "No draft items have been configured."
+msgstr "मसौदे में कोई मद निर्धारित नहीं है।"
+
+msgid "No feedback has been submitted in your scope."
+msgstr "आपके दायरे में कोई प्रतिक्रिया नहीं भेजी गई है।"
+
+msgid "No trainers are listed in your scope."
+msgstr "आपके दायरे में कोई प्रशिक्षक सूचीबद्ध नहीं है।"
+
+msgid "No training activities match these filters."
+msgstr "इन फ़िल्टर से कोई प्रशिक्षण गतिविधि नहीं मिली।"
+
+msgid "Not completed"
+msgstr "पूरा नहीं हुआ"
+
+msgid "Open training feedback"
+msgstr "प्रशिक्षण प्रतिक्रिया खोलें"
+
+msgid "Position"
+msgstr "क्रमांक"
+
+msgid "Practical checklists"
+msgstr "व्यावहारिक जाँचसूचियाँ"
+
+msgid "Prompt"
+msgstr "प्रश्न"
+
+msgid "Published checklist and feedback definitions cannot be changed."
+msgstr "प्रकाशित जाँचसूची और प्रतिक्रिया के प्रश्न बदले नहीं जा सकते।"
+
+msgid "Question saved."
+msgstr "प्रश्न सहेजा गया।"
+
+msgid "Rating"
+msgstr "रेटिंग"
+
+msgid "Rating limits apply only to configured ratings."
+msgstr "रेटिंग की सीमाएँ केवल निर्धारित रेटिंग पर लागू होती हैं।"
+
+msgid "Remove the draft checklist or enable practical evaluation before publishing."
+msgstr "प्रकाशित करने से पहले मसौदा जाँचसूची हटाएँ या व्यावहारिक मूल्यांकन सक्षम करें।"
+
+msgid "Required response"
+msgstr "अनिवार्य उत्तर"
+
+msgid "Response type"
+msgstr "उत्तर का प्रकार"
+
+msgid "Review training feedback"
+msgstr "प्रशिक्षण की प्रतिक्रिया देखें"
+
+msgid "Send responses keyed by question."
+msgstr "प्रश्न क्रमांक के अनुसार उत्तर भेजें।"
+
+msgid "Specializations"
+msgstr "विशेषज्ञताएँ"
+
+msgid "Submit feedback"
+msgstr "प्रतिक्रिया भेजें"
+
+msgid "This version has reached its question limit."
+msgstr "इस संस्करण में अधिकतम प्रश्न जोड़े जा चुके हैं।"
+
+msgid "Through"
+msgstr "तक"
+
+msgid "Trainer directory"
+msgstr "प्रशिक्षक निर्देशिका"
+
+msgid "Trainer profile"
+msgstr "प्रशिक्षक प्रोफ़ाइल"
+
+msgid "Trainer profile saved."
+msgstr "प्रशिक्षक प्रोफ़ाइल सहेजी गई।"
+
+msgid "Training calendar"
+msgstr "प्रशिक्षण कैलेंडर"
+
+msgid "Training feedback"
+msgstr "प्रशिक्षण पर प्रतिक्रिया"
+
+msgid "Training feedback cannot be deleted."
+msgstr "प्रशिक्षण पर दी गई प्रतिक्रिया हटाई नहीं जा सकती।"
+
+msgid "Training session"
+msgstr "प्रशिक्षण सत्र"
+
+msgid "Unlist this profile to preserve trainer history."
+msgstr "प्रशिक्षक का इतिहास रखने के लिए प्रोफ़ाइल को सूची से हटाएँ।"
+
+msgid "Unlisted"
+msgstr "सूची में नहीं"
+
+msgid "Upcoming sessions"
+msgstr "आगामी सत्र"
+
+msgid "Written response"
+msgstr "लिखित उत्तर"
+
+msgid "Written responses"
+msgstr "लिखित उत्तर"
+
+msgid "Your feedback has been submitted."
+msgstr "आपकी प्रतिक्रिया भेज दी गई है।"
+
+msgid "One submission"
+msgid_plural "%(total)s submissions"
+msgstr[0] "एक प्रतिक्रिया"
+msgstr[1] "%(total)s प्रतिक्रियाएँ"
+
+msgid "One other scheduled session overlaps for this trainer or a participant."
+msgid_plural "%(total)s other scheduled sessions overlap for this trainer or a participant."
+msgstr[0] "इस प्रशिक्षक या किसी प्रतिभागी का एक अन्य निर्धारित सत्र इसी समय है।"
+msgstr[1] "इस प्रशिक्षक या किसी प्रतिभागी के %(total)s अन्य निर्धारित सत्र इसी समय हैं।"
+
+msgid "%(done)s of %(required)s required steps complete"
+msgstr "%(required)s में से %(done)s अनिवार्य चरण पूरे"
+
+msgid "Add learning step"
+msgstr "सीखने का चरण जोड़ें"
+
+msgid "Add milestone"
+msgstr "पड़ाव जोड़ें"
+
+msgid "Add prerequisite"
+msgstr "पूर्व-आवश्यकता जोड़ें"
+
+msgid "Assignment evidence"
+msgstr "असाइनमेंट का प्रमाण"
+
+msgid "Available training"
+msgstr "उपलब्ध प्रशिक्षण"
+
+msgid "Awaiting a training course"
+msgstr "प्रशिक्षण पाठ्यक्रम की प्रतीक्षा"
+
+msgid "Business justification"
+msgstr "व्यावसायिक औचित्य"
+
+msgid "Cancel plan"
+msgstr "योजना रद्द करें"
+
+msgid "Complete plan"
+msgstr "योजना पूरी करें"
+
+msgid "Deactivate"
+msgstr "निष्क्रिय करें"
+
+msgid "Decision"
+msgstr "निर्णय"
+
+msgid "Decision reason"
+msgstr "निर्णय का कारण"
+
+msgid "Describe a training need"
+msgstr "प्रशिक्षण की आवश्यकता बताएँ"
+
+msgid "Development milestone"
+msgstr "विकास का पड़ाव"
+
+msgid "Development milestones"
+msgstr "विकास के पड़ाव"
+
+msgid "Development objectives"
+msgstr "विकास के उद्देश्य"
+
+msgid "Edit development plan"
+msgstr "विकास योजना संपादित करें"
+
+msgid "Edit learning path"
+msgstr "सीखने का पथ संपादित करें"
+
+msgid "Edit learning step"
+msgstr "सीखने का चरण संपादित करें"
+
+msgid "Edit milestone"
+msgstr "पड़ाव संपादित करें"
+
+msgid "Eligible job role"
+msgstr "पात्र कार्य भूमिका"
+
+msgid "English description"
+msgstr "अंग्रेज़ी विवरण"
+
+msgid "English title"
+msgstr "अंग्रेज़ी शीर्षक"
+
+msgid "Enroll in learning path"
+msgstr "सीखने के पथ में नामांकन करें"
+
+msgid "Enrollment progress"
+msgstr "नामांकन की प्रगति"
+
+msgid "Existing prerequisites"
+msgstr "मौजूदा पूर्व-आवश्यकताएँ"
+
+msgid "Hindi description"
+msgstr "हिंदी विवरण"
+
+msgid "Hindi title"
+msgstr "हिंदी शीर्षक"
+
+msgid "In review"
+msgstr "समीक्षाधीन"
+
+msgid "Learning path"
+msgstr "सीखने का पथ"
+
+msgid "Learning path progress"
+msgstr "सीखने के पथ की प्रगति"
+
+msgid "Learning paths"
+msgstr "सीखने के पथ"
+
+msgid "Learning steps"
+msgstr "सीखने के चरण"
+
+msgid "Milestone title"
+msgstr "पड़ाव का शीर्षक"
+
+msgid "New development plan"
+msgstr "नई विकास योजना"
+
+msgid "New learning path"
+msgstr "नया सीखने का पथ"
+
+msgid "No development plans are available."
+msgstr "कोई विकास योजना उपलब्ध नहीं है।"
+
+msgid "No enrollments are available."
+msgstr "कोई नामांकन उपलब्ध नहीं है।"
+
+msgid "No learning paths are available."
+msgstr "कोई सीखने का पथ उपलब्ध नहीं है।"
+
+msgid "No learning steps have been added."
+msgstr "सीखने का कोई चरण नहीं जोड़ा गया है।"
+
+msgid "No milestones have been added."
+msgstr "कोई पड़ाव नहीं जोड़ा गया है।"
+
+msgid "No prerequisites are configured."
+msgstr "कोई पूर्व-आवश्यकता निर्धारित नहीं है।"
+
+msgid "No training requests are available."
+msgstr "कोई प्रशिक्षण अनुरोध उपलब्ध नहीं है।"
+
+msgid "Not assigned"
+msgstr "असाइन नहीं किया गया"
+
+msgid "Pages"
+msgstr "पृष्ठ"
+
+msgid "Pending review"
+msgstr "समीक्षा लंबित"
+
+msgid "Period end"
+msgstr "अवधि की समाप्ति"
+
+msgid "Period start"
+msgstr "अवधि की शुरुआत"
+
+msgid "Plan owner"
+msgstr "योजना का स्वामी"
+
+msgid "Plan title"
+msgstr "योजना का शीर्षक"
+
+msgid "Planned"
+msgstr "नियोजित"
+
+msgid "Planned activity"
+msgstr "नियोजित गतिविधि"
+
+msgid "Previous revision"
+msgstr "पिछला संशोधन"
+
+msgid "Progress notes"
+msgstr "प्रगति संबंधी टिप्पणियाँ"
+
+msgid "Publish learning path"
+msgstr "सीखने का पथ प्रकाशित करें"
+
+msgid "Published training version"
+msgstr "प्रशिक्षण का प्रकाशित संस्करण"
+
+msgid "Record milestone progress"
+msgstr "पड़ाव की प्रगति दर्ज करें"
+
+msgid "Request date"
+msgstr "अनुरोध की तिथि"
+
+msgid "Request or nominate training"
+msgstr "प्रशिक्षण का अनुरोध या नामांकन प्रस्ताव भेजें"
+
+msgid "Requested by"
+msgstr "अनुरोधकर्ता"
+
+msgid "Required step"
+msgstr "अनिवार्य चरण"
+
+msgid "Required training"
+msgstr "आवश्यक प्रशिक्षण"
+
+msgid "Retire learning path"
+msgstr "सीखने का पथ सेवानिवृत्त करें"
+
+msgid "Return to draft"
+msgstr "मसौदे में वापस भेजें"
+
+msgid "Review development goals, request training and follow learning paths."
+msgstr "विकास लक्ष्यों की समीक्षा करें, प्रशिक्षण का अनुरोध करें और सीखने के पथ का अनुसरण करें।"
+
+msgid "Review notes"
+msgstr "समीक्षा टिप्पणियाँ"
+
+msgid "Review training request"
+msgstr "प्रशिक्षण अनुरोध की समीक्षा करें"
+
+msgid "Send for review"
+msgstr "समीक्षा के लिए भेजें"
+
+msgid "Step order"
+msgstr "चरण का क्रम"
+
+msgid "Target date"
+msgstr "लक्ष्य तिथि"
+
+msgid "Training prerequisites"
+msgstr "प्रशिक्षण की पूर्व-आवश्यकताएँ"
+
+msgid "Training recommendation"
+msgstr "प्रशिक्षण की अनुशंसा"
+
+msgid "Training request details"
+msgstr "प्रशिक्षण अनुरोध का विवरण"
+
+msgid "Training requests"
+msgstr "प्रशिक्षण अनुरोध"
+
+msgid "Update development plan status"
+msgstr "विकास योजना की स्थिति बदलें"
+
+msgid "A cancelled assignment cannot fulfil this request."
+msgstr "रद्द किया गया असाइनमेंट इस अनुरोध को पूरा नहीं कर सकता।"
+
+msgid "A new development plan must be a draft."
+msgstr "नई विकास योजना का मसौदा होना आवश्यक है।"
+
+msgid "A rejected request cannot create an assignment."
+msgstr "अस्वीकृत अनुरोध से असाइनमेंट नहीं बनाया जा सकता।"
+
+msgid "Add a milestone before requesting review."
+msgstr "समीक्षा का अनुरोध करने से पहले एक पड़ाव जोड़ें।"
+
+msgid "Add at least one required learning step."
+msgstr "कम से कम एक अनिवार्य शिक्षण चरण जोड़ें।"
+
+msgid "Add milestones only to a draft plan."
+msgstr "पड़ाव केवल योजना के मसौदे में जोड़ें।"
+
+msgid "An active request for this training already exists."
+msgstr "इस प्रशिक्षण के लिए एक सक्रिय अनुरोध पहले से मौजूद है।"
+
+msgid "An existing course request must use the requested course."
+msgstr "मौजूदा पाठ्यक्रम के अनुरोध में वही पाठ्यक्रम चुनें।"
+
+msgid "Approved milestones cannot be deleted."
+msgstr "स्वीकृत पड़ाव हटाए नहीं जा सकते।"
+
+msgid "Choose a course or describe the training need."
+msgstr "पाठ्यक्रम चुनें या प्रशिक्षण की आवश्यकता बताएँ।"
+
+msgid "Choose a decision and enter the reason."
+msgstr "निर्णय चुनें और उसका कारण दर्ज करें।"
+
+msgid "Choose a different authorized reviewer for this employee."
+msgstr "इस कर्मचारी के लिए कोई अन्य अधिकृत समीक्षक चुनें।"
+
+msgid "Choose a milestone for this employee."
+msgstr "इस कर्मचारी के लिए एक पड़ाव चुनें।"
+
+msgid "Choose a published learning path."
+msgstr "एक प्रकाशित सीखने का पथ चुनें।"
+
+msgid "Choose a training recommendation that matches this employee and milestone."
+msgstr "इस कर्मचारी और पड़ाव से मेल खाने वाली प्रशिक्षण अनुशंसा चुनें।"
+
+msgid "Choose a valid development plan action."
+msgstr "विकास योजना के लिए मान्य कार्रवाई चुनें।"
+
+msgid "Choose a valid milestone status."
+msgstr "पड़ाव की मान्य स्थिति चुनें।"
+
+msgid "Choose active training."
+msgstr "सक्रिय प्रशिक्षण चुनें।"
+
+msgid "Choose an active eligible job role."
+msgstr "एक सक्रिय पात्र कार्य भूमिका चुनें।"
+
+msgid "Choose an active, published training version."
+msgstr "प्रशिक्षण का सक्रिय और प्रकाशित संस्करण चुनें।"
+
+msgid "Choose an authorized milestone for this employee."
+msgstr "इस कर्मचारी का एक अधिकृत पड़ाव चुनें।"
+
+msgid "Choose an authorized training recommendation for this employee."
+msgstr "इस कर्मचारी के लिए एक अधिकृत प्रशिक्षण अनुशंसा चुनें।"
+
+msgid "Choose an existing prerequisite."
+msgstr "मौजूदा पूर्व-आवश्यकता चुनें।"
+
+msgid "Choose assignment evidence that belongs to this employee and training."
+msgstr "इस कर्मचारी और प्रशिक्षण से संबंधित असाइनमेंट का प्रमाण चुनें।"
+
+msgid "Choose existing training courses."
+msgstr "मौजूदा प्रशिक्षण पाठ्यक्रम चुनें।"
+
+msgid "Choose the training associated with the selected recommendation."
+msgstr "चुनी गई अनुशंसा से संबंधित प्रशिक्षण चुनें।"
+
+msgid "Complete the plan milestones first."
+msgstr "पहले योजना के पड़ाव पूरे करें।"
+
+msgid "Complete the training assignment before marking this milestone complete."
+msgstr "इस पड़ाव को पूरा चिह्नित करने से पहले प्रशिक्षण असाइनमेंट पूरा करें।"
+
+msgid "Deactivate training prerequisites instead of deleting them."
+msgstr "प्रशिक्षण की पूर्व-आवश्यकताएँ हटाने के बजाय निष्क्रिय करें।"
+
+msgid "Development plan history cannot be deleted."
+msgstr "विकास योजना का इतिहास हटाया नहीं जा सकता।"
+
+msgid "Enter a learning path title."
+msgstr "सीखने के पथ का शीर्षक दर्ज करें।"
+
+msgid "Enter a milestone title and activity."
+msgstr "पड़ाव का शीर्षक और गतिविधि दर्ज करें।"
+
+msgid "Enter a plan title and development objectives."
+msgstr "योजना का शीर्षक और विकास के उद्देश्य दर्ज करें।"
+
+msgid "Enter the reason for this decision."
+msgstr "इस निर्णय का कारण दर्ज करें।"
+
+msgid "Every learning step needs active, published training."
+msgstr "सीखने के हर चरण में सक्रिय और प्रकाशित प्रशिक्षण होना चाहिए।"
+
+msgid "Explain why this training is needed."
+msgstr "बताएँ कि इस प्रशिक्षण की आवश्यकता क्यों है।"
+
+msgid "Learning path enrollment history cannot be deleted."
+msgstr "सीखने के पथ का नामांकन इतिहास हटाया नहीं जा सकता।"
+
+msgid "Learning path history cannot be deleted."
+msgstr "सीखने के पथ का इतिहास हटाया नहीं जा सकता।"
+
+msgid "Leave the date blank to use the existing assignment deadline."
+msgstr "मौजूदा असाइनमेंट की समय-सीमा उपयोग करने के लिए तिथि खाली छोड़ें।"
+
+msgid "Mandatory role training cannot use prerequisites until a company policy for this combination is approved."
+msgstr "इस संयोजन के लिए कंपनी की नीति स्वीकृत होने तक भूमिका के अनिवार्य प्रशिक्षण में पूर्व-आवश्यकताएँ लागू नहीं हो सकतीं।"
+
+msgid "Only a published learning path can be retired."
+msgstr "केवल प्रकाशित सीखने का पथ ही सेवानिवृत्त किया जा सकता है।"
+
+msgid "Only draft development plans can be edited."
+msgstr "केवल विकास योजनाओं के मसौदे संपादित किए जा सकते हैं।"
+
+msgid "Only draft learning paths can be edited."
+msgstr "केवल सीखने के पथ के मसौदे संपादित किए जा सकते हैं।"
+
+msgid "Published learning steps cannot be changed."
+msgstr "सीखने के प्रकाशित चरण बदले नहीं जा सकते।"
+
+msgid "Published learning steps cannot be deleted."
+msgstr "सीखने के प्रकाशित चरण हटाए नहीं जा सकते।"
+
+msgid "Record milestone progress only for an active plan."
+msgstr "पड़ाव की प्रगति केवल सक्रिय योजना के लिए दर्ज करें।"
+
+msgid "Save a draft before publishing."
+msgstr "प्रकाशित करने से पहले मसौदा सहेजें।"
+
+msgid "Select a published or retired previous revision."
+msgstr "कोई प्रकाशित या सेवानिवृत्त पिछला संशोधन चुनें।"
+
+msgid "Set a deadline only when the request can become an assignment."
+msgstr "समय-सीमा तभी तय करें जब अनुरोध से असाइनमेंट बनाया जा सके।"
+
+msgid "The assignment does not match this request."
+msgstr "असाइनमेंट इस अनुरोध से मेल नहीं खाता।"
+
+msgid "The available versions changed. Reload and try again."
+msgstr "उपलब्ध संस्करण बदल गए हैं। पृष्ठ फिर से लोड करें और दोबारा प्रयास करें।"
+
+msgid "The end date cannot be before the start date."
+msgstr "समाप्ति तिथि प्रारंभ तिथि से पहले नहीं हो सकती।"
+
+msgid "The target date must fall within the plan period."
+msgstr "लक्ष्य तिथि योजना की अवधि के भीतर होनी चाहिए।"
+
+msgid "This development plan cannot move to the selected status."
+msgstr "यह विकास योजना चुनी गई स्थिति में नहीं जा सकती।"
+
+msgid "This employee has not completed the required prerequisite training."
+msgstr "इस कर्मचारी ने ज़रूरी पूर्व-प्रशिक्षण पूरा नहीं किया है।"
+
+msgid "This employee is not eligible for the learning path."
+msgstr "यह कर्मचारी इस सीखने के पथ के लिए पात्र नहीं है।"
+
+msgid "This prerequisite would create a cycle."
+msgstr "यह पूर्व-आवश्यकता प्रशिक्षण निर्भरताओं में चक्र बना देगी।"
+
+msgid "This request already has a recorded decision."
+msgstr "इस अनुरोध का निर्णय पहले ही दर्ज है।"
+
+msgid "This training is being updated. Reload and try again."
+msgstr "यह प्रशिक्षण अपडेट हो रहा है। पृष्ठ फिर से लोड करें और दोबारा प्रयास करें।"
+
+msgid "Training cannot be its own prerequisite."
+msgstr "प्रशिक्षण स्वयं की पूर्व-आवश्यकता नहीं हो सकता।"
+
+msgid "Training request history cannot be deleted."
+msgstr "प्रशिक्षण अनुरोध का इतिहास हटाया नहीं जा सकता।"
+
+msgid "Use an active course with a published version as the prerequisite."
+msgstr "पूर्व-आवश्यकता के रूप में प्रकाशित संस्करण वाला सक्रिय पाठ्यक्रम चुनें।"
+
+msgid "You cannot approve or reject your own request or a request for yourself."
+msgstr "आप अपना या अपने लिए किया गया अनुरोध स्वीकृत या अस्वीकृत नहीं कर सकते।"
+
+msgid "Send at most 40 responses."
+msgstr "अधिकतम 40 उत्तर भेजें।"
+
+msgid "The record changed during this operation. Refresh and try again."
+msgstr "इस कार्रवाई के दौरान रिकॉर्ड बदल गया। फिर से लोड करें और दोबारा प्रयास करें।"
+
+msgid "The request contains unsupported fields."
+msgstr "अनुरोध में असमर्थित फ़ील्ड हैं।"
+
+msgid "A milestone referenced by a training request cannot be removed."
+msgstr "प्रशिक्षण अनुरोध में उल्लिखित पड़ाव हटाया नहीं जा सकता।"
+
+msgid "A new training request must be pending review."
+msgstr "नए प्रशिक्षण अनुरोध की समीक्षा लंबित होनी चाहिए।"
+
+msgid "A training decision requires a reviewer and reason."
+msgstr "प्रशिक्षण के निर्णय के लिए समीक्षक और कारण आवश्यक हैं।"
+
+msgid "Choose an active course with a published version."
+msgstr "प्रकाशित संस्करण वाला सक्रिय पाठ्यक्रम चुनें।"
+
+msgid "Remove learning step"
+msgstr "सीखने का चरण हटाएँ"
+
+msgid "Remove milestone"
+msgstr "पड़ाव हटाएँ"
+
+msgid "You do not have permission to copy this version's practical checklist or feedback questions."
+msgstr "आपको इस संस्करण की व्यावहारिक जाँचसूची या प्रतिक्रिया के प्रश्नों की प्रतिलिपि बनाने की अनुमति नहीं है।"

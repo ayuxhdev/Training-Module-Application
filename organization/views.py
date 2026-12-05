@@ -217,6 +217,14 @@ class EmployeeDetailView(LoginRequiredMixin, DetailView):
 			learning=employee_learning_history(self.request.user, employee),
 		)
 		actor = self.request.user
+		from .competency_services import matrix_employees, visible_followups
+		from .development_services import visible_plans
+
+		context.update(
+			development_followups=visible_followups(actor).filter(employee_id=employee.pk).order_by("-scheduled_for", "-pk")[:5],
+			development_plans=visible_plans(actor).filter(employee_id=employee.pk).order_by("-pk")[:5],
+			can_view_competencies=matrix_employees(actor, employee_id=employee.pk).exists(),
+		)
 		if actor.has_perm(VIEW_EVALUATIONS):
 			context.update(
 				performance_history=visible_evaluations(actor).filter(employee=employee).order_by("-period_end", "-pk")[:5],

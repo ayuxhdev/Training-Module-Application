@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ title }} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <header class="page-header">
+    <div class="page-header-main"><h1>{{ title }}</h1></div>
+  </header>
+  {% include "organization/development/navigation.html" %}
+  <section class="org-panel" aria-label="{{ title }}">
+    <form method="post" class="form-stack org-form">
+      {% csrf_token %}
+      {% include "organization/development/fields.html" %}
+      <div class="org-form-actions">
+        <button type="submit" class="btn btn-primary">{% translate "Save" %}</button>
+        <a class="btn btn-secondary" href="{% url back %}">{% translate "Cancel" %}</a>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

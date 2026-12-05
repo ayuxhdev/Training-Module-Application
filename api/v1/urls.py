@@ -1,4 +1,4 @@
-from django.urls import path, re_path
+from django.urls import include, path, re_path
 
 from .views import APINotFoundView, APIStatusView
 from .auth_views import EmployeeLoginView, EmployeeRefreshView, EmployeeLogoutView, EmployeeMeView
@@ -66,6 +66,7 @@ from .learning_views import (
 app_name = "v1"
 
 urlpatterns = [
+    path("development/", include("api.v1.development_urls")),
     path("status/", APIStatusView.as_view(), name="status"),
     path("auth/login/", EmployeeLoginView.as_view(), name="auth-login"),
     path("auth/refresh/", EmployeeRefreshView.as_view(), name="auth-refresh"),

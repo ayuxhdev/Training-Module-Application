@@ -54,11 +54,17 @@
           <article class="card" aria-labelledby="notification-{{ notification.pk }}-title">
             <div class="card-body">
               <span class="status-badge{% if notification.read_at %} status-badge--neutral{% endif %}">{% if notification.read_at %}{% translate "Read" %}{% else %}{% translate "Unread" %}{% endif %}</span>
-              <h2 id="notification-{{ notification.pk }}-title">{{ notification.title }}</h2>
-              <p>{{ notification.message|linebreaksbr }}</p>
+              <h2 id="notification-{{ notification.pk }}-title">{% if notification.development_followup_id %}{% translate "Development follow-up" %}{% else %}{{ notification.title }}{% endif %}</h2>
+              {% if notification.development_followup_id %}
+                <p>{% translate "A development follow-up was scheduled. Open Development to see the details." %}</p>
+              {% else %}
+                <p>{{ notification.message|linebreaksbr }}</p>
+              {% endif %}
               <p class="muted"><time datetime="{{ notification.created_at|date:'c' }}">{{ notification.created_at|date:"M j, Y, H:i" }}</time></p>
               <div class="page-header-actions">
-                {% if item.can_open_assignment %}
+                {% if notification.development_followup_id %}
+                  <a class="btn btn-secondary" href="{% url 'competency:followups' %}">{% translate "Development follow-ups" %}</a>
+                {% elif item.can_open_assignment %}
                   <a class="btn btn-secondary" href="{% url 'training:assignment-detail' notification.assignment_id %}" aria-label="{% blocktranslate with title=notification.title %}View assignment for {{ title }}{% endblocktranslate %}">{% translate "View assignment" %}</a>
                 {% else %}
                   <span class="muted">{% translate "Assignment unavailable with your current access." %}</span>

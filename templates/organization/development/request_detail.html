@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ item.training.catalog_title|default:item.requested_title }} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <header class="page-header">
+    <div class="page-header-main"><h1>{{ item.training.catalog_title|default:item.requested_title }}</h1></div>
+    <div class="page-header-actions">
+      {% if can_review %}<a class="btn btn-primary" href="{% url 'development:request-review' item.pk %}">{% translate "Review training request" %}</a>{% endif %}
+    </div>
+  </header>
+  {% include "organization/development/navigation.html" %}
+  <section class="org-panel" aria-labelledby="request-heading">
+    <header class="org-panel-heading"><h2 id="request-heading">{% translate "Training request details" %}</h2></header>
+    <div class="org-panel-body">
+      <dl class="detail-list">
+        <div><dt>{% translate "Employee" %}</dt><dd>{{ item.employee.display_name }}</dd></div>
+        <div><dt>{% translate "Status" %}</dt><dd>{{ item.get_status_display }}</dd></div>
+        <div><dt>{% translate "Requested by" %}</dt><dd>{{ item.requested_by.get_username }}</dd></div>
+        <div><dt>{% translate "Request date" %}</dt><dd>{{ item.created_at|date:"DATETIME_FORMAT" }}</dd></div>
+        {% if item.competency %}<div><dt>{% translate "Competency" %}</dt><dd>{{ item.competency.name }}</dd></div>{% endif %}
+        {% if item.milestone %}<div><dt>{% translate "Development milestone" %}</dt><dd>{{ item.milestone.title }}</dd></div>{% endif %}
+        {% if item.reviewer %}<div><dt>{% translate "Reviewer" %}</dt><dd>{{ item.reviewer.get_username }}</dd></div>{% endif %}
+        {% if item.reviewed_at %}<div><dt>{% translate "Review date" %}</dt><dd>{{ item.reviewed_at|date:"DATETIME_FORMAT" }}</dd></div>{% endif %}
+      </dl>
+      <h3>{% translate "Business justification" %}</h3>
+      {{ item.justification|linebreaks }}
+      {% if item.reason %}<h3>{% translate "Decision reason" %}</h3>{{ item.reason|linebreaks }}{% endif %}
+      {% if item.assignment_id %}<p><a href="{% url 'training:assignment-detail' item.assignment_id %}">{% translate "View assignment" %}</a></p>{% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

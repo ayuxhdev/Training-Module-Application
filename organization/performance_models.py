@@ -167,6 +167,7 @@ class EvaluationCompetency(TimestampedModel):
     competency = models.ForeignKey(Competency, on_delete=models.PROTECT, related_name="evaluation_items")
     competency_name_snapshot = models.CharField(max_length=120, editable=False)
     competency_description_snapshot = models.TextField(blank=True, editable=False)
+    scale_id_snapshot = models.PositiveBigIntegerField(null=True, editable=False)
     scale_name_snapshot = models.CharField(max_length=120, editable=False)
     expected_value = models.PositiveSmallIntegerField(editable=False)
     expected_label = models.CharField(max_length=120, editable=False)
@@ -196,7 +197,7 @@ class EvaluationCompetency(TimestampedModel):
         super().clean()
         self.require_unchanged(self.original(), [
             "evaluation_id", "competency_id", "competency_name_snapshot", "competency_description_snapshot",
-            "scale_name_snapshot", "expected_value", "expected_label", "rating_options",
+            "scale_id_snapshot", "scale_name_snapshot", "expected_value", "expected_label", "rating_options",
         ])
         require(
             self.evaluation.status == PerformanceEvaluation.Status.DRAFT,
