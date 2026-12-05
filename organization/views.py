@@ -31,6 +31,9 @@ from .forms import (
 	may_manage_linked_user,
 )
 from .models import Department, Employee, JobRole
+from .performance_services import (
+	EVALUATE, VIEW_EVALUATIONS, evaluation_employees, visible_evaluations, visible_training_needs,
+)
 from .profile_access import can_edit_private_profile, can_view_private_profile, require_private_profile_write
 from .profile_history import employee_learning_history, employee_team
 from .scopes import employee_scope
@@ -213,7 +216,16 @@ class EmployeeDetailView(LoginRequiredMixin, DetailView):
 			),
 			learning=employee_learning_history(self.request.user, employee),
 		)
-		if can_view_private_profile(self.request.user):
+		actor = self.request.user
+		if actor.has_perm(VIEW_EVALUATIONS):
+			context.update(
+				performance_history=visible_evaluations(actor).filter(employee=employee).order_by("-period_end", "-pk")[:5],
+				performance_needs=visible_training_needs(actor).filter(
+					evaluation_item__evaluation__employee=employee,
+				).select_related("training").order_by("-pk")[:5],
+				performance_create_allowed=actor.has_perm(EVALUATE) and evaluation_employees(actor).filter(pk=employee.pk).exists(),
+			)
+		if can_view_private_profile(actor):
 			context.update(
 				show_private_profile=True,
 				qualifications=employee.qualifications.all(),

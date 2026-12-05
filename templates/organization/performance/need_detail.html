@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Training recommendation | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <header class="page-header">
+    <div class="page-header-main">
+      <h1>{{ need.training.catalog_title }}</h1><p class="muted">Training recommendation · {{ need.get_status_display }}</p>
+    </div>
+    <a class="btn btn-secondary" href="{% url 'organization:performance-needs' %}">Back to training needs</a>
+  </header>
+  {% if review_error %}<div role="alert">{{ review_error }}</div>{% endif %}
+  <section class="org-panel" aria-labelledby="need-details-heading">
+    <header class="org-panel-heading"><h2 id="need-details-heading">Recommendation details</h2></header>
+    <dl class="org-profile">
+      <div><dt>Employee</dt><dd>{{ need.evaluation_item.evaluation.employee.display_name }}</dd></div>
+      <div><dt>Competency</dt><dd>{{ need.evaluation_item.competency_name_snapshot }}</dd></div>
+      <div><dt>Evaluation</dt><dd><a href="{% url 'organization:performance-evaluation' need.evaluation_item.evaluation_id %}">View originating evaluation</a></dd></div>
+      <div><dt>Reason</dt><dd>{{ need.reason|linebreaksbr }}</dd></div>
+      {% if need.reviewed_at %}
+        <div><dt>Reviewed by</dt><dd>{{ need.reviewed_by.get_username }}</dd></div>
+        <div><dt>Reviewed on</dt><dd>{{ need.reviewed_at|date:"Y-m-d H:i" }}</dd></div>
+        <div><dt>Review remarks</dt><dd>{{ need.review_remarks|default:"None"|linebreaksbr }}</dd></div>
+      {% endif %}
+      {% if need.assignment_id %}
+        <div><dt>Assignment</dt><dd>
+          {% if show_assignment_link %}<a href="{% url 'training:assignment-detail' need.assignment_id %}">{% endif %}
+          {{ need.assignment.training_version.title }} (version {{ need.assignment.training_version.version_number }})
+          {% if show_assignment_link %}</a>{% endif %}
+        </dd></div>
+        <div><dt>Deadline</dt><dd>{{ need.assignment.due_at|date:"Y-m-d"|default:"No due date" }}</dd></div>
+      {% endif %}
+    </dl>
+  </section>
+  {% if form %}
+    <section class="org-panel org-editor" aria-labelledby="review-heading">
+      <header class="org-panel-heading"><h2 id="review-heading">Review recommendation</h2></header>
+      <form method="post" class="form-stack org-form">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="org-fields management-fields">
+          {% for field in form %}
+            {% include "components/management_field.html" with field=field %}
+          {% endfor %}
+        </div>
+        <div class="org-form-actions"><button class="btn btn-primary" type="submit">Record review</button></div>
+      </form>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

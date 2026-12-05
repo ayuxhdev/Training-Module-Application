@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Edit{% else %}Add{% endif %} configuration | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace">
+  <header class="page-header">
+    <div class="page-header-main">
+      <h1>{% if is_edit %}Edit record{% else %}Add record{% endif %}</h1><p class="muted">{{ title }}</p>
+    </div>
+    <a class="btn btn-secondary" href="{% url 'organization:performance-configuration-section' section %}">Back to {{ title|lower }}</a>
+  </header>
+  <section class="org-panel org-editor" aria-labelledby="configuration-form-heading">
+    <header class="org-panel-heading"><h2 id="configuration-form-heading">Configuration details</h2></header>
+    <form method="post" class="form-stack org-form">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="org-fields management-fields">
+        {% for field in form %}
+          {% include "components/management_field.html" with field=field %}
+        {% endfor %}
+      </div>
+      <div class="org-form-actions"><button class="btn btn-primary" type="submit">Save configuration</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

@@ -10,6 +10,9 @@ from django.utils import timezone
 
 from config.model_utils import TimestampedModel, protect_delete, require
 
+# Import the separate performance models for Django app discovery.
+from . import performance_models  # noqa: F401
+
 
 def validate_birth_date(value):
     if value > timezone.localdate():

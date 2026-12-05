@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Performance evaluations | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <header class="page-header">
+    <div class="page-header-main"><h1>Performance evaluations</h1></div>
+    <div class="page-header-actions">
+      {% if perms.organization.evaluate_employees %}
+        <a class="btn btn-primary" href="{% url 'organization:performance-evaluation-create' %}">Start evaluation</a>
+      {% endif %}
+    </div>
+  </header>
+  {% include "organization/performance/navigation.html" %}
+  <section class="org-panel" aria-labelledby="evaluations-heading">
+    <header class="org-panel-heading"><h2 id="evaluations-heading">Evaluations in your scope</h2></header>
+    <div class="org-panel-body">
+      {% if page_obj.object_list %}
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Performance evaluations">
+          <table class="org-table">
+            <thead><tr><th scope="col">Employee</th><th scope="col">Period</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+              {% for evaluation in page_obj %}
+                <tr>
+                  <th scope="row"><a href="{% url 'organization:performance-evaluation' evaluation.pk %}">{{ evaluation.employee.display_name }}</a></th>
+                  <td>{{ evaluation.period_start|date:"Y-m-d" }} to {{ evaluation.period_end|date:"Y-m-d" }}</td>
+                  <td>{{ evaluation.get_status_display }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include "organization/performance/pagination.html" with label="Evaluation pages" %}
+      {% else %}
+        <p class="empty-state">No evaluations are visible in your scope.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

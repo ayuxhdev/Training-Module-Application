@@ -1,0 +1,32 @@
+{% if performance_history or performance_create_allowed %}
+  <section class="org-panel" aria-labelledby="employee-performance-heading">
+    <header class="org-panel-heading">
+      <h2 id="employee-performance-heading">Performance and training needs</h2>
+      {% if performance_create_allowed %}
+        <a class="btn btn-secondary" href="{% url 'organization:performance-evaluation-create' %}?employee={{ employee.pk }}">Start evaluation</a>
+      {% endif %}
+    </header>
+    <div class="org-panel-body">
+      {% if performance_history %}
+        <ul>
+          {% for evaluation in performance_history %}
+            <li>
+              <a href="{% url 'organization:performance-evaluation' evaluation.pk %}">{{ evaluation.period_start|date:"Y-m-d" }} to {{ evaluation.period_end|date:"Y-m-d" }}</a>
+              · {{ evaluation.get_status_display }}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty-state">No evaluations are visible for this employee.</p>
+      {% endif %}
+      {% if performance_needs %}
+        <h3>Recent training needs</h3>
+        <ul>
+          {% for need in performance_needs %}
+            <li><a href="{% url 'organization:performance-need' need.pk %}">{{ need.training.catalog_title }}</a> · {{ need.get_status_display }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  </section>
+{% endif %}
