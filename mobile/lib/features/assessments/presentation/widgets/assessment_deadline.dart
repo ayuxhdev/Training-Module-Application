@@ -8,7 +8,14 @@ import 'package:training_app/features/assessments/domain/models/assessment.dart'
 class AssessmentDeadline extends StatefulWidget {
   final AssessmentAttemptSummary summary;
   final DateTime Function()? now;
-  const AssessmentDeadline({super.key, required this.summary, this.now});
+  final VoidCallback? onDeadline;
+
+  const AssessmentDeadline({
+    super.key,
+    required this.summary,
+    this.now,
+    this.onDeadline,
+  });
 
   @override
   State<AssessmentDeadline> createState() => _AssessmentDeadlineState();
@@ -19,6 +26,7 @@ class _AssessmentDeadlineState extends State<AssessmentDeadline>
   Timer? _timer;
   int _seconds = 0, _announcedLevel = 0;
   bool _foreground = true;
+  bool _expiryNotified = false;
   String? _announcement;
 
   @override
@@ -53,6 +61,14 @@ class _AssessmentDeadlineState extends State<AssessmentDeadline>
         widget.summary.isClosed) {
       return;
     }
+    if (_seconds == 0 && !_expiryNotified && widget.onDeadline != null) {
+      _expiryNotified = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _foreground) widget.onDeadline?.call();
+      });
+    } else if (_seconds > 0) {
+      _expiryNotified = false;
+    }
     final level = _seconds == 0
         ? 3
         : _seconds <= 60
@@ -65,7 +81,7 @@ class _AssessmentDeadlineState extends State<AssessmentDeadline>
     _announcement = switch (level) {
       1 => '2 minutes or less remaining.',
       2 => '1 minute or less remaining.',
-      _ => 'Deadline reached. Submit to confirm the result with the server.',
+      _ => _deadlineMessage,
     };
   }
 
@@ -74,6 +90,7 @@ class _AssessmentDeadlineState extends State<AssessmentDeadline>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.summary.id != widget.summary.id) {
       _announcedLevel = 0;
+      _expiryNotified = false;
       _announcement = null;
     }
     _configure();
@@ -92,6 +109,10 @@ class _AssessmentDeadlineState extends State<AssessmentDeadline>
     super.dispose();
   }
 
+  String get _deadlineMessage => widget.onDeadline == null
+      ? 'Deadline reached. Submit to confirm the result with the server.'
+      : 'Deadline reached. Checking the saved answers with the server.';
+
   @override
   Widget build(BuildContext context) {
     if (widget.summary.deadlineAt == null || widget.summary.isClosed) {
@@ -108,7 +129,7 @@ class _AssessmentDeadlineState extends State<AssessmentDeadline>
             icon: _seconds <= 60 ? Icons.alarm_rounded : Icons.schedule_rounded,
             isError: _seconds <= 60,
             message: _seconds == 0
-                ? 'Deadline reached. Submit to confirm the result with the server.'
+                ? _deadlineMessage
                 : 'Time remaining: ${_seconds ~/ 60}:${(_seconds % 60).toString().padLeft(2, '0')}',
           ),
           Semantics(

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load tz %}
+{% block title %}{{ attempt.assessment.title }} | Examination result | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="catalog-workspace">
+  <nav aria-label="Breadcrumb">
+    <ol class="breadcrumbs">
+      <li><a href="{% url 'training:assignment-detail' attempt.assignment_id %}">Assignment</a></li>
+      <li><a href="{% url 'assessments:learner-overview' attempt.assignment_id attempt.assessment_id %}">{{ attempt.assessment.title }}</a></li>
+      <li aria-current="page">Attempt {{ attempt.attempt_number }} result</li>
+    </ol>
+  </nav>
+  <header class="page-header">
+    <div class="page-header-main">
+      <h1>{{ attempt.assessment.title }} result</h1>
+      <p class="muted">Attempt {{ attempt.attempt_number }}</p>
+    </div>
+    <div class="header-badges">
+      <span class="status-badge {% if attempt.passed %}status-completed{% elif attempt.status == 'PENDING_REVIEW' %}status-in_progress{% else %}status-inactive{% endif %}">
+        {% if attempt.passed is True %}Passed{% elif attempt.passed is False %}Not passed{% else %}{{ attempt.get_status_display }}{% endif %}
+      </span>
+    </div>
+  </header>
+
+  {% if attempt.status == 'PENDING_REVIEW' %}
+    <p class="catalog-notice" role="status">Your exam was recorded. Descriptive answers are waiting for evaluation.</p>
+  {% elif attempt.status == 'ABANDONED' %}
+    <p class="catalog-notice" role="status">This assignment no longer accepts examination attempts.</p>
+  {% elif attempt.score_points is not None %}
+    <div class="result-metrics-grid">
+      <div class="result-metric-card">
+        <span class="result-score-label">Total scored marks</span>
+        <p><strong>{{ attempt.score_points }} / {{ attempt.maximum_points }}</strong></p>
+      </div>
+      <div class="result-metric-card">
+        <span class="result-score-label">Passing requirements</span>
+        <p><strong>100% objective accuracy and the required descriptive marks</strong></p>
+      </div>
+    </div>
+  {% endif %}
+  {% if attempt.finalization_reason == 'DEADLINE' %}
+    <p class="catalog-notice" role="status">Time expired. The server submitted your saved answers.</p>
+  {% endif %}
+  {% if attempt.submitted_at %}
+    <p>Recorded <time datetime="{{ attempt.submitted_at|date:'c' }}">{{ attempt.submitted_at|localtime|date:"Y-m-d H:i T" }}</time>.</p>
+  {% endif %}
+  <p>
+    <a class="btn btn-primary" href="{% url 'assessments:learner-overview' attempt.assignment_id attempt.assessment_id %}">View attempts and next steps</a>
+    <a class="btn btn-secondary" href="{% url 'training:assignment-detail' attempt.assignment_id %}">Back to assignment</a>
+  </p>
+</div>
+{% endblock %}

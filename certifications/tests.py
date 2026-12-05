@@ -13,7 +13,7 @@ from django.utils import timezone
 from assessments.models import Assessment, AssessmentAttempt, AssessmentQuestion, AttemptAnswer
 from assessments.views import _try_complete_assignment
 from audit.models import AuditLog
-from config.model_test_utils import CurriculumTestCase
+from config.model_test_utils import CurriculumTestCase, save_historical_publication
 from organization.models import Employee
 from training.models import Lesson, LessonProgress, Module, Training, TrainingAssignment, TrainingVersion
 from .models import Certificate
@@ -399,7 +399,7 @@ class CertificatePrintTests(CurriculumTestCase):
         long_version.status = "PUBLISHED"
         long_version.published_at = self.now
         long_version.published_by = self.user
-        long_version.save()
+        save_historical_publication(long_version)
 
         assignment = TrainingAssignment.objects.create(
             employee=self.employee, training_version=long_version,

@@ -55,6 +55,7 @@ class Certificate(TimestampedModel):
                 self.require_frozen(old)
         else:
             from assessments.models import AssessmentAttempt
+            from assessments.qualification import qualifying_attempts
             from training.models import TrainingAssignment, TrainingVersion
             assignment = TrainingAssignment.objects.select_related("employee").get(pk=self.assignment_id)
             from training.physical_services import qualifying_participation
@@ -76,16 +77,18 @@ class Certificate(TimestampedModel):
             )
             require(self.issued_at >= assignment.completed_at, "Certificate issuance must follow completion.")
             if version.uses_digital_delivery:
-                attempt = AssessmentAttempt.objects.select_related("assessment").get(pk=self.qualifying_final_attempt_id)
+                attempt = qualifying_attempts(AssessmentAttempt.objects.select_related("assessment")).filter(
+                    pk=self.qualifying_final_attempt_id,
+                ).first()
+                require(attempt is not None, "A certificate requires a qualifying passing final-assessment attempt.")
                 require(
                     attempt.assignment_id == assignment.pk and attempt.assessment.training_version_id == version.pk,
                     "The qualifying attempt must belong to the exact assignment and version.",
                 )
                 require(
-                    attempt.status == AssessmentAttempt.Status.SUBMITTED and attempt.passed and
                     attempt.assessment.kind == "FINAL" and attempt.submitted_at is not None and
                     self.issued_at >= attempt.submitted_at,
-                    "A certificate requires a prior submitted, passing final-assessment attempt.",
+                    "Certificate issuance must follow the qualifying final-assessment attempt.",
                 )
             if version.uses_physical_delivery:
                 require(

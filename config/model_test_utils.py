@@ -8,12 +8,33 @@ import tempfile
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.db import models
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from assessments.models import Assessment, AssessmentAttempt, AssessmentQuestion, AttemptAnswer, Question, QuestionOption, QuestionRevision
 from organization.models import Department, Employee, JobRole
 from training.models import Lesson, LessonProgress, Module, Training, TrainingAssignment, TrainingVersion
+
+
+def save_historical_publication(version):
+    """Load a pre-A7 digital or hybrid publication in tests that exercise historical behavior."""
+    if (
+        not version.pk or version.revised_final or not version.uses_digital_delivery
+        or version.status != TrainingVersion.Status.PUBLISHED
+        or not version.published_at or not version.published_by_id
+        or not version.modules.exists() or version.assessments.filter(kind=Assessment.Kind.FINAL).count() != 1
+    ):
+        raise ValueError("Expected a complete, historical test curriculum.")
+    version.validate_physical_configuration()
+    for module in version.modules.all():
+        if not module.lessons.exists():
+            raise ValueError("Historical test modules require lessons.")
+        for lesson in module.lessons.all():
+            lesson.full_clean()
+    for assessment in version.assessments.all():
+        assessment.validate_for_publication(advanced=False)
+    models.Model.save(version, update_fields=["status", "published_at", "published_by"])
 
 
 class CurriculumTestCase(TestCase):
@@ -64,7 +85,7 @@ class CurriculumTestCase(TestCase):
         cls.version.status = "PUBLISHED"
         cls.version.published_at = cls.now
         cls.version.published_by = cls.user
-        cls.version.save()
+        save_historical_publication(cls.version)
         cls.assignment = TrainingAssignment.objects.create(employee=cls.employee, training_version=cls.version,
                     department_at_assignment=cls.department, job_role_at_assignment=cls.role, assigned_by=cls.user,
                     assigned_at=cls.now, started_at=cls.now, status="IN_PROGRESS")

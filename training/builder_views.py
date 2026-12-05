@@ -161,8 +161,8 @@ def _default_final_assessment():
         "max_attempts": 3,
         "time_limit_minutes": None,
         "is_required": True,
-        "shuffle_questions": False,
-        "shuffle_options": False,
+        "shuffle_questions": True,
+        "shuffle_options": True,
         "questions": [],
     }
 
@@ -193,6 +193,8 @@ def _normalize_question_for_ui(raw_q, prefix, index, bank_by_rev_id=None):
         q["use_bank_revision"] = is_frozen
     q["question_type"] = q.get("question_type") or "SINGLE_CHOICE"
     q["points"] = str(q.get("points") if q.get("points") not in (None, "") else "1.00")
+    q["evaluation_criteria"] = q.get("evaluation_criteria") or ""
+    q["minimum_passing_points"] = q.get("minimum_passing_points") if q.get("minimum_passing_points") is not None else ""
     q["prompt"] = q.get("prompt") or ""
     q["explanation"] = q.get("explanation") or ""
     q["code"] = q.get("code") or ""
@@ -206,7 +208,7 @@ def _normalize_question_for_ui(raw_q, prefix, index, bank_by_rev_id=None):
             "text": opt.get("text") or "",
             "is_correct": bool(opt.get("is_correct")),
         })
-    if not options and not is_frozen and q["question_type"] in ("SINGLE_CHOICE", "TRUE_FALSE"):
+    if not options and not is_frozen and q["question_type"] in ("SINGLE_CHOICE", "TRUE_FALSE", "MULTIPLE_CHOICE"):
         if q["question_type"] == "TRUE_FALSE":
             options = [
                 {"id": None, "position": 1, "text": "True", "is_correct": True},
@@ -231,7 +233,7 @@ def _normalize_quiz_for_ui(raw_quiz, mod_idx, bank_by_rev_id=None):
             "pass_percentage": "80.00",
             "max_attempts": 3,
             "time_limit_minutes": None,
-            "is_required": True,
+            "is_required": False,
             "shuffle_questions": False,
             "shuffle_options": False,
             "questions": [],
@@ -241,7 +243,7 @@ def _normalize_quiz_for_ui(raw_quiz, mod_idx, bank_by_rev_id=None):
     quiz["title"] = quiz.get("title") or ""
     quiz["pass_percentage"] = str(quiz.get("pass_percentage") if quiz.get("pass_percentage") not in (None, "") else "80.00")
     quiz["max_attempts"] = quiz.get("max_attempts") if quiz.get("max_attempts") not in (None, "") else 3
-    quiz["is_required"] = bool(quiz.get("is_required", True))
+    quiz["is_required"] = bool(quiz.get("is_required", False))
     quiz["shuffle_questions"] = bool(quiz.get("shuffle_questions", False))
     quiz["shuffle_options"] = bool(quiz.get("shuffle_options", False))
     quiz["questions"] = [

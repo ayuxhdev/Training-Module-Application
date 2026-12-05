@@ -70,7 +70,7 @@
             </section>
           {% endif %}
 
-          {% if perms.training.view_training or perms.assessments.view_question or perms.training.manage_physical_sessions or perms.training.record_physical_attendance or perms.training.record_practical_evaluation %}
+          {% if perms.training.view_training or perms.assessments.view_question or perms.assessments.evaluate_descriptive or perms.training.manage_physical_sessions or perms.training.record_physical_attendance or perms.training.record_practical_evaluation %}
             <section class="nav-section" aria-labelledby="nav-curriculum-heading">
               <h2 id="nav-curriculum-heading" class="nav-section-heading">Curriculum</h2>
               <ul>
@@ -81,6 +81,9 @@
                   {% with prefix=current_route|slice:":9" %}
                     <li><a class="nav-link{% if prefix == 'physical-' %} is-active{% endif %}" href="{% url 'training:physical-session-list' %}"{% if prefix == 'physical-' %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="assignment" %}Physical sessions</a></li>
                   {% endwith %}
+                {% endif %}
+                {% if perms.assessments.evaluate_descriptive %}
+                  <li><a href="{% url 'assessments:exam-review-list' %}" class="nav-link{% if current_route == 'exam-review-list' or current_route == 'exam-review' %} is-active{% endif %}"{% if current_route == 'exam-review-list' or current_route == 'exam-review' %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="question" %}Exam evaluations</a></li>
                 {% endif %}
                 {% if perms.assessments.view_question %}
                   <li><a class="nav-link{% if current_route == 'question-list' or current_route == 'question-create' or current_route == 'question-detail' or current_route == 'question-update' or current_route == 'revision-create' or current_route == 'revision-detail' or current_route == 'revision-update' or current_route == 'revision-freeze' or current_route == 'assessment-list' or current_route == 'assessment-create' or current_route == 'assessment-detail' or current_route == 'assessment-update' or current_route == 'assessment-question-create' or current_route == 'assessment-question-update' %} is-active{% endif %}" href="{% url 'assessments:question-list' %}"{% if current_route == 'question-list' or current_route == 'question-create' or current_route == 'question-detail' or current_route == 'question-update' or current_route == 'revision-create' or current_route == 'revision-detail' or current_route == 'revision-update' or current_route == 'revision-freeze' or current_route == 'assessment-list' or current_route == 'assessment-create' or current_route == 'assessment-detail' or current_route == 'assessment-update' or current_route == 'assessment-question-create' or current_route == 'assessment-question-update' %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="question" %}Question bank</a></li>

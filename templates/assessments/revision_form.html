@@ -42,7 +42,7 @@
     <aside class="revision-notice" aria-label="Option configuration rules">
       <p>
         <strong>Option rules:</strong>
-        Single-choice questions need at least two choices and exactly one correct answer. True/False questions require exactly the "True" and "False" options with one marked as correct.
+        Single-choice questions need at least two choices and exactly one correct answer. Multiple-choice questions need at least two correct options and one incorrect option. True/False requires one correct option. Written questions have no answer options.
       </p>
     </aside>
 
@@ -55,7 +55,7 @@
 
       {% if options %}
         <h2>Answer options</h2>
-        <p class="muted" style="font-size: var(--font-size-sm); margin-top: 0;">Provide answer options and check exactly one correct option.</p>
+        <p class="muted" style="font-size: var(--font-size-sm); margin-top: 0;">Choose the correct option or options for the selected question type.</p>
 
         {{ options.management_form }}
 

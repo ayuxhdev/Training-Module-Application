@@ -11,7 +11,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from audit.models import AuditLog
-from config.model_test_utils import CurriculumTestCase
+from config.model_test_utils import CurriculumTestCase, save_historical_publication
 from notifications.models import Notification
 from organization.models import Department, Employee, JobRole
 from training.assignment_errors import is_duplicate_assignment
@@ -195,7 +195,7 @@ class AssignmentManagementAPITests(CurriculumTestCase):
         second.status = "PUBLISHED"
         second.published_at = timezone.now()
         second.published_by = self.user
-        second.save()
+        save_historical_publication(second)
         self.authenticate()
         first = self.client.get(self.versions_url + "?page_size=1")
         self.assertEqual(first.data, self.client.get(self.versions_url + "?page_size=1").data)

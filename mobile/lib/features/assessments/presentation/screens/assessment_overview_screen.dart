@@ -98,7 +98,12 @@ class _AssessmentCard extends StatelessWidget {
     final colors = theme.colorScheme;
     final item = assessment;
     final base = '/learning/assignments/$assignmentId/assessments/${item.id}';
-    final label = item.completed
+    final pendingReview = item.attempts.any(
+      (attempt) => attempt.status == AttemptStatus.pendingReview,
+    );
+    final label = pendingReview
+        ? 'Pending evaluation'
+        : item.completed
         ? 'Completed'
         : item.eligibility.canResume
         ? 'In progress'
@@ -171,7 +176,11 @@ class _AssessmentCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Passing score: ${item.passPercentage}%'),
+                Text(
+                  item.revisedExam
+                      ? 'Answer every objective question correctly. Written responses may require manual evaluation.'
+                      : 'Passing score: ${item.passPercentage}%',
+                ),
                 const SizedBox(height: 4),
                 Text(
                   'Attempts remaining: ${item.attemptsRemaining} of ${item.maxAttempts}',
@@ -179,6 +188,10 @@ class _AssessmentCard extends StatelessWidget {
                 if (item.timeLimitMinutes != null) ...[
                   const SizedBox(height: 4),
                   Text('Time limit: ${item.timeLimitMinutes} minutes'),
+                  if (item.revisedExam)
+                    const Text(
+                      'The timer keeps running when you leave. Only answers saved before the deadline are graded.',
+                    ),
                 ],
               ],
             ),
@@ -266,7 +279,9 @@ class _AssessmentCard extends StatelessWidget {
 String attemptLabel(AssessmentAttemptSummary attempt) =>
     switch (attempt.status) {
       AttemptStatus.inProgress => 'In progress',
-      AttemptStatus.expired => 'Expired',
+      AttemptStatus.pendingReview => 'Pending evaluation',
+      AttemptStatus.expired =>
+        attempt.passed == true ? 'Passed at deadline' : 'Expired',
       AttemptStatus.abandoned => 'Abandoned',
       AttemptStatus.submitted =>
         attempt.passed == true ? 'Passed' : 'Not passed',

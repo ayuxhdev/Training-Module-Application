@@ -18,14 +18,16 @@
     const activeRows = () => rows().filter(row => !field(row, "DELETE").checked);
     let previousType = type.value;
     let singleChoice = null;
+    const written = () => ["BEHAVIORAL", "DESCRIPTIVE"].includes(type.value);
+    const openOptions = () => ["SINGLE_CHOICE", "MULTIPLE_CHOICE"].includes(type.value);
 
     function sync() {
       const active = activeRows();
       const binary = type.value === "TRUE_FALSE";
-      add.hidden = binary;
+      add.hidden = binary || written();
       add.disabled = Number(total.value) >= Number(maximum?.value || 1000);
       rows().forEach(row => {
-        row.hidden = field(row, "DELETE").checked;
+        row.hidden = field(row, "DELETE").checked || written();
         const remove = row.querySelector("[data-remove-option]");
         remove.hidden = binary;
         remove.disabled = active.length <= 2;
@@ -40,7 +42,7 @@
     function enhance(row) {
       field(row, "DELETE").closest("p").hidden = true;
       field(row, "is_correct").addEventListener("change", event => {
-        if (event.target.checked) {
+        if (event.target.checked && type.value !== "MULTIPLE_CHOICE") {
           activeRows().filter(other => other !== row).forEach(other => {
             field(other, "is_correct").checked = false;
           });
@@ -65,18 +67,20 @@
     }
 
     function addOption() {
-      if (type.value !== "SINGLE_CHOICE") return null;
+      if (!openOptions()) return null;
       const row = appendOption();
       if (row) {
         sync();
         field(row, "text").focus();
-        status.textContent = `${activeRows().length} answer options. Select exactly one correct answer.`;
+        status.textContent = type.value === "MULTIPLE_CHOICE"
+          ? `${activeRows().length} answer options. Select all correct answers.`
+          : `${activeRows().length} answer options. Select exactly one correct answer.`;
       }
       return row;
     }
 
     function removeOption(row) {
-      if (type.value !== "SINGLE_CHOICE" || activeRows().length <= 2) return false;
+      if (!openOptions() || activeRows().length <= 2) return false;
       field(row, "DELETE").checked = true;
       sync();
       add.focus();
@@ -106,7 +110,19 @@
 
     function changeType() {
       if (type.value === previousType) return;
-      if (type.value === "TRUE_FALSE") {
+      if (written()) {
+        const current = activeRows();
+        const deleting = current.some(row => field(row, "text").value.trim());
+        if (deleting && !view.confirm(
+          "Remove the answer options when saving this written question? Switching back before saving restores the options."
+        )) {
+          type.value = previousType;
+          return;
+        }
+        singleChoice ??= snapshot();
+        current.forEach(row => { field(row, "DELETE").checked = true; });
+        status.textContent = "Written responses do not use answer options.";
+      } else if (type.value === "TRUE_FALSE") {
         const current = activeRows();
         const replacing = current.length > 2 || current.some((row, index) => {
           const text = field(row, "text").value.trim();
@@ -119,7 +135,7 @@
           type.value = previousType;
           return;
         }
-        singleChoice = snapshot();
+        singleChoice ??= snapshot();
         while (activeRows().length < 2) {
           if (!appendOption()) {
             restore(singleChoice);
@@ -143,7 +159,15 @@
         if (singleChoice) restore(singleChoice);
         else rows().forEach(row => { field(row, "text").readOnly = false; });
         singleChoice = null;
-        status.textContent = "Single Choice answers restored. You can add more options.";
+        const minimum = type.value === "MULTIPLE_CHOICE" ? 3 : 2;
+        while (activeRows().length < minimum && appendOption()) {}
+        if (type.value === "SINGLE_CHOICE") {
+          activeRows().filter(row => field(row, "is_correct").checked).slice(1)
+            .forEach(row => { field(row, "is_correct").checked = false; });
+        }
+        status.textContent = type.value === "MULTIPLE_CHOICE"
+          ? "Select all correct options. Include at least one incorrect option before freezing."
+          : "You can add more options. Select exactly one correct answer.";
       }
       previousType = type.value;
       sync();

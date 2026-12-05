@@ -104,12 +104,18 @@ class AssessmentManagementAPITests(CurriculumTestCase):
         self.assertEqual(response.data, {
             "id": response.data["id"], "training_version_id": self.draft.pk, "module_id": None,
             "kind": "FINAL", "title": "Final", "sequence": 1, "is_required": True,
-            "pass_percentage": "80.00", "max_attempts": 3, "time_limit_minutes": None,
+            "pass_percentage": "100.00", "max_attempts": 3, "time_limit_minutes": None,
+            "shuffle_questions": True, "shuffle_options": True,
         })
         event = AuditLog.objects.get(action="assessments.assessment.created")
         self.assertEqual(event.actor_id, self.user.pk)
         self.assertNotIn("options", json.dumps(event.after_data))
         self.assertFalse(hasattr(self.user, "employee"))
+
+    def test_final_settings_reject_more_than_three_attempts(self):
+        self.assert_field_error(self.client.post(self.assessments_url(), {
+            "kind": "FINAL", "title": "Final", "time_limit_minutes": 20, "max_attempts": 4,
+        }, format="json"), "max_attempts")
 
     def test_assessment_partial_update_preserves_values_and_noop_audit(self):
         with self.captureOnCommitCallbacks(execute=True):

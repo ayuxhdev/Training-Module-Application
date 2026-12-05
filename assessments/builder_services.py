@@ -18,18 +18,19 @@ from audit.services import audit_snapshot, record_event
 from .models import (
     Assessment,
     AssessmentQuestion,
+    LEGACY_OBJECTIVE_TYPES as QUIZ_QUESTION_TYPES,
+    OBJECTIVE_TYPES as OBJECTIVE_QUESTION_TYPES,
+    WRITTEN_TYPES as WRITTEN_QUESTION_TYPES,
     Question,
     QuestionOption,
     QuestionRevision,
+    validate_freezable_options,
     validate_freezable_prompt,
 )
 
 R07_FINAL_PASS_PERCENTAGE = Decimal("100.00")
 R07_MAX_ATTEMPTS = 3
-OBJECTIVE_QUESTION_TYPES = ("SINGLE_CHOICE", "TRUE_FALSE")
-UPCOMING_QUESTION_TYPES = ("BEHAVIORAL", "DESCRIPTIVE")
-
-_ALLOWED_QUESTION_TYPES = OBJECTIVE_QUESTION_TYPES + UPCOMING_QUESTION_TYPES
+_ALLOWED_QUESTION_TYPES = OBJECTIVE_QUESTION_TYPES + WRITTEN_QUESTION_TYPES
 _DEFAULT_QUIZ_PASS_PERCENTAGE = Decimal("80.00")
 _DEFAULT_POINTS = Decimal("1.00")
 _DRAFT_PLACEHOLDER_PROMPT = "Draft question"
@@ -41,6 +42,8 @@ _SENSITIVE_PREVIEW_KEYS = frozenset({
     "correct_option",
     "correct_option_id",
     "answer_key",
+    "evaluation_criteria",
+    "minimum_passing_points",
 })
 
 
@@ -229,10 +232,16 @@ def _parse_options_list(raw_options, q_idx, question_type, *, require_complete, 
             "is_correct": is_correct,
         })
 
+    if question_type in WRITTEN_QUESTION_TYPES and parsed_options:
+        errors.append(f"Question {q_idx}: Written questions cannot have answer options.")
     if require_complete and question_type in OBJECTIVE_QUESTION_TYPES and not is_bank_passthrough:
-        if len(parsed_options) < 2:
+        correct_count = sum(item["is_correct"] for item in parsed_options)
+        if question_type == QuestionRevision.QuestionType.MULTIPLE_CHOICE:
+            if correct_count < 2 or correct_count == len(parsed_options):
+                errors.append(f"Question {q_idx}: Select at least two correct answers and include an incorrect option.")
+        elif len(parsed_options) < 2:
             errors.append(f"Question {q_idx}: Provide at least two answer options.")
-        elif sum(1 for item in parsed_options if item["is_correct"]) != 1:
+        elif correct_count != 1:
             errors.append(f"Question {q_idx}: Select exactly one correct answer.")
         if question_type == QuestionRevision.QuestionType.TRUE_FALSE:
             labels = {item["text"].strip().lower() for item in parsed_options}
@@ -243,7 +252,7 @@ def _parse_options_list(raw_options, q_idx, question_type, *, require_complete, 
     return parsed_options, errors
 
 
-def _parse_question_dict(q, q_idx, *, require_complete):
+def _parse_question_dict(q, q_idx, *, kind, require_complete):
     if not isinstance(q, dict):
         return None, [f"Question {q_idx}: Question payload must be an object."]
 
@@ -307,11 +316,8 @@ def _parse_question_dict(q, q_idx, *, require_complete):
     else:
         qtype = raw_qtype.strip()
 
-    if require_complete and qtype in UPCOMING_QUESTION_TYPES:
-        errors.append(
-            f"Question {q_idx}: Behavioral and descriptive questions require Phase A7 evaluation workflows "
-            "and cannot be frozen or published yet."
-        )
+    if kind == Assessment.Kind.QUIZ and qtype not in QUIZ_QUESTION_TYPES:
+        errors.append(f"Question {q_idx}: Module quizzes support only single choice and true/false.")
 
     prompt_provided = "prompt" in q and q["prompt"] is not None
     raw_prompt = q.get("prompt")
@@ -348,6 +354,28 @@ def _parse_question_dict(q, q_idx, *, require_complete):
         errors.append(f"Question {q_idx}: {exc}")
         points = _DEFAULT_POINTS
 
+    criteria = q.get("evaluation_criteria", "")
+    if criteria is None:
+        criteria = ""
+    minimum = None
+    if not isinstance(criteria, str) or len(criteria) > 4000:
+        errors.append(f"Question {q_idx}: Evaluation criteria must be text of at most 4000 characters.")
+        criteria = ""
+    criteria = criteria.strip()
+    if not _is_blank(q.get("minimum_passing_points")):
+        try:
+            minimum = _parse_decimal(
+                q["minimum_passing_points"], "minimum_passing_points",
+                exclusive_min=Decimal("0.00"), max_value=points, max_digits=8, decimal_places=2,
+            )
+        except ValueError as exc:
+            errors.append(f"Question {q_idx}: {exc}")
+    if qtype == QuestionRevision.QuestionType.DESCRIPTIVE:
+        if require_complete and (not criteria or minimum is None):
+            errors.append(f"Question {q_idx}: Set evaluation criteria and minimum passing points.")
+    elif criteria or minimum is not None:
+        errors.append(f"Question {q_idx}: Manual grading settings apply to descriptive questions only.")
+
     has_options_key = "options" in q and q["options"] is not None
     raw_options = q.get("options")
     is_bank_passthrough = bool(
@@ -373,6 +401,8 @@ def _parse_question_dict(q, q_idx, *, require_complete):
         "prompt": prompt,
         "explanation": explanation,
         "points": points,
+        "evaluation_criteria": criteria,
+        "minimum_passing_points": minimum,
         "options": parsed_options,
         "has_options_key": has_options_key,
         "prompt_provided": prompt_provided,
@@ -474,17 +504,24 @@ def _parse_assessment_dict(payload, *, kind, require_complete):
 
     if kind == Assessment.Kind.FINAL:
         is_required = True
+        shuffle_questions = shuffle_options = True
+        if require_complete:
+            if time_limit_minutes is None:
+                errors.append("time_limit_minutes: Set the final assessment duration before publishing.")
+            if pass_percentage != R07_FINAL_PASS_PERCENTAGE:
+                errors.append("pass_percentage: Final assessments require 100% objective accuracy.")
         if "is_required" in payload and payload["is_required"] is not None:
             try:
                 _parse_bool(payload.get("is_required"), "is_required", default=True)
             except ValueError as exc:
                 errors.append(str(exc))
     else:
-        try:
-            is_required = _parse_bool(payload.get("is_required"), "is_required", default=True)
-        except ValueError as exc:
-            errors.append(str(exc))
-            is_required = True
+        is_required = False
+        if "is_required" in payload and payload["is_required"] is not None:
+            try:
+                _parse_bool(payload["is_required"], "is_required", default=False)
+            except ValueError as exc:
+                errors.append(str(exc))
 
     raw_questions = payload.get("questions")
     parsed_questions = []
@@ -500,7 +537,7 @@ def _parse_assessment_dict(payload, *, kind, require_complete):
     seen_question_ids = set()
     seen_revision_ids = set()
     for q_idx, q in enumerate(raw_questions, start=1):
-        parsed_q, q_errors = _parse_question_dict(q, q_idx, require_complete=require_complete)
+        parsed_q, q_errors = _parse_question_dict(q, q_idx, kind=kind, require_complete=require_complete)
         errors.extend(q_errors)
         if parsed_q is not None:
             if parsed_q["question_id"] is not None:
@@ -514,6 +551,11 @@ def _parse_assessment_dict(payload, *, kind, require_complete):
                 else:
                     seen_revision_ids.add(parsed_q["question_revision_id"])
             parsed_questions.append(parsed_q)
+
+    if require_complete and kind == Assessment.Kind.FINAL and parsed_questions and not any(
+        item["question_type"] in OBJECTIVE_QUESTION_TYPES for item in parsed_questions
+    ):
+        errors.append("questions: Add at least one objective question to the final assessment.")
 
     return {
         "id": assessment_id,
@@ -924,14 +966,19 @@ def _sync_assessment_questions(
             modified_revs_in_call=modified_revs_in_call,
             using=using,
         )
-        resolved_items.append((q_idx, rev, q_data["points"], q_data["id"]))
+        if assessment.kind == Assessment.Kind.QUIZ and rev.question_type not in QUIZ_QUESTION_TYPES:
+            raise AssessmentBuilderError({
+                section_key: [f"Question {q_idx}: Module quizzes support only single choice and true/false."],
+            })
+        resolved_items.append((q_idx, rev, q_data))
 
     existing_by_id = {item.pk: item for item in existing_items}
     unmatched_existing = list(existing_items)
     matched_specs = []
     used_existing_ids = set()
 
-    for pos, (q_idx, rev, points, item_id) in enumerate(resolved_items, start=1):
+    for pos, (q_idx, rev, q_data) in enumerate(resolved_items, start=1):
+        item_id = q_data["id"]
         matched = None
         if item_id is not None:
             if item_id not in existing_by_id:
@@ -957,7 +1004,13 @@ def _sync_assessment_questions(
                     break
         if matched is not None:
             used_existing_ids.add(matched.pk)
-        matched_specs.append((matched, pos, rev, points))
+        matched_specs.append((matched, {
+            "position": pos,
+            "question_revision": rev,
+            "points": q_data["points"],
+            "evaluation_criteria": q_data["evaluation_criteria"],
+            "minimum_passing_points": q_data["minimum_passing_points"],
+        }))
 
     removed_items = [item for item in existing_items if item.pk not in used_existing_ids]
     if removed_items:
@@ -967,41 +1020,35 @@ def _sync_assessment_questions(
             record_event(actor, "assessments.assessmentquestion.deleted", item, before=before, after={})
             item.delete(using=using)
 
-    retained_specs = [(item, pos, rev, points) for item, pos, rev, points in matched_specs if item is not None]
-    new_specs = [(pos, rev, points) for item, pos, rev, points in matched_specs if item is None]
-    occupied_positions = {item.position for item, _, _, _ in retained_specs}
-    needs_two_phase = any(item.position != pos for item, pos, _, _ in retained_specs) or any(
-        pos in occupied_positions for pos, _, _ in new_specs
+    retained_specs = [(item, values) for item, values in matched_specs if item is not None]
+    occupied_positions = {item.position for item, _ in retained_specs}
+    needs_two_phase = any(item.position != values["position"] for item, values in retained_specs) or any(
+        values["position"] in occupied_positions for item, values in matched_specs if item is None
     )
 
-    before_snapshots = {item.pk: audit_snapshot(item) for item, _, _, _ in retained_specs}
+    before_snapshots = {item.pk: audit_snapshot(item) for item, _ in retained_specs}
     changed_retained_fields = {}
-    for item, pos, rev, points in retained_specs:
+    for item, values in retained_specs:
         changed = []
-        if item.question_revision_id != rev.pk:
-            changed.append("question_revision")
-        if item.position != pos:
-            changed.append("position")
-        if item.points != points:
-            changed.append("points")
+        for field, value in values.items():
+            if field == "question_revision":
+                if item.question_revision_id != value.pk:
+                    changed.append(field)
+            elif getattr(item, field) != value:
+                changed.append(field)
         if changed:
             changed_retained_fields[item.pk] = changed
 
     if needs_two_phase and retained_specs:
         _require_perm(actor, "assessments.change_assessmentquestion")
-        for offset, (item, _, _, _) in enumerate(retained_specs, start=1):
+        for offset, (item, _) in enumerate(retained_specs, start=1):
             item.position = _TEMP_POSITION_OFFSET + offset
             item.save(using=using)
 
-    for item, pos, rev, points in matched_specs:
+    for item, values in matched_specs:
         if item is None:
             _require_perm(actor, "assessments.add_assessmentquestion")
-            created = AssessmentQuestion(
-                assessment=assessment,
-                question_revision=rev,
-                position=pos,
-                points=points,
-            )
+            created = AssessmentQuestion(assessment=assessment, **values)
             created.save(using=using)
             record_event(
                 actor,
@@ -1011,9 +1058,8 @@ def _sync_assessment_questions(
             )
         elif item.pk in changed_retained_fields or needs_two_phase:
             _require_perm(actor, "assessments.change_assessmentquestion")
-            item.question_revision = rev
-            item.position = pos
-            item.points = points
+            for field, value in values.items():
+                setattr(item, field, value)
             item.save(using=using)
             if item.pk in changed_retained_fields:
                 record_event(
@@ -1513,28 +1559,11 @@ def freeze_version_draft_revisions(actor, version, *, using=None):
         if question is None or not question.is_active:
             freeze_errors[section_key].append("New publications cannot use inactive questions.")
             continue
-        if rev.question_type not in OBJECTIVE_QUESTION_TYPES:
-            freeze_errors[section_key].append(
-                "Behavioral and descriptive questions require Phase A7 evaluation workflows "
-                "and cannot be frozen or published yet."
-            )
-            continue
         try:
             validate_freezable_prompt(rev.prompt)
+            validate_freezable_options(rev.question_type, options_by_rev.get(rev.pk, []))
         except ValidationError as exc:
             freeze_errors[section_key].extend(exc.messages)
-            continue
-        opts = options_by_rev.get(rev.pk, [])
-        if len(opts) < 2 or any(not opt.text.strip() for opt in opts) or sum(1 for opt in opts if opt.is_correct) != 1:
-            freeze_errors[section_key].append(
-                "A frozen question needs at least two non-empty options and exactly one correct option."
-            )
-            continue
-        if rev.question_type == QuestionRevision.QuestionType.TRUE_FALSE:
-            if len(opts) != 2 or {opt.text.strip().lower() for opt in opts} != {"true", "false"}:
-                freeze_errors[section_key].append(
-                    'True/False questions require exactly the "True" and "False" options.'
-                )
     if freeze_errors:
         raise AssessmentBuilderError(dict(freeze_errors))
 
@@ -1638,6 +1667,8 @@ def clone_version_assessments(actor, source_version, target_version, module_clon
                 question_revision=src_item.question_revision,
                 position=src_item.position,
                 points=src_item.points,
+                evaluation_criteria=src_item.evaluation_criteria,
+                minimum_passing_points=src_item.minimum_passing_points,
             )
             cloned_item.save(using=using)
             record_event(
@@ -1663,6 +1694,10 @@ def _serialize_assessment(assessment):
             "id": item.pk,
             "position": item.position,
             "points": str(item.points),
+            "evaluation_criteria": item.evaluation_criteria,
+            "minimum_passing_points": (
+                str(item.minimum_passing_points) if item.minimum_passing_points is not None else None
+            ),
             "question_id": rev.question_id,
             "question_revision_id": rev.pk,
             "code": question.code,
@@ -1741,7 +1776,6 @@ def build_question_bank_picker_items(*, limit=100):
         QuestionRevision.objects.filter(
             status=QuestionRevision.Status.FROZEN,
             question__is_active=True,
-            question_type__in=OBJECTIVE_QUESTION_TYPES,
         )
         .select_related("question")
         .annotate(option_count=Count("options"))

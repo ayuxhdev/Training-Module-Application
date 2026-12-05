@@ -9,7 +9,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from assessments.models import Assessment, AssessmentQuestion
 from certifications.models import Certificate
 from certifications.services import issue_completed_assignment_certificate
-from config.model_test_utils import CurriculumTestCase
+from config.model_test_utils import CurriculumTestCase, save_historical_publication
 from notifications.models import Notification
 from organization.models import Employee
 from training.builder_services import publish_builder_version
@@ -51,7 +51,11 @@ class PhysicalQualificationTests(CurriculumTestCase):
             AssessmentQuestion.objects.create(
                 assessment=final, question_revision=self.revision, position=1, points=Decimal("2"),
             )
-        version = publish_builder_version(self.trainer, version_id=version.pk)
+        if hybrid:
+            version.status, version.published_at, version.published_by = "PUBLISHED", self.now, self.trainer
+            save_historical_publication(version)
+        else:
+            version = publish_builder_version(self.trainer, version_id=version.pk)
         self.assignment = TrainingAssignment.objects.create(
             employee=self.employee, training_version=version, department_at_assignment=self.department,
             job_role_at_assignment=self.role, assigned_by=self.trainer, assigned_at=self.now,

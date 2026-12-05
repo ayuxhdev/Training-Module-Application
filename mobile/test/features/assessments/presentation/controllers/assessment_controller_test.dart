@@ -91,6 +91,104 @@ void main() {
     controller = container.read(provider.notifier);
   });
 
+  AssessmentAttempt revised({
+    int revision = 0,
+    Map<String, Object?> savedAnswers = const {},
+    String status = 'IN_PROGRESS',
+  }) => AssessmentAttempt.fromJson({
+    ...attemptJson(status: status),
+    'revised_exam': true,
+    'server_now': '2040-01-01T10:00:04Z',
+    'response_version': revision,
+    'saved_answers': savedAnswers,
+    'finalization_reason': status == 'IN_PROGRESS' ? '' : 'DEADLINE',
+    'answers': [],
+  });
+
+  test(
+    'timeout reads server state and confirms an accepted autosave',
+    () async {
+      when(
+        () => repository.getAttempt(7, cancelToken: any(named: 'cancelToken')),
+      ).thenAnswer((_) async => revised());
+      await controller.loadAttempt(7);
+      controller.editExamAnswer(11, 21);
+      expect(container.read(provider).examSaveStatus, ExamSaveStatus.scheduled);
+      when(
+        () => repository.saveExamAnswers(7, 0, {
+          11: 21,
+        }, cancelToken: any(named: 'cancelToken')),
+      ).thenThrow(ApiError.networkFailure());
+      when(
+        () => repository.getAttempt(7, cancelToken: any(named: 'cancelToken')),
+      ).thenAnswer((_) async => revised(revision: 1, savedAnswers: {'11': 21}));
+
+      await controller.saveExamNow();
+
+      expect(container.read(provider).examSaveStatus, ExamSaveStatus.saved);
+      expect(container.read(provider).attempt!.responseVersion, 1);
+      expect(container.read(provider).examAnswers, {11: 21});
+      verify(
+        () => repository.saveExamAnswers(7, 0, {
+          11: 21,
+        }, cancelToken: any(named: 'cancelToken')),
+      ).called(1);
+    },
+  );
+
+  test('newer saved answers block writes until the learner reloads', () async {
+    when(() => repository.getAttempt(7, cancelToken: any(named: 'cancelToken')))
+        .thenAnswer((_) async => revised());
+    await controller.loadAttempt(7);
+    controller.editExamAnswer(11, 21);
+    when(
+      () => repository.saveExamAnswers(7, 0, {
+        11: 21,
+      }, cancelToken: any(named: 'cancelToken')),
+    ).thenThrow(ApiError(message: 'Stale revision', statusCode: 409));
+    when(
+      () => repository.getAttempt(7, cancelToken: any(named: 'cancelToken')),
+    ).thenAnswer((_) async => revised(revision: 1, savedAnswers: {'11': 22}));
+
+    await controller.saveExamNow();
+
+    expect(container.read(provider).examSaveStatus, ExamSaveStatus.conflict);
+    expect(container.read(provider).canSubmitSavedExam, isFalse);
+    expect(container.read(provider).examAnswers, {11: 21});
+
+    await controller.retry();
+
+    expect(container.read(provider).examSaveStatus, ExamSaveStatus.saved);
+    expect(container.read(provider).examAnswers, {11: 22});
+    expect(container.read(provider).attempt!.responseVersion, 1);
+  });
+
+  test(
+    'an open deadline check cannot rebase unsaved edits on a newer revision',
+    () async {
+      when(
+        () => repository.getAttempt(7, cancelToken: any(named: 'cancelToken')),
+      ).thenAnswer((_) async => revised());
+      await controller.loadAttempt(7);
+      controller.editExamAnswer(11, 21);
+      when(
+        () => repository.getAttempt(7, cancelToken: any(named: 'cancelToken')),
+      ).thenAnswer((_) async => revised(revision: 1, savedAnswers: {'11': 22}));
+
+      await controller.synchronizeExam(atDeadline: true);
+      await controller.saveExamNow();
+
+      expect(container.read(provider).examSaveStatus, ExamSaveStatus.conflict);
+      expect(container.read(provider).canSubmitSavedExam, isFalse);
+      expect(container.read(provider).examAnswers, {11: 21});
+      verifyNever(
+        () => repository.saveExamAnswers(7, 1, {
+          11: 21,
+        }, cancelToken: any(named: 'cancelToken')),
+      );
+    },
+  );
+
   test(
     'overview loads, exposes failures and supports explicit read retry',
     () async {

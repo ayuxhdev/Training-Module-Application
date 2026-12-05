@@ -3,7 +3,8 @@ from uuid import uuid4
 from django.db import transaction
 from django.utils import timezone
 
-from assessments.models import Assessment, AssessmentAttempt
+from assessments.models import Assessment
+from assessments.qualification import qualifying_attempts
 from audit.services import record_event
 from organization.models import Employee
 from training.models import TrainingAssignment, TrainingVersion
@@ -28,13 +29,9 @@ def issue_completed_assignment_certificate(assignment_id, actor=None):
     final_attempt = None
     physical_participation = None
     if version.uses_digital_delivery:
-        final_attempt = AssessmentAttempt.objects.filter(
-            assignment=assignment,
-            assessment__training_version=version,
-            assessment__kind=Assessment.Kind.FINAL,
-            status=AssessmentAttempt.Status.SUBMITTED,
-            passed=True,
-        ).order_by("-submitted_at", "-pk").first()
+        final_attempt = qualifying_attempts(assignment.attempts.filter(
+            assessment__training_version=version, assessment__kind=Assessment.Kind.FINAL,
+        )).order_by("-submitted_at", "-pk").first()
         if final_attempt is None:
             return None
     if version.uses_physical_delivery:

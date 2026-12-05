@@ -247,11 +247,8 @@
       document.getElementById("final-assessment-settings")?.dataset.finalId
       || finalQuestionsList.querySelector("[data-question-card]")
       || valueOf("id_final_title") !== "Final Assessment"
-      || Number(valueOf("id_final_pass_percentage")) !== 100
       || Number(valueOf("id_final_max_attempts")) !== 3
-      || valueOf("id_final_time_limit")
-      || checkedId("id_final_shuffle_questions")
-      || checkedId("id_final_shuffle_options"),
+      || valueOf("id_final_time_limit"),
     );
   }
 
@@ -383,6 +380,9 @@
   }
 
   /* ---- Question & Option sync ---- */
+  const supportsQuiz = (type) => ["SINGLE_CHOICE", "TRUE_FALSE"].includes(type);
+  const writtenQuestion = (type) => ["BEHAVIORAL", "DESCRIPTIVE"].includes(type);
+
   function syncQuestionCardUI(card, containerVisible = true) {
     const isFrozen = card.dataset.isFrozen === "true";
     const useBank = card.dataset.useBank === "true";
@@ -417,24 +417,43 @@
     const explInput = card.querySelector('[data-q-field="explanation"]');
     const pointsInput = card.querySelector('[data-q-field="points"]');
 
-    if (typeSelect) typeSelect.disabled = locked;
+    if (typeSelect) {
+      typeSelect.disabled = locked;
+      const quiz = Boolean(card.closest("[data-module-quiz-panel]"));
+      for (const option of typeSelect.options) {
+        option.hidden = option.disabled = quiz && !supportsQuiz(option.value);
+      }
+    }
     if (topicInput) topicInput.readOnly = locked;
     if (promptInput) {
       promptInput.readOnly = locked;
-      promptInput.required = containerVisible && !locked;
+      promptInput.required = false;
     }
     if (explInput) explInput.readOnly = locked;
     if (pointsInput) pointsInput.required = containerVisible;
 
     const qtype = typeSelect ? typeSelect.value : "SINGLE_CHOICE";
-    const isUpcoming = qtype === "BEHAVIORAL" || qtype === "DESCRIPTIVE";
+    const isWritten = writtenQuestion(qtype);
     const isTrueFalse = qtype === "TRUE_FALSE";
+    const isMultiple = qtype === "MULTIPLE_CHOICE";
 
-    const a7Warning = card.querySelector("[data-a7-question-warning]");
-    if (a7Warning) a7Warning.hidden = !isUpcoming;
+    const descriptiveSettings = card.querySelector("[data-descriptive-settings]");
+    if (descriptiveSettings) {
+      descriptiveSettings.hidden = qtype !== "DESCRIPTIVE";
+      descriptiveSettings.querySelectorAll("input, textarea").forEach((field) => {
+        field.disabled = descriptiveSettings.hidden || deliveryType() === "PHYSICAL";
+      });
+    }
+    card.dataset.activeQuestionType = qtype;
+    const optionLegend = card.querySelector("[data-option-legend]");
+    if (optionLegend) {
+      optionLegend.textContent = isMultiple
+        ? "Answer options (select all correct answers)"
+        : "Answer options (select exactly one correct answer)";
+    }
 
     const optionsWrap = card.querySelector("[data-options-wrap]");
-    const showOptions = !isUpcoming && !(isFrozen && !hasLoadedOptions);
+    const showOptions = !isWritten && !(isFrozen && !hasLoadedOptions);
     if (optionsWrap) optionsWrap.hidden = !showOptions;
 
     const optionRows = Array.from(card.querySelectorAll("[data-option-row]"));
@@ -448,10 +467,13 @@
       const radio = row.querySelector("[data-option-correct]");
       const textInput = row.querySelector("[data-option-text]");
       const removeBtn = row.querySelector("[data-remove-option]");
-      if (radio) radio.disabled = locked || !showOptions || !containerVisible;
+      if (radio) {
+        radio.type = isMultiple ? "checkbox" : "radio";
+        radio.disabled = locked || !showOptions || !containerVisible;
+      }
       if (textInput) {
         textInput.readOnly = locked || isTrueFalse;
-        textInput.required = Boolean(containerVisible && showOptions && !locked);
+        textInput.required = false;
       }
       if (removeBtn) {
         removeBtn.hidden = isTrueFalse;
@@ -470,6 +492,13 @@
     const newType = typeSelect.value;
 
     const currentRows = Array.from(optionList.querySelectorAll("[data-option-row]"));
+    const oldType = card.dataset.activeQuestionType;
+    if (writtenQuestion(newType) && !writtenQuestion(oldType)
+        && currentRows.some((row) => row.querySelector("[data-option-text]")?.value.trim())
+        && !window.confirm("Remove the existing options when saving a written question? You can switch back before saving.")) {
+      typeSelect.value = oldType;
+      return;
+    }
     if (newType === "TRUE_FALSE") {
       if (!singleChoiceSnapshots.has(card)) {
         singleChoiceSnapshots.set(
@@ -499,7 +528,7 @@
           radio.checked = idx === (hadSecondCorrect ? 1 : 0);
         }
       });
-    } else if (newType === "SINGLE_CHOICE") {
+    } else if (!writtenQuestion(newType)) {
       const saved = singleChoiceSnapshots.get(card);
       if (saved && saved.length >= 2) {
         optionList.innerHTML = "";
@@ -512,6 +541,9 @@
         while (optionList.querySelectorAll("[data-option-row]").length < 2) {
           appendOptionRow(card, false);
         }
+      }
+      if (newType === "MULTIPLE_CHOICE" && optionList.querySelectorAll("[data-option-row]").length < 3) {
+        appendOptionRow(card, false);
       }
     }
     const panel = card.closest("[data-module-quiz-panel]");
@@ -787,7 +819,7 @@
       const wasCorrect = Boolean(row.querySelector("[data-option-correct]")?.checked);
       row.remove();
       const remaining = Array.from(optionList.querySelectorAll("[data-option-row]"));
-      if (wasCorrect && remaining[0]) {
+      if (wasCorrect && remaining[0] && qCard.querySelector('[data-q-field="question_type"]').value !== "MULTIPLE_CHOICE") {
         const firstRadio = remaining[0].querySelector("[data-option-correct]");
         if (firstRadio) firstRadio.checked = true;
       }
@@ -849,7 +881,8 @@
     const items = Array.from(bankQuestionList.querySelectorAll("[data-bank-item]"));
     items.forEach((li) => {
       const hay = `${li.dataset.code || ""} ${li.dataset.topic || ""} ${li.dataset.prompt || ""}`.toLowerCase();
-      const matched = !query || hay.includes(query);
+      const matched = (activeBankTargetList === finalQuestionsList || supportsQuiz(li.dataset.questionType))
+        && (!query || hay.includes(query));
       li.hidden = !matched;
       if (matched) visibleCount += 1;
 
@@ -897,7 +930,7 @@
       if (!btn || !questionTemplate || !activeBankTargetList) return;
       const revId = btn.dataset.addBankQuestion;
       const item = bankByRevId.get(String(revId));
-      if (!item) return;
+      if (!item || (activeBankTargetList !== finalQuestionsList && !supportsQuiz(item.question_type))) return;
 
       const qKey = nextKey("bank");
       const nextNum = activeBankTargetList.querySelectorAll(":scope > [data-question-card]").length + 1;
@@ -948,15 +981,15 @@
     const useBank = qCard.dataset.useBank === "true";
     const hasLoadedOptions = qCard.dataset.hasLoadedOptions === "true";
     const qtype = qCard.querySelector('[data-q-field="question_type"]')?.value || "SINGLE_CHOICE";
-    const isUpcoming = qtype === "BEHAVIORAL" || qtype === "DESCRIPTIVE";
-
     const options = [];
-    if (!isUpcoming && (hasLoadedOptions || !isFrozen)) {
-      qCard.querySelectorAll("[data-option-row]").forEach((row, idx) => {
+    if (!writtenQuestion(qtype) && (hasLoadedOptions || !isFrozen)) {
+      qCard.querySelectorAll("[data-option-row]").forEach((row) => {
+        const text = row.querySelector("[data-option-text]")?.value || "";
+        if (!text.trim() && !row.dataset.optionId) return;
         options.push({
           id: row.dataset.optionId ? Number(row.dataset.optionId) : null,
-          position: idx + 1,
-          text: row.querySelector("[data-option-text]")?.value || "",
+          position: options.length + 1,
+          text,
           is_correct: Boolean(row.querySelector("[data-option-correct]")?.checked),
         });
       });
@@ -973,6 +1006,12 @@
       prompt: qCard.querySelector('[data-q-field="prompt"]')?.value || "",
       explanation: qCard.querySelector('[data-q-field="explanation"]')?.value || "",
       points: qCard.querySelector('[data-q-field="points"]')?.value || "1.00",
+      evaluation_criteria: qtype === "DESCRIPTIVE"
+        ? qCard.querySelector('[data-q-field="evaluation_criteria"]')?.value || ""
+        : "",
+      minimum_passing_points: qtype === "DESCRIPTIVE"
+        ? qCard.querySelector('[data-q-field="minimum_passing_points"]')?.value || null
+        : null,
       options,
     };
   }
@@ -1021,7 +1060,7 @@
           pass_percentage: quizPanel.querySelector('[data-quiz-field="pass_percentage"]')?.value || "80.00",
           max_attempts: quizPanel.querySelector('[data-quiz-field="max_attempts"]')?.value || "3",
           time_limit_minutes: quizTimeRaw || null,
-          is_required: Boolean(quizPanel.querySelector('[data-quiz-field="is_required"]')?.checked),
+          is_required: false,
           shuffle_questions: Boolean(quizPanel.querySelector('[data-quiz-field="shuffle_questions"]')?.checked),
           shuffle_options: Boolean(quizPanel.querySelector('[data-quiz-field="shuffle_options"]')?.checked),
           questions: quizQuestions,
@@ -1073,12 +1112,12 @@
       final_assessment: isPhysicalOnly ? null : {
         id: finalSettings?.dataset.finalId ? Number(finalSettings.dataset.finalId) : null,
         title: document.getElementById("id_final_title")?.value || "Final Assessment",
-        pass_percentage: document.getElementById("id_final_pass_percentage")?.value || "100.00",
+        pass_percentage: "100.00",
         max_attempts: document.getElementById("id_final_max_attempts")?.value || "3",
         time_limit_minutes: finalTimeRaw || null,
         is_required: true,
-        shuffle_questions: Boolean(document.getElementById("id_final_shuffle_questions")?.checked),
-        shuffle_options: Boolean(document.getElementById("id_final_shuffle_options")?.checked),
+        shuffle_questions: true,
+        shuffle_options: true,
         questions: finalQuestions,
       },
     };
@@ -1112,18 +1151,15 @@
     } else if (modCards.some((card) => card.querySelectorAll("[data-lesson-list] > [data-lesson-card]").length === 0)) {
       warnings.push("Every module must contain at least one lesson before publishing.");
     }
-    if (!finalQuestionsList.querySelector("[data-question-card]")) {
-      warnings.push("Add at least one question to the Final Assessment before publishing.");
+    if (!valueOf("id_final_time_limit")) warnings.push("Set the final assessment duration.");
+    const finalQuestions = Array.from(finalQuestionsList.querySelectorAll("[data-question-card]"), readQuestionCard);
+    if (!finalQuestions.some((question) => !writtenQuestion(question.question_type))) {
+      warnings.push("Add at least one objective question to the final assessment.");
     }
-    const allQCards = Array.from(form.querySelectorAll("[data-question-card]")).filter((card) => {
-      const quizPanel = card.closest("[data-module-quiz-panel]");
-      return !quizPanel || !quizPanel.hidden;
-    });
-    if (allQCards.some((card) => {
-      const val = card.querySelector('[data-q-field="question_type"]')?.value;
-      return val === "BEHAVIORAL" || val === "DESCRIPTIVE";
-    })) {
-      warnings.push("Behavioral and descriptive questions cannot be frozen or published until Phase A7.");
+    if (finalQuestions.some((question) => question.question_type === "DESCRIPTIVE"
+        && (!question.evaluation_criteria.trim() || !question.minimum_passing_points
+          || Number(question.minimum_passing_points) > Number(question.points)))) {
+      warnings.push("Set valid evaluation criteria and minimum passing points for every descriptive question.");
     }
     return warnings;
   }

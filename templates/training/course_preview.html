@@ -191,9 +191,6 @@
                       {% if mod.quiz.time_limit_minutes %}<span>Time limit: {{ mod.quiz.time_limit_minutes }} min</span>{% endif %}
                       <span>{% if mod.quiz.is_required %}Required{% else %}Optional{% endif %}</span>
                     </div>
-                    {% if mod.quiz.shuffle_questions or mod.quiz.shuffle_options %}
-                      <p class="muted" style="margin: 0;">Phase A7 metadata: Question/option shuffle flags saved (order remains fixed during attempts until Phase A7).</p>
-                    {% endif %}
                     {% if mod.quiz.questions %}
                       <ol class="preview-question-list">
                         {% for q in mod.quiz.questions %}
@@ -204,9 +201,6 @@
                               <span>{{ q.points }} pt{{ q.points|pluralize }}</span>
                             </div>
                             <p style="margin: 0; font-weight: 600;">{{ q.prompt }}</p>
-                            {% if q.question_type == 'BEHAVIORAL' or q.question_type == 'DESCRIPTIVE' %}
-                              <p class="muted" style="margin: 0;">Draft boundary (Phase A7): Requires Phase A7 evaluation workflows.</p>
-                            {% endif %}
                             {% if q.options %}
                               <ul class="preview-option-list">
                                 {% if preview_mode == 'author' %}
@@ -262,10 +256,8 @@
           <div><dt>Time limit</dt><dd>{% if final_assessment.time_limit_minutes %}{{ final_assessment.time_limit_minutes }} minutes{% else %}Untimed{% endif %}</dd></div>
         </dl>
 
-        {% if final_assessment.shuffle_questions or final_assessment.shuffle_options %}
-          <div class="builder-banner builder-banner--info">
-            <p>Phase A7 metadata saved: question/option order remains fixed during learner attempts until Phase A7 execution is built.</p>
-          </div>
+        {% if version.revised_final or version.status == 'DRAFT' %}
+          <p>All objective answers must be correct. Each attempt has its own question and option order.</p>
         {% endif %}
 
         {% if final_assessment.questions %}
@@ -279,8 +271,14 @@
                   {% if q.code %}<span>Code: {{ q.code }}</span>{% endif %}
                 </div>
                 <p style="margin: 0; font-weight: 600;">{{ q.prompt }}</p>
-                {% if q.question_type == 'BEHAVIORAL' or q.question_type == 'DESCRIPTIVE' %}
-                  <p class="muted" style="margin: 0;">Draft boundary (Phase A7): Behavioral and descriptive evaluation requires Phase A7 workflows before publication.</p>
+                {% if q.question_type == 'BEHAVIORAL' %}
+                  <p class="muted">Written response for review. This response does not affect the score.</p>
+                {% elif q.question_type == 'DESCRIPTIVE' %}
+                  <p class="muted">Written response graded by an authorized evaluator.</p>
+                  {% if preview_mode == 'author' %}
+                    <p><strong>Private criteria:</strong> {{ q.evaluation_criteria|linebreaksbr }}</p>
+                    <p><strong>Minimum passing points:</strong> {{ q.minimum_passing_points|default_if_none:"Not set" }}</p>
+                  {% endif %}
                 {% endif %}
                 {% if q.options %}
                   <ul class="preview-option-list">

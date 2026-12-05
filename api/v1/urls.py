@@ -46,6 +46,7 @@ from .notification_views import (
 from .assessment_views import (
     AssessmentAttemptDetailView,
     AssessmentListView,
+    AssessmentSaveAnswersView,
     AssessmentStartView,
     AssessmentSubmitView,
 )
@@ -136,6 +137,10 @@ urlpatterns = [
     path(
         "assessment-attempts/<int:attempt_id>/",
         AssessmentAttemptDetailView.as_view(), name="assessment-attempt-detail",
+    ),
+    path(
+        "assessment-attempts/<int:attempt_id>/answers/",
+        AssessmentSaveAnswersView.as_view(), name="assessment-save-answers",
     ),
     path(
         "assessment-attempts/<int:attempt_id>/submit/",

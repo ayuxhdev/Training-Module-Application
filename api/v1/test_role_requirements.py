@@ -17,7 +17,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from api.capabilities import mobile_capabilities
 from assessments.models import Assessment, AssessmentQuestion
 from audit.models import AuditLog
-from config.model_test_utils import CurriculumTestCase
+from config.model_test_utils import CurriculumTestCase, save_historical_publication
 from notifications.models import Notification
 from organization.models import Employee, JobRole
 from training.models import Module, Lesson, RoleTrainingRequirement, Training, TrainingAssignment, TrainingVersion
@@ -61,7 +61,7 @@ class RoleRequirementAPITests(CurriculumTestCase):
         final = Assessment.objects.create(training_version=version, kind="FINAL", title="Final")
         AssessmentQuestion.objects.create(assessment=final, question_revision=self.revision, position=1)
         version.status, version.published_at, version.published_by = "PUBLISHED", timezone.now(), self.user
-        version.save()
+        save_historical_publication(version)
         return version
 
     def recipient(self, code, **values):

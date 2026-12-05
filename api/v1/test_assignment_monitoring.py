@@ -15,7 +15,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from assessments.models import Assessment, AssessmentQuestion
-from config.model_test_utils import CurriculumTestCase
+from config.model_test_utils import CurriculumTestCase, save_historical_publication
 from organization.models import Employee
 from training.models import Lesson, LessonProgress, Module, Training, TrainingAssignment, TrainingVersion
 
@@ -71,7 +71,7 @@ class AssignmentMonitoringAPITests(CurriculumTestCase):
         version.status = "PUBLISHED"
         version.published_at = self.now
         version.published_by = self.user
-        version.save()
+        save_historical_publication(version)
         return self.assignment_for(self.employee, version, **kwargs)
 
     def setUp(self):

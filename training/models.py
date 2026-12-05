@@ -52,6 +52,7 @@ class TrainingVersion(TimestampedModel):
     learning_objectives = models.TextField(blank=True)
     change_summary = models.TextField(blank=True)
     delivery_type = models.CharField(max_length=10, choices=DeliveryType, default=DeliveryType.DIGITAL)
+    revised_final = models.BooleanField(default=False, editable=False)
     physical_delivery_notes = models.TextField(blank=True, default="")
     attendance_required = models.BooleanField(default=False)
     practical_evaluation_criteria = models.TextField(blank=True, default="")
@@ -119,7 +120,9 @@ class TrainingVersion(TimestampedModel):
             self.require_frozen(old, except_fields=["status"])
             require(self.status == old.status or (old.status == self.Status.PUBLISHED and self.status == self.Status.RETIRED),
                     "Published versions may only transition to retired.")
-        elif self.status != self.Status.DRAFT:
+        elif self.status == self.Status.DRAFT:
+            require(not self.revised_final, "Examination policy is set during publication.")
+        else:
             require(self.status == self.Status.PUBLISHED and self.pk, "Create a draft before publishing.")
             self.validate_physical_configuration()
             if self.uses_digital_delivery:
@@ -131,10 +134,12 @@ class TrainingVersion(TimestampedModel):
                     for lesson in module.lessons.all():
                         lesson.full_clean()
                 for assessment in self.assessments.all():
-                    assessment.validate_for_publication()
+                    assessment.validate_for_publication(advanced=True)
+                self.revised_final = True
             else:
                 require(not self.modules.exists() and not self.assessments.exists(),
                         "Physical-only training cannot include online lessons or assessments. Choose Hybrid to keep them.")
+                self.revised_final = False
 
     def validate_delete(self):
         require(self.original().status == self.Status.DRAFT, "Published training versions cannot be deleted.")
@@ -370,7 +375,9 @@ class TrainingAssignment(TimestampedModel):
             completed_lessons = self.lesson_progress.filter(completed_at__isnull=False).values("lesson_id")
             if lessons.exclude(pk__in=completed_lessons).exists():
                 blockers.append("All required lessons must be completed.")
-            passed_assessments = self.attempts.filter(status="SUBMITTED", passed=True).values("assessment_id")
+            from assessments.qualification import qualifying_attempts
+
+            passed_assessments = qualifying_attempts(self.attempts.all()).values("assessment_id")
             if version.assessments.filter(is_required=True).exclude(pk__in=passed_assessments).exists():
                 blockers.append("All required assessments must be passed.")
         if version.uses_physical_delivery:
