@@ -29,7 +29,8 @@ from .management_views import (
     EmployeeDirectoryDetailView, EmployeeDirectoryView,
     JobRoleReferenceUpdateView, JobRoleReferenceView, ManagementDashboardView,
 )
-from .certificate_views import CertificateDetailView, CertificateListView
+from .certificate_views import AssignmentCertificateView, CertificateDetailView, CertificateListView, CertificatePDFView
+from .language_views import LanguagePreferenceView
 from .certificate_management_views import (
     CertificateManagementDetailView, CertificateManagementListView, CertificateRevocationView,
 )
@@ -71,6 +72,7 @@ urlpatterns = [
     path("auth/logout/", EmployeeLogoutView.as_view(), name="auth-logout"),
     path("auth/me/", EmployeeMeView.as_view(), name="auth-me"),
     path("auth/password-change/", PasswordChangeView.as_view(), name="auth-password-change"),
+    path("language-preference/", LanguagePreferenceView.as_view(), name="language-preference"),
     path("dashboard/", EmployeeDashboardView.as_view(), name="dashboard"),
     path("management/dashboard/", ManagementDashboardView.as_view(), name="management-dashboard"),
     path("management/trainings/", TrainingCatalogView.as_view(), name="management-trainings"),
@@ -124,6 +126,8 @@ urlpatterns = [
     path("management/certificates/<int:pk>/revoke/", CertificateRevocationView.as_view(), name="management-certificate-revoke"),
     path("certificates/", CertificateListView.as_view(), name="certificate-list"),
     path("certificates/<int:certificate_id>/", CertificateDetailView.as_view(), name="certificate-detail"),
+    path("certificates/<int:certificate_id>/pdf/", CertificatePDFView.as_view(), name="certificate-pdf"),
+    path("assignments/<int:assignment_id>/certificate/", AssignmentCertificateView.as_view(), name="assignment-certificate"),
     path("assignments/", AssignmentListView.as_view(), name="assignment-list"),
     path("assignments/<int:assignment_id>/", AssignmentDetailView.as_view(), name="assignment-detail"),
     path(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:training_app/core/errors/api_error.dart';
 import 'package:training_app/core/presentation/components/cinematic_components.dart';
@@ -11,10 +12,7 @@ import 'package:training_app/features/management/presentation/controllers/manage
 class EmployeeAssignmentsSection extends ConsumerStatefulWidget {
   final int employeeId;
 
-  const EmployeeAssignmentsSection({
-    super.key,
-    required this.employeeId,
-  });
+  const EmployeeAssignmentsSection({super.key, required this.employeeId});
 
   @override
   ConsumerState<EmployeeAssignmentsSection> createState() =>
@@ -61,10 +59,7 @@ class _EmployeeAssignmentsSectionState
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final assignmentsAsync = ref.watch(
-      employeeAssignmentsProvider((
-        employeeId: widget.employeeId,
-        page: _page,
-      )),
+      employeeAssignmentsProvider((employeeId: widget.employeeId, page: _page)),
     );
 
     return Column(
@@ -113,7 +108,7 @@ class _EmployeeAssignmentsSectionState
                     )),
                   ),
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
+                  label: const LocalizedText('Retry'),
                 ),
               ],
             ),
@@ -248,9 +243,11 @@ class _EmployeeAssignmentsSectionState
                               borderRadius: BorderRadius.circular(4),
                               child: LinearProgressIndicator(
                                 value:
-                                    assignment.progressSummary!
+                                    assignment
+                                        .progressSummary!
                                         .requiredLessonsCompleted /
-                                    assignment.progressSummary!
+                                    assignment
+                                        .progressSummary!
                                         .requiredLessonsTotal,
                                 minHeight: 6,
                               ),
@@ -279,19 +276,16 @@ class _EmployeeAssignmentsSectionState
                             ? () => setState(() => _page--)
                             : null,
                         icon: const Icon(Icons.chevron_left),
-                        label: const Text('Previous'),
+                        label: const LocalizedText('Previous'),
                       ),
-                      Text(
-                        'Page $_page',
-                        style: theme.textTheme.bodyMedium,
-                      ),
+                      Text('Page $_page', style: theme.textTheme.bodyMedium),
                       TextButton.icon(
                         key: const ValueKey('assignments-next-page'),
                         onPressed: page.hasMore
                             ? () => setState(() => _page++)
                             : null,
                         icon: const Icon(Icons.chevron_right),
-                        label: const Text('Next'),
+                        label: const LocalizedText('Next'),
                       ),
                     ],
                   ),

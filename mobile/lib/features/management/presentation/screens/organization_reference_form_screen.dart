@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/errors/api_error.dart';
@@ -136,11 +137,11 @@ class _OrganizationReferenceFormScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep editing'),
+            child: const LocalizedText('Keep editing'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Discard'),
+            child: const LocalizedText('Discard'),
           ),
         ],
       ),
@@ -337,7 +338,7 @@ class _OrganizationReferenceFormScreenState
                       const SizedBox(height: 8),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Active'),
+                        title: const LocalizedText('Active'),
                         subtitle: const Text(
                           'Inactive references remain available for historical records.',
                         ),
@@ -385,7 +386,7 @@ class _OrganizationReferenceFormScreenState
                           ),
                           OutlinedButton(
                             onPressed: _isSaving ? null : _leave,
-                            child: const Text('Cancel'),
+                            child: const LocalizedText('Cancel'),
                           ),
                         ],
                       ),

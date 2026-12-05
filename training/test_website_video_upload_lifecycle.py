@@ -144,7 +144,7 @@ from assessments.models import (
 )
 from audit.models import AuditLog
 from audit.services import AuditWriteError
-from config.model_test_utils import CurriculumTestCase
+from config.model_test_utils import CurriculumTestCase, load_pre_premium_certificate_fixture
 from config.role_requirement_test_config import (
     ENGINE, INTEGRATION_PROFILE, INTEGRATION_RUNNER, IntegrationConfig, UnsafeTestTarget,
     require_verified_database, validate_settings,
@@ -1991,6 +1991,7 @@ class WebsiteVideoUploadDBRegressionTests(CurriculumTestCase):
         )
         self.draft.refresh_from_db()
         self.assertEqual(self.draft.status, TrainingVersion.Status.PUBLISHED)
+        load_pre_premium_certificate_fixture(self.draft)
 
         assignment = TrainingAssignment.objects.create(
             employee=self.employee,

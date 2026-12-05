@@ -14,6 +14,7 @@
   const stateUrl = form.dataset.stateUrl;
   const submitUrl = form.action;
   const initial = JSON.parse(bootstrap.textContent);
+  const message = (key, fallback) => initial.messages?.[key] || fallback;
 
   if (!status || !timer || !submit || !retry) return;
 
@@ -53,7 +54,7 @@
   function updateIndicators(answers) {
     for (const element of form.querySelectorAll("[data-exam-indicator]")) {
       element.textContent = Object.hasOwn(answers, element.dataset.examIndicator)
-        ? "Answered" : "Unanswered";
+        ? message("answered", "Answered") : message("unanswered", "Unanswered");
     }
   }
 
@@ -81,7 +82,7 @@
     if (!Number.isFinite(remaining)) {
       expired = true;
       setAvailability();
-      status.textContent = "Couldn't verify the deadline. Reload to continue.";
+      status.textContent = message("deadline_error", "Couldn't verify the deadline. Reload to continue.");
       return;
     }
     deadline = performance.now() + remaining;
@@ -105,7 +106,7 @@
       if (!response.ok) throw new Error();
       if (!terminal(data)) updateClock(data);
     } catch {
-      status.textContent = "Couldn't verify the exam status. Reconnect and select Retry.";
+      status.textContent = message("status_error", "Couldn't verify the exam status. Reconnect and select Retry.");
     } finally {
       checking = false;
     }
@@ -118,13 +119,13 @@
     if (seconds === 0 && !expired) {
       expired = true;
       setAvailability();
-      status.textContent = "Checking the final assessment status.";
+      status.textContent = message("checking", "Checking the final assessment status.");
       void checkDeadline();
     }
   }
 
   async function save(answers) {
-    status.textContent = "Saving answers...";
+    status.textContent = message("saving", "Saving answers...");
     try {
       let { response, data } = await request(stateUrl, { revision, answers });
       if (response.status === 409) {
@@ -132,7 +133,7 @@
         if (!response.ok || terminal(data)) return false;
         if (!sameAnswers(answers, data.saved_answers)) {
           conflict = true;
-          status.textContent = "Answers changed in another session. Reload to use the answers saved on the server.";
+          status.textContent = message("reload_conflict", "Answers changed in another session. Reload to use the answers saved on the server.");
           setAvailability();
           return false;
         }
@@ -142,10 +143,10 @@
       revision = data.response_version;
       saved = data.saved_answers;
       updateClock(data);
-      status.textContent = sameAnswers(snapshot(), saved) ? "Answers saved." : "Unsaved changes.";
+      status.textContent = sameAnswers(snapshot(), saved) ? message("saved", "Answers saved.") : message("unsaved", "Unsaved changes.");
       return true;
     } catch {
-      status.textContent = "Answers are unsaved. Reconnect and select Retry.";
+      status.textContent = message("save_error", "Answers are unsaved. Reconnect and select Retry.");
       return false;
     }
   }
@@ -166,7 +167,7 @@
   function changed() {
     if (submitting || expired || conflict) return;
     updateIndicators(snapshot());
-    status.textContent = "Unsaved changes.";
+    status.textContent = message("unsaved", "Unsaved changes.");
     clearTimeout(debounce);
     debounce = setTimeout(() => void flush(), 400);
   }
@@ -174,7 +175,7 @@
   form.addEventListener("input", changed);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (expired || conflict || submitting || !window.confirm("Submit this final assessment?")) return;
+    if (expired || conflict || submitting || !window.confirm(message("confirm", "Submit this final assessment?"))) return;
     submitting = true;
     setAvailability();
     clearTimeout(debounce);
@@ -185,12 +186,12 @@
         terminal(data);
       } else if (response.status === 409) {
         conflict = true;
-        status.textContent = "The saved answers changed. Reload before submitting.";
+        status.textContent = message("submit_conflict", "The saved answers changed. Reload before submitting.");
       } else {
         throw new Error();
       }
     } catch {
-      status.textContent = "Submission could not be confirmed. Retry to check the server before submitting again.";
+      status.textContent = message("submit_error", "Submission could not be confirmed. Retry to check the server before submitting again.");
       await checkDeadline();
     } finally {
       submitting = false;

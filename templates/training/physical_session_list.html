@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}Physical training sessions | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
@@ -9,9 +10,9 @@
     {% endif %}
   </header>
   <section class="catalog-panel" aria-label="Sessions">
-    <div class="table-scroll catalog-table-scroll" role="region" aria-label="Physical sessions" tabindex="0">
+    <div class="table-scroll catalog-table-scroll" role="region" aria-label="{% translate 'Physical sessions' %}" tabindex="0">
       <table class="catalog-table">
-        <thead><tr><th scope="col">Training</th><th scope="col">Starts at</th><th scope="col">Location</th><th scope="col">Trainer</th><th scope="col">Status</th></tr></thead>
+        <thead><tr><th scope="col">{% translate "Training" %}</th><th scope="col">Starts at</th><th scope="col">{% translate "Location" %}</th><th scope="col">{% translate "Trainer" %}</th><th scope="col">{% translate "Status" %}</th></tr></thead>
         <tbody>
           {% for session in page %}
             <tr>

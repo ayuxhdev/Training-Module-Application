@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -790,9 +791,9 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
         appBar: authorizationError == null
             ? null
             : AppBar(
-                title: const Text('Video lesson'),
+                title: const LocalizedText('Video lesson'),
                 leading: IconButton(
-                  tooltip: 'Back to lessons',
+                  tooltip: context.tr('Back to lessons'),
                   onPressed: _exit,
                   icon: const Icon(Icons.arrow_back),
                 ),
@@ -837,11 +838,11 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
                           if (!_fullscreen)
                             ListTile(
                               leading: IconButton(
-                                tooltip: 'Back to lessons',
+                                tooltip: context.tr('Back to lessons'),
                                 onPressed: _exit,
                                 icon: const Icon(Icons.arrow_back),
                               ),
-                              title: const Text(
+                              title: const LocalizedText(
                                 'Video lesson',
                                 style: TextStyle(fontWeight: FontWeight.w600),
                               ),

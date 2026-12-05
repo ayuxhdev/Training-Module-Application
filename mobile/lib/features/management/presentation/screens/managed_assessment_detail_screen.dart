@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
@@ -38,7 +39,7 @@ class _ManagedAssessmentDetailScreenState
     final auth = ref.watch(authControllerProvider);
     if (auth is! AuthAuthenticated || !canViewAssessments(auth.identity)) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Assessment details')),
+        appBar: AppBar(title: const LocalizedText('Assessment details')),
         body: const Center(
           child: Text('You do not have permission to view assessments.'),
         ),
@@ -65,7 +66,7 @@ class _ManagedAssessmentDetailScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Assessment details'),
+        title: const LocalizedText('Assessment details'),
         actions: [
           if (isDraft && canEditAssessments(identity))
             IconButton(
@@ -255,7 +256,7 @@ class _ManagedAssessmentDetailScreenState
                             )).future,
                           ),
                           icon: const Icon(Icons.refresh),
-                          label: const Text('Retry'),
+                          label: const LocalizedText('Retry'),
                         ),
                       ],
                     ),
@@ -356,7 +357,7 @@ class _ManagedAssessmentDetailScreenState
                               children: [
                                 TextButton.icon(
                                   icon: const Icon(Icons.chevron_left),
-                                  label: const Text('Previous'),
+                                  label: const LocalizedText('Previous'),
                                   onPressed: _questionsPage > 1
                                       ? () => setState(() => _questionsPage--)
                                       : null,
@@ -366,7 +367,7 @@ class _ManagedAssessmentDetailScreenState
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
                                 TextButton.icon(
-                                  label: const Text('Next'),
+                                  label: const LocalizedText('Next'),
                                   icon: const Icon(Icons.chevron_right),
                                   onPressed: page.hasMore
                                       ? () => setState(() => _questionsPage++)

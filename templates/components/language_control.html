@@ -1,0 +1,12 @@
+{% load i18n %}
+{% get_current_language as current_language %}
+<form method="post" action="{% url 'accounts:language' %}" class="language-control">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <label for="{{ control_id|default:'site-language' }}">{% translate "Language" %}</label>
+  <select id="{{ control_id|default:'site-language' }}" name="language">
+    <option value="en"{% if current_language != 'hi' %} selected{% endif %} lang="en">English</option>
+    <option value="hi"{% if current_language == 'hi' %} selected{% endif %} lang="hi">हिन्दी</option>
+  </select>
+  <button type="submit" class="btn btn-secondary">{% translate "Apply" %}</button>
+</form>

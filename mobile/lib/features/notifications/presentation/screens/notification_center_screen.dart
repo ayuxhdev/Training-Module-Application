@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
@@ -97,10 +98,10 @@ class _NotificationCenterScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifications'),
+        title: const LocalizedText('Notifications'),
         actions: [
           IconButton(
-            tooltip: 'Mark all as read',
+            tooltip: context.tr('Mark all as read'),
             icon: const Icon(Icons.done_all),
             onPressed:
                 feed == null ||
@@ -266,13 +267,13 @@ class _NotificationCenterScreenState
         TextField(
           controller: _searchController,
           decoration: InputDecoration(
-            labelText: 'Search notifications',
-            hintText: 'Search by title or message',
+            labelText: context.tr('Search notifications'),
+            hintText: context.tr('Search by title or message'),
             prefixIcon: const Icon(Icons.search),
             suffixIcon: _searchController.text.isNotEmpty
                 ? IconButton(
                     icon: const Icon(Icons.clear),
-                    tooltip: 'Clear search',
+                    tooltip: context.tr('Clear search'),
                     style: IconButton.styleFrom(
                       minimumSize: const Size.square(48),
                       tapTargetSize: MaterialTapTargetSize.padded,
@@ -304,7 +305,7 @@ class _NotificationCenterScreenState
           children: [
             ChoiceChip(
               materialTapTargetSize: MaterialTapTargetSize.padded,
-              label: const Text('All'),
+              label: const LocalizedText('All'),
               selected: feed.status == NotificationReadFilter.all,
               onSelected: (selected) {
                 if (selected) {
@@ -316,7 +317,7 @@ class _NotificationCenterScreenState
             ),
             ChoiceChip(
               materialTapTargetSize: MaterialTapTargetSize.padded,
-              label: const Text('Unread'),
+              label: const LocalizedText('Unread'),
               selected: feed.status == NotificationReadFilter.unread,
               onSelected: (selected) {
                 if (selected) {
@@ -328,7 +329,7 @@ class _NotificationCenterScreenState
             ),
             ChoiceChip(
               materialTapTargetSize: MaterialTapTargetSize.padded,
-              label: const Text('Read'),
+              label: const LocalizedText('Read'),
               selected: feed.status == NotificationReadFilter.read,
               onSelected: (selected) {
                 if (selected) {
@@ -342,7 +343,7 @@ class _NotificationCenterScreenState
               ActionChip(
                 materialTapTargetSize: MaterialTapTargetSize.padded,
                 avatar: const Icon(Icons.clear_all, size: 18),
-                label: const Text('Clear search and filters'),
+                label: const LocalizedText('Clear search and filters'),
                 onPressed: _clearFilters,
               ),
           ],
@@ -379,7 +380,7 @@ class _NotificationCenterScreenState
           onPressed: () => ref
               .read(notificationListProvider.notifier)
               .applyFilter(status: NotificationReadFilter.all),
-          child: const Text('View all notifications'),
+          child: const LocalizedText('View all notifications'),
         ),
       );
     }
@@ -396,7 +397,7 @@ class _NotificationCenterScreenState
             tapTargetSize: MaterialTapTargetSize.padded,
           ),
           onPressed: _clearFilters,
-          child: const Text('Clear search and filters'),
+          child: const LocalizedText('Clear search and filters'),
         ),
       );
     }
@@ -413,7 +414,7 @@ class _NotificationCenterScreenState
         onPressed: () => ref
             .read(notificationListProvider.notifier)
             .applyFilter(status: NotificationReadFilter.all),
-        child: const Text('View all notifications'),
+        child: const LocalizedText('View all notifications'),
       ),
     );
   }
@@ -546,7 +547,7 @@ class _NotificationCard extends StatelessWidget {
                     '/learning/assignments/${item.assignmentId}',
                   ),
                   icon: const Icon(Icons.arrow_forward),
-                  label: Text(
+                  label: LocalizedText(
                     'Open training',
                     semanticsLabel: 'Open training for ${item.title}',
                   ),

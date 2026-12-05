@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
@@ -59,29 +60,29 @@ class AppShell extends ConsumerWidget {
     ];
     final destinations = [
       if (identity.canLearn)
-        const NavigationDestination(
-          icon: Icon(Icons.dashboard_outlined),
-          selectedIcon: Icon(Icons.dashboard_rounded),
-          label: 'Dashboard',
+        NavigationDestination(
+          icon: const Icon(Icons.dashboard_outlined),
+          selectedIcon: const Icon(Icons.dashboard_rounded),
+          label: context.tr('Dashboard'),
         ),
       if (identity.canLearn)
-        const NavigationDestination(
-          icon: Icon(Icons.school_outlined),
-          selectedIcon: Icon(Icons.school_rounded),
-          label: 'Learning',
+        NavigationDestination(
+          icon: const Icon(Icons.school_outlined),
+          selectedIcon: const Icon(Icons.school_rounded),
+          label: context.tr('Learning'),
         ),
       if (canAccessWorkspace)
         NavigationDestination(
           icon: const Icon(Icons.workspaces_outline),
           selectedIcon: const Icon(Icons.workspaces),
           label: identity.canManage || identity.canManageTraining
-              ? 'Management'
-              : 'Team',
+              ? context.tr('Management')
+              : context.tr('Team'),
         ),
-      const NavigationDestination(
-        icon: Icon(Icons.person_outline_rounded),
-        selectedIcon: Icon(Icons.person_rounded),
-        label: 'Profile',
+      NavigationDestination(
+        icon: const Icon(Icons.person_outline_rounded),
+        selectedIcon: const Icon(Icons.person_rounded),
+        label: context.tr('Profile'),
       ),
     ];
     final matched = paths.indexWhere(
@@ -93,41 +94,54 @@ class AppShell extends ConsumerWidget {
               : 0
         : matched;
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
+    final size = MediaQuery.sizeOf(context);
+    final useRail =
+        destinations.length > 1 && size.width >= 900 && size.height >= 480;
+    final largeText = MediaQuery.textScalerOf(context).scale(12) > 16;
+    void navigate(int index) => context.go(paths[index]);
 
     return Scaffold(
-      body: child,
-      bottomNavigationBar: destinations.length < 2
+      body: useRail
+          ? Row(
+              children: [
+                SafeArea(
+                  right: false,
+                  child: NavigationRail(
+                    selectedIndex: currentIndex,
+                    onDestinationSelected: navigate,
+                    labelType: largeText
+                        ? NavigationRailLabelType.selected
+                        : NavigationRailLabelType.all,
+                    destinations: [
+                      for (final destination in destinations)
+                        NavigationRailDestination(
+                          icon: destination.icon,
+                          selectedIcon: destination.selectedIcon,
+                          label: Text(destination.label),
+                        ),
+                    ],
+                  ),
+                ),
+                VerticalDivider(width: 1, color: scheme.outlineVariant),
+                Expanded(child: child),
+              ],
+            )
+          : child,
+      bottomNavigationBar: destinations.length < 2 || useRail
           ? null
-          : SafeArea(
-              top: false,
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: colorScheme.outlineVariant),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(
-                        alpha: isDark ? 0.28 : 0.06,
-                      ),
-                      blurRadius: 16,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: NavigationBar(
-                  backgroundColor: colorScheme.surfaceContainerLow,
-                  elevation: 0,
-                  selectedIndex: currentIndex,
-                  onDestinationSelected: (index) {
-                    context.go(paths[index]);
-                  },
-                  destinations: destinations,
-                ),
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: scheme.outlineVariant)),
+              ),
+              child: NavigationBar(
+                backgroundColor: scheme.surfaceContainerLow,
+                labelBehavior: largeText
+                    ? NavigationDestinationLabelBehavior.onlyShowSelected
+                    : NavigationDestinationLabelBehavior.alwaysShow,
+                selectedIndex: currentIndex,
+                onDestinationSelected: navigate,
+                destinations: destinations,
               ),
             ),
     );

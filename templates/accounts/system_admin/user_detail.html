@@ -1,14 +1,15 @@
 {% extends "accounts/system_admin/base.html" %}
+{% load i18n %}
 {% block title %}User account: {{ account.username }} | Garden's Need Training{% endblock %}
 {% block system_heading %}User account: {{ account.username }}{% endblock %}
 {% block system_content %}
 <section class="org-panel" aria-labelledby="system-account-details-heading">
-  <header class="org-panel-heading"><h2 id="system-account-details-heading">Account details</h2><p>Server-recorded identity and access status</p></header>
+  <header class="org-panel-heading"><h2 id="system-account-details-heading">{% translate "Account details" %}</h2><p>Server-recorded identity and access status</p></header>
   <dl class="org-profile">
-    <div><dt>Username</dt><dd>{{ account.username }}</dd></div>
-    <div><dt>Name</dt><dd>{{ account.get_full_name|default:"Not provided" }}</dd></div>
-    <div><dt>Email</dt><dd>{{ account.email|default:"Not provided" }}</dd></div>
-    <div><dt>Status</dt><dd>{% if account.is_active %}{% include "components/status_badge.html" with status="ACTIVE" label="Active" %}{% else %}{% include "components/status_badge.html" with status="INACTIVE" label="Inactive" %}{% endif %}</dd></div>
+    <div><dt>{% translate "Username" %}</dt><dd>{{ account.username }}</dd></div>
+    <div><dt>{% translate "Name" %}</dt><dd>{{ account.get_full_name|default:"Not provided" }}</dd></div>
+    <div><dt>{% translate "Email" %}</dt><dd>{{ account.email|default:"Not provided" }}</dd></div>
+    <div><dt>{% translate "Status" %}</dt><dd>{% if account.is_active %}{% include "components/status_badge.html" with status="ACTIVE" label="Active" %}{% else %}{% include "components/status_badge.html" with status="INACTIVE" label="Inactive" %}{% endif %}</dd></div>
     <div><dt>Staff</dt><dd>{{ account.is_staff|yesno:"Yes,No" }}</dd></div>
     <div><dt>Superuser</dt><dd>{{ account.is_superuser|yesno:"Yes,No" }}</dd></div>
     <div><dt>Groups</dt><dd>{% for group in account.groups.all %}<span class="status-badge">{{ group.name }}</span>{% empty %}None{% endfor %}</dd></div>
@@ -18,7 +19,7 @@
   </dl>
 </section>
 <section class="org-panel" aria-labelledby="account-provisioning-heading">
-  <header class="org-panel-heading"><h2 id="account-provisioning-heading">Account provisioning</h2></header>
+  <header class="org-panel-heading"><h2 id="account-provisioning-heading">{% translate "Account provisioning" %}</h2></header>
   <div class="management-panel-body">
     {% if account.is_active %}<p>Active account. Sign-in remains subject to existing authentication and Employee eligibility checks.</p>{% else %}<p>Inactive account: sign-in is disabled. This center does not set credentials or activate accounts.</p>{% endif %}
     {% if account.is_superuser or account.pk == user.pk %}

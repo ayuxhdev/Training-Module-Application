@@ -1,3 +1,4 @@
+{% load i18n %}
 {% if learning.can_view_assignments or shell_role and shell_role != 'employee' %}
   <section class="org-panel" aria-labelledby="employee-training-nav-heading">
     <header class="org-panel-heading">
@@ -19,7 +20,7 @@
         {% if learning.assignments %}
           <div class="table-scroll" role="region" aria-label="Recent training assignments" tabindex="0">
             <table class="org-table">
-              <thead><tr><th scope="col">Training</th><th scope="col">Assigned</th><th scope="col">Due</th><th scope="col">Status</th></tr></thead>
+              <thead><tr><th scope="col">{% translate "Training" %}</th><th scope="col">{% translate "Assigned" %}</th><th scope="col">{% translate "Due" %}</th><th scope="col">{% translate "Status" %}</th></tr></thead>
               <tbody>
                 {% for assignment in learning.assignments %}
                   <tr>
@@ -48,12 +49,12 @@
 {% endif %}
 {% if learning.can_view_assignments %}
   <section class="org-panel" aria-labelledby="employee-assessments-heading">
-    <header class="org-panel-heading"><h2 id="employee-assessments-heading">Assessment results</h2><p>Most recent {{ learning.limit }} results</p></header>
+    <header class="org-panel-heading"><h2 id="employee-assessments-heading">{% translate "Assessment results" %}</h2><p>Most recent {{ learning.limit }} results</p></header>
     <div class="org-panel-body">
       {% if learning.attempts %}
-        <div class="table-scroll" role="region" aria-label="Recent assessment results" tabindex="0">
+        <div class="table-scroll" role="region" aria-label="{% translate 'Recent assessment results' %}" tabindex="0">
           <table class="org-table">
-            <thead><tr><th scope="col">Assessment</th><th scope="col">Result</th><th scope="col">Score</th><th scope="col">Date</th></tr></thead>
+            <thead><tr><th scope="col">{% translate "Assessment" %}</th><th scope="col">Result</th><th scope="col">{% translate "Score" %}</th><th scope="col">{% translate "Date" %}</th></tr></thead>
             <tbody>
               {% for attempt in learning.attempts %}
                 <tr>
@@ -80,12 +81,12 @@
 {% endif %}
 {% if learning.can_view_certificates %}
   <section class="org-panel" aria-labelledby="employee-certificates-heading">
-    <header class="org-panel-heading"><h2 id="employee-certificates-heading">Certificates</h2><p>Most recent {{ learning.limit }} certificates</p></header>
+    <header class="org-panel-heading"><h2 id="employee-certificates-heading">{% translate "Certificates" %}</h2><p>Most recent {{ learning.limit }} certificates</p></header>
     <div class="org-panel-body">
       {% if learning.certificates %}
         <div class="table-scroll" role="region" aria-label="Recent certificates" tabindex="0">
           <table class="org-table">
-            <thead><tr><th scope="col">Training</th><th scope="col">Issued</th><th scope="col">Status</th></tr></thead>
+            <thead><tr><th scope="col">{% translate "Training" %}</th><th scope="col">{% translate "Issued" %}</th><th scope="col">{% translate "Status" %}</th></tr></thead>
             <tbody>
               {% for certificate in learning.certificates %}
                 <tr>

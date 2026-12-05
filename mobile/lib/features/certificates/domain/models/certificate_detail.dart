@@ -1,3 +1,5 @@
+import 'certificate_document.dart';
+
 /// Full certificate detail used on the certificate detail screen.
 class CertificateDetail {
   final int id;
@@ -11,6 +13,9 @@ class CertificateDetail {
   final DateTime? revokedAt;
   final int assignmentId;
   final bool hasDocument;
+  final CertificateDesign design;
+  final List<String> availableLanguages;
+  final bool pdfAvailable;
 
   const CertificateDetail({
     required this.id,
@@ -24,6 +29,9 @@ class CertificateDetail {
     required this.revokedAt,
     required this.assignmentId,
     required this.hasDocument,
+    this.design = CertificateDesign.legacy,
+    this.availableLanguages = const [],
+    this.pdfAvailable = false,
   });
 
   factory CertificateDetail.fromJson(Map<String, dynamic> json) {
@@ -87,6 +95,17 @@ class CertificateDetail {
     if (hasDocument is! bool) {
       throw const FormatException('Invalid has_document flag.');
     }
+    final design = CertificateDesign.fromJson(json);
+    final languages = json['available_languages'] ?? const [];
+    final available = json['pdf_available'] ?? false;
+    if (languages is! List ||
+        languages.any((code) => code != 'en' && code != 'hi') ||
+        available is! bool ||
+        (design == CertificateDesign.premium &&
+            !isRevoked &&
+            !languages.contains('en'))) {
+      throw const FormatException('Invalid certificate document availability.');
+    }
     return CertificateDetail(
       id: id,
       certificateNumber: certificateNumber,
@@ -99,6 +118,11 @@ class CertificateDetail {
       revokedAt: revokedAt,
       assignmentId: assignmentId,
       hasDocument: hasDocument,
+      design: design,
+      availableLanguages: isRevoked
+          ? const []
+          : List<String>.unmodifiable(languages.cast<String>()),
+      pdfAvailable: !isRevoked && available,
     );
   }
 }

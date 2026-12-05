@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}Notifications | Garden's Need Training{% endblock %}
 {% block content %}
 <style>
@@ -8,19 +9,19 @@
 <div class="catalog-workspace">
   <header class="page-header">
     <div class="page-header-main">
-      <h1>Notifications</h1>
-      <p class="muted">Your training updates and reminders, newest first.</p>
+      <h1>{% translate "Notifications" %}</h1>
+      <p class="muted">{% translate "Your training updates and reminders, newest first." %}</p>
     </div>
     {% if page_obj.paginator.count %}
       <form method="post" action="{% url 'notifications:mark-all-read' %}{% if return_query %}?{{ return_query }}{% endif %}">
         {% csrf_token %}
-        <button class="btn btn-secondary" type="submit">Mark all as read</button>
+        <button class="btn btn-secondary" type="submit">{% translate "Mark all as read" %}</button>
       </form>
     {% endif %}
   </header>
   <section class="catalog-panel" aria-labelledby="notification-filters-heading">
     <header class="catalog-panel-heading">
-      <h2 id="notification-filters-heading">Find notifications</h2>
+      <h2 id="notification-filters-heading">{% translate "Find notifications" %}</h2>
     </header>
     <form method="get" action="{% url 'notifications:inbox' %}" class="form-stack catalog-form">
       {% if filter_form.errors %}<p class="catalog-validation" role="alert">Please correct the notification filters.</p>{% endif %}
@@ -34,8 +35,8 @@
         {% endfor %}
       </div>
       <div class="catalog-form-actions">
-        <button class="btn btn-primary" type="submit">Apply filters</button>
-        <a class="btn btn-secondary" href="{% url 'notifications:inbox' %}">Clear search and filters</a>
+        <button class="btn btn-primary" type="submit">{% translate "Apply filters" %}</button>
+        <a class="btn btn-secondary" href="{% url 'notifications:inbox' %}">{% translate "Clear search and filters" %}</a>
       </div>
     </form>
   </section>
@@ -65,7 +66,7 @@
                 {% if not notification.read_at %}
                   <form method="post" action="{% url 'notifications:mark-read' notification.pk %}{% if return_query %}?{{ return_query }}{% endif %}">
                     {% csrf_token %}
-                    <button class="btn btn-secondary" type="submit">Mark as read<span class="visually-hidden">: {{ notification.title }}</span></button>
+                    <button class="btn btn-secondary" type="submit">{% translate "Mark as read" %}<span class="visually-hidden">: {{ notification.title }}</span></button>
                   </form>
                 {% endif %}
               </div>
@@ -78,19 +79,19 @@
       <nav class="page-header-actions form-section" aria-label="Notification pages">
         {% if page_obj.has_previous %}
           <a class="btn btn-secondary" rel="prev" aria-label="Previous notification page"
-             href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+             href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">{% translate "Previous" %}</a>
         {% endif %}
         <span aria-current="page">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
         {% if page_obj.has_next %}
           <a class="btn btn-secondary" rel="next" aria-label="Next notification page"
-             href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+             href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">{% translate "Next" %}</a>
         {% endif %}
       </nav>
     {% endif %}
   {% else %}
     <section class="empty-state" aria-labelledby="empty-notifications-heading">
       {% if has_active_filters %}
-        <h2 id="empty-notifications-heading">No matching notifications</h2>
+        <h2 id="empty-notifications-heading">{% translate "No matching notifications" %}</h2>
         <p>Try changing your search or read-status filter.</p>
       {% else %}
         <h2 id="empty-notifications-heading">You're all caught up</h2>

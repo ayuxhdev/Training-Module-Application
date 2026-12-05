@@ -1,18 +1,19 @@
 {% extends "base.html" %}
-{% load static tz %}
-{% block title %}{{ attempt.assessment.title }} | Attempt {{ attempt.attempt_number }} | Garden's Need Training{% endblock %}
+{% load static tz i18n %}
+{% block title %}{{ exam_heading }} | Attempt {{ attempt.attempt_number }} | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
-      <li><a href="{% url 'training:assignment-detail' attempt.assignment_id %}">Assignment</a></li>
-      <li><a href="{% url 'assessments:learner-overview' attempt.assignment_id attempt.assessment_id %}">{{ attempt.assessment.title }}</a></li>
+      <li><a href="{% url 'training:assignment-detail' attempt.assignment_id %}">{% translate "Assignment" %}</a></li>
+      <li><a href="{% url 'assessments:learner-overview' attempt.assignment_id attempt.assessment_id %}">{{ exam_heading }}</a></li>
       <li aria-current="page">Attempt {{ attempt.attempt_number }}</li>
     </ol>
   </nav>
   <header class="page-header">
     <div class="page-header-main">
-      <h1>{{ attempt.assessment.title }}</h1>
+      <h1>{{ exam_heading }}</h1>
+      <p class="muted">{% translate "Exam language" %}: {% if exam_language == "hi" %}{% translate "Hindi" %}{% else %}{% translate "English" %}{% endif %}</p>
       <p class="muted">Attempt {{ attempt.attempt_number }} of {{ attempt.assessment.attempt_limit }}</p>
     </div>
   </header>
@@ -22,15 +23,15 @@
   <script src="{% static 'assessments/revised_exam.js' %}" defer></script>
 
   <noscript>
-    <p class="catalog-notice">Enable JavaScript to save answers and submit this assessment. The exam timer continues while you are away.</p>
+    <p class="catalog-notice">{% translate "Enable JavaScript to save answers and submit this assessment. The exam timer continues while you are away." %}</p>
   </noscript>
   <form method="post" action="{% url 'assessments:attempt-submit' attempt.pk %}"
         class="assessment-layout" data-revised-exam data-state-url="{% url 'assessments:exam-state' attempt.pk %}">
     {% csrf_token %}
-    <div class="assessment-timer-banner" role="region" aria-label="Assessment time remaining">
+    <div class="assessment-timer-banner" role="region" aria-label="{% translate 'Assessment time remaining' %}">
       <div class="assessment-timer-content">
-        <span class="timer-label">Time remaining</span>
-        <span class="timer-countdown" role="timer" data-exam-countdown>Checking time</span>
+        <span class="timer-label">{% translate "Time remaining" %}</span>
+        <span class="timer-countdown" role="timer" data-exam-countdown>{% translate "Checking time" %}</span>
       </div>
       <p class="timer-deadline-note">
         Deadline <time datetime="{{ attempt.deadline_at|date:'c' }}">{{ attempt.deadline_at|localtime|date:"Y-m-d H:i T" }}</time>.
@@ -39,33 +40,33 @@
     </div>
     <div class="assessment-info-card">
       <div>
-        <p data-exam-save-status role="status" aria-live="polite">Saved answers restored.</p>
-        <button class="btn btn-secondary" type="button" data-exam-retry disabled>Retry</button>
+        <p data-exam-save-status role="status" aria-live="polite">{% translate "Saved answers restored." %}</p>
+        <button class="btn btn-secondary" type="button" data-exam-retry disabled>{% translate "Retry" %}</button>
       </div>
-      <p class="muted">All objective answers must be correct. Descriptive answers are reviewed separately.</p>
+      <p class="muted">{% translate "All objective answers must be correct. Descriptive answers are reviewed separately." %}</p>
     </div>
-    <nav class="catalog-panel" aria-label="Jump to question">
+    <nav class="catalog-panel" aria-label="{% translate 'Jump to question' %}">
       <div class="catalog-panel-body">
         <ol>
           {% for question in questions %}
             <li>
               <a href="#exam-question-{{ question.id }}">Question {{ question.position }}</a>
-              <span class="muted" data-exam-indicator="{{ question.id }}">{% if question.answered %}Answered{% else %}Unanswered{% endif %}</span>
+              <span class="muted" data-exam-indicator="{{ question.id }}">{% if question.answered %}{% translate "Answered" %}{% else %}{% translate "Unanswered" %}{% endif %}</span>
             </li>
           {% endfor %}
         </ol>
       </div>
     </nav>
     {% for question in questions %}
-      <fieldset class="assessment-question" id="exam-question-{{ question.id }}" tabindex="-1">
+      <fieldset class="assessment-question" lang="{{ exam_language }}" id="exam-question-{{ question.id }}" tabindex="-1">
         <legend>{{ question.position }}. {{ question.prompt }}</legend>
         {% if question.type == 'BEHAVIORAL' or question.type == 'DESCRIPTIVE' %}
-          {% if question.type == 'BEHAVIORAL' %}<p class="muted">This response is available to reviewers and does not affect your score.</p>{% endif %}
-          <label for="exam-response-{{ question.id }}">Written response</label>
+          {% if question.type == 'BEHAVIORAL' %}<p class="muted">{% translate "This response is available to reviewers and does not affect your score." %}</p>{% endif %}
+          <label for="exam-response-{{ question.id }}">{% translate "Written response" %}</label>
           <textarea id="exam-response-{{ question.id }}" name="answer_{{ question.id }}"
                     data-exam-answer="{{ question.id }}" maxlength="{{ max_response_length }}" rows="5" disabled>{{ question.response }}</textarea>
         {% else %}
-          {% if question.type == 'MULTIPLE_CHOICE' %}<p class="muted">Select all correct answers.</p>{% endif %}
+          {% if question.type == 'MULTIPLE_CHOICE' %}<p class="muted">{% translate "Select all correct answers." %}</p>{% endif %}
           <div class="assessment-options">
             {% for option in question.options %}
               <label class="assessment-option">
@@ -80,8 +81,8 @@
       </fieldset>
     {% endfor %}
     <div class="assessment-submit-bar">
-      <p class="muted">Review your answers before submitting.</p>
-      <button type="submit" class="btn btn-primary" data-exam-submit disabled>Submit answers</button>
+      <p class="muted">{% translate "Review your answers before submitting." %}</p>
+      <button type="submit" class="btn btn-primary" data-exam-submit disabled>{% translate "Submit answers" %}</button>
     </div>
   </form>
 </div>

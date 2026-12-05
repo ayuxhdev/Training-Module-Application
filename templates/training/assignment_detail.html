@@ -1,35 +1,52 @@
 {% extends "base.html" %}
 {% block title %}{{ assignment.training_version.training.catalog_title }} | Assignment details | Garden's Need Training{% endblock %}
-{% load static l10n %}
+{% load static l10n i18n training_i18n %}
 {% block content %}
+{% training_text learning_translation 'version' None 'title' assignment.training_version.title as version_title %}
+{% training_text learning_translation 'version' None 'title' assignment.training_version.training.catalog_title as workspace_title %}
+{% training_text learning_translation 'version' None 'physical_delivery_notes' assignment.training_version.physical_delivery_notes as physical_instructions %}
+{% training_text learning_translation 'version' None 'description' assignment.training_version.description as training_description %}
+{% training_text learning_translation 'version' None 'learning_objectives' assignment.training_version.learning_objectives as training_objectives %}
 <div class="catalog-workspace">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
-      <li><a href="{% url 'training:assignment-list' %}">Assignments</a></li>
-      <li aria-current="page">Assignment details</li>
+      <li><a href="{% url 'training:assignment-list' %}">{% translate "Assignments" %}</a></li>
+      <li aria-current="page">{% translate "Assignment details" %}</li>
     </ol>
   </nav>
   <header class="page-header">
     <div class="page-header-main">
-      <h1>{{ assignment.training_version.training.catalog_title }}</h1>
-      <p class="muted">{{ assignment.training_version.title }} · Version {{ assignment.training_version.version_number }}</p>
+      <h1>{{ workspace_title }}</h1>
+      <p class="muted">{{ version_title }} · Version {{ assignment.training_version.version_number }}</p>
     </div>
-    <div aria-label="Assignment status">
+    <div aria-label="{% translate 'Assignment status' %}">
       <span class="status-badge status-{{ assignment.status|lower }}">{{ assignment.get_status_display }}</span>
-      {% if assignment.is_overdue %}<span class="status-badge status-overdue">Overdue</span>{% endif %}
+      {% if assignment.is_overdue %}<span class="status-badge status-overdue">{% translate "Overdue" %}</span>{% endif %}
     </div>
   </header>
 
+  {% if hindi_content_unavailable %}
+    <p class="catalog-notice" role="status">{% translate "This course is available in English. An approved Hindi translation is not available yet." %}</p>
+  {% endif %}
+  {% if learning_translation and training_description or learning_translation and training_objectives %}
+    <section class="catalog-panel" lang="hi" aria-labelledby="description-heading">
+      <header class="catalog-panel-heading"><h2 id="description-heading">{% translate "About this training" %}</h2></header>
+      <div class="catalog-panel-body">
+        {{ training_description|linebreaks }}
+        {% if training_objectives %}<h3>{% translate "Learning objectives" %}</h3>{{ training_objectives|linebreaks }}{% endif %}
+      </div>
+    </section>
+  {% endif %}
   <section class="catalog-panel" aria-labelledby="assignment-overview-heading">
     <header class="catalog-panel-heading">
-      <h2 id="assignment-overview-heading">Assignment overview</h2>
+      <h2 id="assignment-overview-heading">{% translate "Assignment overview" %}</h2>
       <p>Training, employee and key dates for this assignment.</p>
     </header>
     <div class="catalog-panel-body">
       <div class="catalog-version-information">
         <section aria-labelledby="assignment-status-heading">
-          <h3 id="assignment-status-heading">Status</h3>
-          <p><span class="status-badge status-{{ assignment.status|lower }}">{{ assignment.get_status_display }}</span>{% if assignment.is_overdue %} <span class="status-badge status-overdue">Overdue</span>{% endif %}</p>
+          <h3 id="assignment-status-heading">{% translate "Status" %}</h3>
+          <p><span class="status-badge status-{{ assignment.status|lower }}">{{ assignment.get_status_display }}</span>{% if assignment.is_overdue %} <span class="status-badge status-overdue">{% translate "Overdue" %}</span>{% endif %}</p>
           {% if assignment.status == 'ASSIGNED' %}
             <p class="catalog-notice">This training has been assigned and has not been started.</p>
           {% elif assignment.status == 'IN_PROGRESS' %}
@@ -41,9 +58,9 @@
           {% endif %}
         </section>
         <section aria-labelledby="assignment-training-heading">
-          <h3 id="assignment-training-heading">Assigned training</h3>
-          <p><strong>{{ assignment.training_version.training.catalog_title }}</strong></p>
-          <p>{{ assignment.training_version.title }} · Version {{ assignment.training_version.version_number }}</p>
+          <h3 id="assignment-training-heading">{% translate "Assigned training" %}</h3>
+          <p><strong>{{ workspace_title }}</strong></p>
+          <p>{{ version_title }} · Version {{ assignment.training_version.version_number }}</p>
           {% if assignment.training_version.uses_physical_delivery %}
             <p>Delivery: {{ assignment.training_version.get_delivery_type_display }}</p>
           {% endif %}
@@ -52,7 +69,7 @@
           {% endif %}
         </section>
         <section aria-labelledby="assignment-employee-heading">
-          <h3 id="assignment-employee-heading">Employee</h3>
+          <h3 id="assignment-employee-heading">{% translate "Employee" %}</h3>
           <p><strong>{{ assignment.employee.display_name }}</strong></p>
           <dl class="detail-list">
             <div><dt>Department at assignment</dt><dd>{{ assignment.department_at_assignment.name }}</dd></div>
@@ -62,11 +79,11 @@
         <section aria-labelledby="assignment-dates-heading">
           <h3 id="assignment-dates-heading">Dates and assignment source</h3>
           <dl class="detail-list">
-            <div><dt>Assigned</dt><dd><time datetime="{{ assignment.assigned_at|date:'c' }}">{{ assignment.assigned_at|date:"M j, Y, g:i A T" }}</time></dd></div>
-            <div><dt>Deadline</dt><dd{% if assignment.is_overdue %} class="due-overdue"{% endif %}>{% if assignment.due_at %}<time datetime="{{ assignment.due_at|date:'c' }}">{{ assignment.due_at|date:"M j, Y, g:i A T" }}</time>{% else %}No deadline{% endif %}</dd></div>
-            {% if assignment.started_at %}<div><dt>Started</dt><dd><time datetime="{{ assignment.started_at|date:'c' }}">{{ assignment.started_at|date:"M j, Y, g:i A T" }}</time></dd></div>{% endif %}
-            {% if assignment.completed_at %}<div><dt>Completed</dt><dd><time datetime="{{ assignment.completed_at|date:'c' }}">{{ assignment.completed_at|date:"M j, Y, g:i A T" }}</time></dd></div>{% endif %}
-            {% if assignment.cancelled_at %}<div><dt>Cancelled</dt><dd><time datetime="{{ assignment.cancelled_at|date:'c' }}">{{ assignment.cancelled_at|date:"M j, Y, g:i A T" }}</time></dd></div>{% endif %}
+            <div><dt>{% translate "Assigned" %}</dt><dd><time datetime="{{ assignment.assigned_at|date:'c' }}">{{ assignment.assigned_at|date:"M j, Y, g:i A T" }}</time></dd></div>
+            <div><dt>{% translate "Deadline" %}</dt><dd{% if assignment.is_overdue %} class="due-overdue"{% endif %}>{% if assignment.due_at %}<time datetime="{{ assignment.due_at|date:'c' }}">{{ assignment.due_at|date:"M j, Y, g:i A T" }}</time>{% else %}{% translate "No deadline" %}{% endif %}</dd></div>
+            {% if assignment.started_at %}<div><dt>{% translate "Started" %}</dt><dd><time datetime="{{ assignment.started_at|date:'c' }}">{{ assignment.started_at|date:"M j, Y, g:i A T" }}</time></dd></div>{% endif %}
+            {% if assignment.completed_at %}<div><dt>{% translate "Completed" %}</dt><dd><time datetime="{{ assignment.completed_at|date:'c' }}">{{ assignment.completed_at|date:"M j, Y, g:i A T" }}</time></dd></div>{% endif %}
+            {% if assignment.cancelled_at %}<div><dt>{% translate "Cancelled" %}</dt><dd><time datetime="{{ assignment.cancelled_at|date:'c' }}">{{ assignment.cancelled_at|date:"M j, Y, g:i A T" }}</time></dd></div>{% endif %}
             <div><dt>Assigned through</dt><dd>{{ assignment.get_source_display }}</dd></div>
             {% if assignment.assigned_by %}<div><dt>Assigned by</dt><dd>{{ assignment.assigned_by }}</dd></div>{% endif %}
           </dl>
@@ -77,17 +94,30 @@
       </div>
     </div>
   </section>
+  {% if certificate_availability.status == 'ready' or certificate_availability.status == 'pending_configuration' %}
+    <section class="catalog-panel" aria-labelledby="premium-certificate-heading">
+      <header class="catalog-panel-heading"><h2 id="premium-certificate-heading">{% translate "Certificate" %}</h2></header>
+      <div class="catalog-panel-body">
+        {% if certificate_availability.status == 'pending_configuration' %}
+          <p role="status">{% translate "Training is complete. The certificate is waiting for an authorized signature and template." %}</p>
+        {% endif %}
+        <form method="post" action="{% url 'certifications:certificate-claim' assignment.pk %}">
+          {% csrf_token %}<button type="submit" class="btn btn-primary">{% translate "Request certificate" %}</button>
+        </form>
+      </div>
+    </section>
+  {% endif %}
   {% if assignment.certificate %}
     {% if perms.certifications.view_certificate %}
       <section class="catalog-panel" aria-labelledby="assignment-certificate-heading">
-        <header class="catalog-panel-heading"><h2 id="assignment-certificate-heading">Certificate</h2></header>
+        <header class="catalog-panel-heading"><h2 id="assignment-certificate-heading">{% translate "Certificate" %}</h2></header>
         <div class="catalog-panel-body">
           <a class="btn btn-secondary" href="{% url 'certifications:certificate-detail' assignment.certificate.pk %}">View {% if assignment.certificate.revoked_at %}revoked {% endif %}certificate</a>
         </div>
       </section>
     {% elif assignment.employee.user == user and assignment.employee.is_active %}
       <section class="catalog-panel" aria-labelledby="assignment-certificate-heading">
-        <header class="catalog-panel-heading"><h2 id="assignment-certificate-heading">Certificate</h2></header>
+        <header class="catalog-panel-heading"><h2 id="assignment-certificate-heading">{% translate "Certificate" %}</h2></header>
         <div class="catalog-panel-body">
           <a class="btn btn-secondary" href="{% url 'certifications:certificate-detail' assignment.certificate.pk %}">View {% if assignment.certificate.revoked_at %}revoked {% endif %}certificate</a>
         </div>
@@ -97,11 +127,11 @@
 {% if physical_progress %}
   <section class="catalog-panel" aria-labelledby="physical-progress-heading">
     <header class="catalog-panel-heading">
-      <h2 id="physical-progress-heading">In-person training</h2>
-      <p>{% if physical_progress.physical_complete %}Physical requirements met{% else %}Physical requirements pending{% endif %}</p>
+      <h2 id="physical-progress-heading">{% translate "In-person training" %}</h2>
+      <p>{% if physical_progress.physical_complete %}{% translate "Physical requirements met" %}{% else %}{% translate "Physical requirements pending" %}{% endif %}</p>
     </header>
     <div class="catalog-panel-body">
-      {{ assignment.training_version.physical_delivery_notes|linebreaks }}
+      {{ physical_instructions|linebreaks }}
       {% for session in physical_progress.sessions %}
         <section aria-labelledby="physical-session-{{ session.id }}">
           <h3 id="physical-session-{{ session.id }}">{{ session.location }}</h3>
@@ -112,15 +142,15 @@
           {% if session.instructions %}{{ session.instructions|linebreaks }}{% endif %}
           <dl class="detail-list">
             {% if physical_progress.attendance_required %}
-              <div><dt>Attendance</dt><dd>{% if session.attendance == 'PRESENT' %}Present{% elif session.attendance == 'ABSENT' %}Absent{% else %}Not recorded{% endif %}</dd></div>
+              <div><dt>{% translate "Attendance" %}</dt><dd>{% if session.attendance == 'PRESENT' %}{% translate "Present" %}{% elif session.attendance == 'ABSENT' %}{% translate "Absent" %}{% else %}{% translate "Not recorded" %}{% endif %}</dd></div>
             {% endif %}
             {% if physical_progress.practical_required %}
-              <div><dt>Practical evaluation</dt><dd>{% if session.practical_status == 'FINALIZED' %}{% if session.practical_passed %}Passed{% else %}Not passed{% endif %}{% else %}Pending{% endif %}</dd></div>
+              <div><dt>{% translate "Practical evaluation" %}</dt><dd>{% if session.practical_status == 'FINALIZED' %}{% if session.practical_passed %}{% translate "Passed" %}{% else %}{% translate "Not passed" %}{% endif %}{% else %}{% translate "Pending" %}{% endif %}</dd></div>
             {% endif %}
           </dl>
         </section>
       {% empty %}
-        <p>No in-person sessions have been assigned yet.</p>
+        <p>{% translate "No in-person sessions have been assigned yet." %}</p>
       {% endfor %}
     </div>
   </section>
@@ -141,7 +171,7 @@
             {% for lesson in module.lessons %}
               <li>
                 <h4>{{ lesson.title }}</h4>
-                <p>{{ lesson.type_label }} · {% if lesson.is_required %}Required{% else %}Optional{% endif %} · <strong>{{ lesson.status }}</strong></p>
+                <p>{{ lesson.type_label }} · {% if lesson.is_required %}{% translate "Required" %}{% else %}{% translate "Optional" %}{% endif %} · <strong>{{ lesson.status }}</strong></p>
                 {% if lesson.completed_at %}<p>Completed: <time datetime="{{ lesson.completed_at|date:'c' }}">{{ lesson.completed_at|date:"M j, Y, g:i A T" }}</time></p>{% endif %}
                 {% if lesson.content_type == 'VIDEO' %}
                   <p id="coverage-label-{{ forloop.parentloop.counter }}-{{ forloop.counter }}">Watched coverage: {{ lesson.coverage_percent|floatformat:'-2' }}% ({{ lesson.watched_seconds|floatformat:1 }} / {{ lesson.duration_seconds }} seconds)</p>
@@ -158,16 +188,16 @@
         <p class="empty-state">No lessons are available for this assignment.</p>
       {% endfor %}
       <section aria-labelledby="management-assessments-heading">
-        <h3 id="management-assessments-heading">Assessment results</h3>
+        <h3 id="management-assessments-heading">{% translate "Assessment results" %}</h3>
         <p class="muted">Latest recorded attempt for each assessment. Questions and answers are not displayed.</p>
         <ul>
           {% for assessment in management_progress.assessments %}
             <li>
               <h4>{{ assessment.title }}</h4>
-              <p>{{ assessment.kind }} · {% if assessment.is_required %}Required{% else %}Optional{% endif %} · {{ assessment.status }}</p>
+              <p>{{ assessment.kind }} · {% if assessment.is_required %}{% translate "Required" %}{% else %}{% translate "Optional" %}{% endif %} · {{ assessment.status }}</p>
               {% if assessment.attempt_number %}<p>Latest attempt: {{ assessment.attempt_number }}</p>{% endif %}
               {% if assessment.has_score %}
-                <p>Score: {{ assessment.score_points|floatformat:2 }} / {{ assessment.maximum_points|floatformat:2 }} · {% if assessment.passed %}Passed{% else %}Not passed{% endif %}</p>
+                <p>Score: {{ assessment.score_points|floatformat:2 }} / {{ assessment.maximum_points|floatformat:2 }} · {% if assessment.passed %}{% translate "Passed" %}{% else %}{% translate "Not passed" %}{% endif %}</p>
               {% endif %}
               {% if assessment.submitted_at %}<p>Closed: <time datetime="{{ assessment.submitted_at|date:'c' }}">{{ assessment.submitted_at|date:"M j, Y, g:i A T" }}</time></p>{% endif %}
             </li>
@@ -178,7 +208,7 @@
       </section>
       {% endif %}
       <section aria-labelledby="management-certificate-heading">
-        <h3 id="management-certificate-heading">Certificate status</h3>
+        <h3 id="management-certificate-heading">{% translate "Certificate status" %}</h3>
         <p>{{ management_progress.certificate_status }}</p>
         {% if management_progress.certificate_issued_at %}<p>Issued: <time datetime="{{ management_progress.certificate_issued_at|date:'c' }}">{{ management_progress.certificate_issued_at|date:"M j, Y, g:i A T" }}</time></p>{% endif %}
         {% if management_progress.certificate_revoked_at %}<p>Revoked: <time datetime="{{ management_progress.certificate_revoked_at|date:'c' }}">{{ management_progress.certificate_revoked_at|date:"M j, Y, g:i A T" }}</time></p>{% endif %}
@@ -189,27 +219,28 @@
 {% if can_learn and assignment.training_version.uses_digital_delivery %}
 <section class="catalog-panel catalog-curriculum learning-section" aria-labelledby="assignment-learning-heading">
   <header class="catalog-panel-heading">
-    <h2 id="assignment-learning-heading">Learning progress</h2>
+    <h2 id="assignment-learning-heading">{% translate "Learning progress" %}</h2>
     <p>Review lessons and continue the assigned training.</p>
   </header>
   <div class="catalog-panel-body">
   <section aria-label="Assigned lessons">
-  <h2>Lessons</h2>
+  <h2>{% translate "Lessons" %}</h2>
   {% if module_items %}
   <div class="learning-layout">
     <nav class="learning-curriculum" aria-label="Lesson navigation">
       {% for item in module_items %}
-        <h3>{{ item.module.title }}</h3>
-        {% if item.module.description %}<p class="muted">{{ item.module.description }}</p>{% endif %}
+        <h3>{% training_text learning_translation 'module' item.module.pk 'title' item.module.title %}</h3>
+        {% training_text learning_translation 'module' item.module.pk 'description' item.module.description as module_description %}
+        {% if module_description %}<p class="muted">{{ module_description }}</p>{% endif %}
         <ol>
           {% for entry in item.lessons %}
             <li class="{% if entry.progress.completed_at %}is-completed{% else %}is-pending{% endif %}{% if entry.lesson.pk == selected_lesson.pk %} is-active{% endif %}">
               <a href="{% url 'training:assignment-detail' assignment.pk %}?lesson={{ entry.lesson.pk }}"{% if entry.lesson.pk == selected_lesson.pk %} aria-current="page"{% endif %}>
                 <span class="lesson-status-icon" aria-hidden="true">{% if entry.progress.completed_at %}✓{% else %}○{% endif %}</span>
-                <span>{{ entry.lesson.title }}</span><span class="visually-hidden">, {% if entry.progress.completed_at %}Completed{% else %}Incomplete{% endif %}</span>
+                <span>{% training_text learning_translation 'lesson' entry.lesson.pk 'title' entry.lesson.title %}</span><span class="visually-hidden">, {% if entry.progress.completed_at %}{% translate "Completed" %}{% else %}Incomplete{% endif %}</span>
               </a>
-              <span class="muted">{{ entry.lesson.get_content_type_display }} · {% if entry.lesson.is_required %}Required{% else %}Optional{% endif %}</span>
-              {% if entry.progress.completed_at %}<span class="status-badge status-completed" aria-hidden="true">Completed</span>{% else %}<span class="status-badge" aria-hidden="true">Incomplete</span>{% endif %}
+              <span class="muted">{{ entry.lesson.get_content_type_display }} · {% if entry.lesson.is_required %}{% translate "Required" %}{% else %}{% translate "Optional" %}{% endif %}</span>
+              {% if entry.progress.completed_at %}<span class="status-badge status-completed" aria-hidden="true">{% translate "Completed" %}</span>{% else %}<span class="status-badge" aria-hidden="true">Incomplete</span>{% endif %}
             </li>
           {% empty %}
             <li class="empty-state">No lessons in this module.</li>
@@ -218,16 +249,19 @@
       {% endfor %}
     </nav>
     {% if selected_lesson %}
-    <article class="learning-lesson">
+    {% training_text learning_translation 'lesson' selected_lesson.pk 'title' selected_lesson.title as lesson_title %}
+    {% training_text learning_translation 'lesson' selected_lesson.pk 'body' selected_lesson.body as lesson_body %}
+    {% training_text learning_translation 'module' selected_lesson.module_id 'title' selected_lesson.module.title as module_title %}
+    <article class="learning-lesson"{% if learning_translation %} lang="hi"{% endif %}>
       <p class="muted">{{ selected_lesson.module.title }} · Lesson {{ selected_lesson.position }}</p>
-      <h2>{{ selected_lesson.title }}</h2>
-      <p>{{ selected_lesson.get_content_type_display }} · {% if selected_lesson.is_required %}Required{% else %}Optional{% endif %}</p>
-      <p id="lesson-completion">{% if selected_progress.completed_at %}Completed{% else %}Incomplete{% endif %}</p>
+      <h2>{{ lesson_title }}</h2>
+      <p>{{ selected_lesson.get_content_type_display }} · {% if selected_lesson.is_required %}{% translate "Required" %}{% else %}{% translate "Optional" %}{% endif %}</p>
+      <p id="lesson-completion">{% if selected_progress.completed_at %}{% translate "Completed" %}{% else %}Incomplete{% endif %}</p>
       {% if selected_lesson.content_type == 'TEXT' %}
-        <div class="lesson-text">{{ selected_lesson.body|linebreaks }}</div>
+        <div class="lesson-text">{{ lesson_body|linebreaks }}</div>
         {% if can_record_progress and not selected_progress.completed_at %}
           <form method="post" action="{% url 'training:text-lesson-complete' assignment.pk selected_lesson.pk %}">
-            {% csrf_token %}<button type="submit" class="btn btn-primary">Mark lesson complete</button>
+            {% csrf_token %}<button type="submit" class="btn btn-primary">{% translate "Mark lesson complete" %}</button>
           </form>
         {% endif %}
       {% elif selected_lesson.content_type == 'VIDEO' %}
@@ -239,7 +273,7 @@
         <div class="video-coverage-card">
           <div class="coverage-row">
             <div class="coverage-meta">
-              <label for="lesson-progress">Watched coverage</label>
+              <label for="lesson-progress">{% translate "Watched coverage" %}</label>
               <span id="lesson-resume" class="muted">Resume position: {{ selected_progress.last_position_seconds|default:0|floatformat:0 }} seconds</span>
             </div>
             <span id="lesson-progress-label" class="coverage-value">{{ selected_progress.progress_percent|default:0|floatformat:0 }}%</span>
@@ -253,7 +287,7 @@
               <div class="video-top-hud">
                 <div class="lesson-badge-pill">
                   <span class="lesson-badge-tag">{{ selected_lesson.module.title }} · Lesson {{ selected_lesson.position }}</span>
-                  <span class="lesson-badge-title">{{ selected_lesson.title }}</span>
+                  <span class="lesson-badge-title">{{ lesson_title }}</span>
                 </div>
               </div>
               <div class="video-stage">
@@ -266,14 +300,14 @@
                   {% endif %}
                   data-duration-seconds="{{ selected_lesson.video_duration_seconds }}"
                   data-csrf-token="{{ csrf_token }}"
-                  aria-label="{{ selected_lesson.title }} video">
+                  aria-label="{{ lesson_title }}">
                   Your browser does not support video playback.
                 </video>
-                <button type="button" id="start-video" class="btn-primary-tactile" aria-label="Start video">Start or resume video</button>
+                <button type="button" id="start-video" class="btn-primary-tactile" aria-label="Start video">{% translate "Start or resume video" %}</button>
                 <span id="video-start-label" class="video-start-label" aria-hidden="true">Start video</span>
                 <div id="video-buffering" class="video-buffering" role="status" hidden>
                   <span class="buffering-spinner" aria-hidden="true"></span>
-                  <span>Loading video…</span>
+                  <span>{% translate "Loading video\u2026" %}</span>
                 </div>
               </div>
               <div id="video-player-controls" class="video-player-controls">
@@ -294,7 +328,7 @@
                 </div>
               </div>
             </div>
-            <p id="playback-status" role="status" aria-live="polite">Ready to play.</p>
+            <p id="playback-status" role="status" aria-live="polite">{% translate "Ready to play." %}</p>
             <script src="{% static 'training/playback.js' %}?v=m16-completed-replay-1" defer></script>
             <script src="{% static 'training/video_player_ui.js' %}?v=m16-cinematic-2" data-asset="training/video_player_ui.js" defer></script>
           {% else %}
@@ -305,8 +339,8 @@
         {% endif %}
       {% endif %}
       <nav class="lesson-steps" aria-label="Previous and next lessons">
-        {% if previous_lesson %}<a href="{% url 'training:assignment-detail' assignment.pk %}?lesson={{ previous_lesson.pk }}">Previous: {{ previous_lesson.title }}</a>{% endif %}
-        {% if next_lesson %}<a href="{% url 'training:assignment-detail' assignment.pk %}?lesson={{ next_lesson.pk }}">Next: {{ next_lesson.title }}</a>{% endif %}
+        {% if previous_lesson %}<a href="{% url 'training:assignment-detail' assignment.pk %}?lesson={{ previous_lesson.pk }}">{% translate "Previous lesson" %}: {% training_text learning_translation 'lesson' previous_lesson.pk 'title' previous_lesson.title %}</a>{% endif %}
+        {% if next_lesson %}<a href="{% url 'training:assignment-detail' assignment.pk %}?lesson={{ next_lesson.pk }}">{% translate "Next lesson" %}: {% training_text learning_translation 'lesson' next_lesson.pk 'title' next_lesson.title %}</a>{% endif %}
       </nav>
     </article>
     {% endif %}
@@ -321,13 +355,13 @@
 {% if assignment.training_version.uses_digital_delivery and assignment.employee.user == user and assignment.employee.is_active and assignment.training_version.status != 'DRAFT' %}
   <section class="catalog-panel" aria-labelledby="assignment-assessments-heading">
     <header class="catalog-panel-heading">
-      <h2 id="assignment-assessments-heading">Assessments</h2>
+      <h2 id="assignment-assessments-heading">{% translate "Assessments" %}</h2>
       <p>Review prerequisites, results and available attempts.</p>
     </header>
     <div class="catalog-panel-body">
     {% for assessment in assignment.training_version.assessments.all %}
       <div class="assignment-assessment">
-        <strong>{{ assessment.title }}</strong> ({{ assessment.get_kind_display }})
+        <strong>{% if assessment.is_revised_final %}{% training_text learning_translation 'assessment' assessment.pk 'title' assessment.title %}{% else %}{{ assessment.title }}{% endif %}</strong> ({{ assessment.get_kind_display }})
         <a class="action-link" href="{% url 'assessments:learner-overview' assignment.pk assessment.pk %}">View assessment</a>
       </div>
     {% empty %}
@@ -336,6 +370,6 @@
     </div>
   </section>
 {% endif %}
-<p><a href="{% url 'training:assignment-list' %}">Back to assignments</a></p>
+<p><a href="{% url 'training:assignment-list' %}">{% translate "Back to assignments" %}</a></p>
 </div>
 {% endblock %}

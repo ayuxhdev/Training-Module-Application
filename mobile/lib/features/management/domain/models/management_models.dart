@@ -1,4 +1,5 @@
 import 'package:training_app/features/learning/domain/models/assignment.dart';
+import 'package:training_app/features/certificates/domain/models/certificate_document.dart';
 
 enum ReferenceKind { departments, jobRoles }
 
@@ -1192,6 +1193,7 @@ class ManagedCertificateDetail {
   final String employeeCode;
   final DateTime? revokedAt;
   final String? revocationReason;
+  final CertificateDesign design;
 
   const ManagedCertificateDetail({
     required this.id,
@@ -1204,6 +1206,7 @@ class ManagedCertificateDetail {
     required this.employeeCode,
     this.revokedAt,
     this.revocationReason,
+    this.design = CertificateDesign.legacy,
   });
 
   factory ManagedCertificateDetail.fromJson(Map<String, dynamic> json) {
@@ -1223,6 +1226,7 @@ class ManagedCertificateDetail {
       employeeCode: base.employeeCode,
       revokedAt: base.revokedAt,
       revocationReason: reason as String?,
+      design: CertificateDesign.fromJson(json),
     );
   }
 }

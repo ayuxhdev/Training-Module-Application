@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/presentation/components/custom_card.dart';
@@ -94,7 +95,7 @@ class _AssessmentAttemptScreenState
         ),
         backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-        title: const Text('Submit assessment?'),
+        title: const LocalizedText('Submit assessment?'),
         content: Text(
           unanswered == 0
               ? 'Your answers will be scored by the server. Submitted answers cannot be changed.'
@@ -103,11 +104,11 @@ class _AssessmentAttemptScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep working'),
+            child: const LocalizedText('Keep working'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Confirm submission'),
+            child: const LocalizedText('Confirm submission'),
           ),
         ],
       ),
@@ -152,7 +153,7 @@ class _AssessmentAttemptScreenState
       canPop: !busy && !_confirming,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(
+          title: LocalizedText(
             attempt?.summary.isClosed == true
                 ? 'Assessment result'
                 : 'Assessment',
@@ -199,13 +200,15 @@ class _AssessmentAttemptScreenState
                               ),
                             OutlinedButton(
                               onPressed: controller.retry,
-                              child: Text(switch (state.examSaveStatus) {
-                                ExamSaveStatus.unsaved =>
-                                  'Retry saving answers',
-                                ExamSaveStatus.conflict =>
-                                  'Reload saved answers',
-                                _ => 'Check attempt status',
-                              }),
+                              child: LocalizedText(
+                                switch (state.examSaveStatus) {
+                                  ExamSaveStatus.unsaved =>
+                                    'Retry saving answers',
+                                  ExamSaveStatus.conflict =>
+                                    'Reload saved answers',
+                                  _ => 'Check attempt status',
+                                },
+                              ),
                             ),
                           ],
                         ),
@@ -230,7 +233,7 @@ class _AssessmentAttemptScreenState
                       '/learning/assignments/${widget.target.assignmentId}',
                     ),
                     icon: const Icon(Icons.arrow_back),
-                    label: const Text('Back to training'),
+                    label: const LocalizedText('Back to training'),
                   ),
                 ],
               ),
@@ -264,11 +267,31 @@ class _AssessmentAttemptScreenState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Attempt ${attempt.summary.attemptNumber}',
+          context.tr('Attempt {number}', {
+            'number': context.number(attempt.summary.attemptNumber),
+          }),
           style: theme.textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.w700,
           ),
         ),
+        if (attempt.summary.revisedExam) ...[
+          Text(
+            context.tr('Exam language: {language}', {
+              'language': context.tr(
+                attempt.contentLanguage == 'hi' ? 'Hindi' : 'English',
+              ),
+            }),
+          ),
+          if (attempt.contentLanguage !=
+              AppLocalizations.of(context).locale.languageCode)
+            const LocalizedText(
+              'The language was fixed when this exam started.',
+            ),
+          if (attempt.instructions.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(attempt.instructions),
+          ],
+        ],
         if (attempt.summary.deadlineAt != null)
           AssessmentDeadline(
             key: ValueKey(attempt.summary.id),
@@ -286,7 +309,10 @@ class _AssessmentAttemptScreenState
           ),
         const SizedBox(height: 16),
         Text(
-          '$answered of ${questions.length} answered',
+          context.tr('{answered} of {total} answered', {
+            'answered': context.number(answered),
+            'total': context.number(questions.length),
+          }),
           style: theme.textTheme.labelLarge?.copyWith(
             color: colors.primary,
             fontWeight: FontWeight.w600,
@@ -295,7 +321,7 @@ class _AssessmentAttemptScreenState
         const SizedBox(height: 8),
         LinearProgressIndicator(
           value: answered / questions.length,
-          semanticsLabel: 'Questions answered',
+          semanticsLabel: context.tr('Questions answered'),
         ),
         const SizedBox(height: 16),
         CustomCard(
@@ -309,7 +335,10 @@ class _AssessmentAttemptScreenState
                 runSpacing: 4,
                 children: [
                   Text(
-                    'Question ${index + 1} of ${questions.length}',
+                    context.tr('Question {number} of {total}', {
+                      'number': context.number(index + 1),
+                      'total': context.number(questions.length),
+                    }),
                     style: theme.textTheme.labelLarge?.copyWith(
                       color: colors.primary,
                       letterSpacing: .5,
@@ -410,7 +439,7 @@ class _AssessmentAttemptScreenState
                             : controller.selectAnswer(question.id, null)
                       : null,
                   icon: const Icon(Icons.clear, size: 16),
-                  label: const Text('Clear answer'),
+                  label: const LocalizedText('Clear answer'),
                 ),
               ),
             ],
@@ -431,7 +460,7 @@ class _AssessmentAttemptScreenState
                   ? () => setState(() => _questionIndex = index - 1)
                   : null,
               icon: const Icon(Icons.chevron_left),
-              label: const Text('Previous'),
+              label: const LocalizedText('Previous'),
             ),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
@@ -442,7 +471,7 @@ class _AssessmentAttemptScreenState
                   ? () => setState(() => _questionIndex = index + 1)
                   : null,
               icon: const Icon(Icons.chevron_right),
-              label: const Text('Next'),
+              label: const LocalizedText('Next'),
             ),
           ],
         ),
@@ -472,7 +501,7 @@ class _AssessmentAttemptScreenState
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
           onPressed: canSubmit ? () => _submit(state) : null,
           icon: const Icon(Icons.check),
-          label: const Text('Submit assessment'),
+          label: const LocalizedText('Submit assessment'),
         ),
       ],
     );
@@ -563,7 +592,9 @@ class _AssessmentAttemptScreenState
                     onPressed: () => context.go(
                       '/learning/assignments/${widget.target.assignmentId}/assessments',
                     ),
-                    child: const Text('Review eligibility and attempts'),
+                    child: const LocalizedText(
+                      'Review eligibility and attempts',
+                    ),
                   ),
                   if (summary.status == AttemptStatus.pendingReview)
                     OutlinedButton(
@@ -572,7 +603,7 @@ class _AssessmentAttemptScreenState
                             assessmentAttemptProvider(widget.target).notifier,
                           )
                           .synchronizeExam(),
-                      child: const Text('Check evaluation status'),
+                      child: const LocalizedText('Check evaluation status'),
                     ),
                   if (attempt.certificateId != null)
                     FilledButton.icon(
@@ -584,7 +615,7 @@ class _AssessmentAttemptScreenState
                         '/profile/certificates/${attempt.certificateId}',
                       ),
                       icon: const Icon(Icons.workspace_premium_outlined),
-                      label: const Text('View certificate'),
+                      label: const LocalizedText('View certificate'),
                     ),
                 ],
               ),

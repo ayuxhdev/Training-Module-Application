@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 {% block title %}{% if revision %}Edit draft revision | {{ question.code }} (Rev {{ revision.revision_number }}){% else %}New revision | {{ question.code }}{% endif %} | Garden's Need Training{% endblock %}
 {% block content %}
@@ -16,9 +17,9 @@
 </style>
 
 <div class="revision-workspace">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
-      <li>{% if perms.assessments.view_question %}<a href="{% url 'assessments:question-list' %}">Question bank</a>{% else %}Question bank{% endif %}</li>
+      <li>{% if perms.assessments.view_question %}<a href="{% url 'assessments:question-list' %}">{% translate "Question bank" %}</a>{% else %}{% translate "Question bank" %}{% endif %}</li>
       <li>{% if perms.assessments.view_question %}<a href="{% url 'assessments:question-detail' question.pk %}">{{ question.code }}</a>{% else %}{{ question.code }}{% endif %}</li>
       {% if revision %}
         <li>{% if perms.assessments.view_questionrevision %}<a href="{% url 'assessments:revision-detail' revision.pk %}">Revision {{ revision.revision_number }}</a>{% else %}Revision {{ revision.revision_number }}{% endif %}</li>
@@ -81,14 +82,14 @@
             <button type="button" class="btn btn-secondary" data-remove-option hidden>Remove option</button>
           </fieldset>
         </template>
-        <button type="button" class="btn btn-secondary" data-add-option hidden>Add option</button>
+        <button type="button" class="btn btn-secondary" data-add-option hidden>{% translate "Add option" %}</button>
         <p class="muted" data-option-status role="status" aria-live="polite"></p>
         <noscript><p class="muted">Enable JavaScript to add options or populate True/False labels automatically. Saved answers remain editable and server validation still applies.</p></noscript>
       {% endif %}
 
       <div class="action-list revision-form-actions">
-        <button type="submit" class="btn btn-primary">Save draft</button>
-        <a class="btn btn-secondary" href="{% if revision and perms.assessments.view_questionrevision %}{% url 'assessments:revision-detail' revision.pk %}{% elif perms.assessments.view_question %}{% url 'assessments:question-detail' question.pk %}{% else %}{% url 'reports:dashboard' %}{% endif %}">Cancel</a>
+        <button type="submit" class="btn btn-primary">{% translate "Save draft" %}</button>
+        <a class="btn btn-secondary" href="{% if revision and perms.assessments.view_questionrevision %}{% url 'assessments:revision-detail' revision.pk %}{% elif perms.assessments.view_question %}{% url 'assessments:question-detail' question.pk %}{% else %}{% url 'reports:dashboard' %}{% endif %}">{% translate "Cancel" %}</a>
       </div>
     </form>
   </section>

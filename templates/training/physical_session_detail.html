@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}Physical session | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
-  <nav aria-label="Breadcrumb"><ol class="breadcrumbs">
+  <nav aria-label="{% translate 'Breadcrumb' %}"><ol class="breadcrumbs">
     <li><a href="{% url 'training:physical-session-list' %}">Physical training sessions</a></li>
     <li aria-current="page">Session details</li>
   </ol></nav>
@@ -22,7 +23,7 @@
     <header class="catalog-panel-heading"><h2 id="session-information">Session information</h2></header>
     <div class="catalog-panel-body">
       <dl class="detail-list">
-        <div><dt>Trainer</dt><dd>{{ session.trainer.get_username }}</dd></div>
+        <div><dt>{% translate "Trainer" %}</dt><dd>{{ session.trainer.get_username }}</dd></div>
         {% if session.instructions %}<div><dt>Session instructions</dt><dd>{{ session.instructions|linebreaksbr }}</dd></div>{% endif %}
         {% if session.remarks %}<div><dt>Staff remarks</dt><dd>{{ session.remarks|linebreaksbr }}</dd></div>{% endif %}
         {% if session.training_version.requires_practical_evaluation %}
@@ -43,7 +44,7 @@
     <header class="catalog-panel-heading"><h2 id="participant-list">Participants</h2></header>
     <div class="table-scroll catalog-table-scroll" role="region" aria-label="Participants" tabindex="0">
       <table class="catalog-table">
-        <thead><tr><th scope="col">Employee</th><th scope="col">Assignment status</th><th scope="col">Attendance</th><th scope="col">Practical evaluation</th><th scope="col">Actions</th></tr></thead>
+        <thead><tr><th scope="col">{% translate "Employee" %}</th><th scope="col">{% translate "Assignment status" %}</th><th scope="col">{% translate "Attendance" %}</th><th scope="col">{% translate "Practical evaluation" %}</th><th scope="col">{% translate "Actions" %}</th></tr></thead>
         <tbody>
           {% for participant in page %}
             <tr>
@@ -53,18 +54,18 @@
               <td>
                 {% if session.training_version.requires_practical_evaluation %}
                   {% with evaluation=participant.practical_evaluation %}
-                    {% if evaluation.status == 'FINALIZED' %}{% if evaluation.passed %}Passed{% else %}Not passed{% endif %}
-                    {% else %}Pending{% endif %}
+                    {% if evaluation.status == 'FINALIZED' %}{% if evaluation.passed %}{% translate "Passed" %}{% else %}{% translate "Not passed" %}{% endif %}
+                    {% else %}{% translate "Pending" %}{% endif %}
                   {% endwith %}
                 {% else %}Not required{% endif %}
               </td>
               <td class="catalog-table-actions">
                 {% if session_started and session.status != 'CANCELLED' and participant.assignment.employee.is_active and participant.assignment.status in open_statuses and participant.assignment.employee.user_id != user.pk %}
                   {% if perms.training.record_physical_attendance %}
-                    <a class="btn btn-secondary" href="{% url 'training:physical-attendance' session.pk participant.pk %}">Attendance</a>
+                    <a class="btn btn-secondary" href="{% url 'training:physical-attendance' session.pk participant.pk %}">{% translate "Attendance" %}</a>
                   {% endif %}
                   {% if perms.training.record_practical_evaluation and session.training_version.requires_practical_evaluation %}
-                    <a class="btn btn-secondary" href="{% url 'training:physical-evaluation' session.pk participant.pk %}">Practical evaluation</a>
+                    <a class="btn btn-secondary" href="{% url 'training:physical-evaluation' session.pk participant.pk %}">{% translate "Practical evaluation" %}</a>
                   {% endif %}
                 {% endif %}
               </td>

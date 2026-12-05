@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
 import 'package:training_app/core/presentation/components/content_skeleton.dart';
@@ -166,7 +167,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
       final auth = ref.watch(authControllerProvider);
       if (auth is! AuthAuthenticated || !canViewAuditLogs(auth.identity)) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Audit history')),
+          appBar: AppBar(title: const LocalizedText('Audit history')),
           body: const Center(
             child: Text('You do not have permission to view audit history.'),
           ),
@@ -234,7 +235,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Audit history'),
+        title: const LocalizedText('Audit history'),
         actions: [
           Semantics(
             label: 'Filter audit logs, $activeCount active',
@@ -440,7 +441,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
         action: _query.hasActiveFilters
             ? OutlinedButton.icon(
                 icon: const Icon(Icons.filter_alt_off),
-                label: const Text('Reset filters'),
+                label: const LocalizedText('Reset filters'),
                 onPressed: _clearAllFilters,
               )
             : null,
@@ -484,7 +485,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
 
           final prevButton = TextButton.icon(
             icon: const Icon(Icons.chevron_left),
-            label: const Text('Previous'),
+            label: const LocalizedText('Previous'),
             onPressed: page.page > 1 && !isLoading
                 ? () {
                     final newPage = page.page - 1;
@@ -501,7 +502,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
           );
 
           final nextButton = TextButton.icon(
-            label: const Text('Next'),
+            label: const LocalizedText('Next'),
             icon: const Icon(Icons.chevron_right),
             onPressed: page.hasMore && !isLoading
                 ? () {
@@ -959,7 +960,7 @@ class _AuditLogFilterSheetState extends State<_AuditLogFilterSheet> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
-                  child: Text(
+                  child: LocalizedText(
                     'Filter audit history',
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
@@ -1026,7 +1027,7 @@ class _AuditLogFilterSheetState extends State<_AuditLogFilterSheet> {
                           ),
                         const DropdownMenuItem(
                           value: null,
-                          child: Text('All accounts'),
+                          child: LocalizedText('All accounts'),
                         ),
                         ...widget.filterOptions.actors.map(
                           (a) => DropdownMenuItem(
@@ -1070,7 +1071,7 @@ class _AuditLogFilterSheetState extends State<_AuditLogFilterSheet> {
                           ),
                         const DropdownMenuItem(
                           value: null,
-                          child: Text('All record types'),
+                          child: LocalizedText('All record types'),
                         ),
                         ...widget.filterOptions.entityTypes.map(
                           (e) => DropdownMenuItem(
@@ -1151,10 +1152,13 @@ class _AuditLogFilterSheetState extends State<_AuditLogFilterSheet> {
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: [
-                TextButton(onPressed: _reset, child: const Text('Reset')),
+                TextButton(
+                  onPressed: _reset,
+                  child: const LocalizedText('Reset'),
+                ),
                 FilledButton(
                   onPressed: _dateError != null ? null : _apply,
-                  child: const Text('Apply filters'),
+                  child: const LocalizedText('Apply filters'),
                 ),
               ],
             ),

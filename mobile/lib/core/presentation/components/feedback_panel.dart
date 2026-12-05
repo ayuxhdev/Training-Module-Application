@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 
 import 'custom_card.dart';
 
@@ -45,7 +46,7 @@ class FeedbackPanel extends StatelessWidget {
                           Semantics(
                             header: true,
                             child: Text(
-                              title!,
+                              context.tr(title!),
                               style: theme.textTheme.titleLarge,
                               textAlign: TextAlign.center,
                             ),
@@ -54,7 +55,7 @@ class FeedbackPanel extends StatelessWidget {
                         if (message != null) ...[
                           const SizedBox(height: 16),
                           Text(
-                            message!,
+                            context.tr(message!),
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodyLarge?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,

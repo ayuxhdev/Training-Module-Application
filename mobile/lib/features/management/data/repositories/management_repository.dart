@@ -203,6 +203,7 @@ class ManagementRepository {
     int? page,
     int? pageSize,
     Map<String, dynamic>? additionalQueryParameters,
+    Map<String, dynamic>? headers,
     CancelToken? cancelToken,
   }) async {
     if (page != null && page <= 0) throw ArgumentError.value(page, 'page');
@@ -218,6 +219,7 @@ class ManagementRepository {
       final response = await apiClient.dio.get(
         '/management/$path',
         queryParameters: query.isEmpty ? null : query,
+        options: headers == null ? null : Options(headers: headers),
         cancelToken: cancelToken,
       );
       if (cancelToken?.cancelError case final error?) throw error;
@@ -2254,6 +2256,7 @@ class ManagementRepository {
     return _get(
       'certificates/$certificateId/',
       ManagedCertificateDetail.fromJson,
+      headers: const {'X-GN-Certificate-Version': '1'},
       cancelToken: cancelToken,
     );
   }

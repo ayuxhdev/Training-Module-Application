@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}Job-role training requirements | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
-      <li><a href="{% url 'training:assignment-list' %}">Assignments</a></li>
+      <li><a href="{% url 'training:assignment-list' %}">{% translate "Assignments" %}</a></li>
       <li aria-current="page">Job-role requirements</li>
     </ol>
   </nav>
@@ -16,7 +17,7 @@
     {% if perms.training.add_trainingassignment %}
       <nav class="catalog-actions" aria-label="Job-role requirement actions">
         <a class="btn btn-primary" href="{% url 'training:role-requirement-create' %}">Add requirement</a>
-        <a class="btn btn-secondary" href="{% url 'training:role-assignment-create' %}">Assign by job role</a>
+        <a class="btn btn-secondary" href="{% url 'training:role-assignment-create' %}">{% translate "Assign by job role" %}</a>
       </nav>
     {% endif %}
   </header>
@@ -30,11 +31,11 @@
       <table class="catalog-table">
         <thead>
           <tr>
-            <th scope="col">Job role</th>
+            <th scope="col">{% translate "Job role" %}</th>
             <th scope="col">Training version</th>
             <th scope="col">Due period</th>
             <th scope="col">Availability</th>
-            <th scope="col">Action</th>
+            <th scope="col">{% translate "Action" %}</th>
           </tr>
         </thead>
         <tbody>
@@ -48,18 +49,18 @@
             <td>{{ requirement.due_in_days }} day{{ requirement.due_in_days|pluralize }}</td>
             <td>
               {% if requirement.is_active %}
-                <span class="status-badge status-completed">Active</span>
+                <span class="status-badge status-completed">{% translate "Active" %}</span>
                 {% if requirement.training_version.status != 'PUBLISHED' %}
                   <span class="catalog-description">Cannot be selected for a new role-based assignment while this version is not published.</span>
                 {% elif not requirement.job_role.is_active %}
                   <span class="catalog-description">The job role is inactive.</span>
                 {% endif %}
               {% else %}
-                <span class="status-badge status-inactive">Inactive</span>
+                <span class="status-badge status-inactive">{% translate "Inactive" %}</span>
               {% endif %}
             </td>
             <td class="catalog-table-actions">
-              <a class="btn btn-secondary" href="{% url 'training:role-requirement-update' requirement.pk %}" aria-label="Edit requirement for {{ requirement.job_role.name }}: {{ requirement.training_version.training.catalog_title }}">Edit</a>
+              <a class="btn btn-secondary" href="{% url 'training:role-requirement-update' requirement.pk %}" aria-label="Edit requirement for {{ requirement.job_role.name }}: {{ requirement.training_version.training.catalog_title }}">{% translate "Edit" %}</a>
             </td>
           </tr>
         {% empty %}

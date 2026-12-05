@@ -196,6 +196,8 @@ class AssignmentDetail {
   final List<ModuleLearning> modules;
   final TrainingDelivery deliveryType;
   final PhysicalProgress? physical;
+  final String contentLanguage;
+  final bool usesPremiumCertificate;
 
   AssignmentDetail({
     required this.id,
@@ -212,6 +214,8 @@ class AssignmentDetail {
     required this.modules,
     this.deliveryType = TrainingDelivery.digital,
     this.physical,
+    this.contentLanguage = 'en',
+    this.usesPremiumCertificate = false,
   });
 
   factory AssignmentDetail.fromJson(Map<String, dynamic> json) {
@@ -234,6 +238,8 @@ class AssignmentDetail {
           : null,
       isOverdue: json['is_overdue'] as bool? ?? false,
       deliveryType: TrainingDelivery.fromJson(json['delivery_type']),
+      contentLanguage: json['content_language'] == 'hi' ? 'hi' : 'en',
+      usesPremiumCertificate: json['uses_premium_certificate'] == true,
       physical: json['physical'] == null
           ? null
           : PhysicalProgress.fromJson(json['physical'] as Map<String, dynamic>),

@@ -300,11 +300,13 @@ class AssessmentAttempt(TimestampedModel):
     response_version = models.PositiveIntegerField(default=0)
     answers_saved_at = models.DateTimeField(null=True, blank=True)
     finalization_reason = models.CharField(max_length=12, choices=FinalizationReason, blank=True)
+    content_language = models.CharField(max_length=2, choices=[("en", "English"), ("hi", "Hindi")], default="en", editable=False)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["assignment", "assessment", "attempt_number"], name="unique_assessment_attempt_no"),
             models.CheckConstraint(condition=Q(attempt_number__gte=1, maximum_points__gt=0), name="attempt_positive_values"),
+            models.CheckConstraint(condition=Q(content_language__in=["en", "hi"]), name="attempt_language_supported"),
             models.CheckConstraint(condition=Q(score_points__isnull=True) | Q(score_points__gte=0, score_points__lte=F("maximum_points")), name="attempt_score_range"),
             models.CheckConstraint(condition=Q(pass_percentage_snapshot__gte=0, pass_percentage_snapshot__lte=100), name="attempt_pass_percent_range"),
             models.CheckConstraint(condition=Q(deadline_at__isnull=True) | Q(deadline_at__gte=F("started_at")), name="attempt_deadline_order"),
@@ -324,8 +326,9 @@ class AssessmentAttempt(TimestampedModel):
         old = self.original()
         self.assessment = Assessment.objects.get(pk=self.assessment_id)
         self.require_unchanged(old, ["assignment_id", "assessment_id", "attempt_number", "started_at", "deadline_at",
-                                     "maximum_points", "pass_percentage_snapshot", "question_order", "option_order"])
+                                     "maximum_points", "pass_percentage_snapshot", "question_order", "option_order", "content_language"])
         revised = self.assessment.is_revised_final
+        require(revised or self.content_language == "en", "Historical assessment attempts retain the original language.")
         if old and old.status != self.Status.IN_PROGRESS:
             if revised and old.status == self.Status.PENDING_REVIEW:
                 self.require_frozen(old, except_fields=["status", "score_points", "passed"])

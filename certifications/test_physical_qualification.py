@@ -9,7 +9,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from assessments.models import Assessment, AssessmentQuestion
 from certifications.models import Certificate
 from certifications.services import issue_completed_assignment_certificate
-from config.model_test_utils import CurriculumTestCase, save_historical_publication
+from config.model_test_utils import CurriculumTestCase, load_pre_premium_certificate_fixture, save_historical_publication
 from notifications.models import Notification
 from organization.models import Employee
 from training.builder_services import publish_builder_version
@@ -56,6 +56,7 @@ class PhysicalQualificationTests(CurriculumTestCase):
             save_historical_publication(version)
         else:
             version = publish_builder_version(self.trainer, version_id=version.pk)
+            load_pre_premium_certificate_fixture(version)
         self.assignment = TrainingAssignment.objects.create(
             employee=self.employee, training_version=version, department_at_assignment=self.department,
             job_role_at_assignment=self.role, assigned_by=self.trainer, assigned_at=self.now,

@@ -9,7 +9,7 @@
   toggle.addEventListener("click", () => {
     const reveal = password.type === "password";
     password.type = reveal ? "text" : "password";
-    toggle.textContent = reveal ? "Hide password" : "Show password";
+    toggle.textContent = reveal ? toggle.dataset.hideLabel : toggle.dataset.showLabel;
   });
   toggle.hidden = false;
 })();

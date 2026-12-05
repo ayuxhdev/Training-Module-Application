@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 
 class PrimaryButton extends StatelessWidget {
   final String text;
@@ -25,14 +26,14 @@ class PrimaryButton extends StatelessWidget {
               IconTheme.of(context).color;
 
           final labelWidget = Text(
-            text,
+            context.tr(text),
             style: const TextStyle(fontWeight: FontWeight.w600),
           );
 
           if (isLoading) {
             return Semantics(
-              label: text,
-              value: 'Loading',
+              label: context.tr(text),
+              value: context.tr('Loading'),
               liveRegion: true,
               child: ExcludeSemantics(
                 child: SizedBox(
@@ -57,7 +58,11 @@ class PrimaryButton extends StatelessWidget {
             return Row(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
-              children: [icon!, const SizedBox(width: 8), labelWidget],
+              children: [
+                icon!,
+                const SizedBox(width: 8),
+                Flexible(child: labelWidget),
+              ],
             );
           }
 

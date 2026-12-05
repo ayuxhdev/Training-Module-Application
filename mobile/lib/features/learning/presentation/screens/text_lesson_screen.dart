@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderException;
 import 'package:go_router/go_router.dart';
@@ -181,7 +182,7 @@ class _TextLessonScreenState extends ConsumerState<TextLessonScreen> {
     });
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Lesson')),
+      appBar: AppBar(title: const LocalizedText('Lesson')),
       body: _completionError != null
           ? ApiErrorView(error: _completionError!)
           : detailAsync.when(
@@ -313,7 +314,7 @@ class _TextLessonScreenState extends ConsumerState<TextLessonScreen> {
                                           '/learning/assignments/${widget.assignmentId}/modules/${prevLocation.moduleId}/lessons/${prevLocation.lesson.id}/$route',
                                         );
                                       },
-                                child: const Text('Previous'),
+                                child: const LocalizedText('Previous'),
                               ),
                             )
                           else
@@ -338,7 +339,7 @@ class _TextLessonScreenState extends ConsumerState<TextLessonScreen> {
                                           '/learning/assignments/${widget.assignmentId}/modules/${nextLocation.moduleId}/lessons/${nextLocation.lesson.id}/$route',
                                         );
                                       },
-                                child: const Text('Next'),
+                                child: const LocalizedText('Next'),
                               ),
                             )
                           else

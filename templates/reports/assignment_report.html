@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}Assignment report | Garden's Need Training{% endblock %}
 {% block content %}
 <style>
@@ -57,26 +58,26 @@
   }
 </style>
 <div class="catalog-workspace report-workspace management-workspace">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
-      <li><a href="{% url 'reports:dashboard' %}">Dashboard</a></li>
-      <li aria-current="page">Assignment report</li>
+      <li><a href="{% url 'reports:dashboard' %}">{% translate "Dashboard" %}</a></li>
+      <li aria-current="page">{% translate "Assignment report" %}</li>
     </ol>
   </nav>
   <header class="page-header">
     <div class="page-header-main">
-      <h1>Assignment report</h1>
+      <h1>{% translate "Assignment report" %}</h1>
       {% if role == "company" %}
-        <p class="muted">Review training assignments across the company.</p>
+        <p class="muted">{% translate "Review training assignments across the company." %}</p>
       {% else %}
-        <p class="muted">Review training assignments within your authorized reporting team.</p>
+        <p class="muted">{% translate "Review training assignments within your authorized reporting team." %}</p>
       {% endif %}
     </div>
     <div class="page-header-actions">
-      <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">Team assignments</a>
+      <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">{% translate "Team assignments" %}</a>
       <a class="btn btn-primary"
          href="{% url 'reports:assignment-report-export' %}{% if page_query %}?{{ page_query }}{% endif %}"
-         aria-label="Download the filtered assignment report as a CSV file">Download CSV</a>
+         aria-label="Download the filtered assignment report as a CSV file">{% translate "Download CSV" %}</a>
     </div>
   </header>
 
@@ -95,7 +96,7 @@
   <section class="catalog-panel catalog-editor" aria-labelledby="assignment-report-filters-heading">
     <header class="catalog-panel-heading">
       <div class="management-section-copy">
-        <h2 id="assignment-report-filters-heading">Filter assignments</h2>
+        <h2 id="assignment-report-filters-heading">{% translate "Filter assignments" %}</h2>
         <p>Use these filters to narrow the results.</p>
       </div>
     </header>
@@ -137,8 +138,8 @@
         </div>
       </div>
       <div class="catalog-form-actions">
-        <button class="btn btn-primary" type="submit">Apply filters</button>
-        <a class="btn btn-secondary" href="{% url 'reports:assignment-report' %}">Clear filters</a>
+        <button class="btn btn-primary" type="submit">{% translate "Apply filters" %}</button>
+        <a class="btn btn-secondary" href="{% url 'reports:assignment-report' %}">{% translate "Clear filters" %}</a>
       </div>
     </form>
   </section>
@@ -146,13 +147,13 @@
   <section class="catalog-panel" aria-labelledby="assignment-report-results-heading">
     <header class="catalog-panel-heading">
       <div class="management-section-copy">
-        <h2 id="assignment-report-results-heading">Assignment results</h2>
+        <h2 id="assignment-report-results-heading">{% translate "Assignment results" %}</h2>
         <p>Employee, training, timeline and completion information for assignments in scope.</p>
       </div>
       <div class="page-header-actions">
         <a class="btn btn-secondary"
            href="{% url 'reports:assignment-report-export' %}{% if page_query %}?{{ page_query }}{% endif %}"
-           aria-label="Download the filtered assignment report as a CSV file">Download CSV</a>
+           aria-label="Download the filtered assignment report as a CSV file">{% translate "Download CSV" %}</a>
       </div>
     </header>
     <div class="management-results-bar">
@@ -164,17 +165,17 @@
       {% if page_obj.has_other_pages %}
         <nav class="record-actions" aria-label="Assignment report pages">
           {% if page_obj.has_previous %}
-            <a class="btn btn-secondary" rel="prev" aria-label="Previous page"
-               href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+            <a class="btn btn-secondary" rel="prev" aria-label="{% translate 'Previous page' %}"
+               href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">{% translate "Previous" %}</a>
           {% else %}
-            <span class="btn btn-secondary" aria-disabled="true">Previous</span>
+            <span class="btn btn-secondary" aria-disabled="true">{% translate "Previous" %}</span>
           {% endif %}
           <span class="muted">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
           {% if page_obj.has_next %}
-            <a class="btn btn-secondary" rel="next" aria-label="Next page"
-               href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+            <a class="btn btn-secondary" rel="next" aria-label="{% translate 'Next page' %}"
+               href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">{% translate "Next" %}</a>
           {% else %}
-            <span class="btn btn-secondary" aria-disabled="true">Next</span>
+            <span class="btn btn-secondary" aria-disabled="true">{% translate "Next" %}</span>
           {% endif %}
         </nav>
       {% endif %}
@@ -184,17 +185,17 @@
       <table class="catalog-table assignment-report-table">
         <thead>
           <tr>
-            <th scope="col" class="col-employee">Employee</th>
-            <th scope="col" class="col-department">Department</th>
-            <th scope="col" class="col-job-role">Job role</th>
-            <th scope="col" class="col-training">Training</th>
-            <th scope="col" class="col-version">Version</th>
-            <th scope="col" class="col-date">Assigned</th>
-            <th scope="col" class="col-date">Deadline</th>
-            <th scope="col" class="col-status">Status</th>
-            <th scope="col" class="col-overdue">Overdue</th>
-            <th scope="col" class="col-date">Completed</th>
-            <th scope="col" class="col-certificate">Certificate</th>
+            <th scope="col" class="col-employee">{% translate "Employee" %}</th>
+            <th scope="col" class="col-department">{% translate "Department" %}</th>
+            <th scope="col" class="col-job-role">{% translate "Job role" %}</th>
+            <th scope="col" class="col-training">{% translate "Training" %}</th>
+            <th scope="col" class="col-version">{% translate "Version" %}</th>
+            <th scope="col" class="col-date">{% translate "Assigned" %}</th>
+            <th scope="col" class="col-date">{% translate "Deadline" %}</th>
+            <th scope="col" class="col-status">{% translate "Status" %}</th>
+            <th scope="col" class="col-overdue">{% translate "Overdue" %}</th>
+            <th scope="col" class="col-date">{% translate "Completed" %}</th>
+            <th scope="col" class="col-certificate">{% translate "Certificate" %}</th>
           </tr>
         </thead>
         <tbody>
@@ -210,33 +211,33 @@
               {% if assignment.due_at %}
                 <time datetime="{{ assignment.due_at|date:'c' }}">{{ assignment.due_at|date:"M j, Y" }}</time>
               {% else %}
-                <span class="muted">No deadline</span>
+                <span class="muted">{% translate "No deadline" %}</span>
               {% endif %}
             </td>
             <td class="col-status"><span class="status-badge status-{{ assignment.status|lower }}">{{ assignment.get_status_display }}</span></td>
             <td class="col-overdue">
               {% if assignment.is_overdue %}
-                <span class="status-badge status-overdue">Overdue</span>
+                <span class="status-badge status-overdue">{% translate "Overdue" %}</span>
               {% else %}
-                <span class="muted">No</span>
+                <span class="muted">{% translate "No" %}</span>
               {% endif %}
             </td>
             <td class="col-date">
               {% if assignment.completed_at %}
                 <time datetime="{{ assignment.completed_at|date:'c' }}">{{ assignment.completed_at|date:"M j, Y" }}</time>
               {% else %}
-                <span class="muted">Not completed</span>
+                <span class="muted">{% translate "Not completed" %}</span>
               {% endif %}
             </td>
             <td class="col-certificate">
               {% if assignment.certificate %}
                 {% if assignment.certificate.revoked_at %}
-                  <span class="status-badge status-inactive">Revoked</span>
+                  <span class="status-badge status-inactive">{% translate "Revoked" %}</span>
                 {% else %}
-                  <span class="status-badge status-completed">Issued</span>
+                  <span class="status-badge status-completed">{% translate "Issued" %}</span>
                 {% endif %}
               {% else %}
-                <span class="muted">Not issued</span>
+                <span class="muted">{% translate "Not issued" %}</span>
               {% endif %}
             </td>
           </tr>

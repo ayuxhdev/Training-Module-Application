@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}Training recommendation | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="org-workspace management-workspace">
@@ -12,9 +13,9 @@
   <section class="org-panel" aria-labelledby="need-details-heading">
     <header class="org-panel-heading"><h2 id="need-details-heading">Recommendation details</h2></header>
     <dl class="org-profile">
-      <div><dt>Employee</dt><dd>{{ need.evaluation_item.evaluation.employee.display_name }}</dd></div>
-      <div><dt>Competency</dt><dd>{{ need.evaluation_item.competency_name_snapshot }}</dd></div>
-      <div><dt>Evaluation</dt><dd><a href="{% url 'organization:performance-evaluation' need.evaluation_item.evaluation_id %}">View originating evaluation</a></dd></div>
+      <div><dt>{% translate "Employee" %}</dt><dd>{{ need.evaluation_item.evaluation.employee.display_name }}</dd></div>
+      <div><dt>{% translate "Competency" %}</dt><dd>{{ need.evaluation_item.competency_name_snapshot }}</dd></div>
+      <div><dt>{% translate "Evaluation" %}</dt><dd><a href="{% url 'organization:performance-evaluation' need.evaluation_item.evaluation_id %}">View originating evaluation</a></dd></div>
       <div><dt>Reason</dt><dd>{{ need.reason|linebreaksbr }}</dd></div>
       {% if need.reviewed_at %}
         <div><dt>Reviewed by</dt><dd>{{ need.reviewed_by.get_username }}</dd></div>
@@ -22,12 +23,12 @@
         <div><dt>Review remarks</dt><dd>{{ need.review_remarks|default:"None"|linebreaksbr }}</dd></div>
       {% endif %}
       {% if need.assignment_id %}
-        <div><dt>Assignment</dt><dd>
+        <div><dt>{% translate "Assignment" %}</dt><dd>
           {% if show_assignment_link %}<a href="{% url 'training:assignment-detail' need.assignment_id %}">{% endif %}
           {{ need.assignment.training_version.title }} (version {{ need.assignment.training_version.version_number }})
           {% if show_assignment_link %}</a>{% endif %}
         </dd></div>
-        <div><dt>Deadline</dt><dd>{{ need.assignment.due_at|date:"Y-m-d"|default:"No due date" }}</dd></div>
+        <div><dt>{% translate "Deadline" %}</dt><dd>{{ need.assignment.due_at|date:"Y-m-d"|default:"No due date" }}</dd></div>
       {% endif %}
     </dl>
   </section>

@@ -1,0 +1,143 @@
+msgid ""
+msgstr "Project-Id-Version: Garden's Need Training\nLanguage: hi\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "A Hindi translation field is invalid or too long."
+msgstr "हिन्दी अनुवाद का एक फ़ील्ड अमान्य है या बहुत लंबा है।"
+
+msgid "A translation contains fields outside the selected training version."
+msgstr "अनुवाद में चुने गए प्रशिक्षण संस्करण के बाहर के फ़ील्ड हैं।"
+
+msgid "An answer refers to a question outside this attempt."
+msgstr "एक उत्तर ऐसे प्रश्न से जुड़ा है जो इस प्रयास में नहीं है।"
+
+msgid "Answer option"
+msgstr "उत्तर विकल्प"
+
+msgid "Answers changed on another page or device. Reload before submitting."
+msgstr "किसी दूसरे पृष्ठ या डिवाइस पर उत्तर बदल गए हैं। जमा करने से पहले पृष्ठ दोबारा खोलें।"
+
+msgid "Answers changed on another page or device. Reload the saved attempt."
+msgstr "किसी दूसरे पृष्ठ या डिवाइस पर उत्तर बदल गए हैं। सहेजा गया प्रयास दोबारा खोलें।"
+
+msgid "Assessment instructions"
+msgstr "मूल्यांकन के निर्देश"
+
+msgid "Assessment title"
+msgstr "मूल्यांकन का शीर्षक"
+
+msgid "Descriptive evaluation criteria"
+msgstr "वर्णनात्मक मूल्यांकन के मानदंड"
+
+msgid "Enter marks for each descriptive response."
+msgstr "हर वर्णनात्मक उत्तर के अंक दर्ज करें।"
+
+msgid "Enter marks within the configured bounds, with zero for unanswered responses."
+msgstr "निर्धारित सीमा के भीतर अंक दर्ज करें। जिन प्रश्नों का उत्तर नहीं दिया गया है, उनके लिए शून्य दर्ज करें।"
+
+msgid "Enter valid descriptive marks."
+msgstr "वर्णनात्मक उत्तर के लिए मान्य अंक दर्ज करें।"
+
+msgid "Evaluation remarks must be at most %(limit)s characters."
+msgstr "मूल्यांकन संबंधी टिप्पणियाँ अधिकतम %(limit)s वर्ण की हो सकती हैं।"
+
+msgid "Hindi is unavailable for this examination. Select English to continue."
+msgstr "यह परीक्षा हिन्दी में उपलब्ध नहीं है। आगे बढ़ने के लिए अंग्रेज़ी चुनें।"
+
+msgid "Hindi translation approved."
+msgstr "हिन्दी अनुवाद स्वीकृत हुआ।"
+
+msgid "Hindi translation saved."
+msgstr "हिन्दी अनुवाद सहेज लिया गया।"
+
+msgid "Learning objectives"
+msgstr "सीखने के उद्देश्य"
+
+msgid "Lesson title"
+msgstr "पाठ का शीर्षक"
+
+msgid "Module description"
+msgstr "मॉड्यूल का विवरण"
+
+msgid "Module title"
+msgstr "मॉड्यूल का शीर्षक"
+
+msgid "Physical training instructions"
+msgstr "प्रत्यक्ष प्रशिक्षण के निर्देश"
+
+msgid "Practical evaluation criteria"
+msgstr "व्यावहारिक मूल्यांकन के मानदंड"
+
+msgid "Provide grades for every descriptive response in this examination."
+msgstr "इस परीक्षा के सभी वर्णनात्मक उत्तरों के अंक दर्ज करें।"
+
+msgid "Published translations are locked. Work from a new draft."
+msgstr "प्रकाशित अनुवाद में बदलाव नहीं किया जा सकता। नया मसौदा खोलें।"
+
+msgid "Question text"
+msgstr "प्रश्न का पाठ"
+
+msgid "Reload the current translation before approving."
+msgstr "स्वीकृति से पहले मौजूदा अनुवाद दोबारा खोलें।"
+
+msgid "Save answers as an object keyed by presented question ID."
+msgstr "हर उत्तर को उसके प्रदर्शित प्रश्न की पहचान के साथ सहेजें।"
+
+msgid "Select English or Hindi for this examination."
+msgstr "इस परीक्षा के लिए अंग्रेज़ी या हिन्दी चुनें।"
+
+msgid "Select English or Hindi."
+msgstr "अंग्रेज़ी या हिन्दी चुनें।"
+
+msgid "Select distinct options from the presented question."
+msgstr "प्रदर्शित प्रश्न से अलग-अलग विकल्प चुनें।"
+
+msgid "Select one option from the presented question."
+msgstr "प्रदर्शित प्रश्न से एक विकल्प चुनें।"
+
+msgid "Supply only the language preference."
+msgstr "केवल भाषा की पसंद भेजें।"
+
+msgid "Supply the last saved answer revision."
+msgstr "पिछले सहेजे गए उत्तर का संस्करण भेजें।"
+
+msgid "The Hindi approval is stale. Save and review the translation before publishing."
+msgstr "हिन्दी अनुवाद की पिछली स्वीकृति अब मान्य नहीं है। प्रकाशित करने से पहले अनुवाद सहेजें और उसकी समीक्षा करें।"
+
+msgid "The draft changed. Reload before saving your translation."
+msgstr "मसौदा बदल गया है। अनुवाद सहेजने से पहले पृष्ठ दोबारा खोलें।"
+
+msgid "The examination attempt limit has been reached."
+msgstr "परीक्षा के अनुमत प्रयास पूरे हो चुके हैं।"
+
+msgid "The translation or source curriculum changed. Save and review the current draft."
+msgstr "अनुवाद या मूल पाठ्यक्रम बदल गया है। मौजूदा मसौदा सहेजें और उसकी समीक्षा करें।"
+
+msgid "This assignment no longer accepts examination attempts."
+msgstr "इस प्रशिक्षण कार्य के लिए अब परीक्षा के प्रयास स्वीकार नहीं किए जाते।"
+
+msgid "This examination no longer accepts evaluation."
+msgstr "इस परीक्षा का अब मूल्यांकन नहीं किया जा सकता।"
+
+msgid "This question type cannot be answered."
+msgstr "इस प्रकार के प्रश्न का उत्तर नहीं दिया जा सकता।"
+
+msgid "Training description"
+msgstr "प्रशिक्षण का विवरण"
+
+msgid "Training title"
+msgstr "प्रशिक्षण का शीर्षक"
+
+msgid "Translate every field that contains English source text before approval."
+msgstr "स्वीकृति से पहले उन सभी फ़ील्ड का अनुवाद करें जिनमें मूल अंग्रेज़ी पाठ है।"
+
+msgid "Written answers must be at most %(limit)s characters."
+msgstr "लिखित उत्तर अधिकतम %(limit)s वर्ण के हो सकते हैं।"
+
+msgid "Written lesson"
+msgstr "लिखित पाठ"
+
+msgid "You have already passed this examination."
+msgstr "आप यह परीक्षा पहले ही उत्तीर्ण कर चुके हैं।"
+
+msgid "Your previous attempt is pending evaluation."
+msgstr "आपके पिछले प्रयास का मूल्यांकन बाकी है।"

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 
 import '../../../../core/presentation/formatters/date_labels.dart';
 import '../../../../core/theme/cadence_theme.dart';
@@ -101,7 +102,7 @@ class ContinueTrainingCard extends StatelessWidget {
                   style: _metadata,
                 ),
                 if (assignment.isOverdue)
-                  const Text(
+                  const LocalizedText(
                     'Overdue',
                     style: TextStyle(
                       color: Color(0xFFF1C89D),
@@ -148,7 +149,7 @@ class ContinueTrainingCard extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       spacing: 10,
                       children: [
-                        const Text(
+                        const LocalizedText(
                           'Continue training',
                           textAlign: TextAlign.center,
                         ),

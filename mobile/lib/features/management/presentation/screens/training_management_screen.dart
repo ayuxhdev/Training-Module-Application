@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/theme/app_spacing.dart';
@@ -16,7 +17,7 @@ class TrainingManagementScreen extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     if (auth is! AuthAuthenticated || !canManageTraining(auth.identity)) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Training management')),
+        appBar: AppBar(title: const LocalizedText('Training management')),
         body: const Center(
           child: Text('You do not have permission to manage training.'),
         ),
@@ -72,7 +73,7 @@ class TrainingManagementScreen extends ConsumerWidget {
     ];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Training management')),
+      appBar: AppBar(title: const LocalizedText('Training management')),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(

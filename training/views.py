@@ -15,6 +15,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
+from django.utils.translation import get_language
 from django.views.decorators.http import require_http_methods
 from django.views.generic import CreateView, DetailView, FormView, ListView, UpdateView
 
@@ -695,7 +696,7 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 
 	def render_to_response(self, context, **response_kwargs):
 		response = super().render_to_response(context, **response_kwargs)
-		if context.get("physical_progress") is not None:
+		if context.get("physical_progress") is not None or context.get("can_learn"):
 			add_never_cache_headers(response)
 		return response
 
@@ -805,8 +806,23 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 				):
 					context["physical_progress"] = learner_physical_status(assignment)
 			return context
-		context["can_learn"] = True
-		context["physical_progress"] = learner_physical_status(assignment)
+		from certifications.services import assignment_certificate_status
+		from .localization import approved_hindi_content
+
+		version = assignment.training_version
+		hindi_requested = (get_language() or "en").split("-")[0] == "hi"
+		translation = approved_hindi_content(version) if hindi_requested else None
+		context.update(
+			can_learn=True,
+			physical_progress=learner_physical_status(assignment),
+			learning_translation={
+				key: value for key, value in translation.items()
+				if not key.endswith((".evaluation_criteria", ".practical_evaluation_criteria"))
+			} if translation else None,
+			hindi_content_unavailable=hindi_requested and translation is None,
+		)
+		if version.uses_premium_certificate and assignment.status == TrainingAssignment.Status.COMPLETED:
+			context["certificate_availability"] = assignment_certificate_status(assignment)
 
 		modules = list(Module.objects.filter(training_version=assignment.training_version).prefetch_related("lessons"))
 		lessons = [lesson for module in modules for lesson in module.lessons.all()]

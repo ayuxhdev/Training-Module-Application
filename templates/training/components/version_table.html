@@ -1,6 +1,7 @@
+{% load i18n %}
 <div class="table-scroll catalog-table-scroll" role="region" aria-label="Training versions" tabindex="0">
   <table class="catalog-table catalog-version-table">
-    <thead><tr><th scope="col">Version</th><th scope="col">Title</th><th scope="col">Status</th><th scope="col">Published</th><th scope="col">Actions</th></tr></thead>
+    <thead><tr><th scope="col">{% translate "Version" %}</th><th scope="col">{% translate "Title" %}</th><th scope="col">{% translate "Status" %}</th><th scope="col">{% translate "Published" %}</th><th scope="col">{% translate "Actions" %}</th></tr></thead>
     <tbody>
     {% for version in versions %}
       <tr>

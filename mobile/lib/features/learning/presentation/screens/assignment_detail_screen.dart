@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/features/certificates/presentation/widgets/assignment_certificate_panel.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/presentation/components/cinematic_components.dart';
@@ -36,7 +38,7 @@ class AssignmentDetailScreen extends ConsumerWidget {
     final detailAsync = ref.watch(assignmentDetailProvider(assignmentId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Assignment Detail')),
+      appBar: AppBar(title: const LocalizedText('Assignment Detail')),
       body: detailAsync.when(
         skipLoadingOnRefresh: false,
         skipLoadingOnReload: false,
@@ -45,8 +47,8 @@ class AssignmentDetailScreen extends ConsumerWidget {
           final physicalOnly = detail.deliveryType == TrainingDelivery.physical;
           final physical = detail.physical;
           final formattedDate = dueDate != null
-              ? assignmentDeadlineLabel(dueDate)
-              : 'No due date';
+              ? assignmentDeadlineLabel(dueDate, context: context)
+              : context.tr('No due date');
 
           return RefreshIndicator(
             onRefresh: () async {
@@ -86,7 +88,9 @@ class AssignmentDetailScreen extends ConsumerWidget {
                               ),
                               AppSpacing.gapLg,
                               Text(
-                                'Due: $formattedDate',
+                                context.tr('Due: {date}', {
+                                  'date': formattedDate,
+                                }),
                                 style: Theme.of(context).textTheme.bodyMedium
                                     ?.copyWith(
                                       color: detail.isOverdue
@@ -99,13 +103,22 @@ class AssignmentDetailScreen extends ConsumerWidget {
                                 LearningProgress(
                                   completed: detail.requiredLessonsCompleted,
                                   total: detail.requiredLessonsTotal,
-                                  label:
-                                      'Progress: ${detail.requiredLessonsCompleted}/${detail.requiredLessonsTotal} lessons',
+                                  label: context.tr(
+                                    'Progress: {completed}/{total} lessons',
+                                    {
+                                      'completed': context.number(
+                                        detail.requiredLessonsCompleted,
+                                      ),
+                                      'total': context.number(
+                                        detail.requiredLessonsTotal,
+                                      ),
+                                    },
+                                  ),
                                 ),
                               ],
                               AppSpacing.gapLg,
                               if (detail.status.toUpperCase() == 'CANCELLED')
-                                const Text(
+                                const LocalizedText(
                                   'This assignment was cancelled. Its learning content is unavailable.',
                                 )
                               else if (!physicalOnly)
@@ -118,6 +131,14 @@ class AssignmentDetailScreen extends ConsumerWidget {
                             ],
                           ),
                         ),
+                        if (AppLocalizations.of(context).locale.languageCode ==
+                                'hi' &&
+                            detail.contentLanguage != 'hi') ...[
+                          AppSpacing.gapMd,
+                          const LocalizedText(
+                            'Hindi content has not been approved for this training. The available content is in English.',
+                          ),
+                        ],
                         if (physical != null) ...[
                           AppSpacing.gapLg,
                           _PhysicalTrainingCard(progress: physical),
@@ -129,7 +150,9 @@ class AssignmentDetailScreen extends ConsumerWidget {
                               '/learning/assignments/$assignmentId/assessments',
                             ),
                             icon: const Icon(Icons.quiz_outlined),
-                            label: const Text('Assessments and attempts'),
+                            label: const LocalizedText(
+                              'Assessments and attempts',
+                            ),
                           ),
                         ],
                         if (detail.status.toUpperCase() == 'COMPLETED' &&
@@ -140,7 +163,14 @@ class AssignmentDetailScreen extends ConsumerWidget {
                               '/profile/certificates/${detail.certificateId}',
                             ),
                             icon: const Icon(Icons.workspace_premium_outlined),
-                            label: const Text('Certificate'),
+                            label: const LocalizedText('Certificate'),
+                          ),
+                        ] else if (detail.status.toUpperCase() == 'COMPLETED' &&
+                            detail.usesPremiumCertificate) ...[
+                          AppSpacing.gapMd,
+                          AssignmentCertificatePanel(
+                            key: ValueKey(assignmentId),
+                            assignmentId: assignmentId,
                           ),
                         ],
                       ],
@@ -175,14 +205,14 @@ class _PhysicalTrainingCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            LocalizedText(
               'In-person training',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             Text(
               progress.complete
-                  ? 'Physical requirements met'
-                  : 'Physical requirements pending',
+                  ? context.tr('Physical requirements met')
+                  : context.tr('Physical requirements pending'),
             ),
             if (progress.instructions.isNotEmpty) ...[
               AppSpacing.gapMd,
@@ -190,7 +220,7 @@ class _PhysicalTrainingCard extends StatelessWidget {
             ],
             if (progress.sessions.isEmpty) ...[
               AppSpacing.gapMd,
-              const Text('No sessions assigned yet.'),
+              const LocalizedText('No sessions assigned yet.'),
             ],
             for (final session in progress.sessions) ...[
               const Divider(),
@@ -200,22 +230,22 @@ class _PhysicalTrainingCard extends StatelessWidget {
               ),
               Text(session.location),
               Text(switch (session.status) {
-                'CANCELLED' => 'Session cancelled',
-                'COMPLETED' => 'Session completed',
-                _ => 'Session scheduled',
+                'CANCELLED' => context.tr('Session cancelled'),
+                'COMPLETED' => context.tr('Session completed'),
+                _ => context.tr('Session scheduled'),
               }),
               if (session.instructions.isNotEmpty) Text(session.instructions),
               if (progress.attendanceRequired)
                 Text(switch (session.attendance) {
-                  'PRESENT' => 'Attendance: Present',
-                  'ABSENT' => 'Attendance: Absent',
-                  _ => 'Attendance: Not recorded',
+                  'PRESENT' => context.tr('Attendance: Present'),
+                  'ABSENT' => context.tr('Attendance: Absent'),
+                  _ => context.tr('Attendance: Not recorded'),
                 }),
               if (progress.practicalRequired)
                 Text(switch (session.practicalPassed) {
-                  true => 'Practical evaluation: Passed',
-                  false => 'Practical evaluation: Not passed',
-                  null => 'Practical evaluation: Pending',
+                  true => context.tr('Practical evaluation: Passed'),
+                  false => context.tr('Practical evaluation: Not passed'),
+                  null => context.tr('Practical evaluation: Pending'),
                 }),
             ],
           ],

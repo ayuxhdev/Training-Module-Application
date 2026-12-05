@@ -37,6 +37,14 @@ def save_historical_publication(version):
     models.Model.save(version, update_fields=["status", "published_at", "published_by"])
 
 
+def load_pre_premium_certificate_fixture(version):
+    """Represent a publication issued before the premium signature policy existed."""
+    if version.status != TrainingVersion.Status.PUBLISHED or not version.uses_premium_certificate:
+        raise ValueError("Expected an already validated test publication.")
+    version.uses_premium_certificate = False
+    models.Model.save(version, update_fields=["uses_premium_certificate"])
+
+
 class CurriculumTestCase(TestCase):
     @classmethod
     def setUpClass(cls):

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 
 class SecondaryButton extends StatelessWidget {
   final String text;
@@ -20,10 +21,8 @@ class SecondaryButton extends StatelessWidget {
     final primaryColor = theme.colorScheme.primary;
 
     final labelWidget = Text(
-      text,
-      style: const TextStyle(
-        fontWeight: FontWeight.w600,
-      ),
+      context.tr(text),
+      style: const TextStyle(fontWeight: FontWeight.w600),
     );
 
     final childWidget = isLoading
@@ -36,16 +35,16 @@ class SecondaryButton extends StatelessWidget {
             ),
           )
         : icon != null
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  icon!,
-                  const SizedBox(width: 8),
-                  labelWidget,
-                ],
-              )
-            : labelWidget;
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              icon!,
+              const SizedBox(width: 8),
+              Flexible(child: labelWidget),
+            ],
+          )
+        : labelWidget;
 
     return OutlinedButton(
       onPressed: isLoading ? null : onPressed,

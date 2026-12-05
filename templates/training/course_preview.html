@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 {% block title %}Preview: {{ training.catalog_title }} (v{{ version.version_number }}) | Garden's Need Training{% endblock %}
 
@@ -6,9 +7,9 @@
 <link rel="stylesheet" href="{% static 'training/builder.css' %}">
 
 <div class="preview-workspace">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
-      <li><a href="{% url 'training:training-list' %}">Training</a></li>
+      <li><a href="{% url 'training:training-list' %}">{% translate "Training" %}</a></li>
       <li><a href="{% url 'training:training-detail' training.pk %}">{{ training.catalog_title }}</a></li>
       <li><a href="{% url 'training:version-detail' version.pk %}">Version {{ version.version_number }}</a></li>
       <li aria-current="page">Course Preview</li>
@@ -117,15 +118,15 @@
 
       {% if version.uses_physical_delivery %}
         <section aria-labelledby="physical-delivery-preview-heading">
-          <h3 id="physical-delivery-preview-heading">In-person training</h3>
+          <h3 id="physical-delivery-preview-heading">{% translate "In-person training" %}</h3>
           {% if physical_delivery_notes %}
             <p>{{ physical_delivery_notes|linebreaksbr }}</p>
           {% endif %}
           <dl class="detail-list">
-            <div><dt>Attendance</dt><dd>{% if attendance_required %}Required{% else %}Not required{% endif %}</dd></div>
+            <div><dt>{% translate "Attendance" %}</dt><dd>{% if attendance_required %}{% translate "Required" %}{% else %}Not required{% endif %}</dd></div>
             {% if practical_evaluation_criteria or practical_maximum_marks or practical_passing_marks %}
               <div><dt>Practical evaluation criteria</dt><dd>{{ practical_evaluation_criteria|linebreaksbr }}</dd></div>
-              <div><dt>Maximum marks</dt><dd>{{ practical_maximum_marks|default_if_none:"?" }}</dd></div>
+              <div><dt>{% translate "Maximum marks" %}</dt><dd>{{ practical_maximum_marks|default_if_none:"?" }}</dd></div>
               <div><dt>Passing marks</dt><dd>{{ practical_passing_marks|default_if_none:"?" }}</dd></div>
             {% endif %}
           </dl>
@@ -160,7 +161,7 @@
                         <div class="preview-lesson-meta">
                           <strong>Lesson {{ lesson.position }}: {{ lesson.title }}</strong>
                           {% include "components/status_badge.html" with status=lesson.content_type label=lesson.content_type %}
-                          <span>{% if lesson.is_required %}Required{% else %}Optional{% endif %}</span>
+                          <span>{% if lesson.is_required %}{% translate "Required" %}{% else %}{% translate "Optional" %}{% endif %}</span>
                         </div>
 
                         {% if lesson.content_type == 'VIDEO' %}
@@ -189,7 +190,7 @@
                       <span>Pass threshold: {{ mod.quiz.pass_percentage }}%</span>
                       <span>Max attempts: {{ mod.quiz.max_attempts }}</span>
                       {% if mod.quiz.time_limit_minutes %}<span>Time limit: {{ mod.quiz.time_limit_minutes }} min</span>{% endif %}
-                      <span>{% if mod.quiz.is_required %}Required{% else %}Optional{% endif %}</span>
+                      <span>{% if mod.quiz.is_required %}{% translate "Required" %}{% else %}{% translate "Optional" %}{% endif %}</span>
                     </div>
                     {% if mod.quiz.questions %}
                       <ol class="preview-question-list">
@@ -250,10 +251,10 @@
     <div class="preview-panel-body">
       {% if final_assessment %}
         <dl class="detail-list">
-          <div><dt>Title</dt><dd>{{ final_assessment.title }}</dd></div>
-          <div><dt>Pass threshold</dt><dd>{{ final_assessment.pass_percentage }}%</dd></div>
-          <div><dt>Attempt limit</dt><dd>{{ final_assessment.max_attempts }}</dd></div>
-          <div><dt>Time limit</dt><dd>{% if final_assessment.time_limit_minutes %}{{ final_assessment.time_limit_minutes }} minutes{% else %}Untimed{% endif %}</dd></div>
+          <div><dt>{% translate "Title" %}</dt><dd>{{ final_assessment.title }}</dd></div>
+          <div><dt>{% translate "Pass threshold" %}</dt><dd>{{ final_assessment.pass_percentage }}%</dd></div>
+          <div><dt>{% translate "Attempt limit" %}</dt><dd>{{ final_assessment.max_attempts }}</dd></div>
+          <div><dt>{% translate "Time limit" %}</dt><dd>{% if final_assessment.time_limit_minutes %}{{ final_assessment.time_limit_minutes }} minutes{% else %}Untimed{% endif %}</dd></div>
         </dl>
 
         {% if version.revised_final or version.status == 'DRAFT' %}

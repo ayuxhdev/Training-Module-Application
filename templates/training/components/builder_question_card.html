@@ -1,3 +1,4 @@
+{% load i18n %}
 <li class="builder-question-card"
     data-question-card
     data-question-key="{{ question.client_key }}"
@@ -120,7 +121,7 @@
           {% endfor %}
         </div>
         <div class="builder-toolbar" style="margin-top: var(--space-3);">
-          <button type="button" class="btn btn-secondary builder-btn-sm" data-add-option{% if question.question_type == 'TRUE_FALSE' %} hidden{% endif %}{% if question.is_frozen and question.use_bank_revision %} disabled{% endif %}>Add option</button>
+          <button type="button" class="btn btn-secondary builder-btn-sm" data-add-option{% if question.question_type == 'TRUE_FALSE' %} hidden{% endif %}{% if question.is_frozen and question.use_bank_revision %} disabled{% endif %}>{% translate "Add option" %}</button>
         </div>
       </fieldset>
     </div>
