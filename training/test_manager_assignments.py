@@ -275,10 +275,8 @@ class ManagerAssignmentProgressTests(CurriculumTestCase):
         self.manager_user.is_active = True
         self.manager_user.save()
         self.client.force_login(self.manager_user)
-        # Existing assignment-overview authority is unchanged; new progress access is denied.
         response = self.client.get(self.page())
-        self.assertEqual(response.status_code, 200)
-        self.assertNotIn("management_progress", response.context)
+        self.assertNotContains(response, "Training progress summary", status_code=404)
         unlinked = get_user_model().objects.create_user(username="unlinked-progress-manager")
         unlinked.groups.add(Group.objects.get(name="Manager"))
         self.client.force_login(unlinked)

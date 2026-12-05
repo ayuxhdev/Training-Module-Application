@@ -1,15 +1,18 @@
 from urllib.parse import urlencode
 
+from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
+from django.db import connections, transaction
 from django.db.models import Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
+from accounts.lifecycle_authorization import share_locked_first
+from accounts.website_access import website_account_is_eligible
 from audit.mixins import AuditedFormMixin
 from audit.services import audit_snapshot, record_event
 from .forms import (
@@ -30,6 +33,41 @@ VIEW_EMPLOYEES = "organization.view_employee"
 
 def can_manage(user):
 	return user.is_superuser or user.has_perm(MANAGE_EMPLOYEES)
+
+
+def _lock_reporting_hierarchy():
+	list(Employee.objects.order_by("pk").select_for_update().values_list("pk", flat=True))
+
+
+def _lock_for_read(queryset):
+	if connections[queryset.db].vendor == "mysql":
+		return share_locked_first(queryset)
+	return queryset.select_for_update().first()
+
+
+def _lock_employee_mutation_users(actor, permission, *, target_id=None, exclusive_target=False):
+	# Take User locks after hierarchy/Employee locks, like the account services.
+	# Holding the actor's User also serializes deactivation, which disables it
+	# in the same transaction as the Employee change.
+	user_ids = {actor.pk}
+	if target_id is not None:
+		user_ids.add(target_id)
+	users = {}
+	for user_id in sorted(user_ids):
+		queryset = get_user_model().objects.filter(pk=user_id)
+		# A shared authority lock permits unrelated audit FK checks on the User.
+		if exclusive_target and user_id == target_id:
+			users[user_id] = queryset.select_for_update().first()
+		else:
+			users[user_id] = _lock_for_read(queryset)
+	current_actor = users.get(actor.pk)
+	if (
+		current_actor is None
+		or not website_account_is_eligible(current_actor)
+		or not current_actor.has_perm(permission)
+	):
+		raise PermissionDenied
+	return current_actor, users.get(target_id)
 
 
 class EmployeeListView(LoginRequiredMixin, ListView):
@@ -138,7 +176,42 @@ class ManageEmployeeMixin(AuditedFormMixin, LoginRequiredMixin):
 		return kwargs
 
 
-class EmployeeCreateView(ManageEmployeeMixin, CreateView):
+class EmployeeWriteMixin(ManageEmployeeMixin):
+	def form_valid(self, form):
+		with transaction.atomic():
+			creating = self.object is None
+			if creating and form.instance.reporting_manager_id:
+				_lock_reporting_hierarchy()
+			candidate = form.cleaned_data["user"]
+			first_link = candidate is not None and (creating or "user" in form.changed_data)
+			# Saving an inactive Employee also disables the linked login. Guard
+			# that side effect in a split state without blocking profile-only edits.
+			disables_login = candidate is not None and not form.instance.is_active
+			if disables_login:
+				# Lock references before the exclusive User lock. Reference edits
+				# hold their row before inserting an audit record with a User FK.
+				_lock_for_read(JobRole.objects.filter(pk=form.instance.job_role_id))
+				_lock_for_read(Department.objects.filter(pk=form.instance.department_id))
+			target_id = candidate.pk if first_link or disables_login else None
+			actor, target = _lock_employee_mutation_users(
+				self.request.user, self.permission_required, target_id=target_id, exclusive_target=disables_login,
+			)
+			if target_id is not None:
+				if target is None:
+					form.add_error("user", "This login account is no longer available. Reload the form.")
+					return self.form_invalid(form)
+				if (first_link or target.is_active) and not may_manage_linked_user(actor, target):
+					form.add_error("user", (
+						"You cannot link a privileged login account." if first_link
+						else "You cannot disable this privileged login account."
+					))
+					return self.form_invalid(form)
+				form.instance.user = target
+			self.request.user = actor
+			return super().form_valid(form)
+
+
+class EmployeeCreateView(EmployeeWriteMixin, CreateView):
 	permission_required = "organization.add_employee"
 	model = Employee
 	form_class = EmployeeForm
@@ -146,7 +219,7 @@ class EmployeeCreateView(ManageEmployeeMixin, CreateView):
 	success_url = reverse_lazy("organization:employee-list")
 
 
-class EmployeeUpdateView(ManageEmployeeMixin, UpdateView):
+class EmployeeUpdateView(EmployeeWriteMixin, UpdateView):
 	model = Employee
 	form_class = EmployeeForm
 	template_name = "organization/employee_form.html"
@@ -156,7 +229,7 @@ class EmployeeUpdateView(ManageEmployeeMixin, UpdateView):
 		with transaction.atomic():
 			if request.POST.get("reporting_manager"):
 				# Match Employee.lock_parents(): hierarchy before target, before User.
-				list(Employee.objects.order_by("pk").select_for_update().values_list("pk", flat=True))
+				_lock_reporting_hierarchy()
 			return super().post(request, *args, **kwargs)
 
 	def get_queryset(self):
@@ -175,7 +248,10 @@ def deactivate_employee(request, pk):
 		employee = get_object_or_404(Employee.objects.select_for_update(), pk=pk)
 		if employee.user_id and employee.user_id == request.user.pk:
 			raise PermissionDenied
-		if employee.user_id and not may_manage_linked_user(request.user, employee.user):
+		actor, user = _lock_employee_mutation_users(
+			request.user, MANAGE_EMPLOYEES, target_id=employee.user_id, exclusive_target=True,
+		)
+		if employee.user_id and (user is None or not may_manage_linked_user(actor, user)):
 			raise PermissionDenied
 		if not employee.is_active:
 			return HttpResponse("This employee is already inactive.", status=409)
@@ -192,7 +268,7 @@ def deactivate_employee(request, pk):
 		employee.deactivation_reason = form.cleaned_data["reason"]
 		employee.save()
 		record_event(
-			request.user,
+			actor,
 			"organization.employee.deactivated",
 			employee,
 			before=before,

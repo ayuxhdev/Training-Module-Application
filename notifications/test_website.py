@@ -588,7 +588,7 @@ class NotificationWebsiteDatabaseTests(CurriculumTestCase):
         self.assertEqual(queries.assignment_link_ids(self.employee_user, self.employee, [self.owned]), set())
         self.client.force_login(self.employee_user)
         self.assertEqual(self.client.get(reverse("notifications:inbox")).status_code, 403)
-        self.assertEqual(self.client.get(reverse("training:assignment-detail", args=[self.assignment.pk])).status_code, 403)
+        self.assertEqual(self.client.get(reverse("training:assignment-detail", args=[self.assignment.pk])).status_code, 404)
 
     def test_unlinked_trainer_and_supervisor_cannot_open_notification_inbox(self):
         for role in ("Trainer", "Supervisor"):
