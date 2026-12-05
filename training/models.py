@@ -17,6 +17,12 @@ class Training(TimestampedModel):
     code = models.CharField(max_length=40, unique=True)
     catalog_title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
+    category = models.CharField(max_length=120, blank=True, default="")
+    target_job_roles = models.ManyToManyField(
+        "organization.JobRole",
+        blank=True,
+        related_name="targeted_trainings",
+    )
     is_active = models.BooleanField(default=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
                                    related_name="created_trainings")
@@ -34,12 +40,19 @@ class TrainingVersion(TimestampedModel):
         PUBLISHED = "PUBLISHED", "Published"
         RETIRED = "RETIRED", "Retired"
 
+    class DeliveryType(models.TextChoices):
+        DIGITAL = "DIGITAL", "Digital (self-paced)"
+        PHYSICAL = "PHYSICAL", "Physical (instructor-led — Phase A6)"
+        HYBRID = "HYBRID", "Hybrid (blended — Phase A6)"
+
     training = models.ForeignKey(Training, on_delete=models.PROTECT, related_name="versions")
     version_number = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
     learning_objectives = models.TextField(blank=True)
     change_summary = models.TextField(blank=True)
+    delivery_type = models.CharField(max_length=10, choices=DeliveryType, default=DeliveryType.DIGITAL)
+    physical_delivery_notes = models.TextField(blank=True, default="")
     status = models.CharField(max_length=12, choices=Status, default=Status.DRAFT)
     published_at = models.DateTimeField(null=True, blank=True)
     published_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
@@ -67,6 +80,10 @@ class TrainingVersion(TimestampedModel):
                     "Published versions may only transition to retired.")
         elif self.status != self.Status.DRAFT:
             require(self.status == self.Status.PUBLISHED and self.pk, "Create a draft before publishing.")
+            require(
+                self.delivery_type == self.DeliveryType.DIGITAL,
+                "Only Digital trainings can be published until Phase A6 physical and hybrid delivery tracking is implemented.",
+            )
             require(self.assessments.filter(kind="FINAL").count() == 1, "Publication requires exactly one final assessment.")
             require(self.modules.exists(), "Publication requires at least one module.")
             for module in self.modules.all():

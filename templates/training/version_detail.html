@@ -11,8 +11,18 @@
     </div>
     <div class="catalog-actions">
       {% if version.status == 'DRAFT' and perms.training.change_trainingversion %}
+        {% if perms.training.view_trainingversion %}
+          <a class="btn btn-secondary" href="{% url 'training:builder-version' version.pk %}">Open in Unified Builder</a>
+          <a class="btn btn-secondary" href="{% url 'training:builder-preview' version.pk %}">Preview course</a>
+        {% endif %}
         <a class="btn btn-secondary" href="{% url 'training:version-update' version.pk %}">Edit draft</a>
         <form method="post" action="{% url 'training:version-publish' version.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Publish version</button></form>
+      {% endif %}
+      {% if version.status != 'DRAFT' and perms.training.view_trainingversion and perms.training.change_trainingversion %}
+        <a class="btn btn-secondary" href="{% url 'training:builder-preview' version.pk %}">Preview course</a>
+      {% endif %}
+      {% if version.status != 'DRAFT' and perms.training.add_trainingversion and perms.training.change_trainingversion %}
+        <form method="post" action="{% url 'training:builder-version-clone' version.pk %}">{% csrf_token %}<button class="btn btn-secondary" type="submit">Create Draft in Builder</button></form>
       {% endif %}
       {% if version.status == 'PUBLISHED' and perms.training.change_trainingversion %}
         <form method="post" action="{% url 'training:version-retire' version.pk %}">{% csrf_token %}<button class="btn btn-danger" type="submit">Retire version</button></form>

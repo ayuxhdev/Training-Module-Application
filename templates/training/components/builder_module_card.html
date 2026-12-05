@@ -1,0 +1,227 @@
+<li class="builder-module-card"
+    data-module-card
+    data-module-key="{{ module.client_key }}"
+    data-module-id="{{ module.id|default:'' }}">
+  <div class="builder-card-header">
+    <div class="builder-card-title-group">
+      <h3>Module <span data-module-pos>{{ m_number }}</span></h3>
+      <span class="status-badge status-badge--neutral" data-module-lesson-count>{{ module.lessons|length }} lesson{{ module.lessons|length|pluralize }}</span>
+    </div>
+    <div class="builder-card-actions">
+      <button type="button" class="btn btn-secondary builder-btn-sm" data-move-module="up" aria-label="Move module {{ m_number }} up">Move up</button>
+      <button type="button" class="btn btn-secondary builder-btn-sm" data-move-module="down" aria-label="Move module {{ m_number }} down">Move down</button>
+      <button type="button" class="btn btn-danger builder-btn-sm" data-remove-module aria-label="Remove module {{ m_number }}">Remove module</button>
+    </div>
+  </div>
+
+  <div class="builder-card-body">
+    {% if module.error_messages %}
+      <div class="builder-banner builder-banner--error" role="alert">
+        <strong>Check this module:</strong>
+        <ul>
+          {% for msg in module.error_messages %}
+            <li>{{ msg }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <div class="builder-grid">
+      <div class="builder-field builder-field--full">
+        <label for="mod-title-{{ module.client_key }}">Module title<span class="builder-required-mark" aria-hidden="true">*</span></label>
+        <input id="mod-title-{{ module.client_key }}" type="text" maxlength="200" data-mod-field="title" value="{{ module.title }}" required data-error="err-mod-title-{{ module.client_key }}">
+        <div id="err-mod-title-{{ module.client_key }}" class="builder-field-error">Enter a module title.</div>
+      </div>
+
+      <div class="builder-field builder-field--full">
+        <label for="mod-desc-{{ module.client_key }}">Module description (optional)</label>
+        <textarea id="mod-desc-{{ module.client_key }}" rows="2" data-mod-field="description">{{ module.description }}</textarea>
+      </div>
+    </div>
+
+    <div class="builder-lessons-wrap">
+      <div class="builder-toolbar">
+        <h4>Lessons in this module</h4>
+        <button type="button" class="btn btn-secondary builder-btn-sm" data-add-lesson>Add lesson</button>
+      </div>
+
+      <ol class="builder-card-list" data-lesson-list>
+        {% for lesson in module.lessons %}
+          <li class="builder-lesson-card"
+              data-lesson-card
+              data-lesson-key="{{ lesson.client_key }}"
+              data-lesson-id="{{ lesson.id|default:'' }}"
+              data-has-existing-video="{% if lesson.has_video %}true{% else %}false{% endif %}"
+              data-video-duration="{{ lesson.video_duration_seconds|default:'' }}">
+            <div class="builder-lesson-header">
+              <h4>Lesson <span data-lesson-pos>{{ forloop.counter }}</span></h4>
+              <div class="builder-card-actions">
+                <button type="button" class="btn btn-secondary builder-btn-sm" data-move-lesson="up" aria-label="Move lesson {{ forloop.counter }} up">Move up</button>
+                <button type="button" class="btn btn-secondary builder-btn-sm" data-move-lesson="down" aria-label="Move lesson {{ forloop.counter }} down">Move down</button>
+                <button type="button" class="btn btn-danger builder-btn-sm" data-remove-lesson aria-label="Remove lesson {{ forloop.counter }}">Remove</button>
+              </div>
+            </div>
+
+            {% if lesson.errors %}
+              <div class="builder-banner builder-banner--error" role="alert">
+                <ul>
+                  {% for lkey, lmsgs in lesson.errors.items %}
+                    {% for msg in lmsgs %}<li>{{ msg }}</li>{% endfor %}
+                  {% endfor %}
+                </ul>
+              </div>
+            {% endif %}
+
+            <div class="builder-grid">
+              <div class="builder-field">
+                <label for="lesson-title-{{ lesson.client_key }}">Lesson title<span class="builder-required-mark" aria-hidden="true">*</span></label>
+                <input id="lesson-title-{{ lesson.client_key }}" type="text" maxlength="200" data-lesson-field="title" value="{{ lesson.title }}" required data-error="err-lesson-title-{{ lesson.client_key }}">
+                <div id="err-lesson-title-{{ lesson.client_key }}" class="builder-field-error">Enter a lesson title.</div>
+              </div>
+
+              <div class="builder-field">
+                <label for="lesson-type-{{ lesson.client_key }}">Lesson type<span class="builder-required-mark" aria-hidden="true">*</span></label>
+                <select id="lesson-type-{{ lesson.client_key }}" data-lesson-field="content_type">
+                  {% for ctype in lesson_content_types %}
+                    <option value="{{ ctype.value }}"{% if lesson.content_type == ctype.value %} selected{% endif %}>{{ ctype.label }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="builder-field builder-field--full">
+                <label class="builder-checkbox-card">
+                  <input type="checkbox" data-lesson-field="is_required"{% if lesson.is_required %} checked{% endif %}>
+                  <span class="builder-checkbox-copy">
+                    <span>Required for completion</span>
+                    <small>Learners must complete required lessons before taking the Final Assessment.</small>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div class="builder-grid" data-lesson-video-panel{% if lesson.content_type == 'TEXT' %} hidden{% endif %}>
+              {% if lesson.has_video %}
+                <div class="builder-video-existing builder-field--full" data-existing-video>
+                  <div>
+                    <strong>Current video attached</strong>
+                    <span class="status-badge status-badge--success">Attached</span>
+                    {% if lesson.video_duration_seconds %}
+                      <p>Duration: {{ lesson.video_duration_seconds }} seconds. Leave the file picker empty to keep the existing video.</p>
+                    {% else %}
+                      <p>Leave the file picker empty to keep the existing saved video.</p>
+                    {% endif %}
+                  </div>
+                </div>
+              {% endif %}
+
+              <div class="builder-field">
+                <label for="lesson-file-{{ lesson.client_key }}">Video file (MP4, WebM, MOV)</label>
+                <span id="hint-lesson-file-{{ lesson.client_key }}" class="builder-field-hint">Max 2 GB. Length and SHA-256 integrity are verified automatically.</span>
+                <input id="lesson-file-{{ lesson.client_key }}" type="file" name="lesson_video_{{ lesson.client_key }}" accept=".mp4,.webm,.mov" data-lesson-file aria-describedby="hint-lesson-file-{{ lesson.client_key }}">
+              </div>
+
+              <div class="builder-field">
+                <label for="lesson-watch-{{ lesson.client_key }}">Minimum watch coverage (%)</label>
+                <span id="hint-lesson-watch-{{ lesson.client_key }}" class="builder-field-hint">Server-enforced completion threshold (default 90.00%).</span>
+                <input id="lesson-watch-{{ lesson.client_key }}" type="number" min="0" max="100" step="0.01" data-lesson-field="minimum_watch_percent" value="{{ lesson.minimum_watch_percent|default:'90.00' }}" aria-describedby="hint-lesson-watch-{{ lesson.client_key }}">
+              </div>
+            </div>
+
+            <div class="builder-field builder-field--full" data-lesson-text-panel{% if lesson.content_type != 'TEXT' %} hidden{% endif %}>
+              <label for="lesson-body-{{ lesson.client_key }}">Written lesson content<span class="builder-required-mark" aria-hidden="true">*</span></label>
+              <textarea id="lesson-body-{{ lesson.client_key }}" rows="5" class="builder-textarea--tall" data-lesson-field="body"{% if lesson.content_type == 'TEXT' %} required{% endif %} data-error="err-lesson-body-{{ lesson.client_key }}">{{ lesson.body }}</textarea>
+              <div id="err-lesson-body-{{ lesson.client_key }}" class="builder-field-error">Enter content for this written lesson.</div>
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
+
+      <div class="builder-empty-box" data-lessons-empty{% if module.lessons %} hidden{% endif %}>
+        No lessons in this module yet. Click <strong>Add lesson</strong> to add a Video or Written lesson.
+      </div>
+    </div>
+
+    <div class="builder-toolbar">
+      <p class="builder-toolbar-copy">Optional knowledge check for this module</p>
+      <button type="button"
+              class="btn btn-secondary builder-btn-sm"
+              data-toggle-module-quiz
+              aria-expanded="{% if module.quiz.enabled %}true{% else %}false{% endif %}">
+        {% if module.quiz.enabled %}Remove module quiz{% else %}Include module quiz{% endif %}
+      </button>
+    </div>
+
+    <div class="builder-quiz-panel"
+         data-module-quiz-panel
+         data-quiz-id="{{ module.quiz.id|default:'' }}"
+         {% if not module.quiz.enabled %}hidden{% endif %}>
+      <div class="builder-grid">
+        <div class="builder-field">
+          <label for="quiz-title-{{ module.client_key }}">Module quiz title<span class="builder-required-mark" aria-hidden="true">*</span></label>
+          <input id="quiz-title-{{ module.client_key }}" type="text" maxlength="200" data-quiz-field="title" value="{{ module.quiz.title|default:'' }}"{% if module.quiz.enabled %} required{% endif %} data-error="err-quiz-title-{{ module.client_key }}">
+          <div id="err-quiz-title-{{ module.client_key }}" class="builder-field-error">Enter a title for this module quiz.</div>
+        </div>
+
+        <div class="builder-field">
+          <label for="quiz-pass-{{ module.client_key }}">Pass percentage (%)</label>
+          <input id="quiz-pass-{{ module.client_key }}" type="number" min="0" max="100" step="0.01" data-quiz-field="pass_percentage" value="{{ module.quiz.pass_percentage|default:'80.00' }}">
+        </div>
+
+        <div class="builder-field">
+          <label for="quiz-attempts-{{ module.client_key }}">Max attempts</label>
+          <input id="quiz-attempts-{{ module.client_key }}" type="number" min="1" step="1" data-quiz-field="max_attempts" value="{{ module.quiz.max_attempts|default:3 }}">
+        </div>
+
+        <div class="builder-field">
+          <label for="quiz-time-{{ module.client_key }}">Time limit (minutes, optional)</label>
+          <input id="quiz-time-{{ module.client_key }}" type="number" min="1" step="1" data-quiz-field="time_limit_minutes" value="{{ module.quiz.time_limit_minutes|default:'' }}">
+        </div>
+
+        <div class="builder-field">
+          <label class="builder-checkbox-card">
+            <input type="checkbox" data-quiz-field="is_required"{% if module.quiz.is_required %} checked{% endif %}>
+            <span class="builder-checkbox-copy"><span>Required before Final Assessment</span></span>
+          </label>
+        </div>
+
+        <div class="builder-field">
+          <label class="builder-checkbox-card">
+            <input type="checkbox" data-quiz-field="shuffle_questions"{% if module.quiz.shuffle_questions %} checked{% endif %}>
+            <span class="builder-checkbox-copy">
+              <span>Shuffle questions (Phase A7 metadata)</span>
+              <small>Order remains fixed until Phase A7.</small>
+            </span>
+          </label>
+        </div>
+
+        <div class="builder-field">
+          <label class="builder-checkbox-card">
+            <input type="checkbox" data-quiz-field="shuffle_options"{% if module.quiz.shuffle_options %} checked{% endif %}>
+            <span class="builder-checkbox-copy">
+              <span>Shuffle options (Phase A7 metadata)</span>
+              <small>Order remains fixed until Phase A7.</small>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="builder-toolbar">
+        <h4>Module quiz questions</h4>
+        <div class="builder-card-actions">
+          <button type="button" class="btn btn-secondary builder-btn-sm" data-add-question="quiz">Add quiz question</button>
+          <button type="button" class="btn btn-secondary builder-btn-sm" data-open-bank-dialog="quiz">Add from Question Bank</button>
+        </div>
+      </div>
+
+      <ol class="builder-card-list" data-quiz-questions-list>
+        {% for question in module.quiz.questions %}
+          {% include "training/components/builder_question_card.html" with question=question q_number=forloop.counter scope="quiz" %}
+        {% endfor %}
+      </ol>
+
+      <div class="builder-empty-box" data-quiz-questions-empty{% if module.quiz.questions %} hidden{% endif %}>
+        No questions in this module quiz yet.
+      </div>
+    </div>
+  </div>
+</li>
