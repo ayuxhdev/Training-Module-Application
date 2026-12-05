@@ -8,12 +8,14 @@ from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from accounts.system_admin_services import update_system_user_groups
 from audit.models import AuditLog
 from config.model_test_utils import CurriculumTestCase
 from organization.forms import EmployeeForm
 from organization.models import Department, Employee, JobRole
 
 from .management_serializers import EmployeeDirectoryDetailSerializer, EmployeeDirectorySerializer
+from .management_views import EmployeeDirectoryDetailView
 
 
 class EmployeeProfileAPITests(CurriculumTestCase):
@@ -215,6 +217,40 @@ class EmployeeProfileAPITests(CurriculumTestCase):
         before = get_user_model().objects.values().get(pk=self.employee_user.pk)
         self.assertEqual(self.update({"display_name": "Profile only"}, user=self.user).status_code, 200)
         self.assertEqual(get_user_model().objects.values().get(pk=self.employee_user.pk), before)
+
+    def test_profile_edit_cannot_disable_reenabled_privileged_login_of_inactive_employee(self):
+        self.employee.is_active = False
+        self.employee.deactivation_reason = "Synthetic deactivation"
+        self.employee.save()
+        get_user_model().objects.filter(pk=self.employee_user.pk).update(is_active=True, is_staff=True)
+        employee_before = Employee.objects.values().get(pk=self.employee.pk)
+
+        self.assert_error(self.update({"display_name": "Must not persist"}, user=self.user), 403)
+
+        self.assertEqual(Employee.objects.values().get(pk=self.employee.pk), employee_before)
+        self.employee_user.refresh_from_db()
+        self.assertTrue(self.employee_user.is_active)
+        self.assertTrue(self.employee_user.is_staff)
+        self.assertFalse(AuditLog.objects.filter(action="organization.employee.updated").exists())
+
+    def test_profile_edit_rechecks_permission_after_supported_group_revocation(self):
+        revoker = get_user_model().objects.create_user(
+            username="profile-revoker", is_staff=True, is_superuser=True,
+        )
+        original_update = EmployeeDirectoryDetailView.partial_update
+
+        def revoke_after_admission(view, request, *args, **kwargs):
+            self.assertTrue(request.user.has_perm("organization.change_employee"))
+            self.assertTrue(update_system_user_groups(revoker, request.user.pk, []))
+            return original_update(view, request, *args, **kwargs)
+
+        with patch.object(EmployeeDirectoryDetailView, "partial_update", revoke_after_admission):
+            self.assert_error(self.update({"display_name": "Must not persist"}, user=self.user), 403)
+
+        self.employee.refresh_from_db()
+        self.assertEqual(self.employee.display_name, "Employee One")
+        self.assertFalse(AuditLog.objects.filter(action="organization.employee.updated").exists())
+        self.assertTrue(AuditLog.objects.filter(action="accounts.user.groups_changed", actor=revoker).exists())
 
     def test_successful_changes_use_existing_audit_snapshots_and_actor(self):
         response = self.update({"display_name": "Audited edit", "date_joined": "2026-01-15"})

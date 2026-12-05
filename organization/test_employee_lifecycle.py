@@ -19,7 +19,7 @@ from .views import _lock_employee_mutation_users
 
 class WebsiteEmployeeLockContractTests(SimpleTestCase):
     def test_user_locks_are_ordered_and_only_the_disable_target_is_exclusive(self):
-        actor = Mock(pk=20)
+        actor = Mock(pk=20, is_superuser=False)
         actor.has_perm.return_value = True
         target = Mock(pk=10)
         actor_rows = object()
@@ -41,6 +41,8 @@ class WebsiteEmployeeLockContractTests(SimpleTestCase):
             patch("organization.views.get_user_model") as user_model,
             patch("organization.views._lock_for_read", share_lock),
             patch("organization.views.website_account_is_eligible", return_value=True),
+            patch("organization.views._lock_linked_user_groups") as lock_groups,
+            patch("organization.views.require_lifecycle_permission", return_value=actor) as authorize,
         ):
             user_model.return_value.objects.filter = user_for_pk
             self.assertEqual(_lock_employee_mutation_users(
@@ -49,6 +51,8 @@ class WebsiteEmployeeLockContractTests(SimpleTestCase):
             ), (actor, target))
 
         self.assertEqual(order, [("exclusive", target.pk), ("shared", actor.pk)])
+        lock_groups.assert_called_once_with(actor, target)
+        authorize.assert_called_once_with(actor, "organization.change_employee", using=actor._state.db)
 
     def test_stale_request_authority_cannot_override_ineligible_locked_actor(self):
         request_actor = Mock(pk=20)

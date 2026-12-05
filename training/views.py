@@ -18,11 +18,15 @@ from django.views.decorators.http import require_http_methods
 from django.views.generic import CreateView, DetailView, FormView, ListView, UpdateView
 
 from accounts.lifecycle_authorization import require_lifecycle_permission
+from accounts.website_access import website_account_is_eligible
 from audit.mixins import AuditedFormMixin
 from audit.services import audit_snapshot, record_event
-from organization.models import Employee
+from notifications.models import Notification
+from notifications.services import create_assignment_notification
+from organization.models import Employee, JobRole
 from organization.views import employee_scope
 
+from .assignment_errors import is_duplicate_assignment
 from .forms import (LessonForm, ModuleForm, RoleTrainingAssignmentForm,
 					RoleTrainingRequirementCreateForm, RoleTrainingRequirementUpdateForm,
 					TrainingAssignmentForm, TrainingForm, TrainingVersionForm)
@@ -839,6 +843,12 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 		return context
 
 
+def _locked_assignment_exists(employee_id, version_id):
+	return TrainingAssignment.objects.select_for_update().filter(
+		employee_id=employee_id, training_version_id=version_id,
+	).exists()
+
+
 class TrainingAssignmentCreateView(AuditedFormMixin, LoginRequiredMixin, PermissionRequiredMixin, CreateView):
 	permission_required = ASSIGNMENT_MANAGE_PERMISSION
 	raise_exception = True
@@ -864,8 +874,12 @@ class TrainingAssignmentCreateView(AuditedFormMixin, LoginRequiredMixin, Permiss
 			else:
 				form.add_error(None, exc)
 			return self.form_invalid(form)
-		except IntegrityError:
-			form.add_error(None, "This assignment conflicts with an existing record. Reload the page and try again.")
+		except IntegrityError as exc:
+			if not is_duplicate_assignment(exc) or not _locked_assignment_exists(
+				form.cleaned_data["employee"].pk, form.cleaned_data["training_version"].pk,
+			):
+				raise
+			form.add_error(None, "This employee already has an assignment for that training version.")
 			return self.form_invalid(form)
 		record_event(
 			self.request.user,
@@ -936,57 +950,73 @@ class RoleTrainingAssignmentCreateView(LoginRequiredMixin, PermissionRequiredMix
 		return context
 
 	def form_valid(self, form):
-		requirement = form.cleaned_data["role_requirement"]
-		try:
-			assigned_at = timezone.now()
-			due_at = assigned_at + timedelta(days=requirement.due_in_days)
-		except OverflowError:
-			form.add_error("role_requirement", "The due period is outside the supported date range.")
-			return self.form_invalid(form)
-		matching_employees = Employee.objects.filter(job_role=requirement.job_role)
-		employees = matching_employees.filter(is_active=True).select_related("department", "job_role")
-		existing_ids = set(TrainingAssignment.objects.filter(
-			employee__in=matching_employees, training_version=requirement.training_version
-		).values_list("employee_id", flat=True))
+		reference = form.cleaned_data["role_requirement"]
+		candidate_ids = list(Employee.objects.filter(job_role_id=reference.job_role_id).values_list("pk", flat=True))
 		created = 0
 		with transaction.atomic():
+			# Take primary-key locks before the version, like manual assignment.
+			# A role-index locking scan can acquire rows in a different order.
+			employees = [
+				employee
+				for employee in Employee.objects.filter(pk__in=candidate_ids).order_by("pk").select_for_update()
+				if employee.job_role_id == reference.job_role_id
+			]
+			version = get_object_or_404(TrainingVersion.objects.select_for_update(), pk=reference.training_version_id)
+			job_role = get_object_or_404(JobRole.objects.select_for_update(), pk=reference.job_role_id)
+			requirement = get_object_or_404(
+				RoleTrainingRequirement.objects.select_for_update(), pk=reference.pk,
+				job_role_id=job_role.pk, training_version_id=version.pk,
+			)
+			actor = require_lifecycle_permission(
+				self.request.user, self.permission_required, using=requirement._state.db,
+			)
+			if not website_account_is_eligible(actor):
+				raise PermissionDenied
+			if not requirement.is_active or version.status != TrainingVersion.Status.PUBLISHED:
+				form.add_error("role_requirement", "Choose an active requirement for a published training version.")
+				return self.form_invalid(form)
+			assigned_at = timezone.now()
+			try:
+				due_at = assigned_at + timedelta(days=requirement.due_in_days)
+			except OverflowError:
+				form.add_error("role_requirement", "The due period is outside the supported date range.")
+				return self.form_invalid(form)
+			# A current read sees assignments committed while these locks were
+			# being acquired, even when the transaction already has a snapshot.
+			existing_ids = set(TrainingAssignment.objects.select_for_update().filter(
+				employee_id__in=[employee.pk for employee in employees], training_version_id=version.pk,
+			).values_list("employee_id", flat=True))
 			for employee in employees:
-				if employee.pk in existing_ids:
+				if not employee.is_active or employee.pk in existing_ids:
 					continue
 				try:
+					# The validated model's savepoint rolls the failed insert back.
 					assignment = TrainingAssignment.objects.create(
 						employee=employee,
-						training_version=requirement.training_version,
+						training_version=version,
 						source=TrainingAssignment.Source.ROLE,
 						role_requirement=requirement,
-						department_at_assignment=employee.department,
-						job_role_at_assignment=employee.job_role,
-						assigned_by=self.request.user,
+						department_at_assignment_id=employee.department_id,
+						job_role_at_assignment_id=employee.job_role_id,
+						assigned_by=actor,
 						assigned_at=assigned_at,
 						due_at=due_at,
 					)
-				except (IntegrityError, ValidationError):
-					if TrainingAssignment.objects.filter(
-						employee=employee, training_version=requirement.training_version,
-					).exists():
-						existing_ids.add(employee.pk)
-					else:
+				except IntegrityError as exc:
+					if not is_duplicate_assignment(exc) or not _locked_assignment_exists(employee.pk, version.pk):
 						raise
-				else:
-					from notifications.models import Notification
-					from notifications.services import create_assignment_notification
-
-					create_assignment_notification(assignment.pk, Notification.EventType.ASSIGNED)
-					created += 1
-			skipped = matching_employees.count() - created
+					continue
+				create_assignment_notification(assignment.pk, Notification.EventType.ASSIGNED)
+				created += 1
+			skipped = len(employees) - created
 			if created:
 				record_event(
-					self.request.user,
+					actor,
 					"training.role_assignment.batch_created",
 					requirement,
 					after={
 						"job_role_id": requirement.job_role_id,
-						"training_version_id": requirement.training_version_id,
+						"training_version_id": version.pk,
 						"created_count": created,
 						"skipped_count": skipped,
 					},

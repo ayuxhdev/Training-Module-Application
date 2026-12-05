@@ -18,13 +18,15 @@ from django.core.files.storage import FileSystemStorage
 from django.conf import settings
 from django.contrib.staticfiles.storage import staticfiles_storage
 from django.core.management import call_command
-from django.db import IntegrityError, models, transaction
+from django.db import IntegrityError, connection, models, transaction
 from django.test import Client, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 
 from audit.models import AuditLog
 from config.model_test_utils import CurriculumTestCase
+from notifications.models import Notification
 from organization.models import Employee, JobRole
-from .forms import LessonForm, TrainingForm
+from .forms import LessonForm, RoleTrainingAssignmentForm, TrainingForm
 from .models import Lesson, LessonProgress, Module, RoleTrainingRequirement, Training, TrainingAssignment, TrainingVersion, VideoWatchSession
 
 
@@ -925,6 +927,25 @@ class AssignmentViewTests(CurriculumTestCase):
             self.assertEqual(assignment.department_at_assignment_id, self.department.pk)
             self.assertEqual(assignment.job_role_at_assignment_id, self.role.pk)
 
+    def test_manual_assignment_locks_job_role_before_actor_user(self):
+        client = self.client_for(self.coordinator)
+        with CaptureQueriesContext(connection) as captured:
+            response = client.post("/assignments/new/", {
+                "employee": self.report.pk, "training_version": self.version.pk,
+            })
+        self.assertEqual(response.status_code, 302)
+        locking_queries = [
+            query["sql"] for query in captured
+            if "FOR UPDATE" in query["sql"] or "FOR SHARE" in query["sql"]
+        ]
+        job_role_table = connection.ops.quote_name(JobRole._meta.db_table)
+        user_table = connection.ops.quote_name(get_user_model()._meta.db_table)
+        role_reads = [index for index, sql in enumerate(locking_queries) if job_role_table in sql]
+        user_reads = [index for index, sql in enumerate(locking_queries) if user_table in sql]
+        self.assertTrue(role_reads)
+        self.assertTrue(user_reads)
+        self.assertLess(role_reads[0], user_reads[0])
+
     def test_role_requirement_management_uses_existing_assignment_permission(self):
         for user in (self.admin, self.coordinator):
             client = self.client_for(user)
@@ -1249,7 +1270,7 @@ class AssignmentViewTests(CurriculumTestCase):
             action="training.role_assignment.batch_created", entity_id=str(requirement.pk),
         ).exists())
 
-    def test_role_assignment_skips_a_duplicate_created_after_initial_lookup(self):
+    def test_role_assignment_does_not_treat_model_validation_as_a_database_duplicate(self):
         requirement = RoleTrainingRequirement.objects.create(
             job_role=self.role, training_version=self.version,
             created_by=self.coordinator, due_in_days=14,
@@ -1265,41 +1286,108 @@ class AssignmentViewTests(CurriculumTestCase):
             return create_assignment(**values)
 
         with patch.object(TrainingAssignment.objects, "create", side_effect=create_with_competing_assignment):
-            response = self.client_for(self.coordinator).post(
-                "/assignments/role/new/", {"role_requirement": requirement.pk},
-            )
+            with self.assertRaises(ValidationError):
+                self.client_for(self.coordinator).post(
+                    "/assignments/role/new/", {"role_requirement": requirement.pk},
+                )
         self.assertTrue(raced)
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(TrainingAssignment.objects.filter(
-            employee=self.report, training_version=self.version,
-        ).count(), 1)
+        self.assertFalse(TrainingAssignment.objects.filter(
+            role_requirement=requirement,
+        ).exists())
+        self.assertFalse(Notification.objects.filter(assignment__role_requirement=requirement).exists())
+        self.assertFalse(AuditLog.objects.filter(action="training.role_assignment.batch_created").exists())
 
     def test_role_assignment_recovers_from_database_duplicate_after_initial_lookup(self):
         requirement = RoleTrainingRequirement.objects.create(
             job_role=self.role, training_version=self.version,
             created_by=self.coordinator, due_in_days=14,
         )
-        create_assignment = TrainingAssignment.objects.create
-        raced = False
+        values_list = models.QuerySet.values_list
+        competing_insert = False
 
-        def create_with_competing_assignment(**values):
-            nonlocal raced
-            if values["employee"].pk == self.report.pk and not raced:
-                raced = True
-                create_assignment(**values)
-            return create_assignment(**values)
+        def read_then_insert(queryset, *fields, **options):
+            nonlocal competing_insert
+            result = values_list(queryset, *fields, **options)
+            if (queryset.model is TrainingAssignment and queryset.query.select_for_update
+                    and fields == ("employee_id",) and not competing_insert):
+                # Keep the competing row outside the attempted insert savepoint.
+                result = list(result)
+                competing_insert = True
+                TrainingAssignment.objects.create(
+                    employee=self.report, training_version=self.version, assigned_by=self.coordinator,
+                    department_at_assignment=self.department, job_role_at_assignment=self.role,
+                )
+            return result
 
-        with patch.object(TrainingAssignment, "full_clean", return_value=None), patch.object(
-            TrainingAssignment.objects, "create", side_effect=create_with_competing_assignment,
+        with (
+            patch.object(TrainingAssignment, "full_clean", return_value=None),
+            patch.object(models.QuerySet, "values_list", read_then_insert),
         ):
             response = self.client_for(self.coordinator).post(
                 "/assignments/role/new/", {"role_requirement": requirement.pk},
             )
-        self.assertTrue(raced)
+        self.assertTrue(competing_insert)
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(TrainingAssignment.objects.filter(
-            employee=self.report, training_version=self.version,
-        ).count(), 1)
+        assignment = TrainingAssignment.objects.get(employee=self.report, training_version=self.version)
+        self.assertEqual(assignment.source, TrainingAssignment.Source.MANUAL)
+        self.assertIsNone(assignment.role_requirement_id)
+        self.assertFalse(Notification.objects.filter(assignment=assignment).exists())
+
+    def test_role_assignment_rechecks_requirement_disabled_after_form_validation(self):
+        requirement = RoleTrainingRequirement.objects.create(
+            job_role=self.role, training_version=self.version, created_by=self.coordinator,
+        )
+        validate = RoleTrainingAssignmentForm.is_valid
+        disabled = False
+
+        def validate_then_disable(form):
+            nonlocal disabled
+            valid = validate(form)
+            if valid and not disabled:
+                current = RoleTrainingRequirement.objects.get(pk=requirement.pk)
+                current.is_active = False
+                current.save()
+                disabled = True
+            return valid
+
+        with patch.object(RoleTrainingAssignmentForm, "is_valid", validate_then_disable):
+            response = self.client_for(self.coordinator).post(
+                "/assignments/role/new/", {"role_requirement": requirement.pk},
+            )
+        self.assertTrue(disabled)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("role_requirement", response.context["form"].errors)
+        self.assertFalse(TrainingAssignment.objects.filter(role_requirement=requirement).exists())
+        self.assertFalse(AuditLog.objects.filter(action="training.role_assignment.batch_created").exists())
+
+    def test_role_assignment_rolls_back_earlier_assignment_after_unrelated_integrity_error(self):
+        requirement = RoleTrainingRequirement.objects.create(
+            job_role=self.role, training_version=self.version, created_by=self.coordinator,
+        )
+        create = TrainingAssignment.objects.create
+        writes = 0
+        error = IntegrityError(1062, "Duplicate entry 'unique_employee_version' for key 'unexpected_index'")
+
+        def fail_second(**values):
+            nonlocal writes
+            writes += 1
+            if writes == 2:
+                self.assertEqual(TrainingAssignment.objects.filter(role_requirement=requirement).count(), 1)
+                self.assertEqual(Notification.objects.filter(assignment__role_requirement=requirement).count(), 1)
+                raise error
+            return create(**values)
+
+        with patch.object(TrainingAssignment.objects, "create", side_effect=fail_second):
+            with self.assertRaises(IntegrityError) as raised:
+                self.client_for(self.coordinator).post(
+                    "/assignments/role/new/", {"role_requirement": requirement.pk},
+                )
+
+        self.assertIs(raised.exception, error)
+        self.assertEqual(writes, 2)
+        self.assertFalse(TrainingAssignment.objects.filter(role_requirement=requirement).exists())
+        self.assertFalse(Notification.objects.filter(assignment__role_requirement=requirement).exists())
+        self.assertFalse(AuditLog.objects.filter(action="training.role_assignment.batch_created").exists())
 
     def test_role_assignment_rejects_due_period_outside_supported_dates(self):
         requirement = RoleTrainingRequirement.objects.create(

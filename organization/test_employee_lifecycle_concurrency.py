@@ -121,7 +121,9 @@ class WebsiteEmployeeLifecycleMySQLTests(SimpleTestCase):
         finally:
             connection.close()
 
-    def run_in_commit_order(self, first_operation, second_operation):
+    def run_in_commit_order(self, first_operation, second_operation, *, contested_user_id=None):
+        if contested_user_id is None:
+            contested_user_id = self.target.pk
         first_ready, second_at_lock, second_has_lock, release = (Event() for _ in range(4))
         user_table = connection.ops.quote_name(self.user_model._meta.db_table).lower()
 
@@ -137,7 +139,7 @@ class WebsiteEmployeeLifecycleMySQLTests(SimpleTestCase):
             locking_read = "FOR UPDATE" in sql.upper() or "FOR SHARE" in sql.upper()
             target_lock = (
                 locking_read and user_table in sql.lower()
-                and self.target.pk in (params or ())
+                and contested_user_id in (params or ())
             )
             if target_lock:
                 second_at_lock.set()
@@ -224,3 +226,34 @@ class WebsiteEmployeeLifecycleMySQLTests(SimpleTestCase):
 
     def test_deactivation_commits_before_promotion(self):
         self.check_race("deactivate", promotion_first=False)
+
+    def check_actor_permission_revocation_race(self, *, revocation_first):
+        def revoke():
+            return update_system_user_groups(self.promoter, self.actor.pk, [])
+
+        def create():
+            return self.website_mutation("create", None)
+
+        if revocation_first:
+            changed, response = self.run_in_commit_order(revoke, create, contested_user_id=self.actor.pk)
+            self.assertEqual(response, 403)
+        else:
+            response, changed = self.run_in_commit_order(create, revoke, contested_user_id=self.actor.pk)
+            self.assertEqual(response, 302)
+        self.assertIs(changed, True)
+        self.assertFalse(self.actor.groups.exists())
+        self.assertEqual(
+            Employee.objects.filter(employee_code=f"{self.marker}-new", user=self.target).count(),
+            0 if revocation_first else 1,
+        )
+        self.assertEqual(list(AuditLog.objects.filter(actor=self.actor).values_list("action", flat=True)),
+                         [] if revocation_first else ["organization.employee.created"])
+        self.assertTrue(AuditLog.objects.filter(
+            action="accounts.user.groups_changed", actor=self.promoter, entity_id=str(self.actor.pk),
+        ).exists())
+
+    def test_revocation_committing_first_blocks_employee_creation(self):
+        self.check_actor_permission_revocation_race(revocation_first=True)
+
+    def test_employee_creation_holds_actor_authority_until_commit(self):
+        self.check_actor_permission_revocation_race(revocation_first=False)
