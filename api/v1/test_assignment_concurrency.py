@@ -21,6 +21,7 @@ from config.role_requirement_test_config import ENGINE
 from config.role_requirement_test_runner import require_authorized_connection
 from notifications.models import Notification
 from organization.models import Employee
+from config.model_test_utils import save_historical_publication
 from training.forms import TrainingAssignmentForm
 from training.models import Lesson, Module, RoleTrainingRequirement, Training, TrainingAssignment, TrainingVersion
 from training.views import RoleTrainingAssignmentCreateView, TrainingAssignmentCreateView
@@ -62,7 +63,7 @@ class AssignmentCreationFixtures(MySQLConcurrencyFixtures):
         final = self.remember(Assessment.objects.create(training_version=self.version, kind="FINAL", title="Final"))
         self.remember(AssessmentQuestion.objects.create(assessment=final, question_revision=revision, position=1))
         self.version.status, self.version.published_at, self.version.published_by = "PUBLISHED", timezone.now(), self.user
-        self.version.save()
+        save_historical_publication(self.version)
         self.access = str(RefreshToken.for_user(self.user).access_token)
 
     def remember(self, instance):

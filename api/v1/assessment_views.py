@@ -3,9 +3,12 @@ from decimal import InvalidOperation
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.shortcuts import get_object_or_404
+from django.utils.cache import add_never_cache_headers
 from rest_framework import serializers
+from rest_framework.exceptions import APIException
 from rest_framework.response import Response
 
+from assessments import exam_services
 from assessments.models import Assessment, AssessmentAttempt
 from assessments.views import (
 	AssessmentConflict,
@@ -19,13 +22,52 @@ from .assessment_serializers import (
 	AssessmentOverviewSerializer,
 	AssessmentSubmissionSerializer,
 	AttemptDetailSerializer,
+	ExamAnswerSaveSerializer,
+	ExamRevisionSerializer,
+	RevisedAttemptDetailSerializer,
 )
 from .learning_views import JWTActiveEmployeeAPIView, LearningConflict
 
 
+class ExamUpgradeRequired(APIException):
+	status_code = 426
+	default_code = "exam_upgrade_required"
+	default_detail = "Update the Android app to open this final assessment."
+
+
+def _supports_revised_exam(request):
+	return request.headers.get("X-GN-Exam-Version") == "1"
+
+
+def _require_exam_support(request):
+	if not _supports_revised_exam(request):
+		raise ExamUpgradeRequired
+
+
+def _private_response(data, *, status=200):
+	response = Response(data, status=status)
+	add_never_cache_headers(response)
+	return response
+
+
+def _revised_response(attempt, *, status=200):
+	# Keep the exact saved attempt revision, while reading fresh completion state.
+	attempt.assignment.refresh_from_db()
+	return _private_response(RevisedAttemptDetailSerializer(attempt).data, status=status)
+
+
+def _revised_write(operation, *args, **kwargs):
+	try:
+		return operation(*args, **kwargs)
+	except exam_services.ExamConflict as exc:
+		raise LearningConflict(" ".join(exc.messages)) from exc
+	except ValidationError as exc:
+		raise serializers.ValidationError(exc.messages) from exc
+
+
 def _employee_attempt(request, attempt_id):
 	return get_object_or_404(
-		AssessmentAttempt.objects.select_related("assessment", "assignment__certificate"),
+		AssessmentAttempt.objects.select_related("assessment__training_version", "assignment__certificate"),
 		pk=attempt_id, assignment__employee=request.user.employee,
 	)
 
@@ -37,20 +79,36 @@ class AssessmentListView(JWTActiveEmployeeAPIView):
 			pk=assignment_id, employee=request.user.employee,
 			training_version__status__in=(TrainingVersion.Status.PUBLISHED, TrainingVersion.Status.RETIRED),
 		)
+		if assignment.training_version.revised_final:
+			exam_services.expire_due_attempts(assignment_id=assignment.pk)
+			assignment.refresh_from_db()
 		assessments = (
 			Assessment.objects.filter(training_version_id=assignment.training_version_id)
-			.select_related("module").order_by("-kind", "module__position", "sequence", "pk")
+			.select_related("module", "training_version").order_by("-kind", "module__position", "sequence", "pk")
 		)
 		states = [_assessment_state(assignment, assessment) for assessment in assessments]
-		return Response({
+		return _private_response({
 			"assignment_id": assignment.pk,
 			"training_version_id": assignment.training_version_id,
-			"assessments": AssessmentOverviewSerializer(states, many=True).data,
+			"assessments": AssessmentOverviewSerializer(
+				states, many=True, context={"exam_supported": _supports_revised_exam(request)},
+			).data,
 		})
 
 
 class AssessmentStartView(JWTActiveEmployeeAPIView):
 	def post(self, request, assignment_id, assessment_id):
+		assessment = get_object_or_404(
+			Assessment.objects.select_related("training_version"),
+			pk=assessment_id, training_version__assignments__pk=assignment_id,
+			training_version__assignments__employee=request.user.employee,
+		)
+		if assessment.is_revised_final:
+			_require_exam_support(request)
+			attempt, created = _revised_write(
+				exam_services.start_attempt, request.user, assignment_id, assessment_id,
+			)
+			return _revised_response(attempt, status=201 if created else 200)
 		try:
 			attempt, created = _start_attempt_operation(request, assignment_id, assessment_id)
 		except AssessmentConflict as exc:
@@ -59,7 +117,7 @@ class AssessmentStartView(JWTActiveEmployeeAPIView):
 			raise LearningConflict(" ".join(exc.messages)) from exc
 		except IntegrityError as exc:
 			raise LearningConflict("The attempt could not be started. Reload the assessment before retrying.") from exc
-		return Response(
+		return _private_response(
 			AttemptDetailSerializer(_employee_attempt(request, attempt.pk)).data,
 			status=201 if created else 200,
 		)
@@ -67,13 +125,37 @@ class AssessmentStartView(JWTActiveEmployeeAPIView):
 
 class AssessmentAttemptDetailView(JWTActiveEmployeeAPIView):
 	def get(self, request, attempt_id):
-		return Response(AttemptDetailSerializer(_employee_attempt(request, attempt_id)).data)
+		attempt = _employee_attempt(request, attempt_id)
+		if attempt.assessment.is_revised_final:
+			_require_exam_support(request)
+			return _revised_response(exam_services.get_attempt(request.user, attempt_id))
+		return _private_response(AttemptDetailSerializer(attempt).data)
+
+
+class AssessmentSaveAnswersView(JWTActiveEmployeeAPIView):
+	def post(self, request, attempt_id):
+		attempt = _employee_attempt(request, attempt_id)
+		if not attempt.assessment.is_revised_final:
+			raise LearningConflict("This assessment does not support autosave.")
+		_require_exam_support(request)
+		serializer = ExamAnswerSaveSerializer(data=request.data)
+		serializer.is_valid(raise_exception=True)
+		return _revised_response(_revised_write(
+			exam_services.save_answers, request.user, attempt_id, **serializer.validated_data,
+		))
 
 
 class AssessmentSubmitView(JWTActiveEmployeeAPIView):
 	def post(self, request, attempt_id):
 		# Resolve ownership even when the payload is malformed.
-		_employee_attempt(request, attempt_id)
+		attempt = _employee_attempt(request, attempt_id)
+		if attempt.assessment.is_revised_final:
+			_require_exam_support(request)
+			serializer = ExamRevisionSerializer(data=request.data)
+			serializer.is_valid(raise_exception=True)
+			return _revised_response(_revised_write(
+				exam_services.submit_attempt, request.user, attempt_id, **serializer.validated_data,
+			))
 		serializer = AssessmentSubmissionSerializer(data=request.data)
 		serializer.is_valid(raise_exception=True)
 		try:
@@ -86,4 +168,4 @@ class AssessmentSubmitView(JWTActiveEmployeeAPIView):
 			raise LearningConflict("The attempt could not be submitted. Reload its result before retrying.") from exc
 		except (InvalidOperation, ValueError) as exc:
 			raise serializers.ValidationError("Invalid assessment answers.") from exc
-		return Response(AttemptDetailSerializer(_employee_attempt(request, attempt.pk)).data)
+		return _private_response(AttemptDetailSerializer(_employee_attempt(request, attempt.pk)).data)

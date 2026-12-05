@@ -16,6 +16,7 @@ from assessments.models import (
 from audit.models import AuditLog
 from audit.services import AuditWriteError
 from certifications.models import Certificate
+from config.model_test_utils import save_historical_publication
 from notifications.models import Notification
 from organization.models import Department, Employee, JobRole
 
@@ -209,7 +210,8 @@ class PhysicalTrainingTests(TestCase):
         revision.save()
         final = Assessment.objects.create(training_version=version, title="Online final", kind="FINAL")
         item = AssessmentQuestion.objects.create(assessment=final, question_revision=revision, position=1)
-        self.publish(version)
+        version.status, version.published_at, version.published_by = "PUBLISHED", timezone.now(), self.admin
+        save_historical_publication(version)
         assignment = self.assign(version)
         now = timezone.now()
         LessonProgress.objects.create(

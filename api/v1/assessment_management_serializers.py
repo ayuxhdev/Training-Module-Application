@@ -18,6 +18,8 @@ class AssessmentInputSerializer(ExplicitInputSerializer):
     max_attempts = serializers.IntegerField(min_value=1, max_value=4294967295, required=False, default=3)
     time_limit_minutes = serializers.IntegerField(min_value=1, max_value=4294967295, allow_null=True, required=False, default=None)
     is_required = serializers.BooleanField(required=False, default=True)
+    shuffle_questions = serializers.BooleanField(required=False)
+    shuffle_options = serializers.BooleanField(required=False)
 
 
 class AssessmentAuthoringSerializer(serializers.Serializer):
@@ -31,12 +33,18 @@ class AssessmentAuthoringSerializer(serializers.Serializer):
     max_attempts = serializers.IntegerField()
     time_limit_minutes = serializers.IntegerField(allow_null=True)
     is_required = serializers.BooleanField()
+    shuffle_questions = serializers.BooleanField()
+    shuffle_options = serializers.BooleanField()
 
 
 class AssessmentQuestionInputSerializer(ExplicitInputSerializer):
     question_revision_id = serializers.IntegerField(min_value=1)
     position = serializers.IntegerField(min_value=1, max_value=4294967295)
     points = serializers.DecimalField(max_digits=8, decimal_places=2, min_value=Decimal("0.01"), required=False, default="1.00")
+    evaluation_criteria = serializers.CharField(max_length=4000, allow_blank=True, required=False)
+    minimum_passing_points = serializers.DecimalField(
+        max_digits=8, decimal_places=2, min_value=Decimal("0.01"), allow_null=True, required=False,
+    )
 
 
 class AssessmentQuestionAuthoringSerializer(serializers.Serializer):
@@ -45,6 +53,8 @@ class AssessmentQuestionAuthoringSerializer(serializers.Serializer):
     question_revision_id = serializers.IntegerField()
     position = serializers.IntegerField()
     points = serializers.DecimalField(max_digits=8, decimal_places=2)
+    evaluation_criteria = serializers.CharField()
+    minimum_passing_points = serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True)
 
 
 class QuestionInputSerializer(ExplicitInputSerializer):

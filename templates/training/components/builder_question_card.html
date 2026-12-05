@@ -53,7 +53,7 @@
         <select id="q-type-{{ question.client_key }}" data-q-field="question_type"{% if question.is_frozen and question.use_bank_revision %} disabled{% endif %}>
           {% for qtype in question_types %}
             <option value="{{ qtype.value }}"{% if question.question_type == qtype.value %} selected{% endif %}>
-              {{ qtype.label }}{% if not qtype.publishable %} (Draft boundary — cannot publish yet){% endif %}
+              {{ qtype.label }}
             </option>
           {% endfor %}
         </select>
@@ -88,18 +88,26 @@
       </div>
     </div>
 
-    <div class="builder-banner builder-banner--warning" data-a7-question-warning{% if question.question_type != 'BEHAVIORAL' and question.question_type != 'DESCRIPTIVE' %} hidden{% endif %}>
-      <p><strong>Draft boundary (Phase A7):</strong> Behavioral and descriptive questions cannot be frozen or published until Phase A7 evaluation workflows are implemented. Switch to Single choice or True or false before publishing.</p>
-    </div>
+    <div class="builder-grid" data-descriptive-settings{% if question.question_type != 'DESCRIPTIVE' %} hidden{% endif %}>
+              <div class="builder-field builder-field--full">
+                <label for="q-criteria-{{ question.client_key }}">Private evaluation criteria</label>
+                <textarea id="q-criteria-{{ question.client_key }}" rows="3" maxlength="4000" data-q-field="evaluation_criteria">{{ question.evaluation_criteria|default:'' }}</textarea>
+              </div>
+              <div class="builder-field">
+                <label for="q-minimum-{{ question.client_key }}">Minimum passing points</label>
+                <input id="q-minimum-{{ question.client_key }}" type="number" min="0.01" step="0.01" data-q-field="minimum_passing_points" value="{{ question.minimum_passing_points|default_if_none:'' }}">
+                <p class="builder-field-hint">Set a minimum at or below the maximum in Points before publishing.</p>
+              </div>
+            </div>
 
     <div data-options-wrap{% if question.question_type == 'BEHAVIORAL' or question.question_type == 'DESCRIPTIVE' or question.is_frozen and not question.has_loaded_options %} hidden{% endif %}>
       <fieldset class="builder-fieldset">
-        <legend>Answer options (select exactly one correct answer)</legend>
+        <legend data-option-legend>Answer options</legend>
         <div class="builder-options-wrap" data-option-list>
           {% for opt in question.options %}
             <div class="builder-option-row" data-option-row data-option-id="{{ opt.id|default:'' }}">
               <label class="builder-option-correct">
-                <input type="radio" name="correct_{{ question.client_key }}" data-option-correct{% if opt.is_correct %} checked{% endif %}{% if question.is_frozen and question.use_bank_revision %} disabled{% endif %}>
+                <input type="{% if question.question_type == 'MULTIPLE_CHOICE' %}checkbox{% else %}radio{% endif %}" name="correct_{{ question.client_key }}" data-option-correct{% if opt.is_correct %} checked{% endif %}{% if question.is_frozen and question.use_bank_revision %} disabled{% endif %}>
                 <span>Correct</span>
               </label>
               <div class="builder-field">

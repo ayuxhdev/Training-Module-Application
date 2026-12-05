@@ -144,7 +144,6 @@ from assessments.models import (
 )
 from audit.models import AuditLog
 from audit.services import AuditWriteError
-from certifications.services import issue_completed_assignment_certificate
 from config.model_test_utils import CurriculumTestCase
 from config.role_requirement_test_config import (
     ENGINE, INTEGRATION_PROFILE, INTEGRATION_RUNNER, IntegrationConfig, UnsafeTestTarget,
@@ -1979,8 +1978,13 @@ class WebsiteVideoUploadDBRegressionTests(CurriculumTestCase):
         lesson.refresh_from_db()
         v2_name = lesson.video_file.name
 
-        final = Assessment.objects.create(training_version=self.draft, kind="FINAL", title="Draft Final")
-        AssessmentQuestion.objects.create(assessment=final, question_revision=self.revision, position=1, points=2)
+        from assessments.exam_services import save_answers, start_attempt, submit_attempt
+
+        final = Assessment.objects.create(
+            training_version=self.draft, kind="FINAL", title="Draft Final", time_limit_minutes=20,
+            pass_percentage=100, shuffle_questions=True, shuffle_options=True,
+        )
+        item = AssessmentQuestion.objects.create(assessment=final, question_revision=self.revision, position=1, points=2)
         self.assertEqual(
             self.client.post(reverse("training:version-publish", args=[self.draft.pk])).status_code,
             302,
@@ -2029,12 +2033,15 @@ class WebsiteVideoUploadDBRegressionTests(CurriculumTestCase):
         session.completed_normally = True
         session.save()
 
-        self.assignment = assignment
-        self.finish_attempt(final)
-        assignment.status = TrainingAssignment.Status.COMPLETED
-        assignment.completed_at = completed_at
-        assignment.save()
-        issue_completed_assignment_certificate(assignment.pk, actor=self.employee_user)
+        attempt, _ = start_attempt(self.employee_user, assignment.pk, final.pk)
+        saved = save_answers(
+            self.employee_user, attempt.pk, revision=0, answers={str(item.pk): self.correct_option.pk},
+        )
+        outcome = submit_attempt(self.employee_user, attempt.pk, revision=saved.response_version)
+        self.assertTrue(outcome.passed)
+        assignment.refresh_from_db()
+        self.assertEqual(assignment.status, TrainingAssignment.Status.COMPLETED)
+        self.assertEqual(assignment.certificate.qualifying_final_attempt_id, attempt.pk)
 
         replay_url = reverse("training:video-replay-media", args=[assignment.pk, lesson.pk])
         replay = self.client.get(replay_url)

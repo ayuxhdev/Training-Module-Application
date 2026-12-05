@@ -43,16 +43,13 @@ def get_lesson_content_type_choices() -> list[dict]:
 
 
 def get_question_type_choices() -> list[dict]:
-    """Return QuestionRevision question type choices with Phase A7 publishability flags."""
-    publishable_types = {
-        QuestionRevision.QuestionType.SINGLE_CHOICE,
-        QuestionRevision.QuestionType.TRUE_FALSE,
-    }
+    """Return assessment question types and compatibility with legacy module quizzes."""
+    quiz_types = {QuestionRevision.QuestionType.SINGLE_CHOICE, QuestionRevision.QuestionType.TRUE_FALSE}
     return [
         {
             "value": value,
             "label": label,
-            "publishable": value in publishable_types,
+            "quiz_supported": value in quiz_types,
         }
         for value, label in QuestionRevision.QuestionType.choices
     ]

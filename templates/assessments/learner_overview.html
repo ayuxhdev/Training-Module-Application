@@ -17,8 +17,8 @@
       <p class="muted">{{ assessment.get_kind_display }}{% if assessment.module %} · {{ assessment.module.title }}{% endif %}</p>
     </div>
     <div class="header-badges">
-      <span class="status-badge {% if passed %}status-completed{% elif ongoing %}status-in_progress{% elif attempts %}status-inactive{% else %}status-assigned{% endif %}">
-        {% if passed %}Passed{% elif ongoing %}In progress{% elif attempts %}Not passed{% else %}Ready{% endif %}
+      <span class="status-badge {% if passed %}status-completed{% elif ongoing or pending %}status-in_progress{% elif attempts %}status-inactive{% else %}status-assigned{% endif %}">
+        {% if passed %}Passed{% elif pending %}Pending evaluation{% elif ongoing %}In progress{% elif attempts %}Not passed{% else %}Ready{% endif %}
       </span>
     </div>
   </header>
@@ -26,11 +26,11 @@
   <div class="result-metrics-grid">
     <div class="result-metric-card">
       <span class="result-score-label">Pass threshold</span>
-      <p><strong>{{ assessment.pass_percentage }}%</strong></p>
+      <p><strong>{% if assessment.is_revised_final %}100% objective accuracy{% else %}{{ assessment.pass_percentage }}%{% endif %}</strong></p>
     </div>
     <div class="result-metric-card">
       <span class="result-score-label">Attempts used</span>
-      <p><strong>{{ attempts|length }} / {{ assessment.max_attempts }}</strong></p>
+      <p><strong>{{ attempts|length }} / {{ assessment.attempt_limit }}</strong></p>
     </div>
     <div class="result-metric-card">
       <span class="result-score-label">Time limit</span>
@@ -38,9 +38,20 @@
     </div>
     <div class="result-metric-card">
       <span class="result-score-label">Assessment status</span>
-      <p><strong>{% if passed %}Passed{% elif ongoing %}In progress{% elif attempts %}Not passed{% else %}Not started{% endif %}</strong></p>
+      <p><strong>{% if passed %}Passed{% elif pending %}Pending evaluation{% elif ongoing %}In progress{% elif attempts %}Not passed{% else %}Not started{% endif %}</strong></p>
     </div>
   </div>
+
+  {% if assessment.is_revised_final %}
+    <section class="catalog-panel" aria-labelledby="exam-instructions">
+      <header class="catalog-panel-heading"><h2 id="exam-instructions">Before you start</h2></header>
+      <div class="catalog-panel-body">
+        <p>All objective answers must be correct. Written answers that require grading must also meet the assessment's criteria.</p>
+        <p>The timer continues while you are away. The server submits your last saved answers when time runs out.</p>
+        <p><strong>{{ attempts_remaining }} attempt{{ attempts_remaining|pluralize }} remaining.</strong> Resuming an active exam does not use another attempt.</p>
+      </div>
+    </section>
+  {% endif %}
 
   {% if can_resume %}
     <div class="catalog-panel">
@@ -82,15 +93,15 @@
       {% if attempts %}
         <ol class="result-answers-list">
           {% for attempt in attempts %}
-            <li class="result-answer-card {% if attempt.passed %}is-correct{% elif attempt.status != 'IN_PROGRESS' %}is-incorrect{% endif %}">
+            <li class="result-answer-card {% if attempt.passed %}is-correct{% elif attempt.status != 'IN_PROGRESS' and attempt.status != 'PENDING_REVIEW' %}is-incorrect{% endif %}">
               <div class="assessment-question-header">
                 <a class="catalog-record-link" href="{% url 'assessments:attempt-detail' attempt.pk %}">Attempt {{ attempt.attempt_number }}</a>
-                <span class="status-badge {% if attempt.passed %}status-completed{% elif attempt.status == 'IN_PROGRESS' %}status-in_progress{% else %}status-inactive{% endif %}">
+                <span class="status-badge {% if attempt.passed %}status-completed{% elif attempt.status == 'IN_PROGRESS' or attempt.status == 'PENDING_REVIEW' %}status-in_progress{% else %}status-inactive{% endif %}">
                   {{ attempt.get_status_display }}
                 </span>
               </div>
               <p class="muted">
-                {% if attempt.passed %}Passed{% elif attempt.status != 'IN_PROGRESS' %}Not passed{% else %}In progress{% endif %}
+                {% if attempt.passed %}Passed{% elif attempt.status == 'PENDING_REVIEW' %}Pending evaluation{% elif attempt.status != 'IN_PROGRESS' %}Not passed{% else %}In progress{% endif %}
                 {% if attempt.score_points != None %} · {{ attempt.score_points }} / {{ attempt.maximum_points }} points{% endif %}
               </p>
             </li>

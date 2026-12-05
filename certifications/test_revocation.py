@@ -30,7 +30,7 @@ from assessments.models import (
 from audit.models import AuditLog
 from api.v1.certificate_management_views import CertificateRevocationView
 from api.v1.test_m21_concurrency import MySQLConcurrencyFixtures
-from config.model_test_utils import CurriculumTestCase
+from config.model_test_utils import CurriculumTestCase, save_historical_publication
 from config.role_requirement_test_config import ENGINE, require_verified_database
 from training.models import Lesson, LessonProgress, Module, Training, TrainingAssignment, TrainingVersion
 
@@ -283,7 +283,7 @@ class WebsiteRevocationConcurrencyTests(MySQLConcurrencyFixtures):
         assessment = self.remember(Assessment.objects.create(training_version=version, kind="FINAL", title="Final"))
         item = self.remember(AssessmentQuestion.objects.create(assessment=assessment, question_revision=revision, position=1))
         version.status, version.published_at, version.published_by = "PUBLISHED", now, self.actor
-        version.save()
+        save_historical_publication(version)
         assignment = self.remember(TrainingAssignment.objects.create(
             employee=self.employee, training_version=version, department_at_assignment_id=self.department_id,
             job_role_at_assignment_id=self.role_id, assigned_at=now, started_at=now, status="IN_PROGRESS",

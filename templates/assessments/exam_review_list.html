@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load tz %}
+{% block title %}Examination reviews | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="catalog-workspace">
+  <header class="page-header"><div class="page-header-main"><h1>Examination reviews</h1></div></header>
+  <nav aria-label="Review status">
+    <a class="btn {% if not reviewed %}btn-primary{% else %}btn-secondary{% endif %}" href="{% url 'assessments:exam-review-list' %}"{% if not reviewed %} aria-current="page"{% endif %}>Pending evaluation</a>
+    <a class="btn {% if reviewed %}btn-primary{% else %}btn-secondary{% endif %}" href="?status=recorded"{% if reviewed %} aria-current="page"{% endif %}>Recorded responses</a>
+  </nav>
+  <section class="catalog-panel" aria-label="{% if reviewed %}Recorded responses{% else %}Pending evaluation{% endif %}">
+    <div class="catalog-panel-body">
+      <ul class="result-answers-list">
+        {% for attempt in page %}
+          <li class="result-answer-card">
+            <h2><a href="{% url 'assessments:exam-review' attempt.pk %}">{{ attempt.assessment.title }} &ndash; {{ attempt.assignment.employee.display_name }}</a></h2>
+            <p>{{ attempt.assignment.training_version.title }} &middot; Attempt {{ attempt.attempt_number }} &middot; {{ attempt.get_status_display }}</p>
+            <p>Recorded <time datetime="{{ attempt.submitted_at|date:'c' }}">{{ attempt.submitted_at|localtime|date:"Y-m-d H:i T" }}</time></p>
+          </li>
+        {% empty %}
+          <li class="empty-state">{% if reviewed %}No recorded responses in your scope.{% else %}No exams pending evaluation in your scope.{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% if page.has_other_pages %}
+        <nav aria-label="Review pages">
+          {% if page.has_previous %}<a href="?{% if reviewed %}status=recorded&amp;{% endif %}page={{ page.previous_page_number }}">Previous page</a>{% endif %}
+          <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+          {% if page.has_next %}<a href="?{% if reviewed %}status=recorded&amp;{% endif %}page={{ page.next_page_number }}">Next page</a>{% endif %}
+        </nav>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

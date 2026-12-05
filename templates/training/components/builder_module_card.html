@@ -177,19 +177,20 @@
           <input id="quiz-time-{{ module.client_key }}" type="number" min="1" step="1" data-quiz-field="time_limit_minutes" value="{{ module.quiz.time_limit_minutes|default:'' }}">
         </div>
 
-        <div class="builder-field">
-          <label class="builder-checkbox-card">
-            <input type="checkbox" data-quiz-field="is_required"{% if module.quiz.is_required %} checked{% endif %}>
-            <span class="builder-checkbox-copy"><span>Required before Final Assessment</span></span>
-          </label>
-        </div>
+        <p class="builder-field-hint">
+          {% if is_read_only and module.quiz.is_required %}
+            This historical quiz was required before the final assessment.
+          {% else %}
+            Module quizzes are optional knowledge checks.
+          {% endif %}
+        </p>
 
         <div class="builder-field">
           <label class="builder-checkbox-card">
             <input type="checkbox" data-quiz-field="shuffle_questions"{% if module.quiz.shuffle_questions %} checked{% endif %}>
             <span class="builder-checkbox-copy">
-              <span>Shuffle questions (Phase A7 metadata)</span>
-              <small>Order remains fixed until Phase A7.</small>
+              <span>Store question shuffle preference</span>
+              <small>Module quiz question order remains fixed.</small>
             </span>
           </label>
         </div>
@@ -198,8 +199,8 @@
           <label class="builder-checkbox-card">
             <input type="checkbox" data-quiz-field="shuffle_options"{% if module.quiz.shuffle_options %} checked{% endif %}>
             <span class="builder-checkbox-copy">
-              <span>Shuffle options (Phase A7 metadata)</span>
-              <small>Order remains fixed until Phase A7.</small>
+              <span>Store option shuffle preference</span>
+              <small>Module quiz option order remains fixed.</small>
             </span>
           </label>
         </div>

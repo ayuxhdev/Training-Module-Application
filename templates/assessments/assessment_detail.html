@@ -125,6 +125,10 @@
             <p class="assessment-question-prompt">{{ item.position }}. {{ item.question_revision.prompt }}</p>
             <div class="assessment-question-meta">
               <span><strong>Points:</strong> {{ item.points }} pt{{ item.points|pluralize }}</span>
+              {% if item.question_revision.question_type == 'DESCRIPTIVE' %}
+                <span><strong>Minimum passing points:</strong> {{ item.minimum_passing_points|default_if_none:"Not set" }}</span>
+                <span><strong>Private evaluation criteria:</strong> {{ item.evaluation_criteria|linebreaksbr }}</span>
+              {% endif %}
               <span><strong>Code:</strong> {{ item.question_revision.question.code }}</span>
               <span><strong>Topic:</strong> {{ item.question_revision.question.topic|default:"General" }}</span>
               <span><strong>Revision:</strong> Rev {{ item.question_revision.revision_number }}</span>

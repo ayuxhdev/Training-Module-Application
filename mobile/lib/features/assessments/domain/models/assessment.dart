@@ -1,8 +1,14 @@
 enum AssessmentKind { quiz, finalAssessment }
 
-enum AttemptStatus { inProgress, submitted, expired, abandoned }
+enum AttemptStatus { inProgress, pendingReview, submitted, expired, abandoned }
 
-enum AssessmentQuestionType { singleChoice, trueFalse }
+enum AssessmentQuestionType {
+  singleChoice,
+  multipleChoice,
+  trueFalse,
+  behavioral,
+  descriptive,
+}
 
 int _integer(Map<String, dynamic> json, String key, {int minimum = 1}) {
   final value = json[key];
@@ -91,6 +97,8 @@ class AssessmentAttemptSummary {
   final String maximumPoints;
   final String passPercentageSnapshot;
   final bool? passed;
+  final bool revisedExam;
+  final String? finalizationReason;
 
   const AssessmentAttemptSummary({
     required this.id,
@@ -103,6 +111,8 @@ class AssessmentAttemptSummary {
     required this.maximumPoints,
     required this.passPercentageSnapshot,
     required this.passed,
+    this.revisedExam = false,
+    this.finalizationReason,
   });
 
   bool get isClosed => status != AttemptStatus.inProgress;
@@ -119,8 +129,10 @@ class AssessmentAttemptSummary {
     if (passed != null && passed is! bool) {
       throw const FormatException('Invalid passed.');
     }
+    final revisedExam = json['revised_exam'] == true;
     final status = switch (json['status']) {
       'IN_PROGRESS' => AttemptStatus.inProgress,
+      'PENDING_REVIEW' => AttemptStatus.pendingReview,
       'SUBMITTED' => AttemptStatus.submitted,
       'EXPIRED' => AttemptStatus.expired,
       'ABANDONED' => AttemptStatus.abandoned,
@@ -134,10 +146,17 @@ class AssessmentAttemptSummary {
     final validResult = switch (status) {
       AttemptStatus.inProgress =>
         submittedAt == null && scorePoints == null && passed == null,
+      AttemptStatus.pendingReview =>
+        revisedExam &&
+            submittedAt != null &&
+            scorePoints == null &&
+            passed == null,
       AttemptStatus.submitted =>
         submittedAt != null && scorePoints != null && passed != null,
       AttemptStatus.expired =>
-        submittedAt != null && scorePoints != null && passed == false,
+        submittedAt != null &&
+            scorePoints != null &&
+            (revisedExam ? passed != null : passed == false),
       AttemptStatus.abandoned =>
         submittedAt != null && scorePoints == null && passed == null,
     };
@@ -155,6 +174,8 @@ class AssessmentAttemptSummary {
       maximumPoints: _decimal(json, 'maximum_points'),
       passPercentageSnapshot: _decimal(json, 'pass_percentage_snapshot'),
       passed: passed as bool?,
+      revisedExam: revisedExam,
+      finalizationReason: json['finalization_reason'] as String?,
     );
   }
 }
@@ -174,6 +195,7 @@ class AssessmentOverview {
   final int? ongoingAttemptId;
   final bool passed;
   final bool completed;
+  final bool revisedExam;
   final AssessmentEligibility eligibility;
   final List<AssessmentAttemptSummary> attempts;
 
@@ -196,6 +218,7 @@ class AssessmentOverview {
       ongoingAttemptId = _optionalId(json, 'ongoing_attempt_id'),
       passed = _flag(json, 'passed'),
       completed = _flag(json, 'completed'),
+      revisedExam = json['revised_exam'] == true,
       eligibility = AssessmentEligibility.fromJson(json),
       attempts = _list(json, 'attempts', AssessmentAttemptSummary.fromJson);
 }
@@ -230,17 +253,68 @@ class AssessmentQuestion {
   final AssessmentQuestionType type;
   final List<AssessmentOption> options;
 
-  AssessmentQuestion.fromJson(Map<String, dynamic> json)
-    : id = _integer(json, 'id'),
-      position = _integer(json, 'position'),
-      points = _decimal(json, 'points'),
-      prompt = _text(json, 'prompt'),
-      type = switch (json['type']) {
-        'SINGLE_CHOICE' => AssessmentQuestionType.singleChoice,
-        'TRUE_FALSE' => AssessmentQuestionType.trueFalse,
-        _ => throw const FormatException('Unsupported question type.'),
-      },
-      options = _list(json, 'options', AssessmentOption.fromJson);
+  AssessmentQuestion.fromJson(
+    Map<String, dynamic> json, {
+    bool revisedExam = false,
+  }) : id = _integer(json, 'id'),
+       position = _integer(json, 'position'),
+       points = revisedExam ? '' : _decimal(json, 'points'),
+       prompt = _text(json, 'prompt'),
+       type = switch (json['type']) {
+         'SINGLE_CHOICE' => AssessmentQuestionType.singleChoice,
+         'TRUE_FALSE' => AssessmentQuestionType.trueFalse,
+         'MULTIPLE_CHOICE' when revisedExam =>
+           AssessmentQuestionType.multipleChoice,
+         'BEHAVIORAL' when revisedExam => AssessmentQuestionType.behavioral,
+         'DESCRIPTIVE' when revisedExam => AssessmentQuestionType.descriptive,
+         _ => throw const FormatException('Unsupported question type.'),
+       },
+       options = _list(json, 'options', AssessmentOption.fromJson);
+}
+
+bool hasExamAnswer(Object? value) => switch (value) {
+  int _ => true,
+  String text => text.trim().isNotEmpty,
+  List<int> choices => choices.isNotEmpty,
+  _ => false,
+};
+
+Map<int, Object?> _savedExamAnswers(
+  Object? data,
+  List<AssessmentQuestion> questions,
+) {
+  if (data is! Map<String, dynamic>) {
+    throw const FormatException('Invalid saved exam answers.');
+  }
+  final byId = {for (final question in questions) question.id: question};
+  final parsed = <int, Object?>{};
+  for (final entry in data.entries) {
+    final id = int.tryParse(entry.key);
+    final question = byId[id];
+    if (id == null || question == null || id.toString() != entry.key) {
+      throw const FormatException('Invalid saved exam question.');
+    }
+    final value = entry.value;
+    bool knownOption(Object? option) =>
+        option is int && question.options.any((item) => item.id == option);
+    final valid =
+        value == null ||
+        switch (question.type) {
+          AssessmentQuestionType.singleChoice ||
+          AssessmentQuestionType.trueFalse => knownOption(value),
+          AssessmentQuestionType.multipleChoice =>
+            value is List &&
+                value.every(knownOption) &&
+                value.toSet().length == value.length,
+          AssessmentQuestionType.behavioral ||
+          AssessmentQuestionType.descriptive => value is String,
+        };
+    if (!valid) throw const FormatException('Invalid saved exam answer.');
+    parsed[id] = value is List
+        ? List<int>.unmodifiable(value.cast<int>())
+        : value;
+  }
+  return Map.unmodifiable(parsed);
 }
 
 class AssessmentRecordedAnswer {
@@ -275,6 +349,13 @@ class AssessmentAttempt {
   final int? certificateId;
   final List<AssessmentQuestion> questions;
   final List<AssessmentRecordedAnswer> answers;
+  final int? responseVersion;
+  final DateTime? serverNow;
+  final Stopwatch _elapsedSinceReceipt = Stopwatch()..start();
+  late final Map<int, Object?> savedAnswers;
+
+  DateTime estimatedServerNow() =>
+      serverNow?.add(_elapsedSinceReceipt.elapsed) ?? DateTime.now();
 
   AssessmentAttempt.fromJson(Map<String, dynamic> json)
     : summary = AssessmentAttemptSummary.fromJson(json),
@@ -283,6 +364,26 @@ class AssessmentAttempt {
       trainingVersionId = _integer(json, 'training_version_id'),
       assignmentStatus = _text(json, 'assignment_status'),
       certificateId = _optionalId(json, 'certificate_id'),
-      questions = _list(json, 'questions', AssessmentQuestion.fromJson),
-      answers = _list(json, 'answers', AssessmentRecordedAnswer.fromJson);
+      questions = _list(
+        json,
+        'questions',
+        (question) => AssessmentQuestion.fromJson(
+          question,
+          revisedExam: json['revised_exam'] == true,
+        ),
+      ),
+      answers = _list(json, 'answers', AssessmentRecordedAnswer.fromJson),
+      responseVersion = json['revised_exam'] == true
+          ? _integer(json, 'response_version', minimum: 0)
+          : null,
+      serverNow = json['revised_exam'] == true
+          ? _date(json, 'server_now')
+          : null {
+    savedAnswers = summary.revisedExam
+        ? _savedExamAnswers(json['saved_answers'], questions)
+        : const {};
+    if (summary.revisedExam && summary.deadlineAt == null) {
+      throw const FormatException('A revised exam requires a server deadline.');
+    }
+  }
 }

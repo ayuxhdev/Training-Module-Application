@@ -408,11 +408,14 @@
                   <div id="err-final-title" class="builder-field-error">Enter a title for the Final Assessment.</div>
                 </div>
 
-                <div class="builder-field{% if builder_state.final_assessment.errors.pass_percentage %} has-server-error{% endif %}">
-                  <label for="id_final_pass_percentage">Pass percentage (%)<span class="builder-required-mark" aria-hidden="true">*</span></label>
-                  <span id="hint-final-pass" class="builder-field-hint">R07 standard objective pass threshold is 100.00%.</span>
-                  <input id="id_final_pass_percentage" name="final_pass_percentage" type="number" min="0" max="100" step="0.01" value="{{ builder_state.final_assessment.pass_percentage|default:'100.00' }}" required aria-describedby="hint-final-pass" data-error="err-final-pass">
-                  <div id="err-final-pass" class="builder-field-error">Enter a pass percentage between 0 and 100.</div>
+                <div class="builder-field">
+                  <h4>Final assessment rules</h4>
+                  {% if is_read_only and not version.revised_final %}
+                    <p>Historical pass threshold: {{ builder_state.final_assessment.pass_percentage }}%.</p>
+                  {% else %}
+                    <p>All objective answers must be correct. Question and option order is shuffled automatically for each attempt.</p>
+                    <input type="hidden" name="final_pass_percentage" value="100.00">
+                  {% endif %}
                 </div>
 
                 <div class="builder-field{% if builder_state.final_assessment.errors.max_attempts %} has-server-error{% endif %}">
@@ -423,31 +426,13 @@
                 </div>
 
                 <div class="builder-field{% if builder_state.final_assessment.errors.time_limit_minutes %} has-server-error{% endif %}">
-                  <label for="id_final_time_limit">Time limit (minutes, optional)</label>
-                  <span id="hint-final-time" class="builder-field-hint">Leave blank for an untimed assessment.</span>
+                  <label for="id_final_time_limit">Exam duration (minutes)</label>
+                  <span id="hint-final-time" class="builder-field-hint">Required before publication. The deadline continues if the learner leaves the exam.</span>
                   <input id="id_final_time_limit" name="final_time_limit_minutes" type="number" min="1" step="1" value="{{ builder_state.final_assessment.time_limit_minutes|default:'' }}" aria-describedby="hint-final-time" data-error="err-final-time">
                   <div id="err-final-time" class="builder-field-error">Time limit must be at least 1 minute.</div>
                 </div>
 
-                <div class="builder-field">
-                  <label class="builder-checkbox-card" for="id_final_shuffle_questions">
-                    <input id="id_final_shuffle_questions" name="final_shuffle_questions" type="checkbox"{% if builder_state.final_assessment.shuffle_questions %} checked{% endif %}>
-                    <span class="builder-checkbox-copy">
-                      <span>Shuffle questions (Phase A7 metadata)</span>
-                      <small>Saved for Phase A7 execution — question order remains fixed during attempts until Phase A7.</small>
-                    </span>
-                  </label>
-                </div>
 
-                <div class="builder-field">
-                  <label class="builder-checkbox-card" for="id_final_shuffle_options">
-                    <input id="id_final_shuffle_options" name="final_shuffle_options" type="checkbox"{% if builder_state.final_assessment.shuffle_options %} checked{% endif %}>
-                    <span class="builder-checkbox-copy">
-                      <span>Shuffle options (Phase A7 metadata)</span>
-                      <small>Saved for Phase A7 execution — option order remains fixed during attempts until Phase A7.</small>
-                    </span>
-                  </label>
-                </div>
               </div>
             </fieldset>
 
@@ -633,22 +618,17 @@
                 <label for="quiz-time-__MOD_KEY__">Time limit (minutes, optional)</label>
                 <input id="quiz-time-__MOD_KEY__" type="number" min="1" step="1" data-quiz-field="time_limit_minutes" value="">
               </div>
-              <div class="builder-field">
-                <label class="builder-checkbox-card">
-                  <input type="checkbox" data-quiz-field="is_required" checked>
-                  <span class="builder-checkbox-copy"><span>Required before Final Assessment</span></span>
-                </label>
-              </div>
+              <p class="builder-field-hint">Module quizzes are optional knowledge checks.</p>
               <div class="builder-field">
                 <label class="builder-checkbox-card">
                   <input type="checkbox" data-quiz-field="shuffle_questions">
-                  <span class="builder-checkbox-copy"><span>Shuffle questions (Phase A7 metadata)</span><small>Order remains fixed until Phase A7.</small></span>
+                  <span class="builder-checkbox-copy"><span>Store question shuffle preference</span><small>Module quiz order remains fixed.</small></span>
                 </label>
               </div>
               <div class="builder-field">
                 <label class="builder-checkbox-card">
                   <input type="checkbox" data-quiz-field="shuffle_options">
-                  <span class="builder-checkbox-copy"><span>Shuffle options (Phase A7 metadata)</span><small>Order remains fixed until Phase A7.</small></span>
+                  <span class="builder-checkbox-copy"><span>Store option shuffle preference</span><small>Module quiz order remains fixed.</small></span>
                 </label>
               </div>
             </div>
@@ -760,7 +740,7 @@
               <select id="q-type-__Q_KEY__" data-q-field="question_type">
                 {% for qtype in question_types %}
                   <option value="{{ qtype.value }}"{% if qtype.value == 'SINGLE_CHOICE' %} selected{% endif %}>
-                    {{ qtype.label }}{% if not qtype.publishable %} (Draft boundary — cannot publish yet){% endif %}
+                    {{ qtype.label }}
                   </option>
                 {% endfor %}
               </select>
@@ -789,12 +769,20 @@
               <textarea id="q-expl-__Q_KEY__" rows="2" data-q-field="explanation"></textarea>
             </div>
           </div>
-          <div class="builder-banner builder-banner--warning" data-a7-question-warning hidden>
-            <p><strong>Draft boundary (Phase A7):</strong> Behavioral and descriptive questions cannot be frozen or published until Phase A7 evaluation workflows are implemented. Switch to Single choice or True or false before publishing.</p>
-          </div>
+          <div class="builder-grid" data-descriptive-settings hidden>
+              <div class="builder-field builder-field--full">
+                <label for="q-criteria-__Q_KEY__">Private evaluation criteria</label>
+                <textarea id="q-criteria-__Q_KEY__" rows="3" maxlength="4000" data-q-field="evaluation_criteria"></textarea>
+              </div>
+              <div class="builder-field">
+                <label for="q-minimum-__Q_KEY__">Minimum passing points</label>
+                <input id="q-minimum-__Q_KEY__" type="number" min="0.01" step="0.01" data-q-field="minimum_passing_points" value="">
+                <p class="builder-field-hint">Set a minimum at or below the maximum in Points before publishing.</p>
+              </div>
+            </div>
           <div data-options-wrap>
             <fieldset class="builder-fieldset">
-              <legend>Answer options (select exactly one correct answer)</legend>
+              <legend data-option-legend>Answer options (select exactly one correct answer)</legend>
               <div class="builder-options-wrap" data-option-list>
                 <div class="builder-option-row" data-option-row data-option-id="">
                   <label class="builder-option-correct">

@@ -129,7 +129,7 @@ from assessments.builder_services import (
     OBJECTIVE_QUESTION_TYPES,
     R07_FINAL_PASS_PERCENTAGE,
     R07_MAX_ATTEMPTS,
-    UPCOMING_QUESTION_TYPES,
+    WRITTEN_QUESTION_TYPES,
     build_question_bank_picker_items,
     clone_version_assessments,
     freeze_version_draft_revisions,
@@ -763,7 +763,7 @@ class _FakeAssessmentDB:
 
 @skipUnless(OFFLINE_ONLY, "Use the isolated module entry point for the database-free group.")
 class UnifiedBuilderUnitTests(unittest.TestCase):
-    """Database-free tests covering parsing, R07 rules, Phase A7 boundaries, preview scrubbing, and locks."""
+    """Database-free tests covering parsing, R07 rules, revised final rules, preview scrubbing, and locks."""
 
     @staticmethod
     def _coordinator():
@@ -877,7 +877,7 @@ class UnifiedBuilderUnitTests(unittest.TestCase):
                 "version": {"title": "V1", "version_lock_token": "tok-b"},
             })
 
-    def test_validate_builder_assessment_payload_r07_and_phase_a7_boundaries(self):
+    def test_validate_builder_final_rules_and_question_types(self):
         # Draft mode allows None final_assessment, 0 questions, and Behavioral/Descriptive questions
         validate_builder_assessment_payload(None, None, require_complete=False)
         validate_builder_assessment_payload(
@@ -898,20 +898,20 @@ class UnifiedBuilderUnitTests(unittest.TestCase):
         self.assertIn("final_assessment", ctx_none.exception.section_errors)
 
         with self.assertRaises(AssessmentBuilderError) as ctx_empty:
-            validate_builder_assessment_payload({"title": "Final", "questions": []}, require_complete=True)
+            validate_builder_assessment_payload({"title": "Final", "time_limit_minutes": 30, "questions": []}, require_complete=True)
         self.assertIn("final_assessment", ctx_empty.exception.section_errors)
 
         # R07 final assessment max_attempts ceiling 1..3
         for valid_attempts in (1, 2, 3):
             validate_builder_assessment_payload(
-                {"title": "Final", "max_attempts": valid_attempts, "questions": [_objective_question_payload()]},
+                {"title": "Final", "time_limit_minutes": 30, "max_attempts": valid_attempts, "questions": [_objective_question_payload()]},
                 require_complete=True,
             )
         for bad_attempts in (0, -1, 4, 99, True, 1.5, "two"):
             with self.subTest(bad_attempts=bad_attempts):
                 with self.assertRaises(AssessmentBuilderError) as ctx:
                     validate_builder_assessment_payload(
-                        {"title": "Final", "max_attempts": bad_attempts, "questions": [_objective_question_payload()]},
+                        {"title": "Final", "time_limit_minutes": 30, "max_attempts": bad_attempts, "questions": [_objective_question_payload()]},
                         require_complete=False,
                     )
                 self.assertIn("final_assessment", ctx.exception.section_errors)
@@ -921,18 +921,18 @@ class UnifiedBuilderUnitTests(unittest.TestCase):
         self.assertEqual(Decimal(empty_state["final_assessment"]["pass_percentage"]), R07_FINAL_PASS_PERCENTAGE)
         self.assertEqual(empty_state["final_assessment"]["max_attempts"], R07_MAX_ATTEMPTS)
 
-        for bad_pct in (-1, "100.01", "80.123", "NaN", True):
+        for bad_pct in (-1, "100.01", "80.00", "80.123", "NaN", True):
             with self.subTest(bad_pct=bad_pct):
                 with self.assertRaises(AssessmentBuilderError):
                     validate_builder_assessment_payload(
-                        {"title": "Final", "pass_percentage": bad_pct, "questions": [_objective_question_payload()]},
+                        {"title": "Final", "time_limit_minutes": 30, "pass_percentage": bad_pct, "questions": [_objective_question_payload()]},
                         require_complete=True,
                     )
 
         # True/False exact labels
         validate_builder_assessment_payload(
             {
-                "title": "Final",
+                "title": "Final", "time_limit_minutes": 30,
                 "questions": [
                     _objective_question_payload(
                         question_type="TRUE_FALSE",
@@ -949,7 +949,7 @@ class UnifiedBuilderUnitTests(unittest.TestCase):
             with self.subTest(bad_tf=bad_tf):
                 with self.assertRaises(AssessmentBuilderError):
                     validate_builder_assessment_payload(
-                        {"title": "Final", "questions": [_objective_question_payload(question_type="TRUE_FALSE", options=bad_tf)]},
+                        {"title": "Final", "time_limit_minutes": 30, "questions": [_objective_question_payload(question_type="TRUE_FALSE", options=bad_tf)]},
                         require_complete=True,
                     )
 
@@ -958,7 +958,7 @@ class UnifiedBuilderUnitTests(unittest.TestCase):
             with self.subTest(bad_prompt=bad_prompt):
                 with self.assertRaises(AssessmentBuilderError):
                     validate_builder_assessment_payload(
-                        {"title": "Final", "questions": [_objective_question_payload(prompt=bad_prompt)]},
+                        {"title": "Final", "time_limit_minutes": 30, "questions": [_objective_question_payload(prompt=bad_prompt)]},
                         require_complete=True,
                     )
         for bad_opts in (
@@ -970,33 +970,53 @@ class UnifiedBuilderUnitTests(unittest.TestCase):
             with self.subTest(bad_opts=bad_opts):
                 with self.assertRaises(AssessmentBuilderError):
                     validate_builder_assessment_payload(
-                        {"title": "Final", "questions": [_objective_question_payload(options=bad_opts)]},
+                        {"title": "Final", "time_limit_minutes": 30, "questions": [_objective_question_payload(options=bad_opts)]},
                         require_complete=True,
                     )
 
-        # Phase A7 Behavioral/Descriptive strictly blocked on publish/freeze
-        for upcoming_type in UPCOMING_QUESTION_TYPES:
-            with self.subTest(upcoming_type=upcoming_type):
-                with self.assertRaises(AssessmentBuilderError) as ctx:
-                    validate_builder_assessment_payload(
-                        {
-                            "title": "Final",
-                            "questions": [_objective_question_payload(question_type=upcoming_type)],
-                        },
-                        require_complete=True,
-                    )
-                joined = " ".join(ctx.exception.section_errors["final_assessment"])
-                self.assertIn("Phase A7", joined)
+        self.assertTrue(empty_state["final_assessment"]["shuffle_questions"])
+        self.assertTrue(empty_state["final_assessment"]["shuffle_options"])
+
+        objective = _objective_question_payload(question_type="MULTIPLE_CHOICE", options=[
+            {"text": "A", "is_correct": True}, {"text": "B", "is_correct": True},
+            {"text": "C", "is_correct": False},
+        ])
+        behavioral = {"question_type": "BEHAVIORAL", "prompt": "How should the team respond?"}
+        descriptive = {
+            "question_type": "DESCRIPTIVE", "prompt": "Explain the lockout process.",
+            "points": "5.00", "evaluation_criteria": "Describe verification before lockout.",
+            "minimum_passing_points": "4.00",
+        }
+        final_payload = {"title": "Final", "time_limit_minutes": 30, "questions": [objective, behavioral, descriptive]}
+        validate_builder_assessment_payload(final_payload, require_complete=True)
+        invalid_cases = (
+            ({**final_payload, "time_limit_minutes": None}, "duration"),
+            ({**final_payload, "questions": [behavioral, descriptive]}, "objective question"),
+            ({**final_payload, "questions": [objective, {**descriptive, "evaluation_criteria": ""}]}, "evaluation criteria"),
+            ({**final_payload, "questions": [{
+                **objective, "options": [{"text": "A", "is_correct": True}, {"text": "B", "is_correct": True}],
+            }]}, "incorrect option"),
+            ({**final_payload, "questions": [objective, {**behavioral, "options": objective["options"]}]}, "cannot have answer options"),
+        )
+        for payload, expected_message in invalid_cases:
+            with self.subTest(expected_message=expected_message):
+                with self.assertRaisesRegex(AssessmentBuilderError, expected_message):
+                    validate_builder_assessment_payload(payload, require_complete=True)
+        with self.assertRaisesRegex(AssessmentBuilderError, "Module quizzes support"):
+            validate_builder_assessment_payload(
+                final_payload, quiz_items_by_key={"m": {"title": "Quiz", "questions": [behavioral]}},
+                require_complete=True,
+            )
 
         # Quiz section key error attribution and >3 attempts allowed for quizzes
         validate_builder_assessment_payload(
-            {"title": "Final", "questions": [_objective_question_payload()]},
+            {"title": "Final", "time_limit_minutes": 30, "questions": [_objective_question_payload()]},
             quiz_items_by_key={"mod-1": {"title": "Quiz 1", "max_attempts": 5, "questions": [_objective_question_payload()]}},
             require_complete=True,
         )
         with self.assertRaises(AssessmentBuilderError) as quiz_ctx:
             validate_builder_assessment_payload(
-                {"title": "Final", "questions": [_objective_question_payload()]},
+                {"title": "Final", "time_limit_minutes": 30, "questions": [_objective_question_payload()]},
                 quiz_items_by_key={"mod-9": {"title": "Bad Quiz", "questions": []}},
                 require_complete=True,
             )
@@ -1013,6 +1033,8 @@ class UnifiedBuilderUnitTests(unittest.TestCase):
                         "prompt": "Wear PPE?",
                         "explanation": "SECRET_EXPLANATION_SENTINEL",
                         "correct_option_id": 99,
+                        "evaluation_criteria": "SECRET_RUBRIC_SENTINEL",
+                        "minimum_passing_points": "3.00",
                         "options": [
                             {"id": 99, "text": "Yes", "is_correct": True},
                             {"id": 100, "text": "No", "is_correct": False},
@@ -1053,6 +1075,9 @@ class UnifiedBuilderUnitTests(unittest.TestCase):
             self.assertNotIn("explanation", dumped)
             self.assertNotIn("correct_option_id", dumped)
             self.assertNotIn("SECRET_EXPLANATION_SENTINEL", dumped)
+            self.assertNotIn("evaluation_criteria", dumped)
+            self.assertNotIn("minimum_passing_points", dumped)
+            self.assertNotIn("SECRET_RUBRIC_SENTINEL", dumped)
             self.assertEqual(len(candidate["questions"][0]["options"]), 2)
 
     def test_lock_order_sorting_and_delivery_type_and_frozen_revision_rules(self):
@@ -1083,12 +1108,17 @@ class UnifiedBuilderUnitTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValidationError, "Enter physical training instructions"):
                         pub_ver.clean()
 
-        # 2. Behavioral/Descriptive cannot be frozen in QuestionRevision.clean()
-        for upcoming in UPCOMING_QUESTION_TYPES:
-            rev = QuestionRevision(id=9, question_id=3, revision_number=1, question_type=upcoming, prompt="Observe")
+        # Written question revisions can be frozen, but must contain no options.
+        for question_type in WRITTEN_QUESTION_TYPES:
+            rev = QuestionRevision(id=9, question_id=3, revision_number=1, question_type=question_type, prompt="Observe")
             rev.status = QuestionRevision.Status.FROZEN
-            with patch.object(QuestionRevision, "original", return_value=None):
-                with self.assertRaisesRegex(ValidationError, "Phase A7"):
+            with patch.object(QuestionRevision, "original", return_value=None), patch.object(
+                QuestionRevision, "options",
+            ) as options:
+                options.all.return_value = []
+                rev.clean()
+                options.all.return_value = [QuestionOption(text="Invalid option", is_correct=True)]
+                with self.assertRaisesRegex(ValidationError, "cannot contain answer options"):
                     rev.clean()
 
         # 3. Canonical lock order & immutable FROZEN fork in sync_version_assessments_locked
@@ -1366,7 +1396,10 @@ class UnifiedBuilderUnitTests(unittest.TestCase):
         # Track {% if ... %}/{% elif ... %}/{% else %}/{% endif %} stack to verify every
         # occurrence of is_correct or .explanation sits inside an explicit author-mode guard.
         tag_iter = list(re.finditer(r"\{%\s*(if|elif|else|endif)\b(.*?)%\}", preview_html, flags=re.DOTALL))
-        for sensitive_pattern in (r"\bis_correct\b", r"\.\s*explanation\b"):
+        for sensitive_pattern in (
+            r"\bis_correct\b", r"\.\s*explanation\b",
+            r"\bq\.evaluation_criteria\b", r"\bq\.minimum_passing_points\b",
+        ):
             for match in re.finditer(sensitive_pattern, preview_html):
                 pos = match.start()
                 if_stack = []
@@ -1520,6 +1553,7 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
             ],
             "final_assessment": {
                 "title": "Forklift Final",
+                "time_limit_minutes": 30,
                 "shuffle_questions": True,
                 "shuffle_options": True,
                 "questions": [
@@ -1547,6 +1581,7 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
         self.assertTrue(final_assessment.is_required)
         self.assertTrue(final_assessment.shuffle_questions)
         self.assertTrue(final_assessment.shuffle_options)
+        self.assertFalse(published.assessments.get(kind=Assessment.Kind.QUIZ).is_required)
 
         revs = QuestionRevision.objects.filter(assessment_questions__assessment__training_version=published)
         self.assertEqual(revs.count(), 2)
@@ -1558,7 +1593,7 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
         video_bytes = SYNTHETIC_MP4_HEADER + b"builder-video-rollback"
         upload = SimpleUploadedFile("training_clip.mp4", video_bytes, content_type="video/mp4")
 
-        # Valid video upload + Behavioral question on publish -> assessment error rolls back DB AND OwnedVideoUpload!
+        # A written-only exam is invalid and must leave both the database and media unchanged.
         bad_publish_payload = {
             "training": {"code": "VID-ROLLBACK", "catalog_title": "Video Rollback Test", "is_active": True},
             "version": {"title": "v1", "delivery_type": TrainingVersion.DeliveryType.DIGITAL},
@@ -1577,6 +1612,7 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
             ],
             "final_assessment": {
                 "title": "Final",
+                "time_limit_minutes": 30,
                 "questions": [
                     {"question_type": "BEHAVIORAL", "prompt": "Observation only", "points": "1.00"}
                 ],
@@ -1850,6 +1886,7 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
                 "modules": [{"title": "M1", "lessons": [{"title": "L1", "content_type": "TEXT", "body": "Read"}]}],
                 "final_assessment": {
                     "title": "Final",
+                    "time_limit_minutes": 30,
                     "questions": [
                         {"question_revision_id": self.revision.pk, "use_bank_revision": True, "points": "3.00"}
                     ],
@@ -1922,7 +1959,7 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
         self.assertEqual(state["version"]["practical_maximum_marks"], "20.00")
         self.assertEqual(state["version"]["practical_passing_marks"], "15.00")
 
-    def test_incomplete_physical_configuration_and_a7_question_boundaries(self):
+    def test_incomplete_physical_configuration_stays_in_draft(self):
         # Incomplete physical requirements are allowed only in drafts.
         for delivery_type in (TrainingVersion.DeliveryType.PHYSICAL, TrainingVersion.DeliveryType.HYBRID):
             with self.subTest(delivery_type=delivery_type):
@@ -1948,23 +1985,35 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
                 draft_ver.refresh_from_db()
                 self.assertEqual(draft_ver.status, TrainingVersion.Status.DRAFT)
 
-        # Behavioral & Descriptive can be saved in draft, NEVER frozen or published
-        for upcoming in UPCOMING_QUESTION_TYPES:
-            with self.subTest(upcoming=upcoming):
-                draft_ver = save_builder_draft(
-                    self.coordinator,
-                    {
-                        "training": {"code": f"A7-{upcoming}", "catalog_title": f"{upcoming} Course", "is_active": True},
-                        "version": {"title": "v1", "delivery_type": TrainingVersion.DeliveryType.DIGITAL},
-                        "modules": [{"title": "M1", "lessons": [{"title": "L1", "content_type": "TEXT", "body": "Read"}]}],
-                        "final_assessment": {
-                            "title": "Final",
-                            "questions": [{"question_type": upcoming, "prompt": "Phase A7 question", "points": "1.00"}],
-                        },
-                    },
-                )
-                with self.assertRaises(BuilderValidationError):
-                    publish_builder_version(self.coordinator, version_id=draft_ver.pk)
+
+
+    def test_publish_revised_final_with_written_questions_and_private_rubric(self):
+        mixed_payload = {
+            "training": {"code": "A7-MIXED", "catalog_title": "Mixed exam"},
+            "version": {"title": "v1", "delivery_type": TrainingVersion.DeliveryType.DIGITAL},
+            "modules": [{"title": "M1", "lessons": [{"title": "L1", "content_type": "TEXT", "body": "Read"}]}],
+            "final_assessment": {
+                "title": "Final", "max_attempts": 2, "time_limit_minutes": 20,
+                "questions": [
+                    _objective_question_payload(),
+                    {"question_type": "BEHAVIORAL", "prompt": "What would you prioritize?"},
+                    {"question_type": "DESCRIPTIVE", "prompt": "Explain the procedure.", "points": "6.00",
+                     "evaluation_criteria": "PRIVATE_RUBRIC", "minimum_passing_points": "5.00"},
+                ],
+            },
+        }
+        version = publish_builder_version(self.coordinator, mixed_payload)
+        self.assertTrue(version.revised_final)
+        assessment = version.assessments.get(kind=Assessment.Kind.FINAL)
+        self.assertEqual(assessment.max_attempts, 2)
+        self.assertTrue(assessment.shuffle_questions and assessment.shuffle_options)
+        self.assertEqual(assessment.questions.count(), 3)
+        descriptive = assessment.questions.get(question_revision__question_type="DESCRIPTIVE")
+        self.assertEqual(descriptive.evaluation_criteria, "PRIVATE_RUBRIC")
+        self.assertEqual(descriptive.minimum_passing_points, Decimal("5.00"))
+        self.assertFalse(descriptive.question_revision.options.exists())
+        preview = build_course_preview_context(version, mode="learner", actor=self.coordinator)
+        self.assertNotIn("PRIVATE_RUBRIC", json.dumps(preview["final_assessment"]))
 
 
 @skipIf(OFFLINE_ONLY, "Requires a configured Django database.")
@@ -2050,6 +2099,7 @@ class UnifiedBuilderSecurityAndViewsDBTests(CurriculumTestCase):
                 ],
                 "final_assessment": {
                     "title": "Final Exam",
+                    "time_limit_minutes": 30,
                     "questions": [
                         _objective_question_payload(
                             prompt="Final prompt?",
