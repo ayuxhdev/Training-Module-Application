@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ plan.title }} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <header class="page-header">
+    <div class="page-header-main"><h1>{{ plan.title }}</h1></div>
+    <div class="page-header-actions">
+      {% if can_manage and plan.status == "DRAFT" %}<a class="btn btn-secondary" href="{% url 'development:plan-edit' plan.pk %}">{% translate "Edit development plan" %}</a> <a class="btn btn-secondary" href="{% url 'development:milestone-create' plan.pk %}">{% translate "Add milestone" %}</a>{% endif %}
+      {% for action, label in actions %}<a class="btn btn-secondary" href="{% url 'development:plan-transition' plan.pk action %}">{{ label }}</a>{% endfor %}
+    </div>
+  </header>
+  {% include "organization/development/navigation.html" %}
+  <section class="org-panel" aria-labelledby="plan-objectives">
+    <header class="org-panel-heading"><h2 id="plan-objectives">{% translate "Development objectives" %}</h2></header>
+    <div class="org-panel-body">
+      <dl class="detail-list">
+        <div><dt>{% translate "Employee" %}</dt><dd>{{ plan.employee.display_name }}</dd></div>
+        <div><dt>{% translate "Status" %}</dt><dd>{{ plan.get_status_display }}</dd></div>
+        <div><dt>{% translate "Plan owner" %}</dt><dd>{{ plan.owner.get_username }}</dd></div>
+        <div><dt>{% translate "Reviewer" %}</dt><dd>{{ plan.reviewer.get_username }}</dd></div>
+        <div><dt>{% translate "Period start" %}</dt><dd>{{ plan.period_start|date:"DATE_FORMAT" }}</dd></div>
+        <div><dt>{% translate "Period end" %}</dt><dd>{{ plan.period_end|date:"DATE_FORMAT" }}</dd></div>
+      </dl>
+      {{ plan.objectives|linebreaks }}
+      {% if plan.review_notes %}<h3>{% translate "Review notes" %}</h3>{{ plan.review_notes|linebreaks }}{% endif %}
+    </div>
+  </section>
+  <section class="org-panel" aria-labelledby="plan-milestones">
+    <header class="org-panel-heading"><h2 id="plan-milestones">{% translate "Development milestones" %}</h2></header>
+    <div class="org-panel-body">
+      {% for row in milestones %}
+        <article class="catalog-list-card">
+          <h3>{{ row.title }}</h3>
+          <p>{{ row.get_status_display }} · {{ row.target_date|date:"DATE_FORMAT" }}</p>
+          {% if row.competency %}<p>{{ row.competency.name }}</p>{% endif %}
+          {% if row.training %}<p>{{ row.training.catalog_title }}</p>{% endif %}
+          {{ row.activity|linebreaks }}
+          {% if row.progress_notes %}<h4>{% translate "Progress notes" %}</h4>{{ row.progress_notes|linebreaks }}{% endif %}
+          {% if row.assignment_id %}<p><a href="{% url 'training:assignment-detail' row.assignment_id %}">{% translate "Assignment evidence" %}</a></p>{% endif %}
+          {% if can_manage and plan.status == "DRAFT" %}<a class="btn btn-secondary" href="{% url 'development:milestone-edit' plan.pk row.pk %}">{% translate "Edit milestone" %}</a> <a class="btn btn-secondary" href="{% url 'development:milestone-remove' plan.pk row.pk %}">{% translate "Remove milestone" %}</a>{% endif %}
+          {% if can_manage and plan.status == "ACTIVE" and row.status != "COMPLETED" %}<a class="btn btn-secondary" href="{% url 'development:milestone-progress' plan.pk row.pk %}">{% translate "Record milestone progress" %}</a>{% endif %}
+        </article>
+      {% empty %}
+        <p class="empty-state">{% translate "No milestones have been added." %}</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

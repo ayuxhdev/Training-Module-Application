@@ -34,6 +34,7 @@ from .forms import (LessonForm, ModuleForm, RoleTrainingAssignmentForm,
 					TrainingAssignmentForm, TrainingForm, TrainingVersionForm)
 from .permissions import can_assign_company_training, can_assign_team_training
 from .physical_services import learner_physical_status
+from .prerequisites import lock_prerequisite_catalog, require_role_prerequisite_compatibility
 from .models import (Lesson, LessonProgress, Module, RoleTrainingRequirement, Training, TrainingAssignment,
 						 TrainingVersion, VideoWatchSession, VIDEO_HEARTBEAT_TOLERANCE)
 from .video_uploads import OwnedVideoUpload, VideoStorageUnavailable
@@ -991,6 +992,12 @@ class RoleTrainingAssignmentCreateView(LoginRequiredMixin, PermissionRequiredMix
 				if employee.job_role_id == reference.job_role_id
 			]
 			version = get_object_or_404(TrainingVersion.objects.select_for_update(), pk=reference.training_version_id)
+			try:
+				lock_prerequisite_catalog(version.training_id, using=version._state.db)
+				require_role_prerequisite_compatibility(version.training_id, using=version._state.db, locked=True)
+			except ValidationError as exc:
+				form.add_error("role_requirement", exc)
+				return self.form_invalid(form)
 			job_role = get_object_or_404(JobRole.objects.select_for_update(), pk=reference.job_role_id)
 			requirement = get_object_or_404(
 				RoleTrainingRequirement.objects.select_for_update(), pk=reference.pk,

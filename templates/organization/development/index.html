@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Employee development" %} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <header class="page-header">
+    <div class="page-header-main"><h1>{% translate "Employee development" %}</h1></div>
+  </header>
+  {% include "organization/development/navigation.html" %}
+  <p class="muted">{% translate "Review development goals, request training and follow learning paths." %}</p>
+</div>
+{% endblock %}

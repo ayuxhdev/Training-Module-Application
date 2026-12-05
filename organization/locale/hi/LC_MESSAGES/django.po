@@ -1,0 +1,285 @@
+msgid ""
+msgstr "Project-Id-Version: gardens-need A9.2 competency development\nLanguage: hi\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "A correction must reference the previous revision of the same evaluation."
+msgstr "सुधार में उसी मूल्यांकन के पिछले संशोधन का संदर्भ होना चाहिए।"
+
+msgid "Action"
+msgstr "कार्रवाई"
+
+msgid "After training"
+msgstr "प्रशिक्षण के बाद"
+
+msgid "All"
+msgstr "सभी"
+
+msgid "Alternatively enter a date. For example, choose 30, 60 or 90 days."
+msgstr "इसके बजाय कोई तारीख दर्ज करें। उदाहरण के लिए, 30, 60 या 90 दिन चुनें।"
+
+msgid "An evaluation is already recorded. Open its latest revision to correct it."
+msgstr "यह मूल्यांकन पहले से दर्ज है। सुधार करने के लिए इसका नवीनतम संशोधन खोलें।"
+
+msgid "Apply filters"
+msgstr "फ़िल्टर लागू करें"
+
+msgid "Baseline"
+msgstr "प्रारंभिक स्थिति"
+
+msgid "Baseline and post-training evaluations"
+msgstr "प्रशिक्षण से पहले और बाद के मूल्यांकन"
+
+msgid "Cancel follow-up"
+msgstr "अनुवर्ती समीक्षा रद्द करें"
+
+msgid "Cancelled"
+msgstr "रद्द"
+
+msgid "Choose a level from the recorded rating scale."
+msgstr "दर्ज किए गए मूल्यांकन पैमाने से स्तर चुनें।"
+
+msgid "Choose a record"
+msgstr "रिकॉर्ड चुनें"
+
+msgid "Choose a review date today or later."
+msgstr "आज या उसके बाद की समीक्षा तिथि चुनें।"
+
+msgid "Choose a valid proficiency level."
+msgstr "मान्य दक्षता स्तर चुनें।"
+
+msgid "Choose a valid record."
+msgstr "मान्य रिकॉर्ड चुनें।"
+
+msgid "Choose an active competency."
+msgstr "सक्रिय योग्यता चुनें।"
+
+msgid "Choose an assignment that belongs to this employee."
+msgstr "इस कर्मचारी का प्रशिक्षण आवंटन चुनें।"
+
+msgid "Choose an authorized reviewer."
+msgstr "अधिकृत समीक्षक चुनें।"
+
+msgid "Choose baseline or after training."
+msgstr "प्रारंभिक या प्रशिक्षण के बाद का चरण चुनें।"
+
+msgid "Choose the latest revision to correct."
+msgstr "सुधार करने के लिए नवीनतम संशोधन चुनें।"
+
+msgid "Choose whether to complete or cancel the follow-up."
+msgstr "अनुवर्ती समीक्षा पूरी करें या रद्द करें।"
+
+msgid "Compare training evaluations"
+msgstr "प्रशिक्षण मूल्यांकनों की तुलना करें"
+
+msgid "Competency"
+msgstr "योग्यता"
+
+msgid "Competency history"
+msgstr "योग्यता का इतिहास"
+
+msgid "Competency matrix"
+msgstr "योग्यता तालिका"
+
+msgid "Complete follow-up"
+msgstr "अनुवर्ती समीक्षा पूरी करें"
+
+msgid "Completed"
+msgstr "पूर्ण"
+
+msgid "Configure a rating target for this competency and the assignment job role."
+msgstr "इस योग्यता और आवंटन की कार्य भूमिका के लिए लक्ष्य स्तर तय करें।"
+
+msgid "Continue"
+msgstr "जारी रखें"
+
+msgid "Date"
+msgstr "तिथि"
+
+msgid "Days until review"
+msgstr "समीक्षा तक के दिन"
+
+msgid "Department"
+msgstr "विभाग"
+
+msgid "Development follow-up"
+msgstr "विकास की अनुवर्ती समीक्षा"
+
+msgid "Development follow-up history cannot be deleted."
+msgstr "विकास की अनुवर्ती समीक्षाओं का इतिहास हटाया नहीं जा सकता।"
+
+msgid "Development follow-ups"
+msgstr "विकास की अनुवर्ती समीक्षाएँ"
+
+msgid "Development gap"
+msgstr "दक्षता का अंतर"
+
+msgid "Employee"
+msgstr "कर्मचारी"
+
+msgid "Employee development"
+msgstr "कर्मचारी विकास"
+
+msgid "Enter a review date or a delay between 1 and 3650 days."
+msgstr "समीक्षा की तारीख या 1 से 3650 दिनों का अंतर दर्ज करें।"
+
+msgid "Enter a subject and objective."
+msgstr "विषय और उद्देश्य दर्ज करें।"
+
+msgid "Enter a valid evaluation date."
+msgstr "मान्य मूल्यांकन तिथि दर्ज करें।"
+
+msgid "Evaluation date"
+msgstr "मूल्यांकन तिथि"
+
+msgid "Evaluation stage"
+msgstr "मूल्यांकन का चरण"
+
+msgid "Evaluator"
+msgstr "मूल्यांकनकर्ता"
+
+msgid "Evidence"
+msgstr "साक्ष्य"
+
+msgid "Filter competencies"
+msgstr "योग्यताएँ फ़िल्टर करें"
+
+msgid "Follow-up subject"
+msgstr "अनुवर्ती समीक्षा का विषय"
+
+msgid "Further development recommendations"
+msgstr "आगे के विकास की सिफ़ारिशें"
+
+msgid "Gap status"
+msgstr "दक्षता अंतर की स्थिति"
+
+msgid "Job role"
+msgstr "कार्य भूमिका"
+
+msgid "Meets target"
+msgstr "लक्ष्य पूरा है"
+
+msgid "New follow-ups must be pending."
+msgstr "नई अनुवर्ती समीक्षाएँ लंबित होनी चाहिए।"
+
+msgid "Next"
+msgstr "अगला"
+
+msgid "No competencies match this page and these filters."
+msgstr "इस पृष्ठ पर कोई योग्यता चुने गए फ़िल्टर से मेल नहीं खाती।"
+
+msgid "No current target"
+msgstr "कोई वर्तमान लक्ष्य नहीं"
+
+msgid "No development follow-ups are available."
+msgstr "विकास की कोई अनुवर्ती समीक्षा उपलब्ध नहीं है।"
+
+msgid "No evaluation"
+msgstr "कोई मूल्यांकन नहीं"
+
+msgid "No evaluation history is available."
+msgstr "मूल्यांकन का इतिहास उपलब्ध नहीं है।"
+
+msgid "No training evaluations are available."
+msgstr "कोई प्रशिक्षण मूल्यांकन उपलब्ध नहीं है।"
+
+msgid "Objective"
+msgstr "उद्देश्य"
+
+msgid "Observed change"
+msgstr "दर्ज किया गया बदलाव"
+
+msgid "Observed level"
+msgstr "दर्ज स्तर"
+
+msgid "Pending"
+msgstr "लंबित"
+
+msgid "Plan a follow-up"
+msgstr "अनुवर्ती समीक्षा तय करें"
+
+msgid "Previous"
+msgstr "पिछला"
+
+msgid "Rating scale"
+msgstr "मूल्यांकन का पैमाना"
+
+msgid "Rating scales are not comparable"
+msgstr "मूल्यांकन के पैमानों की तुलना नहीं की जा सकती"
+
+msgid "Recommended training"
+msgstr "सुझाया गया प्रशिक्षण"
+
+msgid "Record a correction"
+msgstr "सुधार दर्ज करें"
+
+msgid "Record review observations or a cancellation reason."
+msgstr "समीक्षा की टिप्पणियाँ या रद्द करने का कारण दर्ज करें।"
+
+msgid "Record the baseline before training starts."
+msgstr "प्रशिक्षण शुरू होने से पहले प्रारंभिक मूल्यांकन दर्ज करें।"
+
+msgid "Record the outcome"
+msgstr "परिणाम दर्ज करें"
+
+msgid "Record the post-training evaluation on or after assignment completion."
+msgstr "आवंटन पूरा होने के दिन या उसके बाद प्रशिक्षण का मूल्यांकन दर्ज करें।"
+
+msgid "Record training evaluation"
+msgstr "प्रशिक्षण मूल्यांकन दर्ज करें"
+
+msgid "Recorded evaluations"
+msgstr "दर्ज किए गए मूल्यांकन"
+
+msgid "Required and observed proficiency"
+msgstr "आवश्यक और दर्ज दक्षता"
+
+msgid "Required level"
+msgstr "आवश्यक स्तर"
+
+msgid "Results pages"
+msgstr "परिणाम पृष्ठ"
+
+msgid "Review date"
+msgstr "समीक्षा तिथि"
+
+msgid "Review observations or cancellation reason"
+msgstr "समीक्षा की टिप्पणियाँ या रद्द करने का कारण"
+
+msgid "Reviewer"
+msgstr "समीक्षक"
+
+msgid "Revision"
+msgstr "संशोधन"
+
+msgid "Save"
+msgstr "सहेजें"
+
+msgid "Scheduled reviews"
+msgstr "निर्धारित समीक्षाएँ"
+
+msgid "Status"
+msgstr "स्थिति"
+
+msgid "Supporting observations"
+msgstr "सहायक टिप्पणियाँ"
+
+msgid "This follow-up already has a recorded outcome."
+msgstr "इस अनुवर्ती समीक्षा का परिणाम पहले से दर्ज है।"
+
+msgid "Training"
+msgstr "प्रशिक्षण"
+
+msgid "Training assignment"
+msgstr "प्रशिक्षण आवंटन"
+
+msgid "Training evaluation"
+msgstr "प्रशिक्षण मूल्यांकन"
+
+msgid "Training evaluation history cannot be deleted."
+msgstr "प्रशिक्षण मूल्यांकन का इतिहास हटाया नहीं जा सकता।"
+
+msgid "Training evaluations"
+msgstr "प्रशिक्षण मूल्यांकन"
+
+#, python-format
+msgid "Page %(current)s of %(total)s"
+msgstr "पृष्ठ %(current)s / %(total)s"

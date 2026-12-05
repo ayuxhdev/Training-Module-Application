@@ -47,6 +47,15 @@
               {% if shell_role and user.is_active and user.employee.is_active %}
                 <li><a class="nav-link{% if current_route == 'assignment-list' and personal_assignments or current_route == 'assignment-detail' and can_learn or current_route == 'learner-overview' or current_route == 'attempt-start' or current_route == 'attempt-detail' or current_route == 'attempt-submit' %} is-active{% endif %}" href="{% url 'training:assignment-list' %}{% if shell_role != 'employee' %}?scope=mine{% endif %}"{% if current_route == 'assignment-list' and personal_assignments or current_route == 'assignment-detail' and can_learn or current_route == 'learner-overview' or current_route == 'attempt-start' or current_route == 'attempt-detail' or current_route == 'attempt-submit' %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="assignment" %}{% translate "My training" %}</a></li>
               {% endif %}
+              {% if user.is_active and user.employee.is_active or perms.organization.view_company_development or perms.organization.configure_learning_paths %}
+                <li><a class="nav-link{% if request.resolver_match.namespace == 'development' %} is-active{% endif %}" href="{% url 'development:index' %}">{% include "components/nav_icon.html" with icon="training" %}{% translate "Development" %}</a></li>
+              {% endif %}
+              {% if user.is_active and user.employee.is_active or perms.organization.view_competency_development %}
+                <li><a class="nav-link{% if request.resolver_match.namespace == 'competency' %} is-active{% endif %}" href="{% url 'competency:matrix' %}">{% include "components/nav_icon.html" with icon="report" %}{% translate "Competency matrix" %}</a></li>
+              {% endif %}
+              {% if user.is_active and user.employee.is_active or perms.training.view_company_training_calendar %}
+                <li><a class="nav-link{% if request.resolver_match.namespace == 'delivery' %} is-active{% endif %}" href="{% url 'delivery:calendar' %}">{% include "components/nav_icon.html" with icon="assignment" %}{% translate "Training calendar" %}</a></li>
+              {% endif %}
               {% if shell_can_view_certificates %}
                 <li><a class="nav-link{% if current_route == 'certificate-list' or current_route == 'certificate-detail' or current_route == 'certificate-revoke' %} is-active{% endif %}" href="{% url 'certifications:certificate-list' %}"{% if current_route == 'certificate-list' or current_route == 'certificate-detail' or current_route == 'certificate-revoke' %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="certificate" %}{% translate "Certificates" %}</a></li>
               {% endif %}
@@ -83,7 +92,7 @@
             </section>
           {% endif %}
 
-          {% if perms.training.view_training or perms.assessments.view_question or perms.assessments.evaluate_descriptive or perms.training.manage_physical_sessions or perms.training.record_physical_attendance or perms.training.record_practical_evaluation %}
+          {% if perms.training.view_training or perms.assessments.view_question or perms.assessments.evaluate_descriptive or perms.training.manage_physical_sessions or perms.training.record_physical_attendance or perms.training.record_practical_evaluation or perms.training.manage_trainer_directory or perms.training.view_company_trainer_directory or perms.training.configure_practical_checklists or perms.training.configure_training_feedback or perms.training.review_training_feedback %}
             <section class="nav-section" aria-labelledby="nav-curriculum-heading">
               <h2 id="nav-curriculum-heading" class="nav-section-heading">{% translate "Curriculum" %}</h2>
               <ul>
@@ -94,6 +103,18 @@
                   {% with prefix=current_route|slice:":9" %}
                     <li><a class="nav-link{% if prefix == 'physical-' %} is-active{% endif %}" href="{% url 'training:physical-session-list' %}"{% if prefix == 'physical-' %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="assignment" %}{% translate "Physical sessions" %}</a></li>
                   {% endwith %}
+                {% endif %}
+                {% if perms.training.manage_trainer_directory or perms.training.view_company_trainer_directory or perms.training.record_practical_evaluation %}
+                  <li><a class="nav-link" href="{% url 'delivery:trainers' %}">{% include "components/nav_icon.html" with icon="employees" %}{% translate "Trainer directory" %}</a></li>
+                {% endif %}
+                {% if perms.training.configure_practical_checklists %}
+                  <li><a class="nav-link" href="{% url 'delivery:configuration' 'checklists' %}">{% include "components/nav_icon.html" with icon="assignment" %}{% translate "Practical checklists" %}</a></li>
+                {% endif %}
+                {% if perms.training.configure_training_feedback %}
+                  <li><a class="nav-link" href="{% url 'delivery:configuration' 'feedback' %}">{% include "components/nav_icon.html" with icon="question" %}{% translate "Feedback questions" %}</a></li>
+                {% endif %}
+                {% if perms.training.review_training_feedback %}
+                  <li><a class="nav-link" href="{% url 'delivery:feedback-review' %}">{% include "components/nav_icon.html" with icon="report" %}{% translate "Review training feedback" %}</a></li>
                 {% endif %}
                 {% if perms.assessments.evaluate_descriptive %}
                   <li><a href="{% url 'assessments:exam-review-list' %}" class="nav-link{% if current_route == 'exam-review-list' or current_route == 'exam-review' %} is-active{% endif %}"{% if current_route == 'exam-review-list' or current_route == 'exam-review' %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="question" %}{% translate "Exam evaluations" %}</a></li>

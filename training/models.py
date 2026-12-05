@@ -5,6 +5,7 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from config.model_utils import TimestampedModel, protect_delete, require
 from .video_uploads import MAX_VIDEO_BYTES, VIDEO_EXTENSIONS, has_video_signature
@@ -127,6 +128,10 @@ class TrainingVersion(TimestampedModel):
         else:
             require(self.status == self.Status.PUBLISHED and self.pk, "Create a draft before publishing.")
             self.validate_physical_configuration()
+            require(
+                self.requires_practical_evaluation or not self.practical_checklist.exists(),
+                _("Remove the draft checklist or enable practical evaluation before publishing."),
+            )
             if self.uses_digital_delivery:
                 require(self.assessments.filter(kind="FINAL").count() == 1,
                         "Publication requires exactly one final assessment.")
@@ -275,14 +280,28 @@ class RoleTrainingRequirement(TimestampedModel):
         constraints = [models.UniqueConstraint(fields=["job_role", "training_version"], name="unique_role_training_version")]
         indexes = [models.Index(fields=["job_role", "is_active"], name="role_requirement_active_idx")]
 
+    def lock_parents(self, using):
+        from .prerequisites import lock_prerequisite_catalog, require_role_prerequisite_compatibility
+
+        version = TrainingVersion.objects.using(using).select_for_update().get(pk=self.training_version_id)
+        if self.is_active:
+            lock_prerequisite_catalog(version.training_id, using=using)
+            require_role_prerequisite_compatibility(version.training_id, using=using, locked=True)
+
     def clean(self):
         super().clean()
         self.require_unchanged(self.original(), ["job_role_id", "training_version_id"])
-        if self.is_active:
+        if self.is_active and self.job_role_id and self.training_version_id:
             from organization.models import JobRole
-            require(JobRole.objects.get(pk=self.job_role_id).is_active, "An active requirement needs an active job role.")
-            require(TrainingVersion.objects.get(pk=self.training_version_id).status == TrainingVersion.Status.PUBLISHED,
+            from .prerequisites import require_role_prerequisite_compatibility
+
+            using = self._state.db or TrainingVersion.objects.db
+            version = TrainingVersion.objects.using(using).get(pk=self.training_version_id)
+            require(JobRole.objects.using(using).get(pk=self.job_role_id).is_active,
+                    "An active requirement needs an active job role.")
+            require(version.status == TrainingVersion.Status.PUBLISHED,
                     "Requirements must target a published version.")
+            require_role_prerequisite_compatibility(version.training_id, using=using)
 
     def delete(self, *args, **kwargs):
         protect_delete("Deactivate training requirements instead of deleting them.")
@@ -336,7 +355,20 @@ class TrainingAssignment(TimestampedModel):
     def lock_parents(self, using):
         from organization.models import Employee
         Employee.objects.using(using).select_for_update().get(pk=self.employee_id)
-        TrainingVersion.objects.using(using).select_for_update().get(pk=self.training_version_id)
+        version = TrainingVersion.objects.using(using).select_for_update().get(pk=self.training_version_id)
+        if self._state.adding or (
+            self.status != self.Status.CANCELLED
+            and type(self).objects.using(using).filter(pk=self.pk, status=self.Status.CANCELLED).exists()
+        ):
+            from .prerequisites import (
+                lock_prerequisite_catalog, require_assignment_prerequisites, require_role_prerequisite_compatibility,
+            )
+
+            lock_prerequisite_catalog(version.training_id, using=using)
+            if self.source == self.Source.ROLE:
+                require_role_prerequisite_compatibility(version.training_id, using=using, locked=True)
+            else:
+                require_assignment_prerequisites(self.employee_id, version.training_id, using=using, locked=True)
 
     def clean(self):
         super().clean()
@@ -351,8 +383,16 @@ class TrainingAssignment(TimestampedModel):
             from organization.models import Employee
             employee = Employee.objects.get(pk=self.employee_id)
             require(employee.is_active, "Inactive employees cannot receive assignments.")
-            require(TrainingVersion.objects.get(pk=self.training_version_id).status == TrainingVersion.Status.PUBLISHED,
+            from .prerequisites import require_assignment_prerequisites, require_role_prerequisite_compatibility
+
+            using = self._state.db or TrainingVersion.objects.db
+            version = TrainingVersion.objects.using(using).get(pk=self.training_version_id)
+            require(version.status == TrainingVersion.Status.PUBLISHED,
                     "New or reopened assignments require a published version.")
+            if self.source == self.Source.ROLE:
+                require_role_prerequisite_compatibility(version.training_id, using=using)
+            else:
+                require_assignment_prerequisites(self.employee_id, version.training_id, using=using)
             if not old:
                 require(self.department_at_assignment_id == employee.department_id and self.job_role_at_assignment_id == employee.job_role_id,
                         "Assignment snapshots must match the employee's current department and role.")
@@ -522,3 +562,4 @@ class VideoWatchSession(AssignmentLessonRecord):
 # Register curriculum translations and physical-training models with the training app.
 from .localization_models import TrainingVersionTranslation  # noqa: E402, F401
 from .physical_models import PhysicalTrainingParticipant, PhysicalTrainingSession, PracticalEvaluation  # noqa: E402, F401
+from . import delivery_models  # noqa: E402, F401

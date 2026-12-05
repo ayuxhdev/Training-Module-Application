@@ -113,6 +113,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
+            if (authState.identity.canLearn)
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.timeline),
+                  title: const LocalizedText('Development'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/development'),
+                ),
+              ),
             const SectionHeading(
               'Account details',
               subtitle: 'Your organization profile.',

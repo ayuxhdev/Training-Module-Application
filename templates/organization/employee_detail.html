@@ -86,6 +86,7 @@
   {% include "organization/employee_profile_private.html" %}
   {% include "organization/employee_profile_learning.html" %}
   {% include "organization/performance/profile_history.html" %}
+  {% include "organization/employee_development_summary.html" %}
   {% if perms.organization.change_employee and employee.is_active and employee.user_id != user.id %}
     <section class="org-panel org-deactivation" aria-labelledby="employee-deactivation-heading">
       <header class="org-panel-heading"><h2 id="employee-deactivation-heading">{% translate "Deactivate employee" %}</h2><p>Disables the linked login and preserves employee history.</p></header>

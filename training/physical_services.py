@@ -2,6 +2,7 @@
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -50,6 +51,9 @@ def qualifying_participation(assignment, *, participant_id=None, evidence_cutoff
             practical_evaluation__status=PracticalEvaluation.Status.FINALIZED,
             practical_evaluation__marks_obtained__gte=version.practical_passing_marks,
             practical_evaluation__marks_obtained__lte=version.practical_maximum_marks,
+        ).filter(
+            Q(practical_evaluation__checklist_passed=True)
+            | Q(practical_evaluation__checklist_passed__isnull=True, session__training_version__practical_checklist__isnull=True),
         )
         if evidence_cutoff is not None:
             participants = participants.filter(practical_evaluation__evaluated_at__lte=evidence_cutoff)
@@ -73,7 +77,7 @@ def learner_physical_status(assignment):
         if version.requires_practical_evaluation:
             practical_status = evaluation.status if evaluation else PracticalEvaluation.Status.PENDING
             if evaluation and evaluation.status == PracticalEvaluation.Status.FINALIZED:
-                practical_passed = evaluation.marks_obtained >= version.practical_passing_marks
+                practical_passed = evaluation.passed
         sessions.append({
             "id": session.pk,
             "scheduled_at": session.scheduled_at,
@@ -104,6 +108,8 @@ def _authorize(actor, permission, using, *, session=None):
 
 
 def _require_trainer_permissions(version, trainer, using):
+    if not website_account_is_eligible(trainer):
+        raise ValidationError(_("Choose an active trainer."))
     if version.attendance_required:
         require_lifecycle_permission(trainer, RECORD_PHYSICAL_ATTENDANCE, using=using)
     if version.requires_practical_evaluation:
@@ -114,6 +120,7 @@ def _session_snapshot(session):
     return {
         "version_id": session.training_version_id,
         "scheduled_at": session.scheduled_at.isoformat(),
+        "ends_at": session.ends_at.isoformat() if session.ends_at else None,
         "trainer_id": session.trainer_id,
         "status": session.status,
     }
@@ -126,13 +133,13 @@ def _lock_session(session_id):
 
 
 @transaction.atomic
-def create_physical_session(actor, version_id, *, scheduled_at, location, trainer_id, instructions="", remarks=""):
+def create_physical_session(actor, version_id, *, scheduled_at, location, trainer_id, instructions="", remarks="", ends_at=None):
     version = TrainingVersion.objects.select_for_update().get(pk=version_id)
     using = version._state.db
     actor = _authorize(actor, MANAGE_PHYSICAL_SESSIONS, using)
     session = PhysicalTrainingSession(
         training_version=version, scheduled_at=scheduled_at, location=location,
-        trainer_id=trainer_id, instructions=instructions, remarks=remarks,
+        trainer_id=trainer_id, instructions=instructions, remarks=remarks, ends_at=ends_at,
     )
     _require_trainer_permissions(version, session.trainer, using)
     session.save(using=using)
@@ -141,12 +148,13 @@ def create_physical_session(actor, version_id, *, scheduled_at, location, traine
 
 
 @transaction.atomic
-def update_physical_session(actor, session_id, *, scheduled_at, location, trainer_id, instructions="", remarks=""):
+def update_physical_session(actor, session_id, *, scheduled_at, location, trainer_id, instructions="", remarks="", ends_at=None):
     session = _lock_session(session_id)
     using = session._state.db
     actor = _authorize(actor, MANAGE_PHYSICAL_SESSIONS, using)
     before = _session_snapshot(session)
     session.scheduled_at = scheduled_at
+    session.ends_at = ends_at
     session.location = location
     session.trainer_id = trainer_id
     session.instructions = instructions
@@ -242,11 +250,12 @@ def _evaluation_snapshot(evaluation):
         "marks_obtained": str(evaluation.marks_obtained) if evaluation.marks_obtained is not None else None,
         "evaluated_at": evaluation.evaluated_at.isoformat(),
         "evaluator_id": evaluation.evaluator_id,
+        "checklist_passed": evaluation.checklist_passed,
     }
 
 
 @transaction.atomic
-def save_practical_evaluation(actor, participant_id, *, marks_obtained=None, remarks="", finalize=False):
+def save_practical_evaluation(actor, participant_id, *, marks_obtained=None, remarks="", finalize=False, checklist_answers=None):
     from .completion import reconcile_assignment
 
     participant = _lock_participant(participant_id)
@@ -256,9 +265,14 @@ def save_practical_evaluation(actor, participant_id, *, marks_obtained=None, rem
     status = PracticalEvaluation.Status.FINALIZED if finalize else PracticalEvaluation.Status.PENDING
     if evaluation is None:
         evaluation = PracticalEvaluation(participant=participant)
-    elif (evaluation.status, evaluation.marks_obtained, evaluation.remarks) == (status, marks_obtained, remarks):
+    elif (evaluation.status, evaluation.marks_obtained, evaluation.remarks) == (status, marks_obtained, remarks) and (
+        checklist_answers is None or evaluation.checklist_answers == checklist_answers
+    ):
         return evaluation
     remarks_changed = evaluation.remarks != remarks
+    checklist_changed = checklist_answers is not None and evaluation.checklist_answers != checklist_answers
+    if checklist_answers is not None:
+        evaluation.checklist_answers = checklist_answers
     evaluation.status = status
     evaluation.marks_obtained = marks_obtained
     evaluation.remarks = remarks
@@ -267,7 +281,8 @@ def save_practical_evaluation(actor, participant_id, *, marks_obtained=None, rem
     evaluation.save()
     record_event(
         actor, "training.practical_evaluation.recorded", evaluation,
-        before=before, after={**_evaluation_snapshot(evaluation), "remarks_changed": remarks_changed},
+        before=before, after={**_evaluation_snapshot(evaluation), "remarks_changed": remarks_changed,
+                              "checklist_changed": checklist_changed},
     )
     reconcile_assignment(participant.assignment_id, actor=actor, physical_activity=True)
     return evaluation

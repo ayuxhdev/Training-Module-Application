@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Training requests" %} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <header class="page-header">
+    <div class="page-header-main"><h1>{% translate "Training requests" %}</h1></div>
+    <div class="page-header-actions">
+      {% if can_submit %}<a class="btn btn-primary" href="{% url 'development:request-create' %}">{% translate "Request or nominate training" %}</a>{% endif %}
+    </div>
+  </header>
+  {% include "organization/development/navigation.html" %}
+  <section class="org-panel" aria-label="{% translate "Training requests" %}">
+    <div class="org-panel-body">
+      {% if page_obj.object_list %}
+        <div class="table-scroll" role="region" aria-label="{% translate "Training requests" %}" tabindex="0">
+          <table class="org-table">
+            <thead><tr><th scope="col">{% translate "Training" %}</th><th scope="col">{% translate "Employee" %}</th><th scope="col">{% translate "Request date" %}</th><th scope="col">{% translate "Status" %}</th></tr></thead>
+            <tbody>
+              {% for item in page_obj %}
+                <tr><th scope="row"><a href="{% url 'development:request-detail' item.pk %}">{{ item.training.catalog_title|default:item.requested_title }}</a></th><td>{{ item.employee.display_name }}</td><td>{{ item.created_at|date:"DATE_FORMAT" }}</td><td>{{ item.get_status_display }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include "organization/development/pagination.html" %}
+      {% else %}
+        <p class="empty-state">{% translate "No training requests are available." %}</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

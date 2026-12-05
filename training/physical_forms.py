@@ -3,6 +3,8 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.utils.translation import gettext as _, gettext_lazy
 
+from .delivery_forms import attach_response_fields
+from .delivery_services import question_payload
 from .models import PhysicalTrainingParticipant, PhysicalTrainingSession, TrainingAssignment, TrainingVersion
 from .physical_services import RECORD_PHYSICAL_ATTENDANCE, RECORD_PRACTICAL_EVALUATION
 
@@ -11,6 +13,10 @@ class PhysicalSessionForm(forms.Form):
     version = forms.ModelChoiceField(queryset=TrainingVersion.objects.none(), label=gettext_lazy("Training version"))
     scheduled_at = forms.DateTimeField(
         label=gettext_lazy("Starts at"),
+        widget=forms.DateTimeInput(format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"}),
+    )
+    ends_at = forms.DateTimeField(
+        label=gettext_lazy("Ends at"), required=False,
         widget=forms.DateTimeInput(format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"}),
     )
     location = forms.CharField(label=gettext_lazy("Location"), max_length=200)
@@ -39,7 +45,8 @@ class PhysicalSessionForm(forms.Form):
         if session is not None:
             del self.fields["version"]
             self.initial.update({
-                "scheduled_at": session.scheduled_at, "location": session.location, "trainer": session.trainer_id,
+                "scheduled_at": session.scheduled_at, "ends_at": session.ends_at,
+                "location": session.location, "trainer": session.trainer_id,
                 "instructions": session.instructions, "remarks": session.remarks,
             })
 
@@ -47,6 +54,7 @@ class PhysicalSessionForm(forms.Form):
     def session_values(self):
         return {
             "scheduled_at": self.cleaned_data["scheduled_at"],
+            "ends_at": self.cleaned_data["ends_at"],
             "location": self.cleaned_data["location"],
             "trainer_id": self.cleaned_data["trainer"].pk,
             "instructions": self.cleaned_data["instructions"],
@@ -102,6 +110,12 @@ class PracticalEvaluationForm(forms.Form):
                 self.fields["action"].choices = (("finalized", _("Save correction")),)
                 self.initial["action"] = "finalized"
         version = participant.session.training_version
+        self.criteria = [question_payload(criterion) for criterion in version.practical_checklist.all()]
+        attach_response_fields(self, self.criteria, existing=evaluation.checklist_answers if evaluation else None)
+        if evaluation and evaluation.status == evaluation.Status.FINALIZED:
+            for name, field in self.fields.items():
+                if name.startswith("response_"):
+                    field.disabled = True
         self.fields["marks_obtained"].help_text = (
             _("Maximum %(maximum)s; passing mark %(passing)s.") % {
                 "maximum": version.practical_maximum_marks,

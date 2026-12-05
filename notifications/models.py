@@ -12,12 +12,18 @@ class Notification(TimestampedModel):
         APPROACHING = "APPROACHING", "Deadline approaching"
         OVERDUE = "OVERDUE", "Training overdue"
         COMPLETED = "COMPLETED", "Training completed"
+        FOLLOW_UP = "FOLLOW_UP", "Development follow-up"
 
     employee = models.ForeignKey(
         "organization.Employee", on_delete=models.PROTECT, related_name="notifications",
     )
     assignment = models.ForeignKey(
         "training.TrainingAssignment", on_delete=models.PROTECT, related_name="notifications",
+        null=True, blank=True,
+    )
+    development_followup = models.ForeignKey(
+        "organization.DevelopmentFollowUp", on_delete=models.PROTECT, null=True, blank=True,
+        related_name="notifications",
     )
     event_type = models.CharField(max_length=12, choices=EventType.choices)
     title = models.CharField(max_length=200)
@@ -32,8 +38,12 @@ class Notification(TimestampedModel):
         ]
         constraints = [
             models.CheckConstraint(
-                condition=Q(event_type__in=["ASSIGNED", "APPROACHING", "OVERDUE", "COMPLETED"]),
-                name="notification_valid_event",
+                condition=(
+                    Q(event_type__in=["ASSIGNED", "APPROACHING", "OVERDUE", "COMPLETED"],
+                      assignment__isnull=False, development_followup__isnull=True)
+                    | Q(event_type="FOLLOW_UP", assignment__isnull=True, development_followup__isnull=False)
+                ),
+                name="notification_valid_target",
             ),
             models.CheckConstraint(
                 condition=Q(read_at__isnull=True) | Q(read_at__gte=F("created_at")),
@@ -45,10 +55,23 @@ class Notification(TimestampedModel):
         super().clean()
         old = self.original()
         self.require_unchanged(old, [
-            "employee_id", "assignment_id", "event_type", "title", "message",
+            "employee_id", "assignment_id", "development_followup_id", "event_type", "title", "message",
             "created_at", "deduplication_key",
         ])
-        if not old:
+        if not old and self.event_type == self.EventType.FOLLOW_UP:
+            from organization.competency_models import DevelopmentFollowUp
+
+            require(
+                DevelopmentFollowUp.objects.using(self._state.db).filter(
+                    pk=self.development_followup_id, employee_id=self.employee_id,
+                ).exists(),
+                "Notification owner must match the development follow-up.",
+            )
+            require(
+                self.deduplication_key == followup_notification_key(self.development_followup_id),
+                "Notification key must match its development follow-up.",
+            )
+        elif not old and self.assignment_id:
             from training.models import TrainingAssignment
 
             assignment = TrainingAssignment.objects.using(self._state.db).get(pk=self.assignment_id)
@@ -64,10 +87,15 @@ class Notification(TimestampedModel):
 def notification_key(assignment, event_type):
     """One immediate event per assignment; deadline events distinguish due-date changes."""
     require(assignment.pk is not None, "Save the assignment before creating a notification.")
-    require(event_type in Notification.EventType.values, "Unknown notification event.")
+    require(event_type in Notification.EventType.values and event_type != Notification.EventType.FOLLOW_UP,
+            "Unknown assignment notification event.")
     key = f"assignment:{assignment.pk}:{event_type}"
     if event_type in (Notification.EventType.APPROACHING, Notification.EventType.OVERDUE):
         require(assignment.due_at is not None, "Deadline notifications require a due date.")
         due_at = assignment.due_at.astimezone(datetime_timezone.utc).isoformat(timespec="microseconds")
         key += f":{due_at}"
     return key
+
+
+def followup_notification_key(followup_id):
+    return f"development-followup:{followup_id}:scheduled"

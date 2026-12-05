@@ -1,0 +1,27 @@
+{% load i18n %}
+{% if can_view_competencies or development_plans or development_followups %}
+<section class="org-panel" aria-labelledby="employee-development-heading">
+  <header class="org-panel-heading"><h2 id="employee-development-heading">{% translate "Development" %}</h2></header>
+  <div class="org-panel-body">
+    {% if can_view_competencies %}
+      <a class="btn btn-secondary" href="{% url 'competency:matrix' %}?employee={{ employee.pk }}">{% translate "Competency matrix" %}</a>
+    {% endif %}
+    {% if development_plans %}
+      <h3>{% translate "Development plans" %}</h3>
+      <ul>
+        {% for plan in development_plans %}
+          <li><a href="{% url 'development:plan-detail' plan.pk %}">{{ plan.title }}</a> · {% translate plan.get_status_display %}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if development_followups %}
+      <h3>{% translate "Development follow-ups" %}</h3>
+      <ul>
+        {% for followup in development_followups %}
+          <li><a href="{% url 'competency:followup-detail' followup.pk %}">{{ followup.title }}</a> · <time datetime="{{ followup.scheduled_for|date:'Y-m-d' }}">{{ followup.scheduled_for|date:"DATE_FORMAT" }}</time> · {% translate followup.get_status_display %}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+</section>
+{% endif %}

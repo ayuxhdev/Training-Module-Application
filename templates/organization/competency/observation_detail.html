@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Training evaluation" %} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <header class="page-header">
+    <div class="page-header-main"><h1>{{ record.competency }}</h1><p>{{ record.training }} · {{ record.employee }}</p></div>
+    {% if can_correct %}<div class="page-header-actions"><a class="btn btn-primary" href="{% url 'competency:observation-create' %}?corrects={{ record.id }}">{% translate "Record a correction" %}</a></div>{% endif %}
+  </header>
+  {% include "organization/competency/navigation.html" %}
+  <section class="org-panel" aria-labelledby="observation-heading">
+    <header class="org-panel-heading"><h2 id="observation-heading">{% translate "Training evaluation" %}</h2></header>
+    <dl class="org-profile">
+      <div><dt>{% translate "Evaluation stage" %}</dt><dd>{{ phase_label }}</dd></div>
+      <div><dt>{% translate "Evaluation date" %}</dt><dd><time datetime="{{ record.evaluated_on }}">{{ record.evaluated_on }}</time></dd></div>
+      <div><dt>{% translate "Revision" %}</dt><dd>{{ record.revision }}</dd></div>
+      <div><dt>{% translate "Rating scale" %}</dt><dd>{{ record.scale }}</dd></div>
+      <div><dt>{% translate "Required level" %}</dt><dd>{{ record.expected_level }}</dd></div>
+      <div><dt>{% translate "Observed level" %}</dt><dd>{{ record.observed_level }}</dd></div>
+      {% if record.evaluator %}<div><dt>{% translate "Evaluator" %}</dt><dd>{{ record.evaluator }}</dd></div>{% endif %}
+      {% if record.observations %}<div><dt>{% translate "Supporting observations" %}</dt><dd>{{ record.observations|linebreaksbr }}</dd></div>{% endif %}
+    </dl>
+  </section>
+  <section class="org-panel" aria-labelledby="comparison-heading">
+    <header class="org-panel-heading"><h2 id="comparison-heading">{% translate "Compare training evaluations" %}</h2></header>
+    <dl class="org-profile">
+      <div><dt>{% translate "Baseline" %}</dt><dd>{% if comparison.baseline %}{{ comparison.baseline.observed_level }} ({{ comparison.baseline.evaluated_on }}){% else %}{% translate "No evaluation" %}{% endif %}</dd></div>
+      <div><dt>{% translate "After training" %}</dt><dd>{% if comparison.post %}{{ comparison.post.observed_level }} ({{ comparison.post.evaluated_on }}){% else %}{% translate "No evaluation" %}{% endif %}</dd></div>
+      {% if comparison.comparable %}<div><dt>{% translate "Observed change" %}</dt><dd>{{ comparison.change }}</dd></div>
+      {% elif comparison.baseline and comparison.post %}<div><dt>{% translate "Observed change" %}</dt><dd>{% translate "Rating scales are not comparable" %}</dd></div>{% endif %}
+    </dl>
+  </section>
+</div>
+{% endblock %}

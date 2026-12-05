@@ -16,6 +16,7 @@ from notifications.services import create_assignment_notification
 from .models import Lesson, Module, RoleTrainingRequirement, Training, TrainingAssignment, TrainingVersion
 from organization.models import Employee, JobRole
 from .permissions import assignable_employees, can_assign_company_training
+from .prerequisites import lock_prerequisite_catalog
 
 
 class TrainingForm(forms.ModelForm):
@@ -210,12 +211,9 @@ class TrainingAssignmentForm(forms.ModelForm):
                 # Existing assignment inserts lock the version before the actor's
                 # User FK. Preserve that order to avoid a manual/role lock cycle.
                 version = TrainingVersion.objects.select_for_update().get(pk=assignment.training_version_id)
-                if self.require_active_training:
-                    # API eligibility is stricter; retain the website default.
-                    # Lock the catalog before User, just as Training's FK does.
-                    training = Training.objects.select_for_update().get(pk=version.training_id)
-                    if not training.is_active:
-                        raise forms.ValidationError({"training_version": "Choose published training from an active catalog entry."})
+                lock_prerequisite_catalog(version.training_id, using=version._state.db)
+                if self.require_active_training and not Training.objects.filter(pk=version.training_id, is_active=True).exists():
+                    raise forms.ValidationError({"training_version": "Choose published training from an active catalog entry."})
                 # Batch assignment locks JobRole before User. Take the role FK
                 # lock in the same order, even if the batch has other employees.
                 job_role = share_locked_first(JobRole.objects.using(employee._state.db).filter(pk=employee.job_role_id))

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ title }} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <header class="page-header"><div class="page-header-main"><h1>{{ title }}</h1></div></header>
+  {% include "organization/competency/navigation.html" %}
+  {% if chooser %}
+  <section class="org-panel" aria-labelledby="selection-heading">
+    <header class="org-panel-heading"><h2 id="selection-heading">{% translate "Choose a record" %}</h2></header>
+    <div class="org-panel-body">
+      <form method="get" class="form-stack org-form">
+        <div class="org-fields">{{ chooser.as_div }}</div>
+        <button type="submit" class="btn btn-secondary">{% translate "Continue" %}</button>
+      </form>
+    </div>
+  </section>
+  {% endif %}
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  {% if form %}
+  <section class="org-panel" aria-labelledby="record-heading">
+    <header class="org-panel-heading"><h2 id="record-heading">{{ subject }}</h2></header>
+    <div class="org-panel-body">
+      <form method="post" class="form-stack org-form">
+        {% csrf_token %}
+        <div class="org-fields">{{ form.as_div }}</div>
+        <button type="submit" class="btn btn-primary">{% translate "Save" %}</button>
+      </form>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

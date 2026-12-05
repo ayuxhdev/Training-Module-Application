@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Trainer directory" %}{% endblock %}
+{% block content %}
+<div class="catalog-workspace">
+  <header class="page-header">
+    <h1>{% translate "Trainer directory" %}</h1>
+    {% if perms.training.manage_trainer_directory %}
+      <a class="btn btn-primary" href="{% url 'delivery:trainer-create' %}">{% translate "Add trainer profile" %}</a>
+    {% endif %}
+  </header>
+  {% for profile in page %}
+    <section class="catalog-panel">
+      <header class="catalog-panel-heading">
+        <h2>{{ profile.employee.display_name }}</h2>
+        <p class="muted">{{ profile.employee.department.name }}</p>
+      </header>
+      <div class="catalog-panel-body">
+        <dl class="detail-list">
+          {% if profile.specializations %}<div><dt>{% translate "Specializations" %}</dt><dd>{{ profile.specializations }}</dd></div>{% endif %}
+          {% if profile.competencies.all %}<div><dt>{% translate "Competencies" %}</dt><dd>{% for competency in profile.competencies.all %}{{ competency.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}
+          {% if profile.availability %}<div><dt>{% translate "Availability" %}</dt><dd>{{ profile.availability }}</dd></div>{% endif %}
+          {% if not profile.is_listed %}<div><dt>{% translate "Status" %}</dt><dd>{% translate "Unlisted" %}</dd></div>{% endif %}
+        </dl>
+        {% if profile.upcoming_sessions %}
+          <h3>{% translate "Upcoming sessions" %}</h3>
+          <ul>{% for session in profile.upcoming_sessions %}<li>{{ session.training_version.title }} &middot; {{ session.scheduled_at|date:"DATETIME_FORMAT" }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% if perms.training.manage_trainer_directory %}
+          <a class="btn btn-secondary" href="{% url 'delivery:trainer-edit' profile.pk %}">{% translate "Edit profile" %}</a>
+        {% endif %}
+      </div>
+    </section>
+  {% empty %}
+    <p class="empty-state">{% translate "No trainers are listed in your scope." %}</p>
+  {% endfor %}
+  {% include "training/physical_pagination.html" %}
+</div>
+{% endblock %}

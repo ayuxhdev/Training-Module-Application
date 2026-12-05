@@ -225,5 +225,15 @@
     {% include "components/empty_state.html" with title="Recent assessment results" message="Your submitted assessment results will appear here." %}
   {% endif %}
 {% endif %}
+{% if due_development_followups %}
+  <section class="dashboard-panel dashboard-section" aria-labelledby="due-followups-heading">
+    <header class="dashboard-panel-heading"><h2 id="due-followups-heading">{% translate "Due development follow-ups" %}</h2></header>
+    <ul class="dashboard-follow-up">
+      {% for followup in due_development_followups %}
+        <li><a href="{% url 'competency:followup-detail' followup.pk %}">{{ followup.title }}</a> · <time datetime="{{ followup.scheduled_for|date:'Y-m-d' }}">{{ followup.scheduled_for|date:"DATE_FORMAT" }}</time></li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
 </div>
 {% endblock %}

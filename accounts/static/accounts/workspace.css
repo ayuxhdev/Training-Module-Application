@@ -76,6 +76,11 @@ html:lang(hi), [lang="hi"] {
   flex: none;
 }
 
+.site-header:where(:has(~ .page-content > .login-page)) .language-control {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 .primary-nav .nav-section + .nav-section {
   margin-top: var(--space-4);
   padding-top: var(--space-4);
@@ -92,7 +97,8 @@ section:focus-visible,
   outline-offset: -3px;
 }
 
-.page-content {
+/* Sign-in keeps the layout and responsive padding provided by shell.css. */
+.page-content:where(:not(:has(> .login-page))) {
   padding: clamp(1.125rem, 3vw, 2rem) var(--workspace-inset) var(--space-12);
 }
 
@@ -192,42 +198,14 @@ section:focus-visible,
 
 .assessment-question legend { max-inline-size: 100%; overflow-wrap: anywhere; }
 
-.login-page {
-  min-height: min(37rem, calc(100vh - 8rem));
-}
-
-.login-layout {
-  width: min(100%, 54rem);
-  min-height: 29rem;
-  box-shadow: var(--shadow-md);
-}
-
-.login-brand-panel {
-  justify-content: center;
-  background: var(--color-accent-surface);
-}
-
-.login-brand-panel h1 {
-  max-inline-size: 16ch;
-  margin-block-start: var(--space-3);
-  font-size: clamp(1.75rem, 1.25rem + 1.75vw, 2.6rem);
-}
-
-.login-brand-description { font-size: var(--font-size-base); }
-
 @media (max-width: 56rem) {
   .app-topbar .account-controls {
     justify-content: flex-start;
   }
 }
 
-@media (max-width: 48rem) {
-  .login-page, .login-layout { min-height: auto; }
-  .login-layout { width: min(100%, 33rem); }
-}
-
 @media (max-width: 36rem) {
-  .app-topbar .account-actions, .public-preferences { justify-content: flex-start; }
+  .app-topbar .account-actions { justify-content: flex-start; }
   .app-topbar .account-controls { align-items: start; }
   .app-topbar .language-control label {
     position: absolute;
@@ -237,21 +215,21 @@ section:focus-visible,
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .site-header { position: relative; }
-  .public-preferences { width: 100%; }
-  .app-topbar .appearance-control, .public-preferences .appearance-control { position: static; }
-  .app-topbar .appearance-panel, .public-preferences .appearance-panel {
+  .site-header:where(:not(:has(~ .page-content > .login-page))) { position: relative; }
+  :where(.site-header:not(:has(~ .page-content > .login-page))) .public-preferences {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .app-topbar .appearance-control,
+  :where(.site-header:not(:has(~ .page-content > .login-page))) .public-preferences .appearance-control { position: static; }
+  .app-topbar .appearance-panel,
+  :where(.site-header:not(:has(~ .page-content > .login-page))) .public-preferences .appearance-panel {
     inset-inline-end: var(--workspace-inset);
     width: min(16rem, calc(100% - 2 * var(--workspace-inset)));
   }
   .page-header-actions { align-self: start; }
   .dashboard-hero-greeting { grid-template-columns: minmax(0, 1fr); }
   .dashboard-hero-greeting .hero-badge { justify-self: start; }
-}
-
-@media (max-width: 30rem) {
-  .login-brand-panel, .login-card { padding: var(--workspace-panel-padding); }
-  .login-brand-panel h1 { max-inline-size: none; }
 }
 
 @media print {

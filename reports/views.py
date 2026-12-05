@@ -179,12 +179,18 @@ def dashboard(request):
 	if role is None:
 		return render(request, "reports/dashboard.html", {"role": "unavailable"})
 
+	from organization.competency_models import DevelopmentFollowUp
+	from organization.competency_services import visible_followups
+
 	now = timezone.now()
 	assignments = assignment_queryset_for_user(request.user)
 	context = {
 		"role": role,
 		"metrics": assignment_metrics(assignments, now),
 		"can_view_report": role in ("company", "manager"),
+		"due_development_followups": visible_followups(request.user).filter(
+			status=DevelopmentFollowUp.Status.PENDING, scheduled_for__lte=timezone.localdate(now),
+		).order_by("scheduled_for", "pk")[:5],
 	}
 
 	if role == "company":

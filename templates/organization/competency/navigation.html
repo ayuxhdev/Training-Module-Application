@@ -1,0 +1,6 @@
+{% load i18n %}
+<nav class="record-actions" aria-label="{% translate 'Employee development' %}">
+  <a class="btn btn-secondary" href="{% url 'competency:matrix' %}">{% translate "Competency matrix" %}</a>
+  <a class="btn btn-secondary" href="{% url 'competency:observations' %}">{% translate "Training evaluations" %}</a>
+  <a class="btn btn-secondary" href="{% url 'competency:followups' %}">{% translate "Development follow-ups" %}</a>
+</nav>

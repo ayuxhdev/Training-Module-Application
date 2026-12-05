@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Competency history" %} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <header class="page-header"><div class="page-header-main"><h1>{% translate "Competency history" %}</h1><p>{{ employee.display_name }}</p></div></header>
+  {% include "organization/competency/navigation.html" %}
+  <section class="org-panel" aria-labelledby="competency-history-heading">
+    <header class="org-panel-heading"><h2 id="competency-history-heading">{% translate "Recorded evaluations" %}</h2></header>
+    <div class="org-panel-body">
+      {% if ratings %}
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="competency-history-heading">
+        <table class="org-table">
+          <thead><tr><th scope="col">{% translate "Competency" %}</th><th scope="col">{% translate "Date" %}</th><th scope="col">{% translate "Rating scale" %}</th><th scope="col">{% translate "Required level" %}</th><th scope="col">{% translate "Observed level" %}</th><th scope="col">{% translate "Evidence" %}</th></tr></thead>
+          <tbody>{% for row in ratings %}
+            <tr><th scope="row">{{ row.competency }}</th><td><time datetime="{{ row.evaluated_on }}">{{ row.evaluated_on }}</time></td><td>{{ row.scale }}</td><td>{{ row.expected_level }}</td><td>{{ row.observed_level }}</td><td>{% if row.evidence %}{{ row.evidence|linebreaksbr }}{% else %}—{% endif %}</td></tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+      {% else %}<p class="empty-state">{% translate "No evaluation history is available." %}</p>{% endif %}
+      {% include "organization/competency/pagination.html" %}
+    </div>
+  </section>
+</div>
+{% endblock %}

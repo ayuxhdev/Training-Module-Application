@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Training evaluations" %} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <header class="page-header">
+    <div class="page-header-main"><h1>{% translate "Training evaluations" %}</h1></div>
+    {% if can_record %}<div class="page-header-actions"><a class="btn btn-primary" href="{% url 'competency:observation-create' %}">{% translate "Record training evaluation" %}</a></div>{% endif %}
+  </header>
+  {% include "organization/competency/navigation.html" %}
+  <section class="org-panel" aria-labelledby="training-evaluations-heading">
+    <header class="org-panel-heading"><h2 id="training-evaluations-heading">{% translate "Baseline and post-training evaluations" %}</h2></header>
+    <div class="org-panel-body">
+      {% if records %}
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="training-evaluations-heading">
+        <table class="org-table">
+          <thead><tr><th scope="col">{% translate "Training" %}</th><th scope="col">{% translate "Employee" %}</th><th scope="col">{% translate "Competency" %}</th><th scope="col">{% translate "Evaluation stage" %}</th><th scope="col">{% translate "Evaluation date" %}</th><th scope="col">{% translate "Revision" %}</th></tr></thead>
+          <tbody>{% for item in records %}
+            <tr><th scope="row"><a href="{% url 'competency:observation-detail' item.pk %}">{{ item.assignment.training_version.title }}</a></th><td>{{ item.assignment.employee.display_name }}</td><td>{{ item.competency_name_snapshot }}</td><td>{{ item.get_phase_display }}</td><td>{{ item.evaluated_on|date:"DATE_FORMAT" }}</td><td>{{ item.revision }}</td></tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+      {% else %}<p class="empty-state">{% translate "No training evaluations are available." %}</p>{% endif %}
+      {% include "organization/competency/pagination.html" %}
+    </div>
+  </section>
+</div>
+{% endblock %}

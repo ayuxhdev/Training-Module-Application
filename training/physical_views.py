@@ -10,6 +10,8 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from accounts.website_access import website_account_is_eligible
 
+from .delivery_forms import response_values
+from .delivery_services import session_conflicts
 from .models import TrainingAssignment
 from .physical_forms import (
     PhysicalAttendanceForm, PhysicalParticipantForm, PhysicalSessionForm,
@@ -83,6 +85,7 @@ def session_detail(request, pk):
         "page": Paginator(participants, 30).get_page(request.GET.get("page")),
         "status_form": SessionStatusForm(),
         "session_started": session.scheduled_at <= timezone.now(),
+        "conflicts": session_conflicts(session) if request.user.has_perm(MANAGE_PHYSICAL_SESSIONS) else 0,
         "open_statuses": (TrainingAssignment.Status.ASSIGNED, TrainingAssignment.Status.IN_PROGRESS),
     })
 
@@ -204,6 +207,7 @@ def participant_evaluation(request, pk, participant_pk):
                 save_practical_evaluation(
                     request.user, participant_pk, marks_obtained=form.cleaned_data["marks_obtained"],
                     remarks=form.cleaned_data["remarks"], finalize=form.cleaned_data["action"] == "finalized",
+                    checklist_answers=response_values(form),
                 )
             except ValidationError as error:
                 return _invalid(request, form, error, **context)

@@ -61,6 +61,15 @@ class WorkspaceScreen extends ConsumerWidget {
                 ),
               ),
             ),
+          if (identity.canLearn || identity.canManage || identity.canViewTeam)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.timeline),
+                title: const LocalizedText('Development'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/development'),
+              ),
+            ),
           if (canViewManagementDashboard(identity))
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.md),

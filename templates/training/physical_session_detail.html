@@ -24,12 +24,16 @@
     <div class="catalog-panel-body">
       <dl class="detail-list">
         <div><dt>{% translate "Trainer" %}</dt><dd>{{ session.trainer.get_username }}</dd></div>
+        {% if session.ends_at %}<div><dt>{% translate "Ends at" %}</dt><dd>{{ session.ends_at|date:"DATETIME_FORMAT" }}</dd></div>{% endif %}
         {% if session.instructions %}<div><dt>{% translate "Session instructions" %}</dt><dd>{{ session.instructions|linebreaksbr }}</dd></div>{% endif %}
         {% if session.remarks %}<div><dt>{% translate "Staff remarks" %}</dt><dd>{{ session.remarks|linebreaksbr }}</dd></div>{% endif %}
         {% if session.training_version.requires_practical_evaluation %}
           <div><dt>{% translate "Practical evaluation criteria" %}</dt><dd>{{ session.training_version.practical_evaluation_criteria|linebreaksbr }}</dd></div>
         {% endif %}
       </dl>
+      {% if conflicts %}
+        <p class="catalog-notice" role="status">{% blocktranslate count total=conflicts %}One other scheduled session overlaps for this trainer or a participant.{% plural %}{{ total }} other scheduled sessions overlap for this trainer or a participant.{% endblocktranslate %}</p>
+      {% endif %}
       {% if perms.training.manage_physical_sessions and session.status == 'SCHEDULED' %}
         <form method="post" class="catalog-actions" action="{% url 'training:physical-session-status' session.pk %}">
           {% csrf_token %}
