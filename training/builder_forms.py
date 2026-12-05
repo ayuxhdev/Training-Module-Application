@@ -28,7 +28,7 @@ def get_delivery_type_choices() -> list[dict]:
         {
             "value": value,
             "label": label,
-            "publishable": value == TrainingVersion.DeliveryType.DIGITAL,
+            "publishable": True,
         }
         for value, label in TrainingVersion.DeliveryType.choices
     ]
@@ -154,11 +154,16 @@ def _parse_non_js_fallback(post_data, uploaded_files) -> dict:
         ("change_summary", ("change_summary",)),
         ("delivery_type", ("delivery_type",)),
         ("physical_delivery_notes", ("physical_delivery_notes",)),
+        ("practical_evaluation_criteria", ("practical_evaluation_criteria",)),
+        ("practical_maximum_marks", ("practical_maximum_marks",)),
+        ("practical_passing_marks", ("practical_passing_marks",)),
         ("version_lock_token", ("version_lock_token",)),
     ):
         val = _first_present(post_data, keys)
         if val is not None:
             version_payload[field_name] = val
+    if "attendance_required_present" in post_data:
+        version_payload["attendance_required"] = "attendance_required" in post_data
     if "version_id" in post_data:
         version_payload["id"] = post_data["version_id"]
 
@@ -224,7 +229,10 @@ def _parse_non_js_fallback(post_data, uploaded_files) -> dict:
         "final_shuffle_questions",
         "final_shuffle_options",
     )
-    if any(k in post_data for k in final_keys):
+    if (
+        version_payload.get("delivery_type") != TrainingVersion.DeliveryType.PHYSICAL
+        and any(k in post_data for k in final_keys)
+    ):
         final_data = {
             "title": parse_str_value(post_data.get("final_assessment_title", "Final Assessment"), strip=True),
             "is_required": True,

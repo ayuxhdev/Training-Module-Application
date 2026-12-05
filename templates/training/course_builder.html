@@ -45,9 +45,9 @@
         </span>
         <span class="status-badge status-badge--neutral" id="builder-hero-delivery-badge">
           {% if builder_state.version.delivery_type == 'PHYSICAL' %}
-            Physical (Phase A6 draft)
+            Physical (instructor-led)
           {% elif builder_state.version.delivery_type == 'HYBRID' %}
-            Hybrid (Phase A6 draft)
+            Hybrid (blended)
           {% else %}
             Digital (self-paced)
           {% endif %}
@@ -293,6 +293,7 @@
 
             <fieldset class="builder-fieldset">
               <legend>Delivery type</legend>
+              <noscript><p class="builder-field-hint">Enable JavaScript to change delivery type and edit its requirements on this page.</p></noscript>
               <div class="builder-delivery-grid">
                 {% for dtype in delivery_types %}
                   <label class="builder-delivery-card" for="id_delivery_{{ dtype.value }}">
@@ -306,11 +307,11 @@
                       <span class="builder-delivery-title">{{ dtype.label }}</span>
                       <span class="builder-delivery-desc">
                         {% if dtype.value == 'DIGITAL' %}
-                          Self-paced videos, written lessons, and automated grading. Ready to publish.
+                          Self-paced videos, written lessons, and automated grading.
                         {% elif dtype.value == 'PHYSICAL' %}
-                          Instructor-led classroom planning (Phase A6 draft only).
+                          In-person training with attendance or practical evaluation.
                         {% else %}
-                          Blended digital and in-person planning (Phase A6 draft only).
+                          Online learning and in-person training, both required.
                         {% endif %}
                       </span>
                     </span>
@@ -318,19 +319,40 @@
                 {% endfor %}
               </div>
 
-              <div id="delivery-phase-a6-warning"
-                   class="builder-banner builder-banner--warning"
-                   style="margin-top: var(--space-3);"
-                   {% if builder_state.version.delivery_type == 'DIGITAL' %}hidden{% endif %}>
-                <p><strong>Draft planning only:</strong> Physical and Hybrid completion, attendance, and practical evaluation unlock in Phase A6. Only Digital trainings can be published right now.</p>
-              </div>
-
-              <div id="physical-notes-field"
-                   class="builder-field"
-                   style="margin-top: var(--space-3);"
-                   {% if builder_state.version.delivery_type == 'DIGITAL' %}hidden{% endif %}>
-                <label for="id_physical_delivery_notes">Physical / hybrid delivery planning notes (optional)</label>
-                <textarea id="id_physical_delivery_notes" name="physical_delivery_notes" rows="2">{{ builder_state.version.physical_delivery_notes }}</textarea>
+              <fieldset id="physical-delivery-settings" class="builder-fieldset" style="margin-top: var(--space-3);"
+                        {% if builder_state.version.delivery_type == 'DIGITAL' %}hidden disabled{% endif %}>
+                <legend>In-person requirements</legend>
+                <div class="builder-field">
+                  <label for="id_physical_delivery_notes">Physical training instructions</label>
+                  <textarea id="id_physical_delivery_notes" name="physical_delivery_notes" rows="3">{{ builder_state.version.physical_delivery_notes }}</textarea>
+                </div>
+                <input type="hidden" name="attendance_required_present" value="1">
+                <label class="builder-checkbox-card" for="id_attendance_required">
+                  <input id="id_attendance_required" name="attendance_required" type="checkbox"{% if builder_state.version.attendance_required %} checked{% endif %}>
+                  <span class="builder-checkbox-copy">Require attendance</span>
+                </label>
+                <div class="builder-field">
+                  <label for="id_practical_evaluation_criteria">Practical evaluation criteria</label>
+                  <p class="builder-field-hint">To require a practical evaluation, enter the criteria and both marks.</p>
+                  <textarea id="id_practical_evaluation_criteria" name="practical_evaluation_criteria" rows="3">{{ builder_state.version.practical_evaluation_criteria }}</textarea>
+                </div>
+                <div class="builder-grid">
+                  <div class="builder-field">
+                    <label for="id_practical_maximum_marks">Maximum marks</label>
+                    <input id="id_practical_maximum_marks" name="practical_maximum_marks" type="number" min="0.01" max="99999.99" step="0.01" value="{{ builder_state.version.practical_maximum_marks|default:'' }}">
+                  </div>
+                  <div class="builder-field">
+                    <label for="id_practical_passing_marks">Passing marks</label>
+                    <input id="id_practical_passing_marks" name="practical_passing_marks" type="number" min="0.01" max="99999.99" step="0.01" value="{{ builder_state.version.practical_passing_marks|default:'' }}">
+                  </div>
+                </div>
+              </fieldset>
+              <div id="discard-online-content" class="builder-banner builder-banner--warning" hidden>
+                <label for="id_discard_online_content">
+                  <input id="id_discard_online_content" type="checkbox" disabled>
+                  Remove this draft's online curriculum and final assessment when saving Physical delivery.
+                </label>
+                <p>Choose Hybrid to keep the online content.</p>
               </div>
             </fieldset>
           </div>
@@ -347,7 +369,7 @@
             <span class="builder-section-meta" data-section-meta="curriculum">{{ builder_state.modules|length }} module{{ builder_state.modules|length|pluralize }}</span>
           </summary>
 
-          <div class="builder-section-body">
+          <fieldset class="builder-section-body builder-online-fields">
             <div class="builder-toolbar">
               <p class="builder-toolbar-copy">Organize lessons into modules in learning order. Video lessons verify MP4, WebM, or MOV uploads automatically.</p>
               <button type="button" class="btn btn-primary builder-btn-sm" data-add-module>Add module</button>
@@ -362,7 +384,7 @@
             <div id="builder-modules-empty" class="builder-empty-box"{% if builder_state.modules %} hidden{% endif %}>
               No modules added yet. Click <strong>Add module</strong> to begin building the curriculum.
             </div>
-          </div>
+          </fieldset>
         </details>
       </section>
 
@@ -376,7 +398,7 @@
             <span class="builder-section-meta" data-section-meta="assessments">{{ builder_state.final_assessment.questions|length }} question{{ builder_state.final_assessment.questions|length|pluralize }}</span>
           </summary>
 
-          <div class="builder-section-body">
+          <fieldset class="builder-section-body builder-online-fields">
             <fieldset class="builder-fieldset" id="final-assessment-settings" data-final-id="{{ builder_state.final_assessment.id|default:'' }}">
               <legend>Final assessment settings (R07 objective scoring)</legend>
               <div class="builder-grid">
@@ -446,7 +468,7 @@
             <div id="builder-final-questions-empty" class="builder-empty-box"{% if builder_state.final_assessment.questions %} hidden{% endif %}>
               No questions added to the Final Assessment yet. Add a new question or reuse one from the Question Bank.
             </div>
-          </div>
+          </fieldset>
         </details>
       </section>
 
@@ -466,9 +488,8 @@
             </div>
 
             <ul id="builder-readiness-list" style="margin: 0; padding-inline-start: var(--space-4); display: grid; gap: var(--space-2);">
-              <li>Digital delivery selected</li>
-              <li>At least one module with at least one lesson</li>
-              <li>Final assessment configured with at least one objective question</li>
+              <li>For Digital or Hybrid delivery, prepare online lessons and an objective final assessment.</li>
+              <li>For Physical or Hybrid delivery, provide instructions and require attendance, a practical evaluation, or both.</li>
             </ul>
           </div>
         </details>

@@ -1,3 +1,5 @@
+import 'assignment.dart';
+
 class LessonProgress {
   final double resumePosition;
   final double watchedSeconds;
@@ -141,6 +143,44 @@ class ModuleLearning {
   }
 }
 
+class PhysicalSession {
+  final DateTime scheduledAt;
+  final String location;
+  final String instructions;
+  final String status;
+  final String attendance;
+  final String? practicalStatus;
+  final bool? practicalPassed;
+
+  PhysicalSession.fromJson(Map<String, dynamic> json)
+    : scheduledAt = DateTime.parse(json['scheduled_at'] as String),
+      location = json['location'] as String,
+      instructions = json['instructions'] as String? ?? '',
+      status = json['status'] as String,
+      attendance = json['attendance'] as String,
+      practicalStatus = json['practical_status'] as String?,
+      practicalPassed = json['practical_passed'] as bool?;
+}
+
+class PhysicalProgress {
+  final String instructions;
+  final bool attendanceRequired;
+  final bool practicalRequired;
+  final bool complete;
+  final List<PhysicalSession> sessions;
+
+  PhysicalProgress.fromJson(Map<String, dynamic> json)
+    : instructions = json['instructions'] as String? ?? '',
+      attendanceRequired = json['attendance_required'] as bool,
+      practicalRequired = json['practical_required'] as bool,
+      complete = json['physical_complete'] as bool,
+      sessions = List.unmodifiable(
+        (json['sessions'] as List).map(
+          (item) => PhysicalSession.fromJson(item as Map<String, dynamic>),
+        ),
+      );
+}
+
 class AssignmentDetail {
   final int id;
   final int trainingId;
@@ -154,6 +194,8 @@ class AssignmentDetail {
   final DateTime? completedAt;
   final bool isOverdue;
   final List<ModuleLearning> modules;
+  final TrainingDelivery deliveryType;
+  final PhysicalProgress? physical;
 
   AssignmentDetail({
     required this.id,
@@ -168,6 +210,8 @@ class AssignmentDetail {
     this.completedAt,
     required this.isOverdue,
     required this.modules,
+    this.deliveryType = TrainingDelivery.digital,
+    this.physical,
   });
 
   factory AssignmentDetail.fromJson(Map<String, dynamic> json) {
@@ -189,6 +233,10 @@ class AssignmentDetail {
           ? DateTime.tryParse(json['completed_at'])
           : null,
       isOverdue: json['is_overdue'] as bool? ?? false,
+      deliveryType: TrainingDelivery.fromJson(json['delivery_type']),
+      physical: json['physical'] == null
+          ? null
+          : PhysicalProgress.fromJson(json['physical'] as Map<String, dynamic>),
       modules:
           (json['modules'] as List<dynamic>?)
               ?.map((e) => ModuleLearning.fromJson(e as Map<String, dynamic>))

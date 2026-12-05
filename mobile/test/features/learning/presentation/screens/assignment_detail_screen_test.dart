@@ -129,6 +129,46 @@ class _CertificateNavigation {
 }
 
 void main() {
+  testWidgets(
+    'Physical assignments show session evidence without online actions',
+    (tester) async {
+      final navigation = _CertificateNavigation(
+        json: {
+          ..._assignmentJson(status: 'IN_PROGRESS', certificateId: null),
+          'delivery_type': 'PHYSICAL',
+          'physical': {
+            'instructions': 'Bring your PPE.',
+            'attendance_required': true,
+            'practical_required': true,
+            'physical_complete': false,
+            'sessions': [
+              {
+                'id': 5,
+                'scheduled_at': '2026-12-10T10:00:00+00:00',
+                'location': 'Workshop',
+                'instructions': 'Use the east entrance.',
+                'status': 'SCHEDULED',
+                'attendance': 'PRESENT',
+                'practical_status': 'PENDING',
+                'practical_passed': null,
+              },
+            ],
+          },
+        },
+      );
+
+      await navigation.open(tester);
+      await tester.ensureVisible(find.text('Practical evaluation: Pending'));
+
+      expect(find.textContaining('Physical'), findsWidgets);
+      expect(find.text('Workshop'), findsOneWidget);
+      expect(find.text('Attendance: Present'), findsOneWidget);
+      expect(find.text('Physical requirements pending'), findsOneWidget);
+      expect(find.text('Start Training'), findsNothing);
+      expect(find.text('Assessments and attempts'), findsNothing);
+    },
+  );
+
   setUpAll(() => registerFallbackValue(CancelToken()));
   Widget createTestWidget(ProviderContainer container) {
     return UncontrolledProviderScope(

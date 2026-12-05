@@ -10,7 +10,14 @@ class Certificate(TimestampedModel):
     certificate_number = models.CharField(max_length=64, unique=True)
     assignment = models.OneToOneField("training.TrainingAssignment", on_delete=models.PROTECT, related_name="certificate")
     training_version = models.ForeignKey("training.TrainingVersion", on_delete=models.PROTECT, related_name="certificates")
-    qualifying_final_attempt = models.OneToOneField("assessments.AssessmentAttempt", on_delete=models.PROTECT, related_name="certificate")
+    qualifying_final_attempt = models.OneToOneField(
+        "assessments.AssessmentAttempt", on_delete=models.PROTECT, null=True, blank=True,
+        related_name="certificate",
+    )
+    qualifying_physical_participation = models.OneToOneField(
+        "training.PhysicalTrainingParticipant", on_delete=models.PROTECT, null=True, blank=True,
+        related_name="certificate",
+    )
     issued_at = models.DateTimeField(default=timezone.now)
     employee_code_snapshot = models.CharField(max_length=30)
     employee_name_snapshot = models.CharField(max_length=150)
@@ -24,6 +31,10 @@ class Certificate(TimestampedModel):
 
     class Meta:
         constraints = [
+            models.CheckConstraint(
+                condition=Q(qualifying_final_attempt__isnull=False) | Q(qualifying_physical_participation__isnull=False),
+                name="certificate_has_qualification",
+            ),
             models.CheckConstraint(condition=Q(version_number_snapshot__gte=1), name="certificate_version_positive"),
             models.CheckConstraint(condition=Q(revoked_at__isnull=True) | Q(revoked_at__gte=F("issued_at")), name="certificate_revocation_order"),
             models.CheckConstraint(condition=(Q(revoked_at__isnull=True, revoked_by__isnull=True, revocation_reason="") |
@@ -46,16 +57,44 @@ class Certificate(TimestampedModel):
             from assessments.models import AssessmentAttempt
             from training.models import TrainingAssignment, TrainingVersion
             assignment = TrainingAssignment.objects.select_related("employee").get(pk=self.assignment_id)
-            attempt = AssessmentAttempt.objects.select_related("assessment").get(pk=self.qualifying_final_attempt_id)
+            from training.physical_services import qualifying_participation
+
             version = TrainingVersion.objects.get(pk=self.training_version_id)
-            require(assignment.status == "COMPLETED", "Only completed assignments can be certified.")
-            require(assignment.training_version_id == self.training_version_id and attempt.assignment_id == self.assignment_id and
-                    attempt.assessment.training_version_id == self.training_version_id,
-                    "Certificate, assignment, and final attempt must reference the exact same training version.")
-            require(attempt.status == "SUBMITTED" and attempt.passed and attempt.assessment.kind == "FINAL",
-                    "A certificate requires a submitted, passing final-assessment attempt.")
-            require(self.issued_at >= assignment.completed_at and self.issued_at >= attempt.submitted_at,
-                    "Certificate issuance must follow completion and the qualifying attempt.")
+            require(
+                assignment.status == TrainingAssignment.Status.COMPLETED and assignment.completed_at is not None,
+                "Only completed assignments can be certified.",
+            )
+            require(
+                assignment.training_version_id == version.pk and
+                version.status in (TrainingVersion.Status.PUBLISHED, TrainingVersion.Status.RETIRED),
+                "The certificate must reference the exact assigned training version.",
+            )
+            require(
+                bool(self.qualifying_final_attempt_id) == version.uses_digital_delivery and
+                bool(self.qualifying_physical_participation_id) == version.uses_physical_delivery,
+                "Certificate evidence must match the delivery requirements.",
+            )
+            require(self.issued_at >= assignment.completed_at, "Certificate issuance must follow completion.")
+            if version.uses_digital_delivery:
+                attempt = AssessmentAttempt.objects.select_related("assessment").get(pk=self.qualifying_final_attempt_id)
+                require(
+                    attempt.assignment_id == assignment.pk and attempt.assessment.training_version_id == version.pk,
+                    "The qualifying attempt must belong to the exact assignment and version.",
+                )
+                require(
+                    attempt.status == AssessmentAttempt.Status.SUBMITTED and attempt.passed and
+                    attempt.assessment.kind == "FINAL" and attempt.submitted_at is not None and
+                    self.issued_at >= attempt.submitted_at,
+                    "A certificate requires a prior submitted, passing final-assessment attempt.",
+                )
+            if version.uses_physical_delivery:
+                require(
+                    qualifying_participation(
+                        assignment, participant_id=self.qualifying_physical_participation_id,
+                        evidence_cutoff=self.issued_at,
+                    ) is not None,
+                    "The physical record must satisfy this assignment's attendance and practical requirements.",
+                )
             employee = assignment.employee
             require(self.employee_code_snapshot == employee.employee_code and self.employee_name_snapshot == employee.display_name and
                     self.training_title_snapshot == version.title and self.version_number_snapshot == version.version_number,

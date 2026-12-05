@@ -6,6 +6,7 @@ from django.db.models import BooleanField, Case, Value, When
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.cache import add_never_cache_headers
 from rest_framework import generics, serializers
 from rest_framework.exceptions import APIException
 from rest_framework.permissions import IsAuthenticated
@@ -91,7 +92,10 @@ class AssignmentDetailView(JWTActiveEmployeeAPIView):
 			assignment,
 			context={"modules": modules, "progress_by_lesson": progress_by_lesson},
 		)
-		return Response(serializer.data)
+		response = Response(serializer.data)
+		if assignment.training_version.uses_physical_delivery:
+			add_never_cache_headers(response)
+		return response
 
 
 def _adapt_learning_response(response):

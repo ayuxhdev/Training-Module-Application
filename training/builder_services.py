@@ -497,6 +497,18 @@ def _normalize_builder_payload_with_meta(raw_payload, *, require_dict=True):
                     v_out["physical_delivery_notes"] = parse_str_value(raw_version["physical_delivery_notes"])
                 except ValueError as exc:
                     _add_field_error(sections["version"], "physical_delivery_notes", str(exc))
+            parsers = {
+                "attendance_required": parse_bool_value,
+                "practical_evaluation_criteria": parse_str_value,
+                "practical_maximum_marks": lambda value: parse_decimal_value(value, allow_none=True),
+                "practical_passing_marks": lambda value: parse_decimal_value(value, allow_none=True),
+            }
+            for name, parse in parsers.items():
+                if name in raw_version:
+                    try:
+                        v_out[name] = parse(raw_version[name])
+                    except ValueError as exc:
+                        _add_field_error(sections["version"], name, str(exc))
             if "version_lock_token" in raw_version:
                 raw_vt = raw_version["version_lock_token"]
                 if raw_vt is not None and not isinstance(raw_vt, str):
@@ -712,6 +724,10 @@ def build_empty_builder_state(*, include_question_bank=True) -> dict:
             "change_summary": "",
             "delivery_type": TrainingVersion.DeliveryType.DIGITAL,
             "physical_delivery_notes": "",
+            "attendance_required": False,
+            "practical_evaluation_criteria": "",
+            "practical_maximum_marks": "",
+            "practical_passing_marks": "",
             "version_lock_token": "",
         },
         "version_lock_token": "",
@@ -807,6 +823,10 @@ def load_builder_state(version, *, include_question_bank=True) -> dict:
             "change_summary": version.change_summary,
             "delivery_type": version.delivery_type,
             "physical_delivery_notes": version.physical_delivery_notes,
+            "attendance_required": version.attendance_required,
+            "practical_evaluation_criteria": version.practical_evaluation_criteria,
+            "practical_maximum_marks": str(version.practical_maximum_marks) if version.practical_maximum_marks is not None else "",
+            "practical_passing_marks": str(version.practical_passing_marks) if version.practical_passing_marks is not None else "",
             "version_lock_token": lock_token,
         },
         "version_lock_token": lock_token,
@@ -1280,14 +1300,23 @@ def _save_and_maybe_publish(
                 v_objectives = version_data.get("learning_objectives", "") if has_version else ""
                 v_change_summary = version_data.get("change_summary", "") if has_version else ""
                 v_delivery_type = version_data.get("delivery_type", TrainingVersion.DeliveryType.DIGITAL) if has_version else TrainingVersion.DeliveryType.DIGITAL
-                v_physical_notes = version_data.get("physical_delivery_notes", "") if has_version else ""
             else:
                 v_title = version_data.get("title", version.title) if has_version else version.title
                 v_description = version_data.get("description", version.description) if has_version else version.description
                 v_objectives = version_data.get("learning_objectives", version.learning_objectives) if has_version else version.learning_objectives
                 v_change_summary = version_data.get("change_summary", version.change_summary) if has_version else version.change_summary
                 v_delivery_type = version_data.get("delivery_type", version.delivery_type) if has_version else version.delivery_type
-                v_physical_notes = version_data.get("physical_delivery_notes", version.physical_delivery_notes) if has_version else version.physical_delivery_notes
+            physical_values = {
+                name: version_data.get(name, getattr(version, name, default))
+                for name, default in (
+                    ("physical_delivery_notes", ""),
+                    ("attendance_required", False),
+                    ("practical_evaluation_criteria", ""),
+                    ("practical_maximum_marks", None),
+                    ("practical_passing_marks", None),
+                )
+            }
+            delivery = TrainingVersion(delivery_type=v_delivery_type, **physical_values)
 
             if not v_title:
                 _add_field_error(sections["version"], "title", "Enter a version title.")
@@ -1296,12 +1325,11 @@ def _save_and_maybe_publish(
 
             if v_delivery_type not in TrainingVersion.DeliveryType.values:
                 _add_field_error(sections["version"], "delivery_type", "Choose a valid delivery type.")
-            elif publish and v_delivery_type != TrainingVersion.DeliveryType.DIGITAL:
-                _add_field_error(
-                    sections["version"],
-                    "delivery_type",
-                    "Only Digital trainings can be published until Phase A6 physical and hybrid delivery tracking is implemented.",
-                )
+            elif publish:
+                try:
+                    delivery.validate_physical_configuration()
+                except ValidationError as exc:
+                    sections["non_field_errors"].extend(exc.messages)
 
             # Granular permission enforcement based on attempted mutations
             _check_draft_permissions(
@@ -1328,8 +1356,8 @@ def _save_and_maybe_publish(
                     existing_lessons,
                 )
 
-            # Validate publish-readiness module/lesson requirements
-            if publish:
+            # Validate publish-readiness module/lesson requirements.
+            if publish and delivery.uses_digital_delivery:
                 if has_modules:
                     if not modules_data:
                         sections["non_field_errors"].append("Publication requires at least one module.")
@@ -1353,25 +1381,36 @@ def _save_and_maybe_publish(
             final_payload = normalized.get("final_assessment")
             quiz_payloads_by_key = {}
             should_sync_assessments = has_modules or payload_meta["has_final_assessment"] or creating_version
+            serialized = (
+                serialize_version_assessments_for_builder(version)
+                if version is not None and (should_sync_assessments or publish)
+                else {}
+            )
+            if not payload_meta["has_final_assessment"]:
+                final_payload = serialized.get("final_assessment")
             if has_modules:
                 for mod_idx, mod_data in enumerate(modules_data):
                     if mod_data.get("quiz") is not None:
                         quiz_payloads_by_key[str(mod_idx)] = mod_data["quiz"]
-            elif version is not None and (should_sync_assessments or publish):
-                # Partial payload omitted modules: preserve existing module quizzes (and final if omitted).
-                serialized = serialize_version_assessments_for_builder(version)
-                if not payload_meta["has_final_assessment"]:
-                    final_payload = serialized.get("final_assessment")
+            elif serialized:
+                # Partial payload omitted modules: preserve existing module quizzes.
                 for mod_id, quiz_data in (serialized.get("quizzes_by_module_id") or {}).items():
                     if quiz_data is not None:
                         quiz_payloads_by_key[str(mod_id)] = quiz_data
 
-            if should_sync_assessments or publish:
+            if publish and v_delivery_type == TrainingVersion.DeliveryType.PHYSICAL:
+                modules_remain = modules_data if has_modules else existing_modules
+                if modules_remain or final_payload is not None or quiz_payloads_by_key:
+                    sections["non_field_errors"].append(
+                        "Physical-only training cannot include online lessons or assessments. Choose Hybrid to keep them."
+                    )
+            require_assessment = publish and delivery.uses_digital_delivery
+            if should_sync_assessments or require_assessment:
                 try:
                     validate_builder_assessment_payload(
                         final_payload,
                         quiz_items_by_key=quiz_payloads_by_key,
-                        require_complete=publish,
+                        require_complete=require_assessment,
                     )
                 except AssessmentBuilderError as exc:
                     _merge_assessment_builder_errors(sections, exc)
@@ -1466,7 +1505,7 @@ def _save_and_maybe_publish(
                     learning_objectives=v_objectives,
                     change_summary=v_change_summary,
                     delivery_type=v_delivery_type,
-                    physical_delivery_notes=v_physical_notes,
+                    **physical_values,
                     status=TrainingVersion.Status.DRAFT,
                     created_by=actor,
                 )
@@ -1490,7 +1529,7 @@ def _save_and_maybe_publish(
                     ("learning_objectives", v_objectives),
                     ("change_summary", v_change_summary),
                     ("delivery_type", v_delivery_type),
-                    ("physical_delivery_notes", v_physical_notes),
+                    *physical_values.items(),
                 ):
                     if getattr(version, attr) != new_val:
                         setattr(version, attr, new_val)
@@ -1536,7 +1575,7 @@ def _save_and_maybe_publish(
                         module_map,
                         final_payload,
                         quiz_payloads_by_key=quiz_payloads_by_key,
-                        require_complete=publish,
+                        require_complete=require_assessment,
                         using=using,
                     )
                     assessments_mutated = True
@@ -1872,12 +1911,11 @@ def _sync_modules_and_lessons(
 
 def _publish_existing_draft_locked(actor, version, existing_modules, existing_lessons, *, using):
     sections = _empty_section_errors()
-    if version.delivery_type != TrainingVersion.DeliveryType.DIGITAL:
-        _add_field_error(
-            sections["version"],
-            "delivery_type",
-            "Only Digital trainings can be published until Phase A6 physical and hybrid delivery tracking is implemented.",
-        )
+    if not version.uses_digital_delivery:
+        # The version validates the persisted physical rules and lack of digital content.
+        _freeze_and_publish_locked(actor, version, using=using)
+        return
+
     if not existing_modules:
         sections["non_field_errors"].append("Publication requires at least one module.")
     else:
@@ -1917,16 +1955,17 @@ def _publish_existing_draft_locked(actor, version, existing_modules, existing_le
 
 
 def _freeze_and_publish_locked(actor, version, *, using, module_id_to_key=None):
-    try:
-        freeze_version_draft_revisions(actor, version, using=using)
-    except AssessmentBuilderError as exc:
-        sections = _empty_section_errors()
-        _merge_assessment_builder_errors(sections, exc, module_id_to_key=module_id_to_key)
-        raise BuilderValidationError(sections) from exc
-    except PermissionDenied as exc:
-        raise BuilderPermissionError("You do not have permission to freeze question revisions.") from exc
-    except ValidationError as exc:
-        raise BuilderValidationError({"non_field_errors": [str(m) for m in exc.messages]}) from exc
+    if version.uses_digital_delivery:
+        try:
+            freeze_version_draft_revisions(actor, version, using=using)
+        except AssessmentBuilderError as exc:
+            sections = _empty_section_errors()
+            _merge_assessment_builder_errors(sections, exc, module_id_to_key=module_id_to_key)
+            raise BuilderValidationError(sections) from exc
+        except PermissionDenied as exc:
+            raise BuilderPermissionError("You do not have permission to freeze question revisions.") from exc
+        except ValidationError as exc:
+            raise BuilderValidationError({"non_field_errors": [str(m) for m in exc.messages]}) from exc
 
     before_publish = audit_snapshot(version)
     version.status = TrainingVersion.Status.PUBLISHED
@@ -2055,6 +2094,10 @@ def clone_published_version_to_draft(actor, source_version_id, *, using=None) ->
             change_summary=source_version.change_summary,
             delivery_type=source_version.delivery_type,
             physical_delivery_notes=source_version.physical_delivery_notes,
+            attendance_required=source_version.attendance_required,
+            practical_evaluation_criteria=source_version.practical_evaluation_criteria,
+            practical_maximum_marks=source_version.practical_maximum_marks,
+            practical_passing_marks=source_version.practical_passing_marks,
             status=TrainingVersion.Status.DRAFT,
             created_by=actor,
         )
@@ -2153,14 +2196,6 @@ def _build_preview_status_banners(version, *, mode):
             "message": f"Viewing retired version v{version.version_number} (historical read-only).",
         })
 
-    if version.delivery_type in (TrainingVersion.DeliveryType.PHYSICAL, TrainingVersion.DeliveryType.HYBRID):
-        banners.append({
-            "level": "warning",
-            "code": "phase_a6_delivery",
-            "title": version.get_delivery_type_display(),
-            "message": "Physical and hybrid delivery tracking belongs to Phase A6. Only Digital trainings can be published.",
-        })
-
     if mode == "learner":
         banners.append({
             "level": "info",
@@ -2253,6 +2288,10 @@ def build_course_preview_context(version, *, mode="learner", actor=None) -> dict
         "delivery_type": version.delivery_type,
         "delivery_type_label": version.get_delivery_type_display(),
         "physical_delivery_notes": version.physical_delivery_notes,
+        "attendance_required": version.attendance_required,
+        "practical_evaluation_criteria": version.practical_evaluation_criteria,
+        "practical_maximum_marks": version.practical_maximum_marks,
+        "practical_passing_marks": version.practical_passing_marks,
         "category": training.category,
         "target_job_roles": target_job_roles,
         "modules": preview_modules,

@@ -14,6 +14,7 @@ from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpRespon
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.cache import add_never_cache_headers
 from django.views.decorators.http import require_http_methods
 from django.views.generic import CreateView, DetailView, FormView, ListView, UpdateView
 
@@ -31,6 +32,7 @@ from .forms import (LessonForm, ModuleForm, RoleTrainingAssignmentForm,
 					RoleTrainingRequirementCreateForm, RoleTrainingRequirementUpdateForm,
 					TrainingAssignmentForm, TrainingForm, TrainingVersionForm)
 from .permissions import can_assign_company_training, can_assign_team_training
+from .physical_services import learner_physical_status
 from .models import (Lesson, LessonProgress, Module, RoleTrainingRequirement, Training, TrainingAssignment,
 						 TrainingVersion, VideoWatchSession, VIDEO_HEARTBEAT_TOLERANCE)
 from .video_uploads import OwnedVideoUpload, VideoStorageUnavailable
@@ -691,6 +693,12 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 		).filter(employee__in=assignment_scope(self.request.user))
 		return _with_assignment_overdue(queryset)
 
+	def render_to_response(self, context, **response_kwargs):
+		response = super().render_to_response(context, **response_kwargs)
+		if context.get("physical_progress") is not None:
+			add_never_cache_headers(response)
+		return response
+
 	def management_progress(self, assignment):
 		"""Read stored results for the already-scoped assignment; never start learning."""
 		from assessments.models import Assessment, AssessmentAttempt
@@ -792,8 +800,13 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 				)
 			):
 				context["management_progress"] = self.management_progress(assignment)
+				if assignment.training_version.status in (
+					TrainingVersion.Status.PUBLISHED, TrainingVersion.Status.RETIRED,
+				):
+					context["physical_progress"] = learner_physical_status(assignment)
 			return context
 		context["can_learn"] = True
+		context["physical_progress"] = learner_physical_status(assignment)
 
 		modules = list(Module.objects.filter(training_version=assignment.training_version).prefetch_related("lessons"))
 		lessons = [lesson for module in modules for lesson in module.lessons.all()]

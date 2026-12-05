@@ -100,7 +100,9 @@ class _AssignmentCard extends StatelessWidget {
 
     return LearningCard(
       title: assignment.trainingTitle,
-      subtitle: 'Version: ${assignment.versionNumber}',
+      subtitle: assignment.deliveryType == TrainingDelivery.digital
+          ? 'Version: ${assignment.versionNumber}'
+          : 'Version: ${assignment.versionNumber} · ${assignment.deliveryType.label}',
       status: assignment.status,
       badgeStatus: _getStatusBadge(assignment.status),
       onTap: () => context.go('/learning/assignments/${assignment.id}'),
@@ -116,12 +118,13 @@ class _AssignmentCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          LearningProgress(
-            completed: assignment.progressSummary.requiredLessonsCompleted,
-            total: assignment.progressSummary.requiredLessonsTotal,
-            label:
-                'Progress: ${assignment.progressSummary.requiredLessonsCompleted}/${assignment.progressSummary.requiredLessonsTotal}',
-          ),
+          if (assignment.deliveryType != TrainingDelivery.physical)
+            LearningProgress(
+              completed: assignment.progressSummary.requiredLessonsCompleted,
+              total: assignment.progressSummary.requiredLessonsTotal,
+              label:
+                  'Progress: ${assignment.progressSummary.requiredLessonsCompleted}/${assignment.progressSummary.requiredLessonsTotal}',
+            ),
         ],
       ),
     );

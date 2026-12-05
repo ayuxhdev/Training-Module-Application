@@ -224,19 +224,66 @@
     });
   });
 
+  const physicalSettings = document.getElementById("physical-delivery-settings");
+  const discardNotice = document.getElementById("discard-online-content");
+  const discardOnline = document.getElementById("id_discard_online_content");
+  const digitalSections = ["section-curriculum", "section-assessments"]
+    .map((id) => document.getElementById(id)).filter(Boolean);
+  const valueOf = (id) => document.getElementById(id)?.value.trim() || "";
+  const checkedId = (id) => Boolean(document.getElementById(id)?.checked);
+
+  function deliveryType() {
+    return form.querySelector("[data-delivery-radio]:checked")?.value || "DIGITAL";
+  }
+
+  function hasOnlineContent() {
+    return Array.from(modulesList.querySelectorAll(":scope > [data-module-card]")).some((card) => (
+      card.dataset.moduleId
+      || card.querySelector('[data-mod-field="title"]')?.value.trim()
+      || card.querySelector('[data-mod-field="description"]')?.value.trim()
+      || card.querySelector("[data-lesson-card]")
+      || card.querySelector("[data-module-quiz-panel]:not([hidden])")
+    )) || Boolean(
+      document.getElementById("final-assessment-settings")?.dataset.finalId
+      || finalQuestionsList.querySelector("[data-question-card]")
+      || valueOf("id_final_title") !== "Final Assessment"
+      || Number(valueOf("id_final_pass_percentage")) !== 100
+      || Number(valueOf("id_final_max_attempts")) !== 3
+      || valueOf("id_final_time_limit")
+      || checkedId("id_final_shuffle_questions")
+      || checkedId("id_final_shuffle_options"),
+    );
+  }
+
   function syncDeliveryUI() {
-    const checked = form.querySelector('[data-delivery-radio]:checked');
-    const dtype = checked ? checked.value : "DIGITAL";
-    const isDigital = dtype === "DIGITAL";
-    const warning = document.getElementById("delivery-phase-a6-warning");
-    const notesField = document.getElementById("physical-notes-field");
+    const type = deliveryType();
+    const isPhysicalOnly = type === "PHYSICAL";
+    const needsDiscardConfirmation = isPhysicalOnly && hasOnlineContent();
     const heroBadge = document.getElementById("builder-hero-delivery-badge");
-    if (warning) warning.hidden = isDigital;
-    if (notesField) notesField.hidden = isDigital;
+    if (physicalSettings) {
+      physicalSettings.hidden = type === "DIGITAL";
+      physicalSettings.disabled = physicalSettings.hidden;
+    }
+    if (discardOnline) {
+      discardNotice.hidden = !needsDiscardConfirmation;
+      discardOnline.disabled = !needsDiscardConfirmation;
+      discardOnline.required = needsDiscardConfirmation;
+      if (!needsDiscardConfirmation) discardOnline.checked = false;
+    }
+
+    for (const section of digitalSections) {
+      section.hidden = isPhysicalOnly;
+      section.querySelector(".builder-online-fields").disabled = isPhysicalOnly;
+    }
+    for (const link of form.ownerDocument.querySelectorAll('[data-step-link="curriculum"], [data-step-link="assessments"]')) {
+      link.parentElement.hidden = isPhysicalOnly;
+    }
     if (heroBadge) {
-      if (dtype === "PHYSICAL") heroBadge.textContent = "Physical (Phase A6 draft)";
-      else if (dtype === "HYBRID") heroBadge.textContent = "Hybrid (Phase A6 draft)";
-      else heroBadge.textContent = "Digital (self-paced)";
+      heroBadge.textContent = {
+        PHYSICAL: "Physical (instructor-led)",
+        HYBRID: "Hybrid (blended)",
+        DIGITAL: "Digital (self-paced)",
+      }[type];
     }
   }
 
@@ -937,8 +984,8 @@
       .map((cb) => Number(cb.value))
       .filter((n) => Number.isInteger(n) && n > 0);
 
-    const deliveryRadio = form.querySelector("[data-delivery-radio]:checked");
-    const deliveryType = deliveryRadio ? deliveryRadio.value : "DIGITAL";
+    const type = deliveryType();
+    const isPhysicalOnly = type === "PHYSICAL";
 
     const modules = Array.from(modulesList.querySelectorAll(":scope > [data-module-card]")).map((modCard, modIdx) => {
       const lessons = Array.from(modCard.querySelectorAll("[data-lesson-list] > [data-lesson-card]")).map(
@@ -1014,12 +1061,16 @@
         change_summary: document.getElementById("id_version_change_summary")?.value || "",
         description: document.getElementById("id_version_description")?.value || "",
         learning_objectives: document.getElementById("id_learning_objectives")?.value || "",
-        delivery_type: deliveryType,
-        physical_delivery_notes: document.getElementById("id_physical_delivery_notes")?.value || "",
+        delivery_type: type,
+        physical_delivery_notes: valueOf("id_physical_delivery_notes"),
+        attendance_required: checkedId("id_attendance_required"),
+        practical_evaluation_criteria: valueOf("id_practical_evaluation_criteria"),
+        practical_maximum_marks: valueOf("id_practical_maximum_marks"),
+        practical_passing_marks: valueOf("id_practical_passing_marks"),
         version_lock_token: lockTokenInput ? lockTokenInput.value : "",
       },
-      modules,
-      final_assessment: {
+      modules: isPhysicalOnly ? [] : modules,
+      final_assessment: isPhysicalOnly ? null : {
         id: finalSettings?.dataset.finalId ? Number(finalSettings.dataset.finalId) : null,
         title: document.getElementById("id_final_title")?.value || "Final Assessment",
         pass_percentage: document.getElementById("id_final_pass_percentage")?.value || "100.00",
@@ -1039,18 +1090,29 @@
   /* ---- Readiness Checklist & Publish Confirmation Dialog ---- */
   function collectPublishWarnings() {
     const warnings = [];
-    const deliveryRadio = form.querySelector("[data-delivery-radio]:checked");
-    if (!deliveryRadio || deliveryRadio.value !== "DIGITAL") {
-      warnings.push("Only Digital (self-paced) trainings can be published until Phase A6 is implemented.");
+    const type = deliveryType();
+    if (type !== "DIGITAL") {
+      if (!valueOf("id_physical_delivery_notes")) {
+        warnings.push("Provide physical training instructions.");
+      }
+      const criteria = valueOf("id_practical_evaluation_criteria");
+      const maximum = Number(valueOf("id_practical_maximum_marks"));
+      const passing = Number(valueOf("id_practical_passing_marks"));
+      const practicalConfigured = Boolean(criteria || maximum || passing);
+      if (practicalConfigured && !(criteria && maximum > 0 && passing > 0 && passing <= maximum)) {
+        warnings.push("Enter practical criteria, maximum marks and passing marks within the maximum.");
+      } else if (!practicalConfigured && !checkedId("id_attendance_required")) {
+        warnings.push("Require attendance, a practical evaluation, or both.");
+      }
     }
+    if (type === "PHYSICAL") return warnings;
     const modCards = Array.from(modulesList.querySelectorAll(":scope > [data-module-card]"));
     if (modCards.length === 0) {
       warnings.push("Add at least one module with at least one lesson before publishing.");
     } else if (modCards.some((card) => card.querySelectorAll("[data-lesson-list] > [data-lesson-card]").length === 0)) {
       warnings.push("Every module must contain at least one lesson before publishing.");
     }
-    const finalCards = Array.from(finalQuestionsList.querySelectorAll(":scope > [data-question-card]"));
-    if (finalCards.length === 0) {
+    if (!finalQuestionsList.querySelector("[data-question-card]")) {
       warnings.push("Add at least one question to the Final Assessment before publishing.");
     }
     const allQCards = Array.from(form.querySelectorAll("[data-question-card]")).filter((card) => {
@@ -1068,32 +1130,13 @@
 
   function updateReadinessSummary() {
     if (!readinessList) return;
-    const deliveryRadio = form.querySelector("[data-delivery-radio]:checked");
-    const isDigital = !deliveryRadio || deliveryRadio.value === "DIGITAL";
-    const modCards = Array.from(modulesList.querySelectorAll(":scope > [data-module-card]"));
-    const hasModulesAndLessons = modCards.length > 0
-      && modCards.every((card) => card.querySelectorAll("[data-lesson-list] > [data-lesson-card]").length > 0);
-    const finalCards = Array.from(finalQuestionsList.querySelectorAll(":scope > [data-question-card]"));
-    const allQCards = Array.from(form.querySelectorAll("[data-question-card]")).filter((card) => {
-      const quizPanel = card.closest("[data-module-quiz-panel]");
-      return !quizPanel || !quizPanel.hidden;
-    });
-    const hasA7BoundaryQ = allQCards.some((card) => {
-      const val = card.querySelector('[data-q-field="question_type"]')?.value;
-      return val === "BEHAVIORAL" || val === "DESCRIPTIVE";
-    });
-
-    const items = [
-      `${isDigital ? "Ready" : "Draft only"}: Delivery type is ${isDigital ? "Digital (self-paced)" : "Physical/Hybrid (Phase A6)"}`,
-      `${hasModulesAndLessons ? "Ready" : "Pending"}: ${modCards.length} module${modCards.length === 1 ? "" : "s"}, all containing at least one lesson`,
-      `${finalCards.length > 0 && !hasA7BoundaryQ ? "Ready" : "Pending"}: Final assessment (${finalCards.length} question${finalCards.length === 1 ? "" : "s"})${hasA7BoundaryQ ? " — includes Phase A7 draft question type" : ""}`,
-    ];
-    readinessList.innerHTML = "";
-    items.forEach((text) => {
+    const warnings = collectPublishWarnings();
+    const items = warnings.length ? warnings : ["The server will verify the saved requirements before publication."];
+    readinessList.replaceChildren(...items.map((message) => {
       const li = document.createElement("li");
-      li.textContent = text;
-      readinessList.appendChild(li);
-    });
+      li.textContent = message;
+      return li;
+    }));
   }
 
   if (publishBtn && publishDialog) {
