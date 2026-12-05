@@ -11,6 +11,7 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 from api.pagination import StandardResultsSetPagination
 from api.permissions import IsMobileAccount
 from audit.services import audit_snapshot, record_event
+from training.assignment_errors import is_duplicate_assignment
 from training.forms import TrainingAssignmentForm
 from training.models import TrainingAssignment, TrainingVersion
 from training.permissions import can_assign_company_training, can_assign_team_training
@@ -79,7 +80,7 @@ class ManualAssignmentCreateView(AssignmentManagementMixin, generics.GenericAPIV
             raise serializers.ValidationError(_form_error_fields(fields)) from exc
         except IntegrityError as exc:
             # Only the exact expected assignment uniqueness race is a user error.
-            if (exc.args and exc.args[0] == 1062 and "unique_employee_version" in str(exc)
+            if (is_duplicate_assignment(exc)
                     and TrainingAssignment.objects.filter(
                         employee_id=values["employee_id"], training_version_id=values["training_version_id"],
                     ).exists()):

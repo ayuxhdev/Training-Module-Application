@@ -3,6 +3,7 @@ from urllib.parse import urlencode
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.auth.decorators import login_required, permission_required
+from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied
 from django.db import connections, transaction
 from django.db.models import Q
@@ -11,7 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
-from accounts.lifecycle_authorization import share_locked_first
+from accounts.lifecycle_authorization import require_lifecycle_permission, share_locked_first
 from accounts.website_access import website_account_is_eligible
 from audit.mixins import AuditedFormMixin
 from audit.services import audit_snapshot, record_event
@@ -45,6 +46,24 @@ def _lock_for_read(queryset):
 	return queryset.select_for_update().first()
 
 
+def _lock_employee_references(*, job_role_id, department_id):
+	# A reference edit can hold its row while auditing against a User FK.
+	_lock_for_read(JobRole.objects.filter(pk=job_role_id))
+	_lock_for_read(Department.objects.filter(pk=department_id))
+
+
+def _lock_linked_user_groups(actor, target):
+	# Supported membership writes lock the User first. Lock its current groups
+	# before interpreting their names, so a concurrent rename cannot confer or
+	# remove the Administrator protection during the employee mutation.
+	group_ids = (
+		get_user_model().groups.through.objects.filter(user_id__in=(actor.pk, target.pk))
+		.order_by("group_id").values_list("group_id", flat=True).distinct()
+	)
+	for group_id in list(group_ids):
+		_lock_for_read(Group.objects.filter(pk=group_id))
+
+
 def _lock_employee_mutation_users(actor, permission, *, target_id=None, exclusive_target=False):
 	# Take User locks after hierarchy/Employee locks, like the account services.
 	# Holding the actor's User also serializes deactivation, which disables it
@@ -61,13 +80,15 @@ def _lock_employee_mutation_users(actor, permission, *, target_id=None, exclusiv
 		else:
 			users[user_id] = _lock_for_read(queryset)
 	current_actor = users.get(actor.pk)
-	if (
-		current_actor is None
-		or not website_account_is_eligible(current_actor)
-		or not current_actor.has_perm(permission)
-	):
+	if current_actor is None or not website_account_is_eligible(current_actor):
 		raise PermissionDenied
-	return current_actor, users.get(target_id)
+	target = users.get(target_id)
+	if target is not None and not current_actor.is_superuser:
+		_lock_linked_user_groups(current_actor, target)
+	# A fresh permission check alone cannot stop a Group grant from being
+	# changed before commit. Keep the authoritative grant locked until then.
+	current_actor = require_lifecycle_permission(current_actor, permission, using=current_actor._state.db)
+	return current_actor, target
 
 
 class EmployeeListView(LoginRequiredMixin, ListView):
@@ -188,10 +209,9 @@ class EmployeeWriteMixin(ManageEmployeeMixin):
 			# that side effect in a split state without blocking profile-only edits.
 			disables_login = candidate is not None and not form.instance.is_active
 			if disables_login:
-				# Lock references before the exclusive User lock. Reference edits
-				# hold their row before inserting an audit record with a User FK.
-				_lock_for_read(JobRole.objects.filter(pk=form.instance.job_role_id))
-				_lock_for_read(Department.objects.filter(pk=form.instance.department_id))
+				_lock_employee_references(
+					job_role_id=form.instance.job_role_id, department_id=form.instance.department_id,
+				)
 			target_id = candidate.pk if first_link or disables_login else None
 			actor, target = _lock_employee_mutation_users(
 				self.request.user, self.permission_required, target_id=target_id, exclusive_target=disables_login,

@@ -1,6 +1,5 @@
 from collections.abc import Mapping
 
-from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q
@@ -19,7 +18,10 @@ from audit.services import audit_snapshot, record_event
 from certifications.models import Certificate
 from organization.forms import may_manage_linked_user
 from organization.models import Department, Employee, JobRole
-from organization.views import can_manage, employee_scope
+from organization.views import (
+    _lock_employee_mutation_users, _lock_employee_references, _lock_reporting_hierarchy,
+    can_manage, employee_scope,
+)
 from reports.queries import (
     assignment_metrics, assignment_queryset_for_user, dashboard_role,
     incomplete_employee_rows, published_training_count, recent_attempts,
@@ -106,19 +108,20 @@ class EmployeeDirectoryView(EmployeeDirectoryMixin, generics.ListCreateAPIView):
         serializer.is_valid(raise_exception=True)
         try:
             with transaction.atomic():
+                if serializer.validated_data.get("reporting_manager") is not None:
+                    _lock_reporting_hierarchy()
                 user = serializer.validated_data.get("user")
+                actor, target = _lock_employee_mutation_users(
+                    request.user, self.required_permission, target_id=user.pk if user is not None else None,
+                )
                 if user is not None:
-                    if serializer.validated_data.get("reporting_manager") is not None:
-                        # Match hierarchy/deactivation ordering: Employee locks before User.
-                        list(Employee.objects.order_by("pk").select_for_update().values_list("pk", flat=True))
-                    user = get_user_model().objects.select_for_update().filter(pk=user.pk).first()
-                    if user is None:
+                    if target is None:
                         raise serializers.ValidationError({"user": ["This login account is no longer available."]})
-                    if not may_manage_linked_user(request.user, user):
+                    if not may_manage_linked_user(actor, target):
                         raise serializers.ValidationError({"user": ["You cannot link a privileged login account."]})
-                    serializer.validated_data["user"] = user
+                    serializer.validated_data["user"] = target
                 employee = serializer.save()  # Reuses model validation, uniqueness and hierarchy safeguards.
-                record_event(request.user, "organization.employee.created", employee,
+                record_event(actor, "organization.employee.created", employee,
                     before={}, after={**audit_snapshot(employee), "changed_fields": list(serializer.validated_data)})
             return Response(EmployeeDirectoryDetailSerializer(employee).data, status=201)
         except DjangoValidationError as exc:
@@ -164,16 +167,31 @@ class EmployeeDirectoryDetailView(EmployeeDirectoryMixin, generics.RetrieveUpdat
                 if isinstance(data, Mapping) and data.get("reporting_manager") is not None:
                     # Employee.lock_parents() locks the hierarchy before the target.
                     # Use that same order before taking our own update lock.
-                    list(Employee.objects.order_by("pk").select_for_update().values_list("pk", flat=True))
+                    _lock_reporting_hierarchy()
                 employee = self.get_object()
                 serializer = self.get_serializer(employee, data=data, partial=True)
                 serializer.is_valid(raise_exception=True)
                 changed = [field for field, value in serializer.validated_data.items()
                            if getattr(employee, field) != value]
+                disables_login = bool(changed and not employee.is_active and employee.user_id is not None)
+                if disables_login:
+                    # Lock the prospective references before taking the exclusive linked User lock.
+                    values = serializer.validated_data
+                    _lock_employee_references(
+                        job_role_id=values["job_role"].pk if "job_role" in values else employee.job_role_id,
+                        department_id=values["department"].pk if "department" in values else employee.department_id,
+                    )
+                actor, target = _lock_employee_mutation_users(
+                    request.user, self.required_permission,
+                    target_id=employee.user_id if disables_login else None, exclusive_target=disables_login,
+                )
+                if disables_login:
+                    if target is None or (target.is_active and not may_manage_linked_user(actor, target)):
+                        raise PermissionDenied("You cannot disable this privileged login account.")
                 if changed:
                     before = audit_snapshot(employee)
                     employee = serializer.save()  # Includes the existing model full_clean()/cycle checks.
-                    record_event(request.user, "organization.employee.updated", employee,
+                    record_event(actor, "organization.employee.updated", employee,
                         before=before, after={**audit_snapshot(employee), "changed_fields": changed})
                 return Response(EmployeeDirectoryDetailSerializer(employee).data)
         except DjangoValidationError as exc:
@@ -203,11 +221,13 @@ class EmployeeDeactivationView(EmployeeDirectoryMixin, generics.GenericAPIView):
                 employee = self.get_object()
                 if employee.user_id == request.user.pk:
                     raise PermissionDenied("You cannot deactivate your own employee record.")
+                actor, target = _lock_employee_mutation_users(
+                    request.user, self.required_permission, target_id=employee.user_id, exclusive_target=True,
+                )
                 if employee.user_id:
-                    user = get_user_model().objects.select_for_update().get(pk=employee.user_id)
-                    if not may_manage_linked_user(request.user, user):
+                    if target is None or not may_manage_linked_user(actor, target):
                         raise PermissionDenied("You cannot deactivate this privileged account.")
-                    employee.user = user
+                    employee.user = target
                 if not employee.is_active:
                     raise EmployeeDeactivationConflict()
                 serializer = self.get_serializer(data=request.data)
@@ -216,7 +236,7 @@ class EmployeeDeactivationView(EmployeeDirectoryMixin, generics.GenericAPIView):
                 employee.is_active = False
                 employee.deactivation_reason = serializer.validated_data["reason"]
                 employee.save()  # Sets deactivated_at and disables the linked User.
-                record_event(request.user, "organization.employee.deactivated", employee,
+                record_event(actor, "organization.employee.deactivated", employee,
                     before=before, after=audit_snapshot(employee), reason=employee.deactivation_reason)
             # Reload the linked login status changed by Employee.save().
             employee.refresh_from_db()
