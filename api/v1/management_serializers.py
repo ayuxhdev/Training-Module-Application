@@ -151,7 +151,32 @@ class IncompleteEmployeeSerializer(serializers.Serializer):
 
 class ManagementDashboardSerializer(serializers.Serializer):
     scope = serializers.ChoiceField(choices=("company", "team"))
+    dashboard_mode = serializers.ChoiceField(choices=("executive", "operational", "team"))
+    can_view_detailed_reports = serializers.BooleanField()
+    can_export_reports = serializers.BooleanField()
+    can_export_summary = serializers.BooleanField()
+    can_view_org_chart = serializers.BooleanField()
     metrics = ManagementMetricsSerializer()
     summary = serializers.DictField(child=serializers.IntegerField())
+    department_summaries = serializers.ListField(child=serializers.DictField())
     recent_failures = RecentFailureSerializer(many=True)
     incomplete_employees = IncompleteEmployeeSerializer(many=True)
+
+
+class DashboardPeriodQuerySerializer(serializers.Serializer):
+    date_basis = serializers.ChoiceField(choices=("assigned_at", "due_at", "completed_at"), required=False)
+    period = serializers.ChoiceField(choices=("", "7d", "30d", "90d", "ytd", "custom"), required=False, allow_blank=True)
+    date_from = serializers.DateField(required=False)
+    date_to = serializers.DateField(required=False)
+
+    def validate(self, values):
+        date_from = values.get("date_from")
+        date_to = values.get("date_to")
+        if date_from is not None and date_to is not None and date_from > date_to:
+            raise serializers.ValidationError({"date_to": "End date cannot precede start date."})
+        return values
+
+
+class OrganizationChartQuerySerializer(serializers.Serializer):
+    department = serializers.IntegerField(min_value=1, required=False)
+    include_inactive = serializers.BooleanField(required=False)

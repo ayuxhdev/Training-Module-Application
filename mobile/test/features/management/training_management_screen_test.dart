@@ -496,6 +496,8 @@ void main() {
         );
         expect(find.bySemanticsLabel(RegExp('Course catalog')), findsOneWidget);
         await tester.scrollUntilVisible(find.text('Role requirements'), 150);
+        await tester.ensureVisible(find.text('Role requirements'));
+        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.text('Role requirements').hitTestable(), findsOneWidget);
       } finally {

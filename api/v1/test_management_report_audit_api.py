@@ -80,9 +80,11 @@ class ManagementReportAuditBoundaryTests(SimpleTestCase):
             self.assertEqual(self.request(view, user=account()).status_code, 403)
 
     def test_company_authority_uses_website_gate_without_role_name_requirement(self):
-        user = account("training.add_trainingassignment")
+        user = account("training.view_operational_reports")
         self.assertTrue(report_views.HasAssignmentReportAccess().has_permission(SimpleNamespace(user=user), None))
-        user.has_perm.assert_any_call("training.add_trainingassignment")
+        user.has_perm.assert_any_call("training.view_operational_reports")
+        assign_only = account("training.add_trainingassignment")
+        self.assertFalse(report_views.HasAssignmentReportAccess().has_permission(SimpleNamespace(user=assign_only), None))
 
     def test_report_manager_gate_requires_active_employee_and_reuses_website_policy(self):
         user = account()
@@ -113,7 +115,7 @@ class ManagementReportAuditBoundaryTests(SimpleTestCase):
             self.assertEqual(self.request(audit_views.AuditLogDetailView, user=account("audit.view_auditlog"), pk=999).status_code, 404)
 
     def test_all_report_and_audit_routes_are_read_only(self):
-        user = account("training.add_trainingassignment", "audit.view_auditlog")
+        user = account("training.view_operational_reports", "audit.view_auditlog")
         for view in (report_views.AssignmentReportView, report_views.AssignmentReportFiltersView,
                      audit_views.AuditLogListView, audit_views.AuditLogDetailView, audit_views.AuditLogFiltersView):
             for method in ("post", "put", "patch", "delete"):
@@ -121,7 +123,7 @@ class ManagementReportAuditBoundaryTests(SimpleTestCase):
                     self.assertEqual(self.request(view, user=user, method=method).status_code, 405)
 
     def test_invalid_queries_use_api_error_envelope_before_database_access(self):
-        user = account("training.add_trainingassignment", "audit.view_auditlog")
+        user = account("training.view_operational_reports", "audit.view_auditlog")
         for view, query in ((report_views.AssignmentReportView, "?overdue_only=invalid"),
                             (audit_views.AuditLogListView, "?start_date=invalid")):
             response = self.request(view, user=user, path="/" + query)
@@ -130,7 +132,7 @@ class ManagementReportAuditBoundaryTests(SimpleTestCase):
             self.assertTrue(response.data["error"]["fields"])
 
     def test_options_and_head_keep_read_only_permissions(self):
-        user = account("training.add_trainingassignment", "audit.view_auditlog")
+        user = account("training.view_operational_reports", "audit.view_auditlog")
         for view in (report_views.AssignmentReportFiltersView, audit_views.AuditLogFiltersView):
             self.assertEqual(self.request(view, user=user, method="options").status_code, 200)
             self.assertEqual(self.request(view, method="options").status_code, 401)
@@ -140,7 +142,7 @@ class ManagementReportAuditBoundaryTests(SimpleTestCase):
     def test_report_filters_preserve_each_collection_pagination(self):
         roles = [SimpleNamespace(pk=i, name=f"Role {i}") for i in range(25)]
         options = {"departments": [], "job_roles": roles, "trainings": [], "training_versions": []}
-        user = account("training.add_trainingassignment")
+        user = account("training.view_operational_reports")
         with patch.object(report_views, "assignment_report_options", return_value=options):
             response = self.request(report_views.AssignmentReportFiltersView, user=user,
                                     path="/api/v1/management/reports/assignments/filters/")

@@ -77,6 +77,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final managementCard = cardOf('Management access');
+      final developmentCard = cardOf('Development');
       final dashboardCard = cardOf('Company dashboard');
       final reportCard = cardOf('Assignment reports');
       final employeeCard = cardOf('Employee directory');
@@ -84,6 +85,7 @@ void main() {
       final jobRolesCard = cardOf('Job roles');
 
       expect(managementCard, findsOneWidget);
+      expect(developmentCard, findsOneWidget);
       expect(dashboardCard, findsOneWidget);
       expect(reportCard, findsOneWidget);
       expect(employeeCard, findsOneWidget);
@@ -91,13 +93,15 @@ void main() {
       expect(jobRolesCard, findsOneWidget);
 
       final managementRect = tester.getRect(managementCard);
+      final developmentRect = tester.getRect(developmentCard);
       final dashboardRect = tester.getRect(dashboardCard);
       final reportRect = tester.getRect(reportCard);
       final employeeRect = tester.getRect(employeeCard);
       final departmentsRect = tester.getRect(departmentsCard);
       final jobRolesRect = tester.getRect(jobRolesCard);
 
-      expect(dashboardRect.top - managementRect.bottom, AppSpacing.md);
+      expect(developmentRect.top - managementRect.bottom, AppSpacing.md);
+      expect(dashboardRect.top - developmentRect.bottom, AppSpacing.md);
       expect(reportRect.top - dashboardRect.bottom, AppSpacing.md);
       expect(employeeRect.top - reportRect.bottom, AppSpacing.md);
       expect(departmentsRect.top - employeeRect.bottom, AppSpacing.md);
@@ -125,6 +129,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final teamCard = cardOf('Team access');
+      final developmentCard = cardOf('Development');
       final dashboardCard = cardOf('Team dashboard');
       final reportCard = cardOf('Assignment reports');
       final teamAssignmentsCard = cardOf('Team Assignments');
@@ -133,6 +138,7 @@ void main() {
       final jobRolesCard = cardOf('Job roles');
 
       expect(teamCard, findsOneWidget);
+      expect(developmentCard, findsOneWidget);
       expect(dashboardCard, findsOneWidget);
       expect(reportCard, findsOneWidget);
       expect(teamAssignmentsCard, findsOneWidget);
@@ -141,6 +147,7 @@ void main() {
       expect(jobRolesCard, findsOneWidget);
 
       final teamRect = tester.getRect(teamCard);
+      final developmentRect = tester.getRect(developmentCard);
       final dashboardRect = tester.getRect(dashboardCard);
       final reportRect = tester.getRect(reportCard);
       final teamAssignmentsRect = tester.getRect(teamAssignmentsCard);
@@ -148,7 +155,8 @@ void main() {
       final departmentsRect = tester.getRect(departmentsCard);
       final jobRolesRect = tester.getRect(jobRolesCard);
 
-      expect(dashboardRect.top - teamRect.bottom, AppSpacing.md);
+      expect(developmentRect.top - teamRect.bottom, AppSpacing.md);
+      expect(dashboardRect.top - developmentRect.bottom, AppSpacing.md);
       expect(reportRect.top - dashboardRect.bottom, AppSpacing.md);
       expect(teamAssignmentsRect.top - reportRect.bottom, AppSpacing.md);
       expect(employeeRect.top - teamAssignmentsRect.bottom, AppSpacing.md);
@@ -179,18 +187,22 @@ void main() {
 
       final managementCard = cardOf('Management access');
       final teamCard = cardOf('Team access');
+      final developmentCard = cardOf('Development');
       final dashboardCard = cardOf('Company dashboard');
 
       expect(managementCard, findsOneWidget);
       expect(teamCard, findsOneWidget);
+      expect(developmentCard, findsOneWidget);
       expect(dashboardCard, findsOneWidget);
 
       final managementRect = tester.getRect(managementCard);
       final teamRect = tester.getRect(teamCard);
+      final developmentRect = tester.getRect(developmentCard);
       final dashboardRect = tester.getRect(dashboardCard);
 
       expect(teamRect.top - managementRect.bottom, AppSpacing.md);
-      expect(dashboardRect.top - teamRect.bottom, AppSpacing.md);
+      expect(developmentRect.top - teamRect.bottom, AppSpacing.md);
+      expect(dashboardRect.top - developmentRect.bottom, AppSpacing.md);
     },
   );
 
@@ -215,16 +227,19 @@ void main() {
         await tester.pumpAndSettle();
 
         final managementCard = cardOf('Management access');
+        final developmentCard = cardOf('Development');
         final dashboardCard = cardOf('Company dashboard');
         final reportCard = cardOf('Assignment reports');
         final employeeCard = cardOf('Employee directory');
 
         final managementRect = tester.getRect(managementCard);
+        final developmentRect = tester.getRect(developmentCard);
         final dashboardRect = tester.getRect(dashboardCard);
         final reportRect = tester.getRect(reportCard);
         final employeeRect = tester.getRect(employeeCard);
 
-        expect(dashboardRect.top - managementRect.bottom, AppSpacing.md);
+        expect(developmentRect.top - managementRect.bottom, AppSpacing.md);
+        expect(dashboardRect.top - developmentRect.bottom, AppSpacing.md);
         expect(reportRect.top - dashboardRect.bottom, AppSpacing.md);
         expect(employeeRect.top - reportRect.bottom, AppSpacing.md);
       },

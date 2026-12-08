@@ -1,5 +1,5 @@
 {% load i18n %}
-{% if learning.can_view_assignments or shell_role and shell_role != 'employee' %}
+{% if learning.can_view_assignments or shell_can_view_assignments or shell_can_view_assignment_report or shell_can_view_certificates or shell_can_view_assignments is None and shell_role and shell_role != 'employee' %}
   <section class="org-panel" aria-labelledby="employee-training-nav-heading">
     <header class="org-panel-heading">
       <h2 id="employee-training-nav-heading">{% translate "Training & assignments" %}</h2>
@@ -41,10 +41,14 @@
           </div>
         {% endif %}
       {% endif %}
-      {% if shell_role and shell_role != 'employee' %}
+      {% if shell_can_view_assignments or shell_can_view_assignment_report or shell_can_view_certificates or shell_can_view_assignments is None and shell_role and shell_role != 'employee' %}
         <div class="record-actions">
-          <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">{% translate "View team assignments" %}</a>
-          <a class="btn btn-secondary" href="{% url 'reports:assignment-report' %}">{% translate "View assignment report" %}</a>
+          {% if shell_can_view_assignments or shell_can_view_assignments is None and shell_role and shell_role != 'employee' %}
+            <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">{% translate "View team assignments" %}</a>
+          {% endif %}
+          {% if shell_can_view_assignment_report or shell_can_view_assignment_report is None and shell_role and shell_role != 'employee' %}
+            <a class="btn btn-secondary" href="{% url 'reports:assignment-report' %}">{% translate "View assignment report" %}</a>
+          {% endif %}
           {% if shell_can_view_certificates %}
             <a class="btn btn-secondary" href="{% url 'certifications:certificate-list' %}">{% translate "View certificates" %}</a>
           {% endif %}

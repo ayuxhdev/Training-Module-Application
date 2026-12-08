@@ -4,7 +4,12 @@ from django.db.models import BooleanField, Case, Value, When
 from django.utils import timezone
 
 from reports.forms import AssignmentReportFilterForm
-from reports.queries import assignment_queryset_for_user, overdue_assignments, overdue_condition
+from reports.queries import (
+    apply_period_filter,
+    detailed_assignment_queryset_for_user as assignment_queryset_for_user,
+    overdue_assignments,
+    overdue_condition,
+)
 
 
 def assignment_report_queryset(user, values):
@@ -20,6 +25,15 @@ def assignment_report_queryset(user, values):
     now = timezone.now()
     if values.get("overdue_only"):
         assignments = overdue_assignments(assignments, now)
+    if any(k in values for k in ("period", "date_from", "date_to", "date_basis")):
+        assignments, _bounds = apply_period_filter(
+            assignments,
+            period=values.get("period", ""),
+            date_from=values.get("date_from"),
+            date_to=values.get("date_to"),
+            date_basis=values.get("date_basis", "assigned_at"),
+            as_of=now,
+        )
     return assignments.select_related(
         "employee", "department_at_assignment", "job_role_at_assignment",
         "training_version__training", "certificate",

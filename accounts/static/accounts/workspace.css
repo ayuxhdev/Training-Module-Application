@@ -236,3 +236,93 @@ section:focus-visible,
   body { background: white; }
   .page-content { padding: 0; }
 }
+
+.department-summary-table {
+  table-layout: auto;
+  min-width: 56rem;
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.department-summary-table th,
+.department-summary-table td {
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.org-chart-scroll {
+  padding-block: var(--space-2);
+}
+
+.org-chart-tree,
+.org-chart-children {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.org-chart-tree {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.org-chart-children {
+  margin-top: var(--space-3);
+  margin-inline-start: clamp(0.75rem, 2.5vw, 1.75rem);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--color-border-strong, var(--color-border));
+  display: grid;
+  gap: var(--space-3);
+}
+
+.org-chart-card {
+  border: var(--border-subtle);
+  border-radius: var(--radius-md, var(--radius-lg));
+  background: var(--color-surface);
+  padding: var(--space-3) var(--space-4);
+  display: grid;
+  gap: var(--space-2);
+  max-width: 44rem;
+}
+
+.org-chart-card.is-inactive {
+  opacity: 0.78;
+}
+
+.org-chart-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.org-chart-name {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.org-chart-meta {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.org-chart-meta > div {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.org-chart-meta dt {
+  color: var(--color-text-muted);
+}
+
+.org-chart-meta dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.org-chart-toggle {
+  justify-self: start;
+}

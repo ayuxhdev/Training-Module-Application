@@ -14,6 +14,7 @@ from .views import (
     JobRoleListView,
     JobRoleUpdateView,
     deactivate_employee,
+    organization_chart,
 )
 
 app_name = "organization"
@@ -32,6 +33,7 @@ urlpatterns = [
     path("performance/configuration/<slug:section>/<int:pk>/", performance_views.configuration_edit,
          name="performance-configuration-edit"),
     path("employees/", EmployeeListView.as_view(), name="employee-list"),
+    path("org-chart/", organization_chart, name="org-chart"),
     path("employees/new/", EmployeeCreateView.as_view(), name="employee-create"),
     path("employees/<int:pk>/", EmployeeDetailView.as_view(), name="employee-detail"),
     path("employees/<int:pk>/edit/", EmployeeUpdateView.as_view(), name="employee-update"),

@@ -1725,3 +1725,492 @@ msgstr "पड़ाव हटाएँ"
 
 msgid "You do not have permission to copy this version's practical checklist or feedback questions."
 msgstr "आपको इस संस्करण की व्यावहारिक जाँचसूची या प्रतिक्रिया के प्रश्नों की प्रतिलिपि बनाने की अनुमति नहीं है।"
+
+msgid "%(completed)s of %(total)s completed"
+msgstr "%(total)s में से %(completed)s पूर्ण"
+
+msgid "%(total)s employees shown"
+msgstr "%(total)s कर्मचारी दिखाए गए"
+
+msgid "Access mode:"
+msgstr "पहुंच मोड:"
+
+msgid "Action Required"
+msgstr "आवश्यक कार्रवाई"
+
+msgid "Actions"
+msgstr "कार्रवाई"
+
+msgid "Active"
+msgstr "सक्रिय"
+
+msgid "Add employee"
+msgstr "कर्मचारी जोड़ें"
+
+msgid "All dates"
+msgstr "सभी तिथियाँ"
+
+msgid "All departments"
+msgstr "सभी विभाग"
+
+msgid "All statuses"
+msgstr "सभी स्थितियाँ"
+
+msgid "Apply period"
+msgstr "अवधि लागू करें"
+
+msgid "Assessment"
+msgstr "मूल्यांकन"
+
+msgid "Assessment results"
+msgstr "मूल्यांकन परिणाम"
+
+msgid "Assigned"
+msgstr "आवंटित"
+
+msgid "Assigned date"
+msgstr "आवंटन तिथि"
+
+msgid "Assignment metrics are grouped by historical department at assignment; active headcount reflects current department membership."
+msgstr "आवंटन आंकड़े आवंटन के समय के ऐतिहासिक विभाग के अनुसार समूहीकृत हैं; सक्रिय कर्मचारी संख्या वर्तमान विभाग सदस्यता दर्शाती है।"
+
+msgid "Assignment report"
+msgstr "आवंटन रिपोर्ट"
+
+msgid "Assignment results"
+msgstr "आवंटन परिणाम"
+
+msgid "Assignments"
+msgstr "आवंटन"
+
+msgid "Audit log"
+msgstr "ऑडिट लॉग"
+
+msgid "Breadcrumb"
+msgstr "नेविगेशन पथ"
+
+msgid "Certificate"
+msgstr "प्रमाणपत्र"
+
+msgid "Certificate number"
+msgstr "प्रमाणपत्र संख्या"
+
+msgid "Certificate signatures"
+msgstr "प्रमाणपत्र हस्ताक्षर"
+
+msgid "Certificates"
+msgstr "प्रमाणपत्र"
+
+msgid "Clear filters"
+msgstr "फ़िल्टर साफ़ करें"
+
+msgid "Close navigation menu"
+msgstr "नेविगेशन मेनू बंद करें"
+
+msgid "Collapse all"
+msgstr "सभी समेटें"
+
+msgid "Company dashboard"
+msgstr "कंपनी डैशबोर्ड"
+
+msgid "Company workforce overview"
+msgstr "कंपनी कार्यबल अवलोकन"
+
+msgid "Company workspace"
+msgstr "कंपनी कार्यक्षेत्र"
+
+msgid "Company-wide aggregate compliance indicators across departments. Individual employee operational detail is excluded."
+msgstr "विभागों में कंपनी-व्यापी समग्र अनुपालन संकेतक। व्यक्तिगत कर्मचारी परिचालन विवरण शामिल नहीं है।"
+
+msgid "Company-wide department aggregates based on historical department at assignment."
+msgstr "आवंटन के समय के ऐतिहासिक विभाग पर आधारित कंपनी-व्यापी विभागवार सारांश।"
+
+msgid "Company-wide organization hierarchy"
+msgstr "कंपनी-व्यापी संगठन पदानुक्रम"
+
+msgid "Company-wide training activity and workforce indicators"
+msgstr "कंपनी-व्यापी प्रशिक्षण गतिविधि और कार्यबल संकेतक"
+
+msgid "Completed date"
+msgstr "पूर्ण तिथि"
+
+msgid "Completion (%)"
+msgstr "पूर्णता (%)"
+
+msgid "Continue training"
+msgstr "प्रशिक्षण जारी रखें"
+
+msgid "Current active headcount"
+msgstr "वर्तमान सक्रिय कर्मचारी संख्या"
+
+msgid "Current employee headcount, active departments, published trainings, and issued certificates."
+msgstr "वर्तमान कर्मचारी संख्या, सक्रिय विभाग, प्रकाशित प्रशिक्षण और जारी प्रमाणपत्र।"
+
+msgid "Curriculum"
+msgstr "पाठ्यक्रम"
+
+msgid "Custom range"
+msgstr "कस्टम अवधि"
+
+msgid "Dashboard"
+msgstr "डैशबोर्ड"
+
+msgid "Date basis"
+msgstr "तिथि आधार"
+
+msgid "Date joined"
+msgstr "कार्यभार ग्रहण तिथि"
+
+msgid "Deactivate employee"
+msgstr "कर्मचारी को निष्क्रिय करें"
+
+msgid "Deadline"
+msgstr "समय सीमा"
+
+msgid "Department summary"
+msgstr "विभागवार सारांश"
+
+msgid "Departmental compliance summary"
+msgstr "विभागवार अनुपालन सारांश"
+
+msgid "Departmental summary within your authorized reporting team."
+msgstr "आपकी अधिकृत रिपोर्टिंग टीम के भीतर विभागवार सारांश।"
+
+msgid "Departments"
+msgstr "विभाग"
+
+msgid "Designation"
+msgstr "पदनाम"
+
+msgid "Direct reports"
+msgstr "सीधे अधीनस्थ"
+
+msgid "Direct reports in scope"
+msgstr "दायरे में सीधे अधीनस्थ"
+
+msgid "Download CSV"
+msgstr "CSV डाउनलोड करें"
+
+msgid "Download the departmental compliance summary as a CSV file"
+msgstr "विभागवार अनुपालन सारांश को CSV फ़ाइल के रूप में डाउनलोड करें"
+
+msgid "Due"
+msgstr "देय"
+
+msgid "Due date"
+msgstr "देय तिथि"
+
+msgid "Edit"
+msgstr "संपादित करें"
+
+msgid "Edit employee"
+msgstr "कर्मचारी संपादित करें"
+
+msgid "Employee directory"
+msgstr "कर्मचारी निर्देशिका"
+
+msgid "Employee profiles and reporting relationships"
+msgstr "कर्मचारी प्रोफ़ाइल और रिपोर्टिंग संबंध"
+
+msgid "Employees"
+msgstr "कर्मचारी"
+
+msgid "Employees with incomplete training"
+msgstr "अधूरे प्रशिक्षण वाले कर्मचारी"
+
+msgid "End date cannot precede start date."
+msgstr "समाप्ति तिथि प्रारंभ तिथि से पहले नहीं हो सकती।"
+
+msgid "Exam evaluations"
+msgstr "परीक्षा मूल्यांकन"
+
+msgid "Executive dashboard"
+msgstr "कार्यकारी डैशबोर्ड"
+
+msgid "Executive quick actions"
+msgstr "कार्यकारी त्वरित कार्रवाइयाँ"
+
+msgid "Executive workspace"
+msgstr "कार्यकारी कार्यक्षेत्र"
+
+msgid "Expand all"
+msgstr "सभी खोलें"
+
+msgid "Export summary CSV"
+msgstr "सारांश CSV निर्यात करें"
+
+msgid "Filter assignment metrics by assigned date (default), deadline, or completion date. Current active employee headcount remains separate from historical assignment periods."
+msgstr "आवंटन आंकड़ों को आवंटन तिथि (डिफ़ॉल्ट), समय सीमा या पूर्ण तिथि के अनुसार फ़िल्टर करें। वर्तमान सक्रिय कर्मचारी संख्या ऐतिहासिक आवंटन अवधि से अलग रहती है।"
+
+msgid "Filter assignments"
+msgstr "आवंटन फ़िल्टर करें"
+
+msgid "Filter organization chart"
+msgstr "संगठन चार्ट फ़िल्टर करें"
+
+msgid "From date"
+msgstr "प्रारंभ तिथि"
+
+msgid "HR dashboard"
+msgstr "HR डैशबोर्ड"
+
+msgid "HR operational dashboard"
+msgstr "HR परिचालन डैशबोर्ड"
+
+msgid "HR operational quick actions"
+msgstr "HR परिचालन त्वरित कार्रवाइयाँ"
+
+msgid "HR operations workspace"
+msgstr "HR परिचालन कार्यक्षेत्र"
+
+msgid "In progress"
+msgstr "प्रगति पर"
+
+msgid "In-person training"
+msgstr "प्रत्यक्ष प्रशिक्षण"
+
+msgid "Inactive"
+msgstr "निष्क्रिय"
+
+msgid "Include inactive employees"
+msgstr "निष्क्रिय कर्मचारी शामिल करें"
+
+msgid "Incomplete assignments"
+msgstr "अधूरे आवंटन"
+
+msgid "Issue date"
+msgstr "जारी करने की तिथि"
+
+msgid "Issued"
+msgstr "जारी किया गया"
+
+msgid "Job roles"
+msgstr "कार्य भूमिकाएँ"
+
+msgid "Last 30 days"
+msgstr "पिछले 30 दिन"
+
+msgid "Last 7 days"
+msgstr "पिछले 7 दिन"
+
+msgid "Last 90 days"
+msgstr "पिछले 90 दिन"
+
+msgid "Log out"
+msgstr "लॉग आउट"
+
+msgid "MD executive dashboard"
+msgstr "MD कार्यकारी डैशबोर्ड"
+
+msgid "Management"
+msgstr "प्रबंधन"
+
+msgid "Menu"
+msgstr "मेनू"
+
+msgid "My training"
+msgstr "मेरा प्रशिक्षण"
+
+msgid "Next page"
+msgstr "अगला पृष्ठ"
+
+msgid "No"
+msgstr "नहीं"
+
+msgid "No active employees currently have incomplete training."
+msgstr "वर्तमान में किसी भी सक्रिय कर्मचारी का प्रशिक्षण अधूरा नहीं है।"
+
+msgid "No deadline"
+msgstr "कोई समय सीमा नहीं"
+
+msgid "No departmental metrics are available for the selected scope and period."
+msgstr "चयनित दायरे और अवधि के लिए कोई विभागवार आंकड़े उपलब्ध नहीं हैं।"
+
+msgid "No employees match the selected organization chart filters within your scope."
+msgstr "आपके दायरे में चयनित संगठन चार्ट फ़िल्टर से कोई कर्मचारी मेल नहीं खाता।"
+
+msgid "Not issued"
+msgstr "जारी नहीं हुआ"
+
+msgid "Notifications"
+msgstr "सूचनाएँ"
+
+msgid "Operational compliance oversight, departmental breakdown, incomplete employee queues, and recent assessment failures."
+msgstr "परिचालन अनुपालन निगरानी, विभागवार विवरण, अधूरे प्रशिक्षण वाले कर्मचारी और हालिया मूल्यांकन असफलताएँ।"
+
+msgid "Organization chart"
+msgstr "संगठन चार्ट"
+
+msgid "Organization chart tree"
+msgstr "संगठन चार्ट वृक्ष"
+
+msgid "Overdue"
+msgstr "अतिदेय"
+
+msgid "Overdue assignments"
+msgstr "अतिदेय आवंटन"
+
+msgid "Overdue only"
+msgstr "केवल अतिदेय"
+
+msgid "Performance"
+msgstr "प्रदर्शन"
+
+msgid "Performance and TNI"
+msgstr "प्रदर्शन और प्रशिक्षण आवश्यकता"
+
+msgid "Period"
+msgstr "अवधि"
+
+msgid "Physical sessions"
+msgstr "प्रत्यक्ष सत्र"
+
+msgid "Please review the reporting period filters and correct any errors."
+msgstr "कृपया रिपोर्टिंग अवधि फ़िल्टर की समीक्षा करें और त्रुटियाँ सुधारें।"
+
+msgid "Previous page"
+msgstr "पिछला पृष्ठ"
+
+msgid "Primary navigation"
+msgstr "मुख्य नेविगेशन"
+
+msgid "Profile"
+msgstr "प्रोफ़ाइल"
+
+msgid "Question bank"
+msgstr "प्रश्न बैंक"
+
+msgid "Recent Certificates"
+msgstr "हाल के प्रमाणपत्र"
+
+msgid "Recent assessment results"
+msgstr "हालिया मूल्यांकन परिणाम"
+
+msgid "Reporting"
+msgstr "रिपोर्टिंग"
+
+msgid "Reporting hierarchy derived directly from current reporting-manager relationships."
+msgstr "रिपोर्टिंग पदानुक्रम सीधे वर्तमान रिपोर्टिंग-प्रबंधक संबंधों से लिया गया है।"
+
+msgid "Reporting manager"
+msgstr "रिपोर्टिंग प्रबंधक"
+
+msgid "Reporting period"
+msgstr "रिपोर्टिंग अवधि"
+
+msgid "Reporting tree"
+msgstr "रिपोर्टिंग वृक्ष"
+
+msgid "Reset period"
+msgstr "अवधि रीसेट करें"
+
+msgid "Review training assignments across the company."
+msgstr "कंपनी भर में प्रशिक्षण आवंटनों की समीक्षा करें।"
+
+msgid "Review training assignments within your authorized reporting team."
+msgstr "अपनी अधिकृत रिपोर्टिंग टीम के भीतर प्रशिक्षण आवंटनों की समीक्षा करें।"
+
+msgid "Revoked"
+msgstr "निरस्त"
+
+msgid "Scope:"
+msgstr "दायरा:"
+
+msgid "Score"
+msgstr "अंक"
+
+msgid "Select a valid date basis."
+msgstr "एक मान्य तिथि आधार चुनें।"
+
+msgid "Select a valid department filter."
+msgstr "एक मान्य विभाग फ़िल्टर चुनें।"
+
+msgid "Select a valid reporting period."
+msgstr "एक मान्य रिपोर्टिंग अवधि चुनें।"
+
+msgid "Signed in as"
+msgstr "लॉग इन उपयोगकर्ता"
+
+msgid "Skip to content"
+msgstr "मुख्य सामग्री पर जाएँ"
+
+msgid "Start training"
+msgstr "प्रशिक्षण शुरू करें"
+
+msgid "Submitted"
+msgstr "जमा किया गया"
+
+msgid "System"
+msgstr "सिस्टम"
+
+msgid "System Administration"
+msgstr "सिस्टम प्रशासन"
+
+msgid "Team assignments"
+msgstr "टीम आवंटन"
+
+msgid "Team dashboard"
+msgstr "टीम डैशबोर्ड"
+
+msgid "Team workspace"
+msgstr "टीम कार्यक्षेत्र"
+
+msgid "To date"
+msgstr "समाप्ति तिथि"
+
+msgid "Toggle primary navigation"
+msgstr "मुख्य नेविगेशन टॉगल करें"
+
+msgid "Toggle reports (%(count)s)"
+msgstr "अधीनस्थ दिखाएँ/छुपाएँ (%(count)s)"
+
+msgid "Total"
+msgstr "कुल"
+
+msgid "Total assignments"
+msgstr "कुल आवंटन"
+
+msgid "Training activity and progress within your reporting scope"
+msgstr "आपके रिपोर्टिंग दायरे में प्रशिक्षण गतिविधि और प्रगति"
+
+msgid "Training workspace"
+msgstr "प्रशिक्षण कार्यक्षेत्र"
+
+msgid "Version"
+msgstr "संस्करण"
+
+msgid "View"
+msgstr "देखें"
+
+msgid "View certificate"
+msgstr "प्रमाणपत्र देखें"
+
+msgid "Welcome back, %(learner_name)s"
+msgstr "वापसी पर स्वागत है, %(learner_name)s"
+
+msgid "Workspace"
+msgstr "कार्यक्षेत्र"
+
+msgid "Year to date"
+msgstr "वर्ष आरंभ से आज तक"
+
+msgid "Your reporting hierarchy"
+msgstr "आपका रिपोर्टिंग पदानुक्रम"
+
+msgid "assignments and active team headcount within your reporting hierarchy."
+msgstr "आपके रिपोर्टिंग पदानुक्रम के भीतर आवंटन और सक्रिय टीम संख्या।"
+
+msgid "company-wide aggregate summaries only."
+msgstr "केवल कंपनी-व्यापी समग्र सारांश।"
+
+msgid "company-wide aggregate summary only."
+msgstr "केवल कंपनी-व्यापी समग्र सारांश।"
+
+msgid "company-wide operational oversight (excluding private employee profile records unless separately authorized)."
+msgstr "कंपनी-व्यापी परिचालन निगरानी (अलग से अधिकृत न होने तक निजी कर्मचारी प्रोफ़ाइल रिकॉर्ड को छोड़कर)।"
+
+msgid "company-wide organization hierarchy"
+msgstr "कंपनी-व्यापी संगठन पदानुक्रम"
+
+msgid "your authorized reporting hierarchy (superiors outside your scope are excluded)"
+msgstr "आपका अधिकृत रिपोर्टिंग पदानुक्रम (आपके दायरे से बाहर के वरिष्ठ शामिल नहीं हैं)"

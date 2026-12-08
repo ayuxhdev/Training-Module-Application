@@ -62,12 +62,15 @@ class WorkspaceScreen extends ConsumerWidget {
               ),
             ),
           if (identity.canLearn || identity.canManage || identity.canViewTeam)
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.timeline),
-                title: const LocalizedText('Development'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/development'),
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: Card(
+                child: ListTile(
+                  leading: const Icon(Icons.timeline),
+                  title: const LocalizedText('Development'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/development'),
+                ),
               ),
             ),
           if (canViewManagementDashboard(identity))
@@ -77,7 +80,12 @@ class WorkspaceScreen extends ConsumerWidget {
                 child: ListTile(
                   leading: const Icon(Icons.dashboard_outlined),
                   title: Text(
-                    identity.capabilities.contains('company_dashboard')
+                    !identity.capabilities.contains('company_dashboard') &&
+                            identity.capabilities.contains(
+                              'company_aggregate_dashboard',
+                            )
+                        ? 'Executive dashboard'
+                        : identity.capabilities.contains('company_dashboard')
                         ? 'Company dashboard'
                         : 'Team dashboard',
                   ),
@@ -146,6 +154,22 @@ class WorkspaceScreen extends ConsumerWidget {
                 ),
               ),
             ),
+          if (identity.capabilities.contains('departmental_summary') ||
+              identity.capabilities.contains('company_aggregate_dashboard'))
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: Card(
+                child: ListTile(
+                  leading: const Icon(Icons.bar_chart_outlined),
+                  title: const LocalizedText('Department summary'),
+                  subtitle: const Text(
+                    'Departmental training completion metrics and period trends.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/workspace/reports/departments'),
+                ),
+              ),
+            ),
           if (canViewAuditLogs(identity))
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -170,6 +194,21 @@ class WorkspaceScreen extends ConsumerWidget {
                   title: const LocalizedText('Employee directory'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push('/workspace/employees'),
+                ),
+              ),
+            ),
+          if (canViewOrganizationChart(identity))
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: Card(
+                child: ListTile(
+                  leading: const Icon(Icons.account_tree_outlined),
+                  title: const LocalizedText('Organization chart'),
+                  subtitle: const Text(
+                    'Visual reporting hierarchy across teams.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/workspace/org-chart'),
                 ),
               ),
             ),

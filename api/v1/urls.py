@@ -27,7 +27,7 @@ from .training_management_views import (
 from .management_views import (
     DepartmentReferenceUpdateView, DepartmentReferenceView, EmployeeDeactivationView,
     EmployeeDirectoryDetailView, EmployeeDirectoryView,
-    JobRoleReferenceUpdateView, JobRoleReferenceView, ManagementDashboardView,
+    JobRoleReferenceUpdateView, JobRoleReferenceView, ManagementDashboardView, OrganizationChartView,
 )
 from .certificate_views import AssignmentCertificateView, CertificateDetailView, CertificateListView, CertificatePDFView
 from .language_views import LanguagePreferenceView
@@ -36,6 +36,7 @@ from .certificate_management_views import (
 )
 from .assignment_report_views import (
     AssignmentReportExportView, AssignmentReportFiltersView, AssignmentReportView,
+    DepartmentSummaryExportView, DepartmentSummaryReportView,
 )
 from .management_audit_views import AuditLogDetailView, AuditLogFiltersView, AuditLogListView
 from .notification_views import (
@@ -76,6 +77,7 @@ urlpatterns = [
     path("language-preference/", LanguagePreferenceView.as_view(), name="language-preference"),
     path("dashboard/", EmployeeDashboardView.as_view(), name="dashboard"),
     path("management/dashboard/", ManagementDashboardView.as_view(), name="management-dashboard"),
+    path("management/org-chart/", OrganizationChartView.as_view(), name="management-org-chart"),
     path("management/trainings/", TrainingCatalogView.as_view(), name="management-trainings"),
     path("management/trainings/<int:pk>/", TrainingCatalogDetailView.as_view(), name="management-training-detail"),
     path("management/trainings/<int:pk>/versions/", TrainingVersionHistoryView.as_view(), name="management-training-history"),
@@ -117,6 +119,8 @@ urlpatterns = [
     path("notifications/read-all/", NotificationReadAllView.as_view(), name="notification-read-all"),
     path("notifications/<int:notification_id>/read/", NotificationReadView.as_view(), name="notification-read"),
     path("management/certificates/", CertificateManagementListView.as_view(), name="management-certificates"),
+    path("management/reports/departments/", DepartmentSummaryReportView.as_view(), name="management-department-summary"),
+    path("management/reports/departments/export/", DepartmentSummaryExportView.as_view(), name="management-department-summary-export"),
     path("management/reports/assignments/", AssignmentReportView.as_view(), name="management-assignment-report"),
     path("management/reports/assignments/export/", AssignmentReportExportView.as_view(), name="management-assignment-report-export"),
     path("management/reports/assignments/filters/", AssignmentReportFiltersView.as_view(), name="management-assignment-report-filters"),

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load static i18n %}
+{% block title %}{% translate "Organization chart" %} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
+    <ol class="breadcrumbs">
+      <li><a href="{% url 'reports:dashboard' %}">{% translate "Dashboard" %}</a></li>
+      <li aria-current="page">{% translate "Organization chart" %}</li>
+    </ol>
+  </nav>
+  <header class="page-header">
+    <div class="page-header-main">
+      <h1>{% translate "Organization chart" %}</h1>
+      <p class="muted">{% translate "Reporting hierarchy derived directly from current reporting-manager relationships." %}</p>
+    </div>
+    <div class="page-header-actions">
+      {% if perms.organization.view_employee %}
+        <a class="btn btn-secondary" href="{% url 'organization:employee-list' %}">{% translate "Employee directory" %}</a>
+      {% endif %}
+      {% if shell_can_view_departmental_summary %}
+        <a class="btn btn-secondary" href="{% url 'reports:department-summary' %}">{% translate "Department summary" %}</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <p class="catalog-notice">
+    <strong>{% translate "Scope:" %}</strong>
+    {% if chart.scope == "company" %}
+      {% translate "company-wide organization hierarchy" %}
+    {% else %}
+      {% translate "your authorized reporting hierarchy (superiors outside your scope are excluded)" %}
+    {% endif %}
+    &middot; {% blocktranslate with total=chart.total_nodes %}{{ total }} employees shown{% endblocktranslate %}
+  </p>
+
+  <section class="org-panel" aria-labelledby="org-chart-filter-heading">
+    <header class="org-panel-heading">
+      <div class="management-section-copy">
+        <h2 id="org-chart-filter-heading">{% translate "Filter organization chart" %}</h2>
+      </div>
+      {% if chart.roots %}
+        <div class="record-actions">
+          <button type="button" class="btn btn-secondary" data-org-expand-all>{% translate "Expand all" %}</button>
+          <button type="button" class="btn btn-secondary" data-org-collapse-all>{% translate "Collapse all" %}</button>
+        </div>
+      {% endif %}
+    </header>
+    <form method="get" action="{% url 'organization:org-chart' %}" class="form-stack catalog-form">
+      {% if invalid_department %}
+        <p class="catalog-validation" role="alert">{% translate "Select a valid department filter." %}</p>
+      {% endif %}
+      <div class="catalog-fields report-filters">
+        <div>
+          <label for="id_org_chart_department">{% translate "Department" %}</label>
+          <select id="id_org_chart_department" name="department">
+            <option value="">{% translate "All departments" %}</option>
+            {% for dept in departments %}
+              <option value="{{ dept.pk }}"{% if selected_department_id == dept.pk %} selected{% endif %}>{{ dept.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% if chart.can_include_inactive %}
+          <div class="report-checkbox-field">
+            <label class="report-checkbox-control" for="id_org_chart_inactive">
+              <input id="id_org_chart_inactive" type="checkbox" name="include_inactive" value="1"{% if chart.include_inactive %} checked{% endif %}>
+              <span>{% translate "Include inactive employees" %}</span>
+            </label>
+          </div>
+        {% endif %}
+      </div>
+      <div class="catalog-form-actions">
+        <button class="btn btn-primary" type="submit">{% translate "Apply filters" %}</button>
+        <a class="btn btn-secondary" href="{% url 'organization:org-chart' %}">{% translate "Clear filters" %}</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="org-panel" aria-labelledby="org-chart-tree-heading">
+    <header class="org-panel-heading">
+      <h2 id="org-chart-tree-heading">{% translate "Reporting tree" %}</h2>
+    </header>
+    <div class="org-panel-body">
+      {% if chart.roots %}
+        <div class="table-scroll org-chart-scroll" role="region" aria-label="{% translate 'Organization chart tree' %}" tabindex="0">
+          <ul class="org-chart-tree" role="tree" data-org-chart-root>
+            {% for root in chart.roots %}
+              {% include "organization/components/org_chart_node.html" with node=root %}
+            {% endfor %}
+          </ul>
+        </div>
+      {% else %}
+        <p class="dashboard-panel-empty">{% translate "No employees match the selected organization chart filters within your scope." %}</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+<script src="{% static 'organization/org_chart.js' %}" defer></script>
+{% endblock %}

@@ -30,9 +30,23 @@
     {% if perms.organization.view_employee %}
       <a class="btn btn-secondary" href="{% url 'organization:employee-list' %}">{% translate "Employee directory" %}</a>
     {% endif %}
-    <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">{% translate "Team assignments" %}</a>
-    <a class="btn btn-secondary" href="{% url 'reports:assignment-report' %}">{% translate "Assignment report" %}</a>
+    {% if can_view_org_chart %}
+      <a class="btn btn-secondary" href="{% url 'organization:org-chart' %}">{% translate "Organization chart" %}</a>
+    {% endif %}
+    {% if can_view_assignments or can_view_assignments is None %}
+      <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">{% translate "Team assignments" %}</a>
+    {% endif %}
+    {% if can_view_departmental_summary %}
+      <a class="btn btn-secondary" href="{% url 'reports:department-summary' %}{% if period_query %}?{{ period_query }}{% endif %}">{% translate "Department summary" %}</a>
+    {% endif %}
+    {% if can_view_report or can_view_report is None %}
+      <a class="btn btn-secondary" href="{% url 'reports:assignment-report' %}{% if period_query %}?{{ period_query }}{% endif %}">{% translate "Assignment report" %}</a>
+    {% endif %}
   </nav>
+
+  {% if period_form %}
+    {% include "reports/components/period_filter_bar.html" with period_action=request.path period_clear_url=request.path %}
+  {% endif %}
 
   <section class="dashboard-section" aria-labelledby="dashboard-overview-heading">
     <div class="management-section-copy">
@@ -58,6 +72,10 @@
     {% include "reports/components/assignment_summary.html" %}
     {% include "reports/components/recent_failures.html" %}
   </div>
+
+  {% if department_summaries is not None %}
+    {% include "reports/components/department_summary_table.html" with summary_query=period_query %}
+  {% endif %}
 
   {% if role == "manager" %}
     <section class="dashboard-panel dashboard-section" aria-labelledby="incomplete-employees-heading">

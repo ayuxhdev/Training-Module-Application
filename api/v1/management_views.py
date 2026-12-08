@@ -18,20 +18,28 @@ from audit.services import audit_snapshot, record_event
 from certifications.models import Certificate
 from organization.forms import may_manage_linked_user
 from organization.models import Department, Employee, JobRole
+from organization.org_chart import (
+    build_organization_chart, can_view_inactive_chart_nodes, can_view_organization_chart, org_chart_department_options,
+)
 from organization.views import (
     _lock_employee_mutation_users, _lock_employee_references, _lock_reporting_hierarchy,
-    can_manage, employee_scope,
+    can_view_company_directory, employee_scope,
 )
 from reports.queries import (
-    assignment_metrics, assignment_queryset_for_user, dashboard_role,
+    apply_period_filter, assignment_metrics, assignment_queryset_for_user,
+    can_export_assignment_reports, can_export_departmental_summary,
+    can_view_detailed_assignment_reports, can_view_operational_reports,
+    dashboard_mode, dashboard_role, departmental_summary_rows,
     incomplete_employee_rows, published_training_count, recent_attempts,
+    report_employee_scope,
 )
-from training.views import assignment_scope
 
 from .management_serializers import (
-    DepartmentWriteSerializer, EmployeeCreateSerializer, EmployeeDeactivationSerializer,
-    EmployeeDirectoryDetailSerializer, EmployeeDirectoryFilterSerializer, EmployeeDirectorySerializer,
-    EmployeeProfileWriteSerializer, JobRoleWriteSerializer, ManagementDashboardSerializer, OrganizationReferenceSerializer,
+    DashboardPeriodQuerySerializer, DepartmentWriteSerializer, EmployeeCreateSerializer,
+    EmployeeDeactivationSerializer, EmployeeDirectoryDetailSerializer,
+    EmployeeDirectoryFilterSerializer, EmployeeDirectorySerializer,
+    EmployeeProfileWriteSerializer, JobRoleWriteSerializer,
+    ManagementDashboardSerializer, OrganizationChartQuerySerializer, OrganizationReferenceSerializer,
 )
 
 
@@ -52,7 +60,7 @@ class EmployeeDirectoryMixin(OrganizationReadMixin):
     def get_queryset(self):
         user = self.request.user
         employees = Employee.objects.select_related("department", "job_role", "reporting_manager", "user")
-        if not can_manage(user):
+        if not can_view_company_directory(user):
             employees = employees.filter(pk__in=employee_scope(user).values("pk"))
         return employees.order_by("display_name", "pk")
 
@@ -330,12 +338,58 @@ class ManagementDashboardView(APIView):
         role = dashboard_role(request.user)
         if role not in ("company", "manager"):
             raise PermissionDenied
+        raw_period = {
+            key: value
+            for key in ("date_basis", "period", "date_from", "date_to")
+            if (value := request.query_params.get(key)) is not None and value.strip() != ""
+        }
+        query = DashboardPeriodQuerySerializer(data=raw_period)
+        query.is_valid(raise_exception=True)
+        filters = query.validated_data
+
         now = timezone.now()
         assignments = assignment_queryset_for_user(request.user)
+        if filters:
+            assignments, _bounds = apply_period_filter(
+                assignments,
+                period=filters.get("period", ""),
+                date_from=filters.get("date_from"),
+                date_to=filters.get("date_to"),
+                date_basis=filters.get("date_basis", "assigned_at"),
+                as_of=now,
+            )
+
+        web_mode = dashboard_mode(request.user)
+        if web_mode == "md":
+            api_mode = "executive"
+        elif role == "company":
+            api_mode = "operational"
+        else:
+            api_mode = "team"
+
+        is_operational = role == "company" and can_view_operational_reports(request.user)
+        scoped_employees = report_employee_scope(request.user)
+        department_summaries = departmental_summary_rows(
+            assignments,
+            scoped_employees=scoped_employees,
+            include_all_departments=(role == "company"),
+            as_of=now,
+        )
+
         payload = {
             "scope": "company" if role == "company" else "team",
+            "dashboard_mode": api_mode,
+            "can_view_detailed_reports": can_view_detailed_assignment_reports(request.user),
+            "can_export_reports": can_export_assignment_reports(request.user),
+            "can_export_summary": can_export_departmental_summary(request.user),
+            "can_view_org_chart": can_view_organization_chart(request.user),
             "metrics": assignment_metrics(assignments, now),
-            "recent_failures": recent_attempts(assignments, failures_only=True),
+            "department_summaries": department_summaries,
+            "recent_failures": (
+                recent_attempts(assignments, failures_only=True)
+                if (is_operational or role == "manager")
+                else []
+            ),
             "incomplete_employees": [],
         }
         if role == "company":
@@ -345,11 +399,48 @@ class ManagementDashboardView(APIView):
                 "published_training_count": published_training_count(),
                 "certificates_issued": Certificate.objects.count(),
             }
+            if is_operational and web_mode == "hr":
+                payload["incomplete_employees"] = incomplete_employee_rows(Employee.objects.all(), now)
         else:
-            employees = assignment_scope(request.user)
             payload["summary"] = {
-                "employees_in_scope": employees.filter(is_active=True).count(),
+                "employees_in_scope": scoped_employees.filter(is_active=True).count(),
                 "certificates_issued": Certificate.objects.filter(assignment__in=assignments).count(),
             }
-            payload["incomplete_employees"] = incomplete_employee_rows(employees, now)
+            payload["incomplete_employees"] = incomplete_employee_rows(scoped_employees, now)
         return Response(ManagementDashboardSerializer(payload).data)
+
+
+class OrganizationChartView(APIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated, IsMobileAccount]
+    http_method_names = ["get", "head", "options"]
+
+    def get(self, request):
+        if not can_view_organization_chart(request.user):
+            raise PermissionDenied
+        raw = {
+            key: value
+            for key in ("department", "include_inactive")
+            if (value := request.query_params.get(key)) is not None and value.strip() != ""
+        }
+        query = OrganizationChartQuerySerializer(data=raw)
+        query.is_valid(raise_exception=True)
+        filters = query.validated_data
+        include_inactive = bool(filters.get("include_inactive")) and can_view_inactive_chart_nodes(request.user)
+        chart = build_organization_chart(
+            request.user,
+            department_id=filters.get("department"),
+            include_inactive=include_inactive,
+        )
+        departments = [
+            {"id": d.pk, "code": d.code, "name": d.name}
+            for d in org_chart_department_options(request.user)
+        ]
+        return Response({
+            "scope": chart["scope"],
+            "include_inactive": chart["include_inactive"],
+            "can_include_inactive": chart["can_include_inactive"],
+            "total_nodes": chart["total_nodes"],
+            "departments": departments,
+            "roots": chart["roots"],
+        })

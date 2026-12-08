@@ -74,10 +74,17 @@
       {% endif %}
     </div>
     <div class="page-header-actions">
-      <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">{% translate "Team assignments" %}</a>
-      <a class="btn btn-primary"
-         href="{% url 'reports:assignment-report-export' %}{% if page_query %}?{{ page_query }}{% endif %}"
-         aria-label="{% translate 'Download the filtered assignment report as a CSV file' %}">{% translate "Download CSV" %}</a>
+      {% if can_view_assignments or can_view_assignments is None %}
+        <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">{% translate "Team assignments" %}</a>
+      {% endif %}
+      {% if can_view_departmental_summary %}
+        <a class="btn btn-secondary" href="{% url 'reports:department-summary' %}{% if page_query %}?{{ page_query }}{% endif %}">{% translate "Department summary" %}</a>
+      {% endif %}
+      {% if can_export_report or can_export_report is None and perms.training.export_assignment_reports|default_if_none:True %}
+        <a class="btn btn-primary"
+           href="{% url 'reports:assignment-report-export' %}{% if page_query %}?{{ page_query }}{% endif %}"
+           aria-label="{% translate 'Download the filtered assignment report as a CSV file' %}">{% translate "Download CSV" %}</a>
+      {% endif %}
     </div>
   </header>
 
@@ -128,6 +135,28 @@
           {{ filter_form.training_version }}
           {{ filter_form.training_version.errors }}
         </div>
+        {% if filter_form.period %}
+          <div>
+            {{ filter_form.date_basis.label_tag }}
+            {{ filter_form.date_basis }}
+            {{ filter_form.date_basis.errors }}
+          </div>
+          <div>
+            {{ filter_form.period.label_tag }}
+            {{ filter_form.period }}
+            {{ filter_form.period.errors }}
+          </div>
+          <div>
+            {{ filter_form.date_from.label_tag }}
+            {{ filter_form.date_from }}
+            {{ filter_form.date_from.errors }}
+          </div>
+          <div>
+            {{ filter_form.date_to.label_tag }}
+            {{ filter_form.date_to }}
+            {{ filter_form.date_to.errors }}
+          </div>
+        {% endif %}
         <div class="report-checkbox-field">
           <label class="report-checkbox-control" for="{{ filter_form.overdue_only.id_for_label }}">
             {{ filter_form.overdue_only }}
@@ -150,9 +179,11 @@
         <p>{% translate "Employee, training, timeline and completion information for assignments in scope." %}</p>
       </div>
       <div class="page-header-actions">
-        <a class="btn btn-secondary"
-           href="{% url 'reports:assignment-report-export' %}{% if page_query %}?{{ page_query }}{% endif %}"
-           aria-label="{% translate 'Download the filtered assignment report as a CSV file' %}">{% translate "Download CSV" %}</a>
+        {% if can_export_report or can_export_report is None and perms.training.export_assignment_reports|default_if_none:True %}
+          <a class="btn btn-secondary"
+             href="{% url 'reports:assignment-report-export' %}{% if page_query %}?{{ page_query }}{% endif %}"
+             aria-label="{% translate 'Download the filtered assignment report as a CSV file' %}">{% translate "Download CSV" %}</a>
+        {% endif %}
       </div>
     </header>
     <div class="management-results-bar">
