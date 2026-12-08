@@ -17,8 +17,10 @@ def employee_team(employee, visible_employees):
 def employee_learning_history(user, employee):
     """Keep assignment oversight and certificate-document privileges separate."""
     # Report and assignment views import the organization views during URL setup.
-    from reports.queries import assignment_metrics, recent_attempts
-    from training.views import assignment_scope, can_manage_assignments, has_active_learner_identity
+    from reports.queries import (
+        assignment_metrics, can_view_operational_reports, recent_attempts, report_employee_scope,
+    )
+    from training.views import assignment_scope, has_active_learner_identity
 
     history = {
         "can_view_assignments": False,
@@ -35,11 +37,15 @@ def employee_learning_history(user, employee):
     is_owner = employee.is_active and employee.user_id == user.pk
     roles = user.groups.values_list("name", flat=True)
     if (
-        can_manage_assignments(user)
+        can_view_operational_reports(user)
         or (is_owner and roles.filter(name__in=("Employee", "Manager", "Trainer", "Supervisor")).exists())
         or (roles.filter(name="Manager").exists() and has_active_learner_identity(user))
     ):
-        scoped_employees = assignment_scope(user)
+        scoped_employees = (
+            report_employee_scope(user)
+            if can_view_operational_reports(user)
+            else assignment_scope(user)
+        )
         if scoped_employees.filter(pk=employee.pk).exists():
             assignments = employee.training_assignments.filter(employee__in=scoped_employees)
             history.update(

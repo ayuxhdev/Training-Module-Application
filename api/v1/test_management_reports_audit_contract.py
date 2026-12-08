@@ -115,13 +115,21 @@ class AssignmentReportContractTests(CurriculumTestCase):
         return jwt_client(user).get(url)
 
     def test_administrator_and_coordinator_access_uses_effective_reporting_permission(self):
-        permission = "training.add_trainingassignment"
+        permission = "training.view_operational_reports"
         for user in (self.admin, self.user):
             with self.subTest(user=user.username):
                 self.assertTrue(user.has_perm(permission))
                 self.assertEqual(dashboard_role(user), "company")
                 self.assertEqual(self.get(ASSIGNMENT_REPORT_URL, user).status_code, 200)
                 self.assertEqual(self.get(ASSIGNMENT_REPORT_FILTERS_URL, user).status_code, 200)
+
+        assign_only = get_user_model().objects.create_user(username="contract-assign-only")
+        assign_only.user_permissions.add(
+            Permission.objects.get(content_type__app_label="training", codename="add_trainingassignment")
+        )
+        self.assertIsNone(dashboard_role(assign_only))
+        self.assertEqual(self.get(ASSIGNMENT_REPORT_URL, assign_only).status_code, 403)
+        self.assertEqual(self.get(ASSIGNMENT_REPORT_FILTERS_URL, assign_only).status_code, 403)
 
     def test_manager_sees_only_recursive_reporting_tree_assignments(self):
         self.assertFalse(self.manager.has_perm("training.add_trainingassignment"))

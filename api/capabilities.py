@@ -1,5 +1,15 @@
 """Mobile discovery only; business endpoints still enforce their own permissions/scope."""
 
+from organization.org_chart import can_view_organization_chart
+from reports.queries import (
+    can_export_assignment_reports,
+    can_export_company_aggregate_reports,
+    can_export_departmental_summary,
+    can_view_company_aggregate_reports,
+    can_view_detailed_assignment_reports,
+    can_view_md_dashboard,
+    can_view_operational_reports,
+)
 from training.permissions import can_assign_team_training
 
 
@@ -15,13 +25,23 @@ PORTAL_PERMISSIONS = tuple(
     for action in ("view", "add", "change")
 ) + (
     "training.add_trainingassignment",
+    "training.view_company_aggregate_reports",
+    "training.export_company_aggregate_reports",
+    "training.view_operational_reports",
+    "training.export_assignment_reports",
+    "organization.view_company_employee_directory",
+    "organization.view_organization_chart",
     "certifications.view_certificate",
     "certifications.change_certificate",
     "audit.view_auditlog",
 )
 
 REFERENCE_PERMISSIONS = {
-    "organization.view_employee", "organization.view_department", "organization.view_jobrole",
+    "organization.view_employee",
+    "organization.view_department",
+    "organization.view_jobrole",
+    "training.export_assignment_reports",
+    "organization.view_organization_chart",
 }
 
 
@@ -33,7 +53,10 @@ def mobile_capabilities(user):
     if employee is not None and not employee.is_active:
         return []
     capabilities = {permission for permission in PORTAL_PERMISSIONS if user.has_perm(permission)}
-    if employee is None and not user.has_perm("organization.change_employee"):
+    if employee is None and not (
+        user.has_perm("organization.change_employee")
+        or user.has_perm("organization.view_company_employee_directory")
+    ):
         capabilities.discard("organization.view_employee")
     if capabilities - REFERENCE_PERMISSIONS:
         capabilities.add("management_workspace")
@@ -45,11 +68,23 @@ def mobile_capabilities(user):
     # This team-only capability must not confer generic management/company access.
     if can_assign_team_training(user):
         capabilities.add("team_assignment")
-    if user.has_perm("training.add_trainingassignment"):
+    if can_view_md_dashboard(user):
+        capabilities.add("company_aggregate_dashboard")
+    if can_view_company_aggregate_reports(user):
+        capabilities.add("departmental_summary")
+    if can_view_operational_reports(user):
+        capabilities.add("hr_operational_dashboard")
         capabilities.add("company_dashboard")
         capabilities.add("assignment_report")
-    elif "team_workspace" in capabilities:
+    elif "team_workspace" in capabilities and can_view_detailed_assignment_reports(user):
         capabilities.add("assignment_report")
+        capabilities.add("departmental_summary")
+    if can_export_assignment_reports(user):
+        capabilities.add("assignment_report_export")
+    if can_export_company_aggregate_reports(user) or can_export_departmental_summary(user):
+        capabilities.add("department_summary_export")
+    if can_view_organization_chart(user):
+        capabilities.add("organization_chart")
     return sorted(capabilities)
 
 

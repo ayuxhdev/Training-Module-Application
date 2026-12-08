@@ -37,6 +37,8 @@ import 'package:training_app/features/management/presentation/screens/managed_ce
 import 'package:training_app/features/management/presentation/screens/managed_certificate_detail_screen.dart';
 import 'package:training_app/features/management/presentation/screens/assignment_report_screen.dart';
 import 'package:training_app/features/management/presentation/screens/audit_log_screen.dart';
+import 'package:training_app/features/management/presentation/screens/department_summary_screen.dart';
+import 'package:training_app/features/management/presentation/screens/organization_chart_screen.dart';
 import 'package:training_app/features/management/domain/models/management_models.dart';
 import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
 import 'package:training_app/features/dashboard/presentation/screens/dashboard_screen.dart';
@@ -68,6 +70,12 @@ bool _canAccessWorkspacePath(String path, AuthenticatedIdentity identity) {
   }
   if (path == '/workspace/reports/assignments') {
     return canViewAssignmentReports(identity);
+  }
+  if (path == '/workspace/reports/departments') {
+    return canViewDepartmentSummary(identity);
+  }
+  if (path == '/workspace/org-chart') {
+    return canViewOrganizationChart(identity);
   }
   if (path == '/workspace/audit-log') {
     return canViewAuditLogs(identity);
@@ -880,6 +888,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/workspace/reports/assignments',
             builder: (_, _) => const AssignmentReportScreen(),
+          ),
+          GoRoute(
+            path: '/workspace/reports/departments',
+            builder: (_, _) => const DepartmentSummaryScreen(),
+          ),
+          GoRoute(
+            path: '/workspace/org-chart',
+            builder: (_, _) => const OrganizationChartScreen(),
           ),
           GoRoute(
             path: '/workspace/audit-log',

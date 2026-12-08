@@ -286,7 +286,20 @@ class OrganizationViewTests(TestCase):
                 self.assertContains(response, heading)
                 self.assertContains(response, 'class="org-workspace"')
                 self.assertContains(response, 'method="post"')
-                self.assertContains(response, 'name="csrfmiddlewaretoken"', count=2)  # Logout and editor.
+                self.assertContains(response, 'name="csrfmiddlewaretoken"', count=3)  # Language control, logout, and editor.
+                html = response.content.decode()
+                self.assertRegex(
+                    html,
+                    r'<form method="post" action="/accounts/language/"[^>]*>\s*<input type="hidden" name="csrfmiddlewaretoken"',
+                )
+                self.assertRegex(
+                    html,
+                    r'<form method="post" action="/accounts/logout/">\s*<input type="hidden" name="csrfmiddlewaretoken"',
+                )
+                self.assertRegex(
+                    html,
+                    r'<form method="post" class="form-stack org-form">\s*<input type="hidden" name="csrfmiddlewaretoken"',
+                )
                 for field in response.context["form"]:
                     self.assertContains(response, f'name="{field.name}"', count=1)
                     self.assertContains(response, f'id="{field.auto_id}"', count=1)
@@ -329,7 +342,11 @@ class OrganizationViewTests(TestCase):
     def test_compact_tables_and_detail_preserve_semantics_escaping_and_role_actions(self):
         self.report.display_name = "<script>unsafe employee</script>"
         self.report.save()
-        for user, can_edit in ((self.admin_user, True), (self.manager_user, False), (self.employee_user, False)):
+        for user, can_edit, manager_in_scope in (
+            (self.admin_user, True, True),
+            (self.manager_user, False, True),
+            (self.employee_user, False, False),
+        ):
             with self.subTest(user=user.username):
                 client = Client()
                 client.force_login(user)
@@ -351,7 +368,11 @@ class OrganizationViewTests(TestCase):
                 self.assertContains(detail, self.manager.display_name)
                 self.assertEqual("Edit employee" in detail.content.decode(), can_edit)
                 self.assertEqual("Deactivate employee" in detail.content.decode(), can_edit)
-                self.assertNotContains(detail, f'href="/employees/{self.manager.pk}/"')
+                manager_href = f'href="/employees/{self.manager.pk}/"'
+                if manager_in_scope:
+                    self.assertContains(detail, manager_href)
+                else:
+                    self.assertNotContains(detail, manager_href)
 
     def test_deactivation_validation_is_accessible_preserves_input_and_requires_csrf(self):
         client = Client()
@@ -367,7 +388,14 @@ class OrganizationViewTests(TestCase):
         self.assertTrue(self.report.is_active)
         csrf_client = Client(enforce_csrf_checks=True)
         csrf_client.force_login(self.coordinator_user)
-        for path in ("/employees/new/", "/departments/new/", "/job-roles/new/", f"/employees/{self.report.pk}/deactivate/"):
+        for path in (
+            "/accounts/language/",
+            "/employees/new/",
+            "/departments/new/",
+            "/job-roles/new/",
+            f"/employees/{self.report.pk}/deactivate/",
+            "/accounts/logout/",
+        ):
             self.assertEqual(csrf_client.post(path, {}).status_code, 403)
 
     def employee_data(self, code, user=None):

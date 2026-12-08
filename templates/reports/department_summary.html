@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Department summary" %} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="catalog-workspace report-workspace management-workspace">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
+    <ol class="breadcrumbs">
+      <li><a href="{% url 'reports:dashboard' %}">{% translate "Dashboard" %}</a></li>
+      <li aria-current="page">{% translate "Department summary" %}</li>
+    </ol>
+  </nav>
+  <header class="page-header">
+    <div class="page-header-main">
+      <h1>{% translate "Departmental compliance summary" %}</h1>
+      {% if role == "company" %}
+        <p class="muted">{% translate "Company-wide department aggregates based on historical department at assignment." %}</p>
+      {% else %}
+        <p class="muted">{% translate "Departmental summary within your authorized reporting team." %}</p>
+      {% endif %}
+    </div>
+    <div class="page-header-actions">
+      {% if can_view_report %}
+        <a class="btn btn-secondary" href="{% url 'reports:assignment-report' %}{% if page_query %}?{{ page_query }}{% endif %}">{% translate "Assignment report" %}</a>
+      {% endif %}
+      {% if can_view_org_chart %}
+        <a class="btn btn-secondary" href="{% url 'organization:org-chart' %}">{% translate "Organization chart" %}</a>
+      {% endif %}
+      {% if can_export_summary %}
+        <a class="btn btn-primary"
+           href="{% url 'reports:department-summary-export' %}{% if page_query %}?{{ page_query }}{% endif %}"
+           aria-label="{% translate 'Download the departmental compliance summary as a CSV file' %}">{% translate "Export summary CSV" %}</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <p class="catalog-notice">
+    {% if is_aggregate_only %}
+      <strong>{% translate "Access mode:" %}</strong> {% translate "company-wide aggregate summary only." %}
+    {% elif role == "company" %}
+      <strong>{% translate "Reporting scope:" %}</strong> {% translate "company-wide." %}
+    {% else %}
+      <strong>{% translate "Reporting scope:" %}</strong> {% translate "assignments and active team headcount within your reporting hierarchy." %}
+    {% endif %}
+  </p>
+
+  {% include "reports/components/period_filter_bar.html" with period_action=request.path period_clear_url=request.path %}
+  {% include "reports/components/assignment_summary.html" %}
+  {% include "reports/components/department_summary_table.html" with summary_query=page_query %}
+</div>
+{% endblock %}

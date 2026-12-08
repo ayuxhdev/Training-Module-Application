@@ -336,6 +336,10 @@ class TrainingAssignment(TimestampedModel):
     class Meta:
         permissions = [
             ("assign_team_trainingassignment", "Can assign training to reporting hierarchy"),
+            ("view_company_aggregate_reports", "Can view company aggregate reports"),
+            ("export_company_aggregate_reports", "Can export company aggregate summary"),
+            ("view_operational_reports", "Can view operational dashboard and reports"),
+            ("export_assignment_reports", "Can export assignment reports"),
         ]
         constraints = [
             models.UniqueConstraint(fields=["employee", "training_version"], name="unique_employee_version"),

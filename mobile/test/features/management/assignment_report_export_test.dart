@@ -47,7 +47,13 @@ AuthState _defaultManager({String code = 'MGR-01'}) =>
           jobRole: 'Manager',
           isActive: true,
         ),
-        capabilities: const {'personal_learning', 'team_workspace'},
+        capabilities: const {
+          'personal_learning',
+          'team_workspace',
+          'assignment_report',
+          'assignment_report_export',
+          'departmental_summary',
+        },
       ),
     );
 

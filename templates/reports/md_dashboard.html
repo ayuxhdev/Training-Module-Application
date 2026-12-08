@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Executive dashboard" %} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="dashboard-workspace management-workspace management-dashboard management-dashboard--md">
+  <header class="page-header">
+    <div class="page-header-main">
+      <span class="management-scope-label">{% translate "Executive workspace" %}</span>
+      <h1>{% translate "MD executive dashboard" %}</h1>
+      <p class="muted">{% translate "Company-wide aggregate compliance indicators across departments. Individual employee operational detail is excluded." %}</p>
+    </div>
+    <span class="management-overdue-count{% if metrics.overdue %} is-overdue{% endif %}">{% if metrics.overdue %}<span aria-hidden="true">!</span> {% endif %}{% blocktranslate count overdue=metrics.overdue %}{{ overdue }} overdue assignment{% plural %}{{ overdue }} overdue assignments{% endblocktranslate %}</span>
+  </header>
+
+  <p class="catalog-notice">
+    <strong>{% translate "Reporting scope:" %}</strong> {% translate "company-wide aggregate summaries only." %}
+  </p>
+
+  <nav class="dashboard-quick-actions" aria-label="{% translate 'Executive quick actions' %}">
+    <a class="btn btn-secondary" href="{% url 'reports:department-summary' %}{% if period_query %}?{{ period_query }}{% endif %}">{% translate "Department summary" %}</a>
+    {% if can_export_summary %}
+      <a class="btn btn-primary" href="{% url 'reports:department-summary-export' %}{% if period_query %}?{{ period_query }}{% endif %}">{% translate "Export summary CSV" %}</a>
+    {% endif %}
+    {% if can_view_org_chart %}
+      <a class="btn btn-secondary" href="{% url 'organization:org-chart' %}">{% translate "Organization chart" %}</a>
+    {% endif %}
+  </nav>
+
+  {% include "reports/components/period_filter_bar.html" with period_action=request.path period_clear_url=request.path %}
+
+  <section class="dashboard-section" aria-labelledby="md-overview-heading">
+    <div class="management-section-copy">
+      <h2 id="md-overview-heading">{% translate "Company workforce overview" %}</h2>
+      <p class="muted">{% translate "Current employee headcount, active departments, published trainings, and issued certificates." %}</p>
+    </div>
+    <div class="dashboard-summary">
+      {% include "components/kpi_card.html" with label="Active employees" value=active_employee_count %}
+      {% include "components/kpi_card.html" with label="Departments" value=department_count %}
+      {% include "components/kpi_card.html" with label="Published trainings" value=published_training_count %}
+      {% include "components/kpi_card.html" with label="Certificates issued" value=certificates_issued %}
+    </div>
+  </section>
+
+  {% include "reports/components/assignment_summary.html" %}
+  {% include "reports/components/department_summary_table.html" with summary_query=period_query %}
+
+  {% if due_development_followups %}
+    <section class="dashboard-panel dashboard-section" aria-labelledby="due-followups-heading">
+      <header class="dashboard-panel-heading"><h2 id="due-followups-heading">{% translate "Due development follow-ups" %}</h2></header>
+      <ul class="dashboard-follow-up">
+        {% for followup in due_development_followups %}
+          <li><a href="{% url 'competency:followup-detail' followup.pk %}">{{ followup.title }}</a> · <time datetime="{{ followup.scheduled_for|date:'Y-m-d' }}">{{ followup.scheduled_for|date:"DATE_FORMAT" }}</time></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

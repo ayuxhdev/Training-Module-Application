@@ -20,7 +20,10 @@
     </div>
     <div class="page-header-actions">
       <a class="btn btn-secondary" href="{% url 'organization:employee-list' %}">Back to employees</a>
-      {% if shell_role and shell_role != 'employee' %}
+      {% if shell_can_view_org_chart or shell_can_view_org_chart is None and perms.organization.view_organization_chart %}
+        <a class="btn btn-secondary" href="{% url 'organization:org-chart' %}">{% translate "Organization chart" %}</a>
+      {% endif %}
+      {% if shell_can_view_assignments or shell_can_view_assignments is None and shell_role and shell_role != 'employee' %}
         <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">{% translate "Team assignments" %}</a>
       {% endif %}
       {% if perms.organization.change_employee %}<a class="btn btn-primary" href="{% url 'organization:employee-update' employee.pk %}">{% translate "Edit employee" %}</a>{% endif %}

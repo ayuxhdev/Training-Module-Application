@@ -9,7 +9,7 @@ from organization.models import Employee
 
 
 BUSINESS_GROUP_NAMES = (
-    "Administrator", "Training Coordinator", "Manager", "Employee", "Trainer", "Supervisor",
+    "Administrator", "Training Coordinator", "HR", "MD", "Manager", "Employee", "Trainer", "Supervisor",
 )
 
 

@@ -295,8 +295,8 @@ class AssignmentReportFilterOptionsViewData {
 }
 
 /// Current filter parameters for querying assignment reports.
-/// Strictly matches confirmed Django backend parameters (status, department,
-/// job_role, training, training_version, overdue_only).
+/// Matches confirmed Django backend parameters (status, department, job_role,
+/// training, training_version, overdue_only, date_basis, period, date_from, date_to).
 @immutable
 class AssignmentReportFilterQuery {
   final String? status;
@@ -305,6 +305,10 @@ class AssignmentReportFilterQuery {
   final String? trainingId;
   final String? trainingVersionId;
   final bool? overdueOnly;
+  final String dateBasis;
+  final String? period;
+  final String? dateFrom;
+  final String? dateTo;
   final int page;
   final int pageSize;
 
@@ -315,6 +319,10 @@ class AssignmentReportFilterQuery {
     this.trainingId,
     this.trainingVersionId,
     this.overdueOnly,
+    this.dateBasis = 'assigned_at',
+    this.period,
+    this.dateFrom,
+    this.dateTo,
     this.page = 1,
     this.pageSize = 20,
   });
@@ -326,6 +334,10 @@ class AssignmentReportFilterQuery {
     String? trainingId,
     String? trainingVersionId,
     bool? overdueOnly,
+    String? dateBasis,
+    String? period,
+    String? dateFrom,
+    String? dateTo,
     int? page,
     int? pageSize,
     bool clearStatus = false,
@@ -334,6 +346,9 @@ class AssignmentReportFilterQuery {
     bool clearTraining = false,
     bool clearTrainingVersion = false,
     bool clearOverdue = false,
+    bool clearPeriod = false,
+    bool clearDateFrom = false,
+    bool clearDateTo = false,
   }) {
     return AssignmentReportFilterQuery(
       status: clearStatus ? null : (status ?? this.status),
@@ -346,10 +361,20 @@ class AssignmentReportFilterQuery {
           ? null
           : (trainingVersionId ?? this.trainingVersionId),
       overdueOnly: clearOverdue ? null : (overdueOnly ?? this.overdueOnly),
+      dateBasis: dateBasis ?? this.dateBasis,
+      period: clearPeriod ? null : (period ?? this.period),
+      dateFrom: clearDateFrom ? null : (dateFrom ?? this.dateFrom),
+      dateTo: clearDateTo ? null : (dateTo ?? this.dateTo),
       page: page ?? this.page,
       pageSize: pageSize ?? this.pageSize,
     );
   }
+
+  bool get hasPeriodFilter =>
+      (period != null && period!.isNotEmpty) ||
+      (dateFrom != null && dateFrom!.isNotEmpty) ||
+      (dateTo != null && dateTo!.isNotEmpty) ||
+      dateBasis != 'assigned_at';
 
   bool get hasActiveFilters =>
       (status != null && status!.isNotEmpty) ||
@@ -357,7 +382,8 @@ class AssignmentReportFilterQuery {
       (jobRoleId != null && jobRoleId!.isNotEmpty) ||
       (trainingId != null && trainingId!.isNotEmpty) ||
       (trainingVersionId != null && trainingVersionId!.isNotEmpty) ||
-      (overdueOnly == true);
+      (overdueOnly == true) ||
+      hasPeriodFilter;
 
   int get activeFilterCount {
     var count = 0;
@@ -367,6 +393,7 @@ class AssignmentReportFilterQuery {
     if (trainingId != null && trainingId!.isNotEmpty) count++;
     if (trainingVersionId != null && trainingVersionId!.isNotEmpty) count++;
     if (overdueOnly == true) count++;
+    if (hasPeriodFilter) count++;
     return count;
   }
 
@@ -381,6 +408,10 @@ class AssignmentReportFilterQuery {
           trainingId == other.trainingId &&
           trainingVersionId == other.trainingVersionId &&
           overdueOnly == other.overdueOnly &&
+          dateBasis == other.dateBasis &&
+          period == other.period &&
+          dateFrom == other.dateFrom &&
+          dateTo == other.dateTo &&
           page == other.page &&
           pageSize == other.pageSize;
 
@@ -392,6 +423,10 @@ class AssignmentReportFilterQuery {
     trainingId,
     trainingVersionId,
     overdueOnly,
+    dateBasis,
+    period,
+    dateFrom,
+    dateTo,
     page,
     pageSize,
   );

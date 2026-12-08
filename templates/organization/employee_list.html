@@ -12,8 +12,13 @@
   <header class="page-header">
     <div class="page-header-main"><h1>{% translate "Employees" %}</h1><p class="muted">{% translate "Employee profiles and reporting relationships" %}</p></div>
     <div class="page-header-actions">
-      {% if shell_role and shell_role != 'employee' %}
+      {% if shell_can_view_org_chart or shell_can_view_org_chart is None and perms.organization.view_organization_chart %}
+        <a class="btn btn-secondary" href="{% url 'organization:org-chart' %}">{% translate "Organization chart" %}</a>
+      {% endif %}
+      {% if shell_can_view_assignments or shell_can_view_assignments is None and shell_role and shell_role != 'employee' %}
         <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">{% translate "Team assignments" %}</a>
+      {% endif %}
+      {% if shell_can_view_assignment_report or shell_can_view_assignment_report is None and shell_role and shell_role != 'employee' %}
         <a class="btn btn-secondary" href="{% url 'reports:assignment-report' %}">{% translate "Assignment report" %}</a>
       {% endif %}
       {% if perms.organization.view_performanceevaluation %}

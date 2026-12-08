@@ -12,6 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from accounts.lifecycle_authorization import require_lifecycle_permission, share_locked_first
@@ -36,15 +37,27 @@ from .performance_services import (
 )
 from .profile_access import can_edit_private_profile, can_view_private_profile, require_private_profile_write
 from .profile_history import employee_learning_history, employee_team
+from .org_chart import (
+	build_organization_chart,
+	can_view_inactive_chart_nodes,
+	can_view_organization_chart,
+	org_chart_department_options,
+	org_chart_scope_kind,
+)
 from .scopes import employee_scope
 
 
 MANAGE_EMPLOYEES = "organization.change_employee"
 VIEW_EMPLOYEES = "organization.view_employee"
+VIEW_COMPANY_DIRECTORY = "organization.view_company_employee_directory"
 
 
 def can_manage(user):
 	return user.is_superuser or user.has_perm(MANAGE_EMPLOYEES)
+
+
+def can_view_company_directory(user):
+	return can_manage(user) or user.has_perm(VIEW_COMPANY_DIRECTORY)
 
 
 def _lock_reporting_hierarchy():
@@ -122,7 +135,7 @@ class EmployeeListView(LoginRequiredMixin, ListView):
 					"job_role",
 					"reporting_manager",
 				).defer("photo_key", *PRIVATE_EMPLOYEE_FIELDS)
-				if can_manage(self.request.user):
+				if can_view_company_directory(self.request.user):
 					self._base_queryset = queryset
 				else:
 					self._base_queryset = queryset.filter(
@@ -200,7 +213,7 @@ class EmployeeDetailView(LoginRequiredMixin, DetailView):
 		)
 		if not can_view_private_profile(self.request.user):
 			queryset = queryset.defer(*PRIVATE_EMPLOYEE_FIELDS)
-		return queryset if can_manage(self.request.user) else queryset.filter(
+		return queryset if can_view_company_directory(self.request.user) else queryset.filter(
 			pk__in=employee_scope(self.request.user).values("pk"))
 
 
@@ -483,3 +496,49 @@ class JobRoleUpdateView(ManageDepartmentMixin, UpdateView):
 	form_class = JobRoleForm
 	template_name = "organization/reference_form.html"
 	success_url = reverse_lazy("organization:job-role-list")
+
+
+@login_required
+@require_GET
+@never_cache
+def organization_chart(request):
+	if not can_view_organization_chart(request.user):
+		raise PermissionDenied
+
+	departments = org_chart_department_options(request.user)
+	selected_department_id = None
+	raw_department = request.GET.get("department", "").strip()
+	invalid_department = False
+	if raw_department:
+		try:
+			selected_department_id = int(raw_department)
+			if selected_department_id <= 0:
+				raise ValueError
+		except ValueError:
+			invalid_department = True
+
+	raw_include_inactive = request.GET.get("include_inactive", "").strip().lower()
+	include_inactive = raw_include_inactive in {"1", "true", "on", "yes"} and can_view_inactive_chart_nodes(request.user)
+
+	if invalid_department:
+		chart = {
+			"scope": org_chart_scope_kind(request.user),
+			"include_inactive": include_inactive,
+			"can_include_inactive": can_view_inactive_chart_nodes(request.user),
+			"total_nodes": 0,
+			"roots": [],
+			"scope_label": "",
+		}
+	else:
+		chart = build_organization_chart(
+			request.user,
+			department_id=selected_department_id,
+			include_inactive=include_inactive,
+		)
+
+	return render(request, "organization/org_chart.html", {
+		"chart": chart,
+		"departments": departments,
+		"selected_department_id": selected_department_id,
+		"invalid_department": invalid_department,
+	}, status=400 if invalid_department else 200)
