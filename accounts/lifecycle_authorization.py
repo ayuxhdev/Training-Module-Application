@@ -7,7 +7,8 @@ from django.db import connections
 from django.db.transaction import TransactionManagementError
 
 
-def _share_locked_first(queryset):
+def share_locked_first(queryset):
+    """Read one row inside the caller's MySQL transaction."""
     # MySQL 8 shared locks conflict with revocation writes while remaining
     # compatible with FK checks on audit actors and concurrent readers.
     using = queryset.db
@@ -22,7 +23,7 @@ def require_lifecycle_permission(actor, permission, *, using):
         raise TransactionManagementError("Lifecycle authorization requires an active MySQL transaction.")
 
     user_model = get_user_model()
-    current = _share_locked_first(user_model.objects.using(using).filter(pk=actor.pk))
+    current = share_locked_first(user_model.objects.using(using).filter(pk=actor.pk))
     if current is None or not current.is_active or not current.has_perm(permission):
         raise PermissionDenied
     if current.is_superuser:
@@ -35,7 +36,7 @@ def require_lifecycle_permission(actor, permission, *, using):
     if not permission_ids:
         raise PermissionDenied
     direct = user_model.user_permissions.through.objects.using(using)
-    if _share_locked_first(direct.filter(user_id=current.pk, permission_id__in=permission_ids)):
+    if share_locked_first(direct.filter(user_id=current.pk, permission_id__in=permission_ids)):
         return current
 
     memberships = user_model.groups.through.objects.using(using)
@@ -48,9 +49,9 @@ def require_lifecycle_permission(actor, permission, *, using):
     ).order_by("group_id", "pk").values_list("group_id", "pk"))
     for group_id, grant_id in group_grants:
         if (
-            _share_locked_first(Group.objects.using(using).filter(pk=group_id))
-            and _share_locked_first(grants.filter(pk=grant_id, group_id=group_id, permission_id__in=permission_ids))
-            and _share_locked_first(memberships.filter(user_id=current.pk, group_id=group_id))
+            share_locked_first(Group.objects.using(using).filter(pk=group_id))
+            and share_locked_first(grants.filter(pk=grant_id, group_id=group_id, permission_id__in=permission_ids))
+            and share_locked_first(memberships.filter(user_id=current.pk, group_id=group_id))
         ):
             return current
     raise PermissionDenied

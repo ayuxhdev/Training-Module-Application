@@ -1,9 +1,10 @@
-<section class="card kpi-card{% if modifier %} kpi-card--{{ modifier }}{% endif %}" aria-label="{{ label }}">
+{% load i18n %}
+<section class="card kpi-card{% if modifier %} kpi-card--{{ modifier }}{% endif %}" aria-label="{% translate label %}">
   <div class="card-body">
     <dl>
-      <dt>{{ label }}</dt>
+      <dt>{% translate label %}</dt>
       <dd>{{ value }}</dd>
     </dl>
-    {% if supporting_text %}<p class="kpi-card-supporting">{{ supporting_text }}</p>{% endif %}
+    {% if supporting_text %}<p class="kpi-card-supporting">{% translate supporting_text %}</p>{% endif %}
   </div>
 </section>

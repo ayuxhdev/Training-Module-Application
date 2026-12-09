@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Hindi translation" %} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="catalog-workspace">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
+    <ol class="breadcrumbs">
+      <li><a href="{% url 'training:builder-version' version.pk %}">{% translate "Course builder" %}</a></li>
+      <li aria-current="page">{% translate "Hindi translation" %}</li>
+    </ol>
+  </nav>
+  <header class="page-header">
+    <div class="page-header-main">
+      <h1>{% translate "Hindi translation" %}</h1>
+      <p>{{ version.title }}</p>
+    </div>
+  </header>
+  <section class="catalog-panel" aria-labelledby="translation-heading">
+    <header class="catalog-panel-heading">
+      <h2 id="translation-heading">{% translate "Course content" %}</h2>
+      <p>{% translate "Save the Hindi text before requesting review. Only approved translations are available to learners." %}</p>
+    </header>
+    <div class="catalog-panel-body">
+      {% if translation_error %}<p class="errorlist" role="alert">{{ translation_error }}</p>{% endif %}
+      {% if approval_stale %}
+        <p class="catalog-notice" role="status">{% translate "The source draft changed. Save and review the Hindi text again before publishing." %}</p>
+      {% elif translation.approved_at %}
+        <p class="status-badge status-completed">{% translate "Approved" %}</p>
+      {% endif %}
+      <form method="post" class="form-stack">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for hidden in form.hidden_fields %}{{ hidden }}{{ hidden.errors }}{% endfor %}
+        {% for row in rows %}
+          <fieldset class="management-form-section">
+            <legend>{{ row.label }}</legend>
+            {% if row.source %}<div class="muted" lang="en">{{ row.source|linebreaks }}</div>{% endif %}
+            {% include "components/management_field.html" with field=row.field %}
+          </fieldset>
+        {% endfor %}
+        {% if can_edit %}
+          <div class="record-actions"><button class="btn btn-primary" type="submit">{% translate "Save translation" %}</button></div>
+        {% endif %}
+      </form>
+      {% if can_approve and translation and not translation.approved_at and not approval_stale %}
+        <form method="post" action="{% url 'training:translation-approve' version.pk %}" class="form-stack">
+          {% csrf_token %}
+          <input type="hidden" name="revision" value="{{ translation.revision }}">
+          <div class="record-actions"><button class="btn btn-secondary" type="submit">{% translate "Approve saved translation" %}</button></div>
+        </form>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

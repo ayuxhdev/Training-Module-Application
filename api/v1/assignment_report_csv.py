@@ -38,9 +38,11 @@ from django.http import StreamingHttpResponse
 from django.utils import timezone
 from rest_framework.exceptions import APIException
 
+from reports.queries import record_report_export
 from reports.views import (
     ASSIGNMENT_REPORT_EXPORT_MAX_ROWS,
     _assignment_report_csv_stream,
+    _department_summary_csv_stream,
 )
 
 
@@ -53,7 +55,7 @@ class AssignmentReportExportTooLarge(APIException):
     )
 
 
-def assignment_report_csv_response(assignments):
+def assignment_report_csv_response(assignments, *, actor=None, scope="company", filters=None):
     # Bound the probe as well as the stream. Fix the ID set before sending a
     # header so concurrent inserts cannot silently truncate a larger report.
     assignment_ids = list(assignments.values_list("pk", flat=True)[
@@ -62,6 +64,25 @@ def assignment_report_csv_response(assignments):
     if len(assignment_ids) > ASSIGNMENT_REPORT_EXPORT_MAX_ROWS:
         raise AssignmentReportExportTooLarge()
 
+    filters = filters or {}
+    if actor is not None:
+        record_report_export(
+            actor,
+            action="reports.assignment_report.exported",
+            scope=scope,
+            row_count=len(assignment_ids),
+            department_id=filters.get("department"),
+            job_role_id=filters.get("job_role"),
+            training_id=filters.get("training"),
+            training_version_id=filters.get("training_version"),
+            status_filter=filters.get("status", ""),
+            overdue_only=bool(filters.get("overdue_only")),
+            period=filters.get("period", ""),
+            date_basis=filters.get("date_basis", ""),
+            date_from=filters.get("date_from"),
+            date_to=filters.get("date_to"),
+        )
+
     export_assignments = assignments.filter(pk__in=assignment_ids)
     response = StreamingHttpResponse(
         _assignment_report_csv_stream(export_assignments),
@@ -69,6 +90,31 @@ def assignment_report_csv_response(assignments):
     )
     response["Content-Disposition"] = (
         f'attachment; filename="assignment-report-{timezone.localdate().isoformat()}.csv"'
+    )
+    response["Cache-Control"] = "private, no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+def department_summary_csv_response(rows, *, actor=None, scope="company", bounds=None):
+    bounds = bounds or {}
+    if actor is not None:
+        record_report_export(
+            actor,
+            action="reports.department_summary.exported",
+            scope=scope,
+            row_count=len(rows),
+            period=bounds.get("period", ""),
+            date_basis=bounds.get("date_basis", ""),
+            date_from=bounds.get("date_from"),
+            date_to=bounds.get("date_to"),
+        )
+    response = StreamingHttpResponse(
+        _department_summary_csv_stream(rows),
+        content_type="text/csv; charset=utf-8",
+    )
+    response["Content-Disposition"] = (
+        f'attachment; filename="department-summary-{timezone.localdate().isoformat()}.csv"'
     )
     response["Cache-Control"] = "private, no-store"
     response["X-Content-Type-Options"] = "nosniff"

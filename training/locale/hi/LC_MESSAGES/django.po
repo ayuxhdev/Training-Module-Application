@@ -1,0 +1,1084 @@
+# Hindi interface strings. Training translations are approved separately.
+
+msgid ""
+msgstr "Project-Id-Version: Garden's Need Training\nLanguage: hi\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Training workspace"
+msgstr "प्रशिक्षण कार्यक्षेत्र"
+
+msgid "Workspace"
+msgstr "कार्यक्षेत्र"
+
+msgid "Dashboard"
+msgstr "डैशबोर्ड"
+
+msgid "My training"
+msgstr "मेरा प्रशिक्षण"
+
+msgid "Training"
+msgstr "प्रशिक्षण"
+
+msgid "Training catalog"
+msgstr "प्रशिक्षण सूची"
+
+msgid "Employees"
+msgstr "कर्मचारी"
+
+msgid "Employee"
+msgstr "कर्मचारी"
+
+msgid "Employee directory"
+msgstr "कर्मचारी निर्देशिका"
+
+msgid "Employee information"
+msgstr "कर्मचारी जानकारी"
+
+msgid "Employee profile"
+msgstr "कर्मचारी प्रोफ़ाइल"
+
+msgid "Employee profiles and reporting relationships"
+msgstr "कर्मचारी प्रोफ़ाइल और रिपोर्टिंग संबंध"
+
+msgid "Employees with incomplete training"
+msgstr "अधूरे प्रशिक्षण वाले कर्मचारी"
+
+msgid "Departments"
+msgstr "विभाग"
+
+msgid "Department"
+msgstr "विभाग"
+
+msgid "Job roles"
+msgstr "पद"
+
+msgid "Job role"
+msgstr "पद"
+
+msgid "Job Role"
+msgstr "पद"
+
+msgid "Designation"
+msgstr "पदनाम"
+
+msgid "Management"
+msgstr "प्रबंधन"
+
+msgid "Reporting"
+msgstr "रिपोर्टिंग"
+
+msgid "Curriculum"
+msgstr "पाठ्यक्रम"
+
+msgid "System Administration"
+msgstr "सिस्टम प्रशासन"
+
+msgid "System"
+msgstr "सिस्टम"
+
+msgid "Settings"
+msgstr "सेटिंग्स"
+
+msgid "Profile"
+msgstr "प्रोफ़ाइल"
+
+msgid "Appearance"
+msgstr "दिखावट"
+
+msgid "Language"
+msgstr "भाषा"
+
+msgid "English"
+msgstr "अंग्रेज़ी"
+
+msgid "Hindi"
+msgstr "हिन्दी"
+
+msgid "Apply"
+msgstr "लागू करें"
+
+msgid "Sign in"
+msgstr "साइन इन करें"
+
+msgid "Log out"
+msgstr "लॉग आउट करें"
+
+msgid "Password"
+msgstr "पासवर्ड"
+
+msgid "Username"
+msgstr "उपयोगकर्ता नाम"
+
+msgid "Show password"
+msgstr "पासवर्ड दिखाएँ"
+
+msgid "Change password"
+msgstr "पासवर्ड बदलें"
+
+msgid "Current password"
+msgstr "वर्तमान पासवर्ड"
+
+msgid "New password"
+msgstr "नया पासवर्ड"
+
+msgid "Confirm new password"
+msgstr "नए पासवर्ड की पुष्टि करें"
+
+msgid "Account access"
+msgstr "खाते तक पहुँच"
+
+msgid "Account details"
+msgstr "खाते का विवरण"
+
+msgid "Account provisioning"
+msgstr "खाता बनाना"
+
+msgid "User accounts"
+msgstr "उपयोगकर्ता खाते"
+
+msgid "Create user"
+msgstr "उपयोगकर्ता बनाएँ"
+
+msgid "Enter your account credentials to continue."
+msgstr "जारी रखने के लिए अपने खाते की जानकारी दर्ज करें।"
+
+msgid "Your training workspace"
+msgstr "आपका प्रशिक्षण कार्यक्षेत्र"
+
+msgid "Sign in temporarily unavailable"
+msgstr "अभी साइन इन उपलब्ध नहीं है"
+
+msgid "Your account and organization details."
+msgstr "आपके खाते और संगठन की जानकारी।"
+
+msgid "Training, assessments, and certificates for Garden's Need employees."
+msgstr "Garden's Need के कर्मचारियों के लिए प्रशिक्षण, आकलन और प्रमाणपत्र।"
+
+msgid "Assignments"
+msgstr "असाइनमेंट"
+
+msgid "Assignment"
+msgstr "असाइनमेंट"
+
+msgid "Assignment details"
+msgstr "असाइनमेंट का विवरण"
+
+msgid "Assignment overview"
+msgstr "असाइनमेंट का सारांश"
+
+msgid "Assignment status"
+msgstr "असाइनमेंट की स्थिति"
+
+msgid "Assignment report"
+msgstr "असाइनमेंट रिपोर्ट"
+
+msgid "Team assignments"
+msgstr "टीम असाइनमेंट"
+
+msgid "Assigned"
+msgstr "सौंपा गया"
+
+msgid "Assigned training"
+msgstr "सौंपा गया प्रशिक्षण"
+
+msgid "Assign training"
+msgstr "प्रशिक्षण सौंपें"
+
+msgid "Assign one employee"
+msgstr "एक कर्मचारी को सौंपें"
+
+msgid "Assign by job role"
+msgstr "पद के अनुसार सौंपें"
+
+msgid "Reports"
+msgstr "रिपोर्ट"
+
+msgid "Training status"
+msgstr "प्रशिक्षण की स्थिति"
+
+msgid "Assignment results"
+msgstr "असाइनमेंट के परिणाम"
+
+msgid "Review training assignments across the company."
+msgstr "पूरी कंपनी के प्रशिक्षण असाइनमेंट देखें।"
+
+msgid "Review training assignments within your authorized reporting team."
+msgstr "अपनी अधिकृत रिपोर्टिंग टीम के प्रशिक्षण असाइनमेंट देखें।"
+
+msgid "Dashboard overview"
+msgstr "डैशबोर्ड का सारांश"
+
+msgid "Company dashboard"
+msgstr "कंपनी डैशबोर्ड"
+
+msgid "Team dashboard"
+msgstr "टीम डैशबोर्ड"
+
+msgid "Company-wide training activity and workforce indicators"
+msgstr "पूरी कंपनी की प्रशिक्षण गतिविधि और कर्मचारी आँकड़े"
+
+msgid "Training activity and progress within your reporting scope"
+msgstr "आपकी रिपोर्टिंग टीम की प्रशिक्षण गतिविधि और प्रगति"
+
+msgid "Your assigned training and learning progress"
+msgstr "आपको सौंपा गया प्रशिक्षण और सीखने की प्रगति"
+
+msgid "Total assignments"
+msgstr "कुल असाइनमेंट"
+
+msgid "Completion (%)"
+msgstr "पूर्णता (%)"
+
+msgid "Action Required"
+msgstr "कार्रवाई आवश्यक"
+
+msgid "Recent Certificates"
+msgstr "हाल के प्रमाणपत्र"
+
+msgid "Recent assessment results"
+msgstr "हाल के आकलन परिणाम"
+
+msgid "Recent assessment failures"
+msgstr "हाल के असफल आकलन"
+
+msgid "Incomplete assignments"
+msgstr "अधूरे असाइनमेंट"
+
+msgid "Overdue assignments"
+msgstr "समय-सीमा पार कर चुके असाइनमेंट"
+
+msgid "In progress"
+msgstr "जारी है"
+
+msgid "Completed"
+msgstr "पूरा हुआ"
+
+msgid "Cancelled"
+msgstr "रद्द"
+
+msgid "Overdue"
+msgstr "समय-सीमा पार"
+
+msgid "Not started"
+msgstr "शुरू नहीं हुआ"
+
+msgid "Pending"
+msgstr "लंबित"
+
+msgid "Active"
+msgstr "सक्रिय"
+
+msgid "Inactive"
+msgstr "निष्क्रिय"
+
+msgid "Draft"
+msgstr "मसौदा"
+
+msgid "Published"
+msgstr "प्रकाशित"
+
+msgid "Retired"
+msgstr "सेवानिवृत्त"
+
+msgid "Ready"
+msgstr "तैयार"
+
+msgid "Closed"
+msgstr "बंद"
+
+msgid "Open"
+msgstr "खुला"
+
+msgid "Present"
+msgstr "उपस्थित"
+
+msgid "Absent"
+msgstr "अनुपस्थित"
+
+msgid "Not recorded"
+msgstr "दर्ज नहीं"
+
+msgid "Optional"
+msgstr "वैकल्पिक"
+
+msgid "Required"
+msgstr "आवश्यक"
+
+msgid "Not completed"
+msgstr "अधूरा"
+
+msgid "Deadline"
+msgstr "समय-सीमा"
+
+msgid "No deadline"
+msgstr "कोई समय-सीमा नहीं"
+
+msgid "Due date"
+msgstr "अंतिम तिथि"
+
+msgid "Due"
+msgstr "अंतिम तिथि"
+
+msgid "Date"
+msgstr "तिथि"
+
+msgid "Started"
+msgstr "आरंभ"
+
+msgid "Start training"
+msgstr "प्रशिक्षण शुरू करें"
+
+msgid "Continue training"
+msgstr "प्रशिक्षण जारी रखें"
+
+msgid "Learning progress"
+msgstr "सीखने की प्रगति"
+
+msgid "About this training"
+msgstr "इस प्रशिक्षण के बारे में"
+
+msgid "Learning objectives"
+msgstr "सीखने के उद्देश्य"
+
+msgid "Course content"
+msgstr "पाठ्यक्रम सामग्री"
+
+msgid "Lessons"
+msgstr "पाठ"
+
+msgid "Lesson"
+msgstr "पाठ"
+
+msgid "Module"
+msgstr "मॉड्यूल"
+
+msgid "Previous lesson"
+msgstr "पिछला पाठ"
+
+msgid "Next lesson"
+msgstr "अगला पाठ"
+
+msgid "Mark lesson complete"
+msgstr "पाठ पूरा हुआ चिह्नित करें"
+
+msgid "Watched coverage"
+msgstr "देखा गया भाग"
+
+msgid "Start or resume video"
+msgstr "वीडियो शुरू या फिर से चलाएँ"
+
+msgid "Ready to play."
+msgstr "चलाने के लिए तैयार है।"
+
+msgid "Loading video…"
+msgstr "वीडियो लोड हो रहा है…"
+
+msgid "Physical sessions"
+msgstr "प्रत्यक्ष प्रशिक्षण सत्र"
+
+msgid "In-person training"
+msgstr "प्रत्यक्ष प्रशिक्षण"
+
+msgid "Physical requirements met"
+msgstr "प्रत्यक्ष प्रशिक्षण की आवश्यकताएँ पूरी हुईं"
+
+msgid "Physical requirements pending"
+msgstr "प्रत्यक्ष प्रशिक्षण की आवश्यकताएँ लंबित हैं"
+
+msgid "Practical evaluation"
+msgstr "व्यावहारिक मूल्यांकन"
+
+msgid "Attendance"
+msgstr "उपस्थिति"
+
+msgid "Record attendance"
+msgstr "उपस्थिति दर्ज करें"
+
+msgid "Record evaluation"
+msgstr "मूल्यांकन दर्ज करें"
+
+msgid "Trainer"
+msgstr "प्रशिक्षक"
+
+msgid "Location"
+msgstr "स्थान"
+
+msgid "Schedule physical training"
+msgstr "प्रत्यक्ष प्रशिक्षण तय करें"
+
+msgid "No in-person sessions have been assigned yet."
+msgstr "अभी कोई प्रत्यक्ष प्रशिक्षण सत्र नहीं सौंपा गया है।"
+
+msgid "Course builder"
+msgstr "पाठ्यक्रम निर्माता"
+
+msgid "Preview course"
+msgstr "पाठ्यक्रम का पूर्वावलोकन"
+
+msgid "Hindi translation"
+msgstr "हिन्दी अनुवाद"
+
+msgid "Save translation"
+msgstr "अनुवाद सहेजें"
+
+msgid "Approve saved translation"
+msgstr "सहेजे गए अनुवाद को स्वीकृत करें"
+
+msgid "Save the Hindi text before requesting review. Only approved translations are available to learners."
+msgstr "समीक्षा का अनुरोध करने से पहले हिन्दी पाठ सहेजें। शिक्षार्थियों को केवल स्वीकृत अनुवाद दिखाई देते हैं।"
+
+msgid "The source draft changed. Save and review the Hindi text again before publishing."
+msgstr "मूल मसौदा बदल गया है। प्रकाशित करने से पहले हिन्दी पाठ फिर से सहेजें और उसकी समीक्षा करें।"
+
+msgid "Approved"
+msgstr "स्वीकृत"
+
+msgid "Rejected"
+msgstr "अस्वीकृत"
+
+msgid "Approve"
+msgstr "स्वीकृत करें"
+
+msgid "Reject"
+msgstr "अस्वीकृत करें"
+
+msgid "New Training (Builder)"
+msgstr "नया प्रशिक्षण बनाएँ"
+
+msgid "Add training"
+msgstr "प्रशिक्षण जोड़ें"
+
+msgid "Add module"
+msgstr "मॉड्यूल जोड़ें"
+
+msgid "Add lesson"
+msgstr "पाठ जोड़ें"
+
+msgid "Add question"
+msgstr "प्रश्न जोड़ें"
+
+msgid "Add option"
+msgstr "विकल्प जोड़ें"
+
+msgid "Add new question"
+msgstr "नया प्रश्न जोड़ें"
+
+msgid "Assessment configuration"
+msgstr "आकलन की सेटिंग्स"
+
+msgid "Training title"
+msgstr "प्रशिक्षण का शीर्षक"
+
+msgid "Training description"
+msgstr "प्रशिक्षण का विवरण"
+
+msgid "Text lesson"
+msgstr "लिखित पाठ"
+
+msgid "Save draft"
+msgstr "मसौदा सहेजें"
+
+msgid "Publish"
+msgstr "प्रकाशित करें"
+
+msgid "Publish training"
+msgstr "प्रशिक्षण प्रकाशित करें"
+
+msgid "Build a course"
+msgstr "पाठ्यक्रम बनाएँ"
+
+msgid "Version"
+msgstr "संस्करण"
+
+msgid "Title"
+msgstr "शीर्षक"
+
+msgid "Description"
+msgstr "विवरण"
+
+msgid "Performance and TNI"
+msgstr "प्रदर्शन और प्रशिक्षण आवश्यकताएँ"
+
+msgid "Performance evaluations"
+msgstr "प्रदर्शन मूल्यांकन"
+
+msgid "Performance"
+msgstr "प्रदर्शन"
+
+msgid "Training needs"
+msgstr "प्रशिक्षण आवश्यकताएँ"
+
+msgid "Training Needs"
+msgstr "प्रशिक्षण आवश्यकताएँ"
+
+msgid "Evaluation"
+msgstr "मूल्यांकन"
+
+msgid "Evaluations"
+msgstr "मूल्यांकन"
+
+msgid "Evaluation details"
+msgstr "मूल्यांकन का विवरण"
+
+msgid "Competency"
+msgstr "दक्षता"
+
+msgid "Competencies"
+msgstr "दक्षताएँ"
+
+msgid "Competency criteria"
+msgstr "दक्षता के मानदंड"
+
+msgid "Competency observations"
+msgstr "दक्षता के अवलोकन"
+
+msgid "Expected level"
+msgstr "अपेक्षित स्तर"
+
+msgid "Observed level"
+msgstr "देखा गया स्तर"
+
+msgid "Gap"
+msgstr "अंतर"
+
+msgid "Evaluator"
+msgstr "मूल्यांकनकर्ता"
+
+msgid "Designated reviewer"
+msgstr "नामित समीक्षक"
+
+msgid "Remarks"
+msgstr "टिप्पणियाँ"
+
+msgid "Evidence"
+msgstr "प्रमाण"
+
+msgid "Configuration"
+msgstr "सेटिंग्स"
+
+msgid "Education and qualifications"
+msgstr "शिक्षा और योग्यताएँ"
+
+msgid "Professional experience"
+msgstr "पेशेवर अनुभव"
+
+msgid "Reporting hierarchy"
+msgstr "रिपोर्टिंग पदानुक्रम"
+
+msgid "Reporting manager"
+msgstr "रिपोर्टिंग प्रबंधक"
+
+msgid "Direct reports in scope"
+msgstr "अधिकृत प्रत्यक्ष रिपोर्ट"
+
+msgid "Date joined"
+msgstr "कार्यग्रहण की तिथि"
+
+msgid "Date of birth"
+msgstr "जन्म तिथि"
+
+msgid "Age"
+msgstr "आयु"
+
+msgid "Add employee"
+msgstr "कर्मचारी जोड़ें"
+
+msgid "Edit employee"
+msgstr "कर्मचारी का विवरण बदलें"
+
+msgid "Deactivate employee"
+msgstr "कर्मचारी निष्क्रिय करें"
+
+msgid "Identity and account"
+msgstr "पहचान और खाता"
+
+msgid "Assessment"
+msgstr "आकलन"
+
+msgid "Assessments"
+msgstr "आकलन"
+
+msgid "Assessment status"
+msgstr "आकलन की स्थिति"
+
+msgid "Assessment results"
+msgstr "आकलन के परिणाम"
+
+msgid "Assessment type"
+msgstr "आकलन का प्रकार"
+
+msgid "Question bank"
+msgstr "प्रश्न बैंक"
+
+msgid "Attempt history"
+msgstr "प्रयास का इतिहास"
+
+msgid "Attempt in progress"
+msgstr "प्रयास जारी है"
+
+msgid "Attempt limit"
+msgstr "प्रयासों की सीमा"
+
+msgid "Attempts used"
+msgstr "किए गए प्रयास"
+
+msgid "No attempts yet."
+msgstr "अभी कोई प्रयास नहीं किया गया है।"
+
+msgid "Before you start"
+msgstr "शुरू करने से पहले"
+
+msgid "Exam language"
+msgstr "परीक्षा की भाषा"
+
+msgid "Choose exam language"
+msgstr "परीक्षा की भाषा चुनें"
+
+msgid "Hindi is not approved for this exam. Select English to start an English attempt."
+msgstr "इस परीक्षा के लिए हिन्दी स्वीकृत नहीं है। अंग्रेज़ी में प्रयास शुरू करने के लिए अंग्रेज़ी चुनें।"
+
+msgid "You will keep this content language for the entire attempt."
+msgstr "पूरे प्रयास के दौरान सामग्री इसी भाषा में रहेगी।"
+
+msgid "This course is available in English. An approved Hindi translation is not available yet."
+msgstr "यह पाठ्यक्रम अंग्रेज़ी में उपलब्ध है। इसका स्वीकृत हिन्दी अनुवाद अभी उपलब्ध नहीं है।"
+
+msgid "All objective answers must be correct. Written answers that require grading must also meet the assessment's criteria."
+msgstr "सभी वस्तुनिष्ठ उत्तर सही होने चाहिए। जिन लिखित उत्तरों का मूल्यांकन आवश्यक है, उन्हें आकलन के मानदंड भी पूरे करने होंगे।"
+
+msgid "The timer continues while you are away. The server submits your last saved answers when time runs out."
+msgstr "आपके दूर रहने पर भी टाइमर चलता रहता है। समय पूरा होने पर सर्वर आपके अंतिम सहेजे गए उत्तर जमा करता है।"
+
+msgid "Enable JavaScript to save answers and submit this assessment. The exam timer continues while you are away."
+msgstr "उत्तर सहेजने और यह आकलन जमा करने के लिए JavaScript चालू करें। आपके दूर रहने पर भी टाइमर चलता रहता है।"
+
+msgid "Pass threshold"
+msgstr "उत्तीर्ण होने की सीमा"
+
+msgid "Time limit"
+msgstr "समय-सीमा"
+
+msgid "No time limit"
+msgstr "कोई समय-सीमा नहीं"
+
+msgid "Time remaining"
+msgstr "शेष समय"
+
+msgid "Checking time"
+msgstr "समय जाँचा जा रहा है"
+
+msgid "Assessment time remaining"
+msgstr "आकलन का शेष समय"
+
+msgid "Passed"
+msgstr "उत्तीर्ण"
+
+msgid "Not passed"
+msgstr "उत्तीर्ण नहीं हुए"
+
+msgid "Pending evaluation"
+msgstr "मूल्यांकन लंबित"
+
+msgid "Examination reviews"
+msgstr "परीक्षा समीक्षा"
+
+msgid "Exam evaluations"
+msgstr "परीक्षा मूल्यांकन"
+
+msgid "Evaluator remarks"
+msgstr "मूल्यांकनकर्ता की टिप्पणियाँ"
+
+msgid "Finalize evaluation"
+msgstr "मूल्यांकन अंतिम करें"
+
+msgid "Evaluation criteria"
+msgstr "मूल्यांकन के मानदंड"
+
+msgid "Maximum marks"
+msgstr "अधिकतम अंक"
+
+msgid "Minimum passing marks"
+msgstr "उत्तीर्ण होने के न्यूनतम अंक"
+
+msgid "Written response"
+msgstr "लिखित उत्तर"
+
+msgid "Select all correct answers."
+msgstr "सभी सही उत्तर चुनें।"
+
+msgid "All objective answers must be correct. Descriptive answers are reviewed separately."
+msgstr "सभी वस्तुनिष्ठ उत्तर सही होने चाहिए। वर्णनात्मक उत्तरों का अलग से मूल्यांकन किया जाता है।"
+
+msgid "This response is available to reviewers and does not affect your score."
+msgstr "यह उत्तर समीक्षकों को दिखाई देगा और आपके अंकों पर इसका असर नहीं होगा।"
+
+msgid "Total scored marks"
+msgstr "कुल प्राप्त अंक"
+
+msgid "Passing requirements"
+msgstr "उत्तीर्ण होने की आवश्यकताएँ"
+
+msgid "100% objective accuracy"
+msgstr "वस्तुनिष्ठ प्रश्नों में 100% शुद्धता"
+
+msgid "100% objective accuracy and the required descriptive marks"
+msgstr "वस्तुनिष्ठ प्रश्नों में 100% शुद्धता और वर्णनात्मक प्रश्नों में आवश्यक अंक"
+
+msgid "Start another attempt"
+msgstr "एक और प्रयास शुरू करें"
+
+msgid "Start assessment"
+msgstr "आकलन शुरू करें"
+
+msgid "Back to assignment"
+msgstr "असाइनमेंट पर वापस जाएँ"
+
+msgid "Back to assignments"
+msgstr "असाइनमेंट सूची पर वापस जाएँ"
+
+msgid "Jump to question"
+msgstr "प्रश्न पर जाएँ"
+
+msgid "Review your answers before submitting."
+msgstr "जमा करने से पहले अपने उत्तरों की समीक्षा करें।"
+
+msgid "Submit answers"
+msgstr "उत्तर जमा करें"
+
+msgid "Submit this final assessment?"
+msgstr "क्या यह अंतिम आकलन जमा करना है?"
+
+msgid "Answered"
+msgstr "उत्तर दिया"
+
+msgid "Unanswered"
+msgstr "अनुत्तरित"
+
+msgid "Saved answers restored."
+msgstr "सहेजे गए उत्तर वापस आ गए हैं।"
+
+msgid "Saving answers..."
+msgstr "उत्तर सहेजे जा रहे हैं…"
+
+msgid "Answers saved."
+msgstr "उत्तर सहेजे गए।"
+
+msgid "Unsaved changes."
+msgstr "बदलाव अभी सहेजे नहीं गए हैं।"
+
+msgid "Answers changed in another session. Reload to use the answers saved on the server."
+msgstr "दूसरे सत्र में उत्तर बदले गए हैं। सर्वर पर सहेजे गए उत्तर देखने के लिए पृष्ठ फिर से लोड करें।"
+
+msgid "The saved answers changed. Reload before submitting."
+msgstr "सहेजे गए उत्तर बदल गए हैं। जमा करने से पहले पृष्ठ फिर से लोड करें।"
+
+msgid "Answers are unsaved. Reconnect and select Retry."
+msgstr "उत्तर सहेजे नहीं गए। फिर से कनेक्ट होकर दोबारा कोशिश करें।"
+
+msgid "Couldn't verify the deadline. Reload to continue."
+msgstr "समय-सीमा की पुष्टि नहीं हो सकी। जारी रखने के लिए पृष्ठ फिर से लोड करें।"
+
+msgid "Couldn't verify the exam status. Reconnect and select Retry."
+msgstr "परीक्षा की स्थिति की पुष्टि नहीं हो सकी। फिर से कनेक्ट होकर दोबारा कोशिश करें।"
+
+msgid "Checking the final assessment status."
+msgstr "अंतिम आकलन की स्थिति जाँची जा रही है।"
+
+msgid "Submission could not be confirmed. Retry to check the server before submitting again."
+msgstr "उत्तर जमा होने की पुष्टि नहीं हो सकी। फिर से जमा करने से पहले सर्वर की स्थिति जाँचें।"
+
+msgid "Your exam was recorded. Descriptive answers are waiting for evaluation."
+msgstr "आपकी परीक्षा दर्ज हो गई है। वर्णनात्मक उत्तरों का मूल्यांकन बाकी है।"
+
+msgid "This assignment no longer accepts examination attempts."
+msgstr "इस असाइनमेंट में अब परीक्षा के प्रयास स्वीकार नहीं होते।"
+
+msgid "Time expired. The server submitted your saved answers."
+msgstr "समय पूरा हुआ। सर्वर ने आपके सहेजे गए उत्तर जमा कर दिए।"
+
+msgid "View attempts and next steps"
+msgstr "प्रयास और अगले चरण देखें"
+
+msgid "Answers saved before the deadline will be submitted automatically."
+msgstr "समय-सीमा से पहले सहेजे गए उत्तर अपने आप जमा हो जाएँगे।"
+
+msgid "Certificate"
+msgstr "प्रमाणपत्र"
+
+msgid "Certificates"
+msgstr "प्रमाणपत्र"
+
+msgid "Certificate of Completion"
+msgstr "पूर्णता प्रमाणपत्र"
+
+msgid "Certificate number"
+msgstr "प्रमाणपत्र संख्या"
+
+msgid "Certificate status"
+msgstr "प्रमाणपत्र की स्थिति"
+
+msgid "Request certificate"
+msgstr "प्रमाणपत्र का अनुरोध करें"
+
+msgid "View certificate"
+msgstr "प्रमाणपत्र देखें"
+
+msgid "Training is complete. The certificate is waiting for an authorized signature and template."
+msgstr "प्रशिक्षण पूरा हो गया है। प्रमाणपत्र के लिए अधिकृत हस्ताक्षर और प्रारूप की प्रतीक्षा है।"
+
+msgid "Issue date"
+msgstr "जारी करने की तिथि"
+
+msgid "Completion date"
+msgstr "पूरा होने की तिथि"
+
+msgid "Issued"
+msgstr "जारी किया गया"
+
+msgid "Not issued"
+msgstr "जारी नहीं किया गया"
+
+msgid "Revoked"
+msgstr "रद्द किया गया"
+
+msgid "Managing Director"
+msgstr "प्रबंध निदेशक"
+
+msgid "Certificate signatories"
+msgstr "प्रमाणपत्र हस्ताक्षरकर्ता"
+
+msgid "Download PDF"
+msgstr "PDF डाउनलोड करें"
+
+msgid "Print certificate"
+msgstr "प्रमाणपत्र प्रिंट करें"
+
+msgid "Notifications"
+msgstr "सूचनाएँ"
+
+msgid "Find notifications"
+msgstr "सूचनाएँ खोजें"
+
+msgid "Mark all as read"
+msgstr "सबको पढ़ा हुआ चिह्नित करें"
+
+msgid "Mark as read"
+msgstr "पढ़ा हुआ चिह्नित करें"
+
+msgid "No matching notifications"
+msgstr "कोई मेल खाती सूचना नहीं है"
+
+msgid "Your training updates and reminders, newest first."
+msgstr "आपके प्रशिक्षण की नई जानकारी और रिमाइंडर।"
+
+msgid "Clear search and filters"
+msgstr "खोज और फ़िल्टर हटाएँ"
+
+msgid "Download CSV"
+msgstr "CSV डाउनलोड करें"
+
+msgid "Filter assignments"
+msgstr "असाइनमेंट फ़िल्टर करें"
+
+msgid "Apply filter"
+msgstr "फ़िल्टर लागू करें"
+
+msgid "Apply filters"
+msgstr "फ़िल्टर लागू करें"
+
+msgid "Clear filters"
+msgstr "फ़िल्टर हटाएँ"
+
+msgid "Clear search"
+msgstr "खोज हटाएँ"
+
+msgid "Search"
+msgstr "खोजें"
+
+msgid "Search accounts"
+msgstr "खाते खोजें"
+
+msgid "Find accounts"
+msgstr "खाते खोजें"
+
+msgid "All statuses"
+msgstr "सभी स्थितियाँ"
+
+msgid "Overdue only"
+msgstr "केवल समय-सीमा पार"
+
+msgid "Action"
+msgstr "कार्रवाई"
+
+msgid "Actions"
+msgstr "कार्रवाइयाँ"
+
+msgid "Apply action"
+msgstr "कार्रवाई लागू करें"
+
+msgid "Status"
+msgstr "स्थिति"
+
+msgid "Score"
+msgstr "अंक"
+
+msgid "Submitted"
+msgstr "जमा किया गया"
+
+msgid "Code"
+msgstr "कोड"
+
+msgid "Name"
+msgstr "नाम"
+
+msgid "Email"
+msgstr "ईमेल"
+
+msgid "View"
+msgstr "देखें"
+
+msgid "Edit"
+msgstr "संपादित करें"
+
+msgid "Cancel"
+msgstr "रद्द करें"
+
+msgid "Save"
+msgstr "सहेजें"
+
+msgid "Submit"
+msgstr "जमा करें"
+
+msgid "Confirm"
+msgstr "पुष्टि करें"
+
+msgid "Close"
+msgstr "बंद करें"
+
+msgid "Retry"
+msgstr "दोबारा कोशिश करें"
+
+msgid "Previous"
+msgstr "पिछला"
+
+msgid "Next"
+msgstr "अगला"
+
+msgid "Previous page"
+msgstr "पिछला पृष्ठ"
+
+msgid "Next page"
+msgstr "अगला पृष्ठ"
+
+msgid "Breadcrumb"
+msgstr "नेविगेशन पथ"
+
+msgid "No"
+msgstr "नहीं"
+
+msgid "Yes"
+msgstr "हाँ"
+
+msgid "Light Mode"
+msgstr "लाइट मोड"
+
+msgid "Dark Mode"
+msgstr "डार्क मोड"
+
+msgid "System Default"
+msgstr "सिस्टम के अनुसार"
+
+msgid "Skip to content"
+msgstr "मुख्य सामग्री पर जाएँ"
+
+msgid "Menu"
+msgstr "मेनू"
+
+msgid "Signed in as"
+msgstr "इस खाते से साइन इन है"
+
+msgid "Toggle primary navigation"
+msgstr "मुख्य नेविगेशन खोलें या बंद करें"
+
+msgid "Primary navigation"
+msgstr "मुख्य नेविगेशन"
+
+msgid "Close navigation menu"
+msgstr "नेविगेशन मेनू बंद करें"
+
+msgid "Audit log"
+msgstr "ऑडिट लॉग"
+
+msgid "Welcome back, %(learner_name)s"
+msgstr "फिर से स्वागत है, %(learner_name)s"
+
+msgid "%(completed)s of %(total)s completed"
+msgstr "%(total)s में से %(completed)s पूरे हुए"
+
+msgid "Questions"
+msgstr "प्रश्न"
+
+msgid "Behavioural"
+msgstr "व्यवहार संबंधी"
+
+msgid "Descriptive"
+msgstr "वर्णनात्मक"
+
+msgid "Review"
+msgstr "समीक्षा"
+
+msgid "Final result"
+msgstr "अंतिम परिणाम"
+
+msgid "No response"
+msgstr "कोई उत्तर नहीं"
+
+msgid "Recorded"
+msgstr "दर्ज किया गया"
+
+msgid "Attempt"
+msgstr "प्रयास"
+
+msgid "Examination result"
+msgstr "परीक्षा परिणाम"
+
+msgid "Assessment overview"
+msgstr "आकलन का सारांश"
+
+msgid "No course assignments yet."
+msgstr "अभी कोई पाठ्यक्रम असाइनमेंट नहीं है।"
+
+msgid "Start an English attempt"
+msgstr "अंग्रेज़ी में प्रयास शुरू करें"
+
+msgid "Please correct the errors below."
+msgstr "नीचे दी गई त्रुटियाँ ठीक करें।"
+
+msgid "View assessment"
+msgstr "आकलन देखें"
+
+msgid "View assignment"
+msgstr "असाइनमेंट देखें"
+
+msgid "Training, employee and key dates for this assignment."
+msgstr "इस असाइनमेंट का प्रशिक्षण, कर्मचारी और मुख्य तिथियाँ।"
+
+msgid "Training completion"
+msgstr "प्रशिक्षण की पूर्णता"
+
+msgid "No matching results"
+msgstr "कोई मेल खाता परिणाम नहीं है"
+
+msgid "Help"
+msgstr "सहायता"
+
+msgid "Company workspace"
+msgstr "कंपनी कार्यक्षेत्र"
+
+msgid "Team workspace"
+msgstr "टीम कार्यक्षेत्र"
+
+msgid "Hide password"
+msgstr "पासवर्ड छिपाएँ"
+
+msgid "A secure place to continue your learning."
+msgstr "अपना प्रशिक्षण जारी रखने के लिए एक सुरक्षित स्थान।"

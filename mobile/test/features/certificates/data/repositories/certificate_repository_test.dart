@@ -145,6 +145,7 @@ void main() {
       when(
         () => mockDio.get(
           '/certificates/5/',
+          options: any(named: 'options'),
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenAnswer((_) async => _okResponse(_detailJson(5)));
@@ -154,6 +155,20 @@ void main() {
       expect(detail.certificateNumber, 'GN-DET-5');
       expect(detail.assignmentId, 50);
       expect(detail.hasDocument, false);
+      verify(
+        () => mockDio.get(
+          '/certificates/5/',
+          options: any(
+            named: 'options',
+            that: isA<Options>().having(
+              (o) => o.headers?['X-GN-Certificate-Version'],
+              'certificate version header',
+              '1',
+            ),
+          ),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).called(1);
     });
 
     test('throws ArgumentError for non-positive id', () {
@@ -171,6 +186,7 @@ void main() {
       when(
         () => mockDio.get(
           '/certificates/5/',
+          options: any(named: 'options'),
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenAnswer((_) async => _okResponse(_detailJson(6)));
@@ -199,6 +215,7 @@ void main() {
       when(
         () => mockDio.get(
           '/certificates/999/',
+          options: any(named: 'options'),
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenThrow(
@@ -231,6 +248,7 @@ void main() {
       when(
         () => mockDio.get(
           '/certificates/1/',
+          options: any(named: 'options'),
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenThrow(

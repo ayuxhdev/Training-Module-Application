@@ -537,7 +537,10 @@ void main() {
           expect(theme.brightness, brightness);
           final headingStyle = tester.widget<Text>(heading).style!;
           expect(headingStyle.color, theme.colorScheme.onSurface);
-          expect(headingStyle.fontSize, theme.textTheme.displayLarge!.fontSize);
+          expect(
+            headingStyle.fontSize,
+            theme.textTheme.headlineSmall!.fontSize,
+          );
           final card = tester.widget<Card>(find.byType(Card).first);
           for (final (finder, background) in [
             (heading, theme.scaffoldBackgroundColor),

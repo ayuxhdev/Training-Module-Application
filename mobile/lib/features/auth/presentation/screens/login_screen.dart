@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
+import 'package:training_app/core/localization/language_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:training_app/core/presentation/components/cinematic_components.dart';
 import 'package:training_app/core/presentation/components/custom_card.dart';
@@ -47,12 +49,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     final isLoading = authState is AuthLoading || authState is AuthInitial;
     final passwordVisibilityTooltip = _isPasswordVisible
-        ? 'Hide password'
-        : 'Show password';
+        ? context.tr('Hide password')
+        : context.tr('Show password');
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Login'),
+        title: const LocalizedText('Login'),
         actions: const [GardensNeedHeaderMark()],
       ),
       body: SafeArea(
@@ -64,13 +66,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const CinematicHero(
+                  CinematicHero(
                     eyebrow: "Garden's Need",
-                    title: 'Welcome to your workspace.',
-                    subtitle: 'Sign in with your Garden’s Need account.',
+                    title: context.tr('Welcome to your workspace.'),
+                    subtitle: context.tr(
+                      'Sign in with your Garden’s Need account.',
+                    ),
                     icon: Icons.school_outlined,
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
+                  const LanguageSettings(compact: true),
+                  const SizedBox(height: 16),
                   CustomCard(
                     child: Form(
                       key: _formKey,
@@ -79,13 +85,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         children: [
                           TextFormField(
                             controller: _employeeCodeController,
-                            decoration: const InputDecoration(
-                              labelText: 'Username',
+                            decoration: InputDecoration(
+                              labelText: context.tr('Username'),
                             ),
                             enabled: !isLoading,
                             validator: (value) {
                               if (value == null || value.trim().isEmpty) {
-                                return 'Please enter your username';
+                                return context.tr('Please enter your username');
                               }
                               return null;
                             },
@@ -94,7 +100,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           TextFormField(
                             controller: _passwordController,
                             decoration: InputDecoration(
-                              labelText: 'Password',
+                              labelText: context.tr('Password'),
                               suffixIcon: Semantics(
                                 label: passwordVisibilityTooltip,
                                 button: true,
@@ -117,7 +123,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             enabled: !isLoading,
                             validator: (value) {
                               if (value == null || value.isEmpty) {
-                                return 'Please enter your password';
+                                return context.tr('Please enter your password');
                               }
                               return null;
                             },
@@ -128,7 +134,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           else
                             ElevatedButton(
                               onPressed: _onLoginPressed,
-                              child: const Text('Login'),
+                              child: const LocalizedText('Login'),
                             ),
                         ],
                       ),

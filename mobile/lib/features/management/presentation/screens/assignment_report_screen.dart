@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
@@ -219,7 +220,7 @@ class _AssignmentReportScreenState
       if (auth is! AuthAuthenticated ||
           !canViewAssignmentReports(auth.identity)) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Assignment reports')),
+          appBar: AppBar(title: const LocalizedText('Assignment reports')),
           body: const Center(
             child: Text(
               'You do not have permission to view assignment reports.',
@@ -290,6 +291,10 @@ class _AssignmentReportScreenState
     Object? filtersError,
     VoidCallback? onRetryFilters,
   }) {
+    final auth = _isControlled ? null : ref.watch(authControllerProvider);
+    final canExportReport =
+        _isControlled ||
+        (auth is AuthAuthenticated && canExportAssignmentReports(auth.identity));
     final activeCount = _query.activeFilterCount;
     final isExporting =
         _isExporting ||
@@ -299,7 +304,7 @@ class _AssignmentReportScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Assignment reports'),
+        title: const LocalizedText('Assignment reports'),
         actions: [
           Semantics(
             label: 'Filter assignments, $activeCount active',
@@ -314,23 +319,24 @@ class _AssignmentReportScreenState
               onPressed: () => _openFilterSheet(filterOptions),
             ),
           ),
-          Semantics(
-            label: 'Export assignment report as CSV',
-            button: true,
-            child: IconButton(
-              tooltip: 'Export CSV',
-              icon: isExporting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.download_rounded),
-              onPressed: (isExporting || isLoading)
-                  ? null
-                  : () => _handleExport(context),
+          if (canExportReport)
+            Semantics(
+              label: 'Export assignment report as CSV',
+              button: true,
+              child: IconButton(
+                tooltip: 'Export CSV',
+                icon: isExporting
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.download_rounded),
+                onPressed: (isExporting || isLoading)
+                    ? null
+                    : () => _handleExport(context),
+              ),
             ),
-          ),
           if (onRefresh != null)
             IconButton(
               tooltip: 'Refresh',
@@ -488,9 +494,68 @@ class _AssignmentReportScreenState
       chips.add(
         InputChip(
           avatar: const Icon(Icons.warning_amber_rounded, size: 16),
-          label: const Text('Overdue only'),
+          label: const LocalizedText('Overdue only'),
           onDeleted: () =>
               _applyQuery(_query.copyWith(clearOverdue: true, page: 1)),
+        ),
+      );
+    }
+
+    if (_query.dateBasis != 'assigned_at') {
+      final basisLabel = switch (_query.dateBasis) {
+        'due_at' => 'Deadline',
+        'completed_at' => 'Completed date',
+        _ => 'Assigned date',
+      };
+      chips.add(
+        InputChip(
+          label: Text('Date: $basisLabel'),
+          onDeleted: () =>
+              _applyQuery(_query.copyWith(dateBasis: 'assigned_at', page: 1)),
+        ),
+      );
+    }
+
+    if (_query.period != null && _query.period!.isNotEmpty) {
+      final periodLabel = switch (_query.period) {
+        '7d' => 'Last 7 days',
+        '30d' => 'Last 30 days',
+        '90d' => 'Last 90 days',
+        'ytd' => 'Year to date',
+        'custom' => 'Custom range',
+        _ => _query.period!,
+      };
+      chips.add(
+        InputChip(
+          label: Text('Period: $periodLabel'),
+          onDeleted: () => _applyQuery(
+            _query.copyWith(
+              clearPeriod: true,
+              clearDateFrom: true,
+              clearDateTo: true,
+              page: 1,
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (_query.dateFrom != null && _query.dateFrom!.isNotEmpty) {
+      chips.add(
+        InputChip(
+          label: Text('From: ${_query.dateFrom}'),
+          onDeleted: () =>
+              _applyQuery(_query.copyWith(clearDateFrom: true, page: 1)),
+        ),
+      );
+    }
+
+    if (_query.dateTo != null && _query.dateTo!.isNotEmpty) {
+      chips.add(
+        InputChip(
+          label: Text('To: ${_query.dateTo}'),
+          onDeleted: () =>
+              _applyQuery(_query.copyWith(clearDateTo: true, page: 1)),
         ),
       );
     }
@@ -558,7 +623,7 @@ class _AssignmentReportScreenState
         action: _query.hasActiveFilters
             ? OutlinedButton.icon(
                 icon: const Icon(Icons.filter_alt_off),
-                label: const Text('Reset filters'),
+                label: const LocalizedText('Reset filters'),
                 onPressed: _clearAllFilters,
               )
             : null,
@@ -602,7 +667,7 @@ class _AssignmentReportScreenState
 
           final prevButton = TextButton.icon(
             icon: const Icon(Icons.chevron_left),
-            label: const Text('Previous'),
+            label: const LocalizedText('Previous'),
             onPressed: page.page > 1 && !isLoading
                 ? () {
                     final newPage = page.page - 1;
@@ -619,7 +684,7 @@ class _AssignmentReportScreenState
           );
 
           final nextButton = TextButton.icon(
-            label: const Text('Next'),
+            label: const LocalizedText('Next'),
             icon: const Icon(Icons.chevron_right),
             onPressed: page.hasMore && !isLoading
                 ? () {
@@ -968,6 +1033,10 @@ class _AssignmentReportFilterSheetState
   late String? _trainingId;
   late String? _trainingVersionId;
   late bool _overdueOnly;
+  late String _dateBasis;
+  late String? _period;
+  late String? _dateFrom;
+  late String? _dateTo;
 
   bool _choiceUnavailable(String collection) {
     if (widget.filtersLoading) return true;
@@ -1003,6 +1072,10 @@ class _AssignmentReportFilterSheetState
     _trainingId = widget.initialQuery.trainingId;
     _trainingVersionId = widget.initialQuery.trainingVersionId;
     _overdueOnly = widget.initialQuery.overdueOnly ?? false;
+    _dateBasis = widget.initialQuery.dateBasis;
+    _period = widget.initialQuery.period;
+    _dateFrom = widget.initialQuery.dateFrom;
+    _dateTo = widget.initialQuery.dateTo;
   }
 
   void _reset() {
@@ -1013,6 +1086,51 @@ class _AssignmentReportFilterSheetState
       _trainingId = null;
       _trainingVersionId = null;
       _overdueOnly = false;
+      _dateBasis = 'assigned_at';
+      _period = null;
+      _dateFrom = null;
+      _dateTo = null;
+    });
+  }
+
+  Future<void> _pickSheetDate({required bool isStart}) async {
+    final now = DateTime.now();
+    final currentRaw = isStart ? _dateFrom : _dateTo;
+    final initial = currentRaw != null ? DateTime.tryParse(currentRaw) : null;
+    final firstDate = !isStart && _dateFrom != null
+        ? (DateTime.tryParse(_dateFrom!) ?? DateTime(2020))
+        : DateTime(2020);
+    final lastDate = DateTime(now.year + 2, 12, 31);
+    final safeInitial = () {
+      final candidate = initial ?? now;
+      if (candidate.isBefore(firstDate)) return firstDate;
+      if (candidate.isAfter(lastDate)) return lastDate;
+      return candidate;
+    }();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: safeInitial,
+      firstDate: firstDate,
+      lastDate: lastDate,
+    );
+    if (picked == null) return;
+    final y = picked.year.toString().padLeft(4, '0');
+    final m = picked.month.toString().padLeft(2, '0');
+    final d = picked.day.toString().padLeft(2, '0');
+    final formatted = '$y-$m-$d';
+    setState(() {
+      _period = 'custom';
+      if (isStart) {
+        _dateFrom = formatted;
+        if (_dateTo != null) {
+          final parsedTo = DateTime.tryParse(_dateTo!);
+          if (parsedTo != null && parsedTo.isBefore(picked)) {
+            _dateTo = formatted;
+          }
+        }
+      } else {
+        _dateTo = formatted;
+      }
     });
   }
 
@@ -1030,6 +1148,13 @@ class _AssignmentReportFilterSheetState
       clearTrainingVersion: _trainingVersionId == null,
       overdueOnly: _overdueOnly ? true : null,
       clearOverdue: !_overdueOnly,
+      dateBasis: _dateBasis,
+      period: (_period != null && _period!.isNotEmpty) ? _period : null,
+      clearPeriod: _period == null || _period!.isEmpty,
+      dateFrom: (_dateFrom != null && _dateFrom!.isNotEmpty) ? _dateFrom : null,
+      clearDateFrom: _dateFrom == null || _dateFrom!.isEmpty,
+      dateTo: (_dateTo != null && _dateTo!.isNotEmpty) ? _dateTo : null,
+      clearDateTo: _dateTo == null || _dateTo!.isEmpty,
       page: 1,
     );
     widget.onApply(updated);
@@ -1128,7 +1253,7 @@ class _AssignmentReportFilterSheetState
                           ),
                         const DropdownMenuItem(
                           value: null,
-                          child: Text('All statuses'),
+                          child: LocalizedText('All statuses'),
                         ),
                         ...widget.filterOptions.statuses.map(
                           (s) => DropdownMenuItem(
@@ -1169,7 +1294,7 @@ class _AssignmentReportFilterSheetState
                           ),
                         const DropdownMenuItem(
                           value: null,
-                          child: Text('All departments'),
+                          child: LocalizedText('All departments'),
                         ),
                         ...widget.filterOptions.departments.map(
                           (d) => DropdownMenuItem(
@@ -1212,7 +1337,7 @@ class _AssignmentReportFilterSheetState
                           ),
                         const DropdownMenuItem(
                           value: null,
-                          child: Text('All job roles'),
+                          child: LocalizedText('All job roles'),
                         ),
                         ...widget.filterOptions.jobRoles.map(
                           (r) => DropdownMenuItem(
@@ -1255,7 +1380,7 @@ class _AssignmentReportFilterSheetState
                           ),
                         const DropdownMenuItem(
                           value: null,
-                          child: Text('All courses'),
+                          child: LocalizedText('All courses'),
                         ),
                         ...widget.filterOptions.trainings.map(
                           (t) => DropdownMenuItem(
@@ -1310,7 +1435,7 @@ class _AssignmentReportFilterSheetState
                             ),
                           const DropdownMenuItem(
                             value: null,
-                            child: Text('All versions'),
+                            child: LocalizedText('All versions'),
                           ),
                           ...availableVersions.map(
                             (v) => DropdownMenuItem(
@@ -1333,13 +1458,114 @@ class _AssignmentReportFilterSheetState
                     // Overdue Only Switch
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Overdue assignments only'),
+                      title: const LocalizedText('Overdue assignments only'),
                       subtitle: const Text(
                         'Show only assignments that have passed their deadline.',
                       ),
                       value: _overdueOnly,
                       onChanged: (val) => setState(() => _overdueOnly = val),
                     ),
+                    const SizedBox(height: AppSpacing.md),
+
+                    // Period & Date Basis Controls
+                    DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      initialValue: _dateBasis,
+                      decoration: const InputDecoration(
+                        labelText: 'Date field',
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'assigned_at',
+                          child: LocalizedText('Assigned date'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'due_at',
+                          child: LocalizedText('Deadline'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'completed_at',
+                          child: LocalizedText('Completed date'),
+                        ),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) setState(() => _dateBasis = val);
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+
+                    DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      initialValue: _period ?? '',
+                      decoration: const InputDecoration(
+                        labelText: 'Period',
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: '',
+                          child: LocalizedText('All dates'),
+                        ),
+                        DropdownMenuItem(
+                          value: '7d',
+                          child: LocalizedText('Last 7 days'),
+                        ),
+                        DropdownMenuItem(
+                          value: '30d',
+                          child: LocalizedText('Last 30 days'),
+                        ),
+                        DropdownMenuItem(
+                          value: '90d',
+                          child: LocalizedText('Last 90 days'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'ytd',
+                          child: LocalizedText('Year to date'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'custom',
+                          child: LocalizedText('Custom range'),
+                        ),
+                      ],
+                      onChanged: (val) => setState(() {
+                        _period = (val == null || val.isEmpty) ? null : val;
+                        if (_period != 'custom') {
+                          _dateFrom = null;
+                          _dateTo = null;
+                        }
+                      }),
+                    ),
+                    if (_period == 'custom' ||
+                        (_dateFrom?.isNotEmpty ?? false) ||
+                        (_dateTo?.isNotEmpty ?? false)) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xs,
+                        children: [
+                          OutlinedButton.icon(
+                            icon: const Icon(
+                              Icons.calendar_today_outlined,
+                              size: 16,
+                            ),
+                            label: Text(
+                              _dateFrom?.isNotEmpty == true
+                                  ? 'From: $_dateFrom'
+                                  : 'From date',
+                            ),
+                            onPressed: () => _pickSheetDate(isStart: true),
+                          ),
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.event_outlined, size: 16),
+                            label: Text(
+                              _dateTo?.isNotEmpty == true
+                                  ? 'To: $_dateTo'
+                                  : 'To date',
+                            ),
+                            onPressed: () => _pickSheetDate(isStart: false),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -1352,10 +1578,13 @@ class _AssignmentReportFilterSheetState
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: [
-                TextButton(onPressed: _reset, child: const Text('Reset')),
+                TextButton(
+                  onPressed: _reset,
+                  child: const LocalizedText('Reset'),
+                ),
                 FilledButton(
                   onPressed: _apply,
-                  child: const Text('Apply filters'),
+                  child: const LocalizedText('Apply filters'),
                 ),
               ],
             ),

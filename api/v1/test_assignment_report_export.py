@@ -74,12 +74,16 @@ def fake_queryset(count=1, rows=None):
 class AssignmentReportExportBoundaryTests(SimpleTestCase):
     databases = set()
 
-    def user(self, *, active=True, employee_active=True, report_access=True):
+    def user(self, *, active=True, employee_active=True, report_access=True, export_access=None):
+        can_export = report_access if export_access is None else export_access
         user = Mock(is_authenticated=True, is_active=active, is_superuser=False)
         user.employee = SimpleNamespace(is_active=employee_active)
-        user.has_perm.side_effect = lambda name: (
-            report_access and name == "training.add_trainingassignment"
-        )
+        allowed = set()
+        if report_access:
+            allowed.add("training.view_operational_reports")
+        if can_export:
+            allowed.add("training.export_assignment_reports")
+        user.has_perm.side_effect = lambda name: name in allowed
         user.groups.filter.return_value.exists.return_value = False
         return user
 
@@ -374,15 +378,21 @@ class AssignmentReportExportDatabaseTests(CurriculumTestCase):
             rows = csv_rows(assignment_report_csv_response(queryset))
         self.assertEqual(len(rows), 5)
 
-    def test_read_only_export_preserves_assignment_progress_certificate_and_audit(self):
+    def test_read_only_export_preserves_assignment_progress_certificate_and_appends_audit(self):
         self.complete_assignment()
         certificate = issue_completed_assignment_certificate(self.assignment.pk, actor=self.user)
         self.assertIsNotNone(certificate)
-        models = (TrainingAssignment, LessonProgress, VideoWatchSession, Certificate, AuditLog)
+        models = (TrainingAssignment, LessonProgress, VideoWatchSession, Certificate)
         before = {model: list(model.objects.order_by("pk").values()) for model in models}
+        before_audit = list(AuditLog.objects.order_by("pk").values())
         response = self.get(self.user, "?status=COMPLETED")
         rows = csv_rows(response)
         self.assertEqual(rows[1][-1], "Issued")
         self.assertNotIn(certificate.certificate_number, str(rows))
         for model in models:
             self.assertEqual(list(model.objects.order_by("pk").values()), before[model])
+        after_audit = list(AuditLog.objects.order_by("pk").values())
+        self.assertEqual(after_audit[:-1], before_audit)
+        self.assertEqual(len(after_audit), len(before_audit) + 1)
+        self.assertEqual(after_audit[-1]["action"], "reports.assignment_report.exported")
+        self.assertEqual(after_audit[-1]["actor_id"], self.user.pk)

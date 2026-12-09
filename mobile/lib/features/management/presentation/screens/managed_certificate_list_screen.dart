@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/errors/api_error.dart';
@@ -114,17 +115,17 @@ class _ManagedCertificateListScreenState
                   runSpacing: AppSpacing.xs,
                   children: [
                     FilterChip(
-                      label: const Text('All'),
+                      label: const LocalizedText('All'),
                       selected: _isRevoked == null,
                       onSelected: (_) => _onFilterChanged(null),
                     ),
                     FilterChip(
-                      label: const Text('Valid'),
+                      label: const LocalizedText('Valid'),
                       selected: _isRevoked == false,
                       onSelected: (_) => _onFilterChanged(false),
                     ),
                     FilterChip(
-                      label: const Text('Revoked'),
+                      label: const LocalizedText('Revoked'),
                       selected: _isRevoked == true,
                       onSelected: (_) => _onFilterChanged(true),
                     ),
@@ -212,7 +213,7 @@ class _ManagedCertificateListScreenState
                                   textScaler.scale(1.0) > 1.3;
                               final prevButton = TextButton.icon(
                                 icon: const Icon(Icons.chevron_left),
-                                label: const Text('Previous'),
+                                label: const LocalizedText('Previous'),
                                 onPressed: _page > 1
                                     ? () => setState(() => _page--)
                                     : null,
@@ -223,7 +224,7 @@ class _ManagedCertificateListScreenState
                                 textAlign: TextAlign.center,
                               );
                               final nextButton = TextButton.icon(
-                                label: const Text('Next'),
+                                label: const LocalizedText('Next'),
                                 icon: const Icon(Icons.chevron_right),
                                 onPressed: pageData.hasMore
                                     ? () => setState(() => _page++)

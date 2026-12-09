@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/errors/api_error.dart';
@@ -59,7 +60,7 @@ class _ManagedVersionDetailScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: const LocalizedText('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -145,7 +146,7 @@ class _ManagedVersionDetailScreenState
     final auth = ref.watch(authControllerProvider);
     if (auth is! AuthAuthenticated || !canViewVersions(auth.identity)) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Version details')),
+        appBar: AppBar(title: const LocalizedText('Version details')),
         body: const Center(
           child: Text('You do not have permission to view version details.'),
         ),
@@ -158,7 +159,7 @@ class _ManagedVersionDetailScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Version details'),
+        title: const LocalizedText('Version details'),
         actions: [
           IconButton(
             tooltip: 'Refresh',
@@ -457,7 +458,7 @@ class _ManagedVersionDetailScreenState
                                     )).future,
                                   ),
                                   icon: const Icon(Icons.refresh),
-                                  label: const Text('Retry'),
+                                  label: const LocalizedText('Retry'),
                                 ),
                               ],
                             ),
@@ -581,7 +582,9 @@ class _ManagedVersionDetailScreenState
                                       children: [
                                         TextButton.icon(
                                           icon: const Icon(Icons.chevron_left),
-                                          label: const Text('Previous'),
+                                          label: const LocalizedText(
+                                            'Previous',
+                                          ),
                                           onPressed: _assessmentsPage > 1
                                               ? () => setState(
                                                   () => _assessmentsPage--,
@@ -595,7 +598,7 @@ class _ManagedVersionDetailScreenState
                                               .bodySmall,
                                         ),
                                         TextButton.icon(
-                                          label: const Text('Next'),
+                                          label: const LocalizedText('Next'),
                                           icon: const Icon(Icons.chevron_right),
                                           onPressed: page.hasMore
                                               ? () => setState(

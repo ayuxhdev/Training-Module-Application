@@ -316,6 +316,7 @@ void main() {
         () => mockDio.get(
           '/management/certificates/5/',
           queryParameters: any(named: 'queryParameters'),
+          options: any(named: 'options'),
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenAnswer(
@@ -329,6 +330,20 @@ void main() {
       final result = await repository.certificateDetail(5);
       expect(result.id, 5);
       expect(result.certificateNumber, 'CERT-2026-001');
+
+      verify(
+        () => mockDio.get(
+          '/management/certificates/5/',
+          queryParameters: any(named: 'queryParameters'),
+          options: any(
+            named: 'options',
+            that: predicate<Options?>(
+              (options) => options?.headers?['X-GN-Certificate-Version'] == '1',
+            ),
+          ),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).called(1);
 
       expect(() => repository.certificateDetail(0), throwsArgumentError);
       expect(() => repository.certificateDetail(-1), throwsArgumentError);

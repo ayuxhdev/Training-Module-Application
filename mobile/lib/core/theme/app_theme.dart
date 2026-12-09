@@ -125,6 +125,7 @@ class AppTheme {
         borderRadius: BorderRadius.circular(12),
       ),
 
+      fontFamilyFallback: const ['Garden Devanagari'],
       textTheme: const TextTheme(
         displayLarge: AppTypography.displayLarge,
         titleLarge: AppTypography.titleLarge,

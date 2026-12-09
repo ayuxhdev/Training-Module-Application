@@ -6,3 +6,6 @@ class LoginAttemptBucket(models.Model):
     credit = models.PositiveBigIntegerField()
     refreshed_at = models.DateTimeField()
     expires_at = models.DateTimeField(db_index=True)
+
+
+from .language_models import LanguagePreference  # noqa: F401, E402

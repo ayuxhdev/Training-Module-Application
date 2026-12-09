@@ -42,7 +42,10 @@ def save_assessment_question(actor, version_id, assessment_id, values, item_id=N
     instance = AssessmentQuestion(assessment=assessment) if item_id is None else get_object_or_404(
         AssessmentQuestion.objects.select_for_update(), pk=item_id, assessment=assessment,
     )
-    data = {"question_revision": instance.question_revision_id, "position": instance.position, "points": instance.points}
+    data = {
+        field: getattr(instance, "question_revision_id" if field == "question_revision" else field)
+        for field in AssessmentQuestionForm.Meta.fields
+    }
     data.update({"question_revision" if key == "question_revision_id" else key: value for key, value in values.items()})
     form = AssessmentQuestionForm(data=data, instance=instance)
     # The model clean() dereferences this required relation even when a form

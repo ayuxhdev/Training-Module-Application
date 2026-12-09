@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -699,6 +700,7 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
         : readOnlyReplay
         ? lesson?.progress
         : session.progress ?? lesson?.progress;
+    final coverage = context.number((progress?.progressPercent ?? 0).floor());
     final error =
         (readOnlyReplay ? null : session.error?.message) ??
         _message ??
@@ -790,9 +792,9 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
         appBar: authorizationError == null
             ? null
             : AppBar(
-                title: const Text('Video lesson'),
+                title: const LocalizedText('Video lesson'),
                 leading: IconButton(
-                  tooltip: 'Back to lessons',
+                  tooltip: context.tr('Back to lessons'),
                   onPressed: _exit,
                   icon: const Icon(Icons.arrow_back),
                 ),
@@ -837,11 +839,11 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
                           if (!_fullscreen)
                             ListTile(
                               leading: IconButton(
-                                tooltip: 'Back to lessons',
+                                tooltip: context.tr('Back to lessons'),
                                 onPressed: _exit,
                                 icon: const Icon(Icons.arrow_back),
                               ),
-                              title: const Text(
+                              title: const LocalizedText(
                                 'Video lesson',
                                 style: TextStyle(fontWeight: FontWeight.w600),
                               ),
@@ -876,13 +878,14 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
                                 children: [
                                   if (lesson?.playbackMode ==
                                       'read_only_replay') ...[
-                                    const Text(
+                                    const LocalizedText(
                                       'Read-only replay. Recorded completion and watched coverage will not change.',
                                     ),
                                     const SizedBox(height: 12),
                                   ],
                                   Text(
-                                    lesson?.title ?? 'Protected video',
+                                    lesson?.title ??
+                                        context.tr('Protected video'),
                                     style: theme.textTheme.titleLarge?.copyWith(
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -914,8 +917,11 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
                                       children: [
                                         Text(
                                           progress?.completed == true
-                                              ? 'Lesson completed'
-                                              : 'Watched coverage: ${(progress?.progressPercent ?? 0).floor()}%',
+                                              ? context.tr('Lesson completed')
+                                              : context.tr(
+                                                  'Watched coverage: {percent}%',
+                                                  {'percent': coverage},
+                                                ),
                                           style: const TextStyle(
                                             fontWeight: FontWeight.w600,
                                           ),
@@ -929,24 +935,35 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
                                             4,
                                           ),
                                           minHeight: 5,
-                                          semanticsLabel:
-                                              'Confirmed watched coverage',
-                                          semanticsValue:
-                                              '${(progress?.progressPercent ?? 0).floor()}%',
+                                          semanticsLabel: context.tr(
+                                            'Confirmed watched coverage',
+                                          ),
+                                          semanticsValue: '$coverage%',
                                         ),
                                         if (progress?.completed != true &&
                                             lesson?.minimumWatchPercent !=
                                                 null) ...[
                                           const SizedBox(height: 8),
                                           Text(
-                                            'Watch ${lesson!.minimumWatchPercent!.toString().replaceFirst(RegExp(r'\.0$'), '')}% to complete this lesson.',
+                                            context.tr(
+                                              'Watch {percent}% to complete this lesson.',
+                                              {
+                                                'percent': lesson!
+                                                    .minimumWatchPercent!
+                                                    .toString()
+                                                    .replaceFirst(
+                                                      RegExp(r'\.0$'),
+                                                      '',
+                                                    ),
+                                              },
+                                            ),
                                           ),
                                         ],
                                         if (session.phase ==
                                                 PlaybackPhase.ended &&
                                             session.error == null) ...[
                                           const SizedBox(height: 8),
-                                          Text(
+                                          LocalizedText(
                                             'Progress saved',
                                             style: TextStyle(
                                               color: colors.primary,

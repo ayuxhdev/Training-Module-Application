@@ -275,10 +275,8 @@ class ManagerAssignmentProgressTests(CurriculumTestCase):
         self.manager_user.is_active = True
         self.manager_user.save()
         self.client.force_login(self.manager_user)
-        # Existing assignment-overview authority is unchanged; new progress access is denied.
         response = self.client.get(self.page())
-        self.assertEqual(response.status_code, 200)
-        self.assertNotIn("management_progress", response.context)
+        self.assertNotContains(response, "Training progress summary", status_code=404)
         unlinked = get_user_model().objects.create_user(username="unlinked-progress-manager")
         unlinked.groups.add(Group.objects.get(name="Manager"))
         self.client.force_login(unlinked)
@@ -475,7 +473,7 @@ class ManagerWebsiteAssignmentTests(CurriculumTestCase):
         self.login()
         self.assertEqual(self.client.get(self.url).status_code, 403)
         self.assertEqual(self.client.post(self.url, self.payload()).status_code, 403)
-        self.assertNotContains(self.client.get("/assignments/"), 'href="/assignments/new/"')
+        self.assertNotContains(self.client.get("/assignments/"), 'href="/assignments/new/"', status_code=403)
         self.assert_no_writes()
 
     def test_employee_unlinked_manager_and_anonymous_cannot_get_or_post(self):
@@ -666,6 +664,10 @@ class ManagerWebsiteAssignmentTests(CurriculumTestCase):
     def test_notification_failure_rolls_back_assignment_and_emits_no_success_audit(self):
         self.login()
         with patch("training.forms.create_assignment_notification", side_effect=IntegrityError("Isolated failure")):
+            with self.assertRaises(IntegrityError), self.captureOnCommitCallbacks(execute=True):
+                self.client.post(self.url, self.payload())
+        self.assert_no_writes()
+        with patch("training.forms.create_assignment_notification", side_effect=ValidationError("Isolated validation failure")):
             with self.captureOnCommitCallbacks(execute=True):
                 response = self.client.post(self.url, self.payload())
         self.assertEqual(response.status_code, 200)

@@ -24,6 +24,8 @@ ENTITY_LABELS = {
     "assessments.assessmentquestion": "Assessment question",
     "assessments.assessmentattempt": "Assessment attempt",
     "certifications.certificate": "Certificate",
+    "accounts.user": "User account",
+    "auth.user": "User account",
 }
 
 ACTION_LABELS = {
@@ -65,6 +67,8 @@ ACTION_LABELS = {
     "assessments.attempt.expired": "Assessment attempt expired",
     "certifications.certificate.issued": "Certificate issued",
     "certifications.certificate.revoked": "Certificate revoked",
+    "reports.assignment_report.exported": "Assignment report CSV exported",
+    "reports.department_summary.exported": "Departmental summary CSV exported",
 }
 
 FIELD_LABELS = {
@@ -95,9 +99,11 @@ FIELD_LABELS = {
     "display_name": "Name",
     "employee_code": "Employee code",
     "employee_id": "Employee ID",
+    "exported_count": "Exported rows",
     "is_active": "Active",
     "is_required": "Required",
     "job_role_id": "Job role ID",
+    "overdue_only": "Overdue only",
     "minimum_watch_percent": "Minimum watch percentage",
     "module_id": "Module ID",
     "pass_percentage": "Pass percentage",
@@ -109,7 +115,7 @@ FIELD_LABELS = {
     "version_number": "Version number",
 }
 
-BOOLEAN_FIELDS = {"is_active", "is_required", "completed_normally", "content_updated", "passed"}
+BOOLEAN_FIELDS = {"is_active", "is_required", "completed_normally", "content_updated", "passed", "overdue_only"}
 STATUS_LABELS = {
     "ASSIGNED": "Assigned",
     "ABANDONED": "Abandoned",
@@ -135,6 +141,8 @@ RECORD_NAME_FIELDS = {
     "training.lesson": ("title",),
     "assessments.question": ("code",),
     "assessments.assessment": ("title",),
+    "accounts.user": ("username",),
+    "auth.user": ("username",),
 }
 
 

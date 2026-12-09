@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/features/certificates/domain/models/certificate_document.dart';
+import 'package:training_app/features/certificates/presentation/widgets/premium_certificate_actions.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
@@ -23,7 +26,7 @@ class CertificateDetailScreen extends ConsumerWidget {
     final provider = certificateDetailProvider(certificateId);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Certificate'),
+        title: const LocalizedText('Certificate'),
         actions: [
           IconButton(
             tooltip: 'Refresh certificate',
@@ -78,21 +81,26 @@ class CertificateDetailScreen extends ConsumerWidget {
                               assignmentId: certificate.assignmentId,
                             ),
                             const SizedBox(height: AppSpacing.md),
-                            CertificatePrintSection(
-                              refresh: (requests) async =>
-                                  CertificatePrintData.fromCertificateDetail(
-                                    await ref
-                                        .read(certificateRepositoryProvider)
-                                        .getCertificateDetail(
-                                          certificate.id,
-                                          cancelToken: requests,
-                                        ),
-                                  ),
-                              printData:
-                                  CertificatePrintData.fromCertificateDetail(
-                                    certificate,
-                                  ),
-                            ),
+                            if (certificate.design == CertificateDesign.premium)
+                              PremiumCertificateActions(
+                                certificate: certificate,
+                              )
+                            else
+                              CertificatePrintSection(
+                                refresh: (requests) async =>
+                                    CertificatePrintData.fromCertificateDetail(
+                                      await ref
+                                          .read(certificateRepositoryProvider)
+                                          .getCertificateDetail(
+                                            certificate.id,
+                                            cancelToken: requests,
+                                          ),
+                                    ),
+                                printData:
+                                    CertificatePrintData.fromCertificateDetail(
+                                      certificate,
+                                    ),
+                              ),
                             const SizedBox(height: AppSpacing.md),
                             OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
@@ -101,7 +109,7 @@ class CertificateDetailScreen extends ConsumerWidget {
                               onPressed: () =>
                                   context.go('/profile/certificates'),
                               icon: const Icon(Icons.arrow_back),
-                              label: const Text('All certificates'),
+                              label: const LocalizedText('All certificates'),
                             ),
                           ],
                         ),
@@ -168,7 +176,7 @@ class _CertificateRecord extends StatelessWidget {
                 const SizedBox(height: AppSpacing.lg),
                 Semantics(
                   header: true,
-                  child: Text(
+                  child: LocalizedText(
                     'Certificate of completion',
                     style: theme.textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w600,
@@ -256,8 +264,10 @@ class _CompletionRecordState extends ConsumerState<_CompletionRecord> {
         expansionAnimationStyle: MediaQuery.disableAnimationsOf(context)
             ? AnimationStyle.noAnimation
             : null,
-        title: const Text('Completion record'),
-        subtitle: const Text('View completion date and training status'),
+        title: const LocalizedText('Completion record'),
+        subtitle: const LocalizedText(
+          'View completion date and training status',
+        ),
         onExpansionChanged: (expanded) => setState(() => _expanded = expanded),
         children: [
           if (_expanded)
@@ -270,7 +280,7 @@ class _CompletionRecordState extends ConsumerState<_CompletionRecord> {
                     skipLoadingOnReload: false,
                     loading: () => const Padding(
                       padding: EdgeInsets.all(16),
-                      child: Text('Loading completion record...'),
+                      child: LocalizedText('Loading completion record...'),
                     ),
                     error: (error, _) => ApiErrorView(
                       error: error,

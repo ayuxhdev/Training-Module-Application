@@ -24,7 +24,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from audit.models import AuditLog
-from config.model_test_utils import CurriculumTestCase
+from config.model_test_utils import CurriculumTestCase, save_historical_publication
 from notifications.models import Notification
 from organization.models import Department, Employee, JobRole
 from training.models import LessonProgress, TrainingAssignment, TrainingVersion
@@ -347,7 +347,7 @@ class AssignmentAuthorizationIntegrationTests(CurriculumTestCase):
         v2.status = TrainingVersion.Status.PUBLISHED
         v2.published_at = timezone.now()
         v2.published_by = self.user
-        v2.save()
+        save_historical_publication(v2)
 
         self.version.status = TrainingVersion.Status.RETIRED
         self.version.save()
@@ -533,6 +533,13 @@ class AssignmentAuthorizationIntegrationTests(CurriculumTestCase):
         # 9A. Web notification failure triggers full atomic rollback
         self.client.force_login(self.manager_user)
         with patch("training.forms.create_assignment_notification", side_effect=IntegrityError("Simulated failure")):
+            with self.assertRaises(IntegrityError), self.captureOnCommitCallbacks(execute=True):
+                self.client.post(self.web_create_url, {
+                    "employee": self.direct_employee.pk,
+                    "training_version": self.version.pk,
+                    "due_date": "",
+                })
+        with patch("training.forms.create_assignment_notification", side_effect=DjangoValidationError("Simulated validation failure")):
             with self.captureOnCommitCallbacks(execute=True):
                 web_resp = self.client.post(self.web_create_url, {
                     "employee": self.direct_employee.pk,

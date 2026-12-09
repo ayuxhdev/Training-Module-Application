@@ -20,6 +20,8 @@ class AssignmentDetailAccessibilityTests(SimpleTestCase):
             training=mock_training,
             title="Safety v1",
             version_number=1,
+            uses_digital_delivery=True,
+            uses_physical_delivery=False,
         )
         self.assignment = SimpleNamespace(
             pk=1,
@@ -49,7 +51,7 @@ class AssignmentDetailAccessibilityTests(SimpleTestCase):
         )
         self.progress_incomplete = SimpleNamespace(completed_at=None)
 
-        self.module = SimpleNamespace(title="Module 1", description="Intro module")
+        self.module = SimpleNamespace(pk=1, title="Module 1", description="Intro module")
         self.module_items = [
             {
                 "module": self.module,

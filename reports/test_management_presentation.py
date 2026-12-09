@@ -16,6 +16,7 @@ from training.forms import TrainingVersionForm
 from training.models import Training, TrainingAssignment, TrainingVersion
 
 from .forms import AssignmentReportFilterForm
+from .views import _period_filter_form
 
 
 class Controls(HTMLParser):
@@ -28,7 +29,7 @@ class Controls(HTMLParser):
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if tag == "form":
-            self.in_form = True
+            self.in_form = "language-control" not in attrs.get("class", "").split()
         if self.in_form and tag in {"input", "select", "textarea"} and attrs.get("name"):
             if attrs["name"] != "csrfmiddlewaretoken":
                 self.fields.append(attrs)
@@ -51,6 +52,18 @@ class ManagementPresentationTests(SimpleTestCase):
                 "add_jobrole": True, "change_jobrole": True,
             },
         }
+
+    def test_empty_period_query_is_valid_without_weakening_invalid_filters(self):
+        empty_form = _period_filter_form(self.request)
+        self.assertTrue(empty_form.is_bound)
+        self.assertTrue(empty_form.is_valid(), empty_form.errors)
+        self.assertEqual(empty_form.cleaned_data["date_basis"], "assigned_at")
+        self.assertEqual(empty_form.cleaned_data["period"], "")
+
+        invalid_request = RequestFactory().get("/", {"period": "not-a-period"})
+        invalid_form = _period_filter_form(invalid_request)
+        self.assertFalse(invalid_form.is_valid())
+        self.assertIn("period", invalid_form.errors)
 
     def render(self, name, **context):
         return render_to_string(name, {"perms": self.permissions, **context}, request=self.request)
@@ -88,7 +101,7 @@ class ManagementPresentationTests(SimpleTestCase):
                 self.assertIn('value="2020-01-02"', html)
                 self.assertIn('<option value="9" selected>', html)
                 self.assertIn('for="id_display_name"', html)
-                self.assertIn('<span class="visually-hidden"> (required)</span>', html)
+                self.assertIn('<span class="visually-hidden"> (Required)</span>', html)
                 self.assertNotIn('name="is_active"', html)
                 self.assertNotIn('name="deactivation_reason"', html)
 

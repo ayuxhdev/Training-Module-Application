@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
@@ -55,7 +56,7 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen> {
     final auth = ref.watch(authControllerProvider);
     if (auth is! AuthAuthenticated || !canViewQuestions(auth.identity)) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Question bank')),
+        appBar: AppBar(title: const LocalizedText('Question bank')),
         body: const Center(
           child: Text('You do not have permission to view the question bank.'),
         ),
@@ -72,7 +73,7 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Question bank'),
+        title: const LocalizedText('Question bank'),
         actions: [
           if (canCreateQuestions(identity))
             IconButton(
@@ -117,7 +118,7 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen> {
                 Row(
                   children: [
                     FilterChip(
-                      label: const Text('All'),
+                      label: const LocalizedText('All'),
                       selected: _isActive == null,
                       onSelected: (_) => _onFilterChanged(null),
                     ),
@@ -181,7 +182,7 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen> {
                             children: [
                               TextButton.icon(
                                 icon: const Icon(Icons.chevron_left),
-                                label: const Text('Previous'),
+                                label: const LocalizedText('Previous'),
                                 onPressed: _page > 1
                                     ? () => setState(() => _page--)
                                     : null,
@@ -191,7 +192,7 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen> {
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                               TextButton.icon(
-                                label: const Text('Next'),
+                                label: const LocalizedText('Next'),
                                 icon: const Icon(Icons.chevron_right),
                                 onPressed: pageData.hasMore
                                     ? () => setState(() => _page++)

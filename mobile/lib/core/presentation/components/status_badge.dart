@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/theme/app_colors.dart';
 
 enum BadgeStatus { success, warning, info, error, neutral }
@@ -48,15 +49,23 @@ class StatusBadge extends StatelessWidget {
     final isDark = brightness == Brightness.dark;
     switch (status) {
       case BadgeStatus.success:
-        return isDark ? AppColors.successBorderDark : AppColors.successBorderLight;
+        return isDark
+            ? AppColors.successBorderDark
+            : AppColors.successBorderLight;
       case BadgeStatus.warning:
-        return isDark ? AppColors.warningBorderDark : AppColors.warningBorderLight;
+        return isDark
+            ? AppColors.warningBorderDark
+            : AppColors.warningBorderLight;
       case BadgeStatus.info:
         return isDark ? AppColors.infoBorderDark : AppColors.infoBorderLight;
       case BadgeStatus.error:
-        return isDark ? AppColors.dangerBorderDark : AppColors.dangerBorderLight;
+        return isDark
+            ? AppColors.dangerBorderDark
+            : AppColors.dangerBorderLight;
       case BadgeStatus.neutral:
-        return isDark ? AppColors.neutralBorderDark : AppColors.neutralBorderLight;
+        return isDark
+            ? AppColors.neutralBorderDark
+            : AppColors.neutralBorderLight;
     }
   }
 
@@ -71,7 +80,9 @@ class StatusBadge extends StatelessWidget {
         border: Border.all(color: _getBorderColor(brightness)),
       ),
       child: Text(
-        text.toUpperCase(),
+        AppLocalizations.of(context).locale.languageCode == 'hi'
+            ? context.statusLabel(text)
+            : text.toUpperCase(),
         style: TextStyle(
           color: _getTextColor(brightness),
           fontSize: 11,

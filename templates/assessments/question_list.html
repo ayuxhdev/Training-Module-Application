@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}Question bank | Garden's Need Training{% endblock %}
 {% block content %}
 <style>
@@ -21,12 +22,12 @@
   <header class="page-heading question-header">
     <div class="question-header-content">
       <div class="question-header-main">
-        <h1>Question bank</h1>
+        <h1>{% translate "Question bank" %}</h1>
         <p>Master repository of assessment questions, revision history, and topic classifications.</p>
       </div>
       <div>
         {% if perms.assessments.add_question %}
-          <a class="action-link btn btn-primary" href="{% url 'assessments:question-create' %}">Add question</a>
+          <a class="action-link btn btn-primary" href="{% url 'assessments:question-create' %}">{% translate "Add question" %}</a>
         {% endif %}
       </div>
     </div>
@@ -38,16 +39,16 @@
       <span class="muted" style="font-size: var(--font-size-sm);">{{ questions|length }} question{{ questions|length|pluralize }}</span>
     </div>
 
-    <div class="table-scroll" role="region" aria-label="Question bank" tabindex="0">
+    <div class="table-scroll" role="region" aria-label="{% translate 'Question bank' %}" tabindex="0">
       <table class="question-table">
         <thead>
           <tr>
-            <th scope="col">Code</th>
+            <th scope="col">{% translate "Code" %}</th>
             <th scope="col">Topic</th>
             <th scope="col">Revisions</th>
             <th scope="col">Latest prompt</th>
-            <th scope="col">Status</th>
-            <th scope="col">Actions</th>
+            <th scope="col">{% translate "Status" %}</th>
+            <th scope="col">{% translate "Actions" %}</th>
           </tr>
         </thead>
         <tbody>
@@ -69,12 +70,12 @@
               </td>
               <td>
                 <span class="status-badge{% if not question.is_active %} status-inactive{% else %} status-active{% endif %}">
-                  {% if question.is_active %}Active{% else %}Inactive{% endif %}
+                  {% if question.is_active %}{% translate "Active" %}{% else %}{% translate "Inactive" %}{% endif %}
                 </span>
               </td>
               <td><div class="record-actions">
-                <a class="btn btn-secondary" href="{% url 'assessments:question-detail' question.pk %}" aria-label="View question: {{ question.code }}">View</a>
-                {% if perms.assessments.change_question %}<a class="btn btn-secondary" href="{% url 'assessments:question-update' question.pk %}" aria-label="Edit question: {{ question.code }}">Edit</a>{% endif %}
+                <a class="btn btn-secondary" href="{% url 'assessments:question-detail' question.pk %}" aria-label="View question: {{ question.code }}">{% translate "View" %}</a>
+                {% if perms.assessments.change_question %}<a class="btn btn-secondary" href="{% url 'assessments:question-update' question.pk %}" aria-label="Edit question: {{ question.code }}">{% translate "Edit" %}</a>{% endif %}
               </div></td>
             </tr>
           {% empty %}
@@ -85,7 +86,7 @@
                   <p class="muted">The question bank is currently empty. Create questions to begin building training assessments.</p>
                   {% if perms.assessments.add_question %}
                     <p style="margin-top: var(--space-3);">
-                      <a class="action-link btn btn-primary" href="{% url 'assessments:question-create' %}">Add question</a>
+                      <a class="action-link btn btn-primary" href="{% url 'assessments:question-create' %}">{% translate "Add question" %}</a>
                     </p>
                   {% endif %}
                 </div>

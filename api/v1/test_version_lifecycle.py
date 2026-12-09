@@ -39,7 +39,10 @@ class VersionLifecycleAPITests(CurriculumTestCase):
         draft = self.new_version()
         module = Module.objects.create(training_version=draft, title="Module", position=1)
         Lesson.objects.create(module=module, title="Read", position=1, content_type="TEXT", body="Content")
-        final = Assessment.objects.create(training_version=draft, kind="FINAL", title="Final")
+        final = Assessment.objects.create(
+            training_version=draft, kind="FINAL", title="Final", time_limit_minutes=20,
+            pass_percentage=100, shuffle_questions=True, shuffle_options=True,
+        )
         AssessmentQuestion.objects.create(assessment=final, question_revision=self.revision, position=1, points=1)
         return draft
 
@@ -56,11 +59,26 @@ class VersionLifecycleAPITests(CurriculumTestCase):
         self.assertNotIn("published_by", response.data)
         draft.refresh_from_db()
         self.assertEqual(draft.published_by_id, self.user.pk)
+        self.assertTrue(draft.revised_final)
         self.assertIsNotNone(draft.published_at)
         event = AuditLog.objects.get(action="training.trainingversion.published")
         self.assertEqual(event.actor_id, self.user.pk)
         self.assertEqual(event.before_data["status"], "DRAFT")
         self.assertEqual(event.after_data["status"], "PUBLISHED")
+
+    def test_publish_rejects_revised_final_without_a_duration(self):
+        draft = self.ready_draft()
+        final = draft.assessments.get(kind=Assessment.Kind.FINAL)
+        final.time_limit_minutes = None
+        final.save()
+        self.authenticate()
+        response = self.client.post(self.url(draft), {}, format="json")
+        self.assertEqual(response.status_code, 400, response.data)
+        self.assertIn("examination duration", str(response.data))
+        draft.refresh_from_db()
+        self.assertEqual(draft.status, "DRAFT")
+        self.assertFalse(draft.revised_final)
+        self.assertFalse(AuditLog.objects.filter(action="training.trainingversion.published").exists())
 
     def test_retire_preserves_publication_and_existing_assignment_progress_and_history(self):
         self.complete_assignment()

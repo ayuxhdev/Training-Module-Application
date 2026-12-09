@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Certificates | Garden's Need Training{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Certificates" %} | Garden's Need Training{% endblock %}
 {% block content %}
 <style>
   .certificate-catalog-table {
@@ -68,55 +69,68 @@
 <div class="catalog-workspace management-workspace">
   <header class="page-header">
     <div class="page-header-main">
-      <h1>Certificates</h1>
-      <p class="muted">Issued certificates remain available here, including certificates that have since been revoked.</p>
+      <h1>{% translate "Certificates" %}</h1>
+      <p class="muted">{% translate "Review issued certificates and their current status." %}</p>
+      {% if shell_role and user.is_active and user.employee.is_active %}
+        <p class="muted">{% translate "To check certificate eligibility, open a completed assignment from My training." %}</p>
+      {% endif %}
     </div>
+    {% if shell_role and user.is_active and user.employee.is_active or perms.certifications.manage_certificate_signatories %}
+      <div class="record-actions">
+        {% if shell_role and user.is_active and user.employee.is_active %}
+          <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}?scope=mine">{% translate "My training" %}</a>
+        {% endif %}
+        {% if perms.certifications.manage_certificate_signatories %}
+          <a class="btn btn-secondary" href="{% url 'certifications:certificate-signatories' %}">{% translate "Certificate signatures" %}</a>
+        {% endif %}
+      </div>
+    {% endif %}
   </header>
 
   <section class="catalog-panel" aria-labelledby="certificate-register-heading">
     <header class="catalog-panel-heading">
       <div class="management-section-copy">
-        <h2 id="certificate-register-heading">Certificate register</h2>
-        <p>Training and employee details reflect the information recorded when each certificate was issued.</p>
+        <h2 id="certificate-register-heading">{% translate "Certificate register" %}</h2>
+        <p>{% translate "Training and employee details reflect the information recorded when each certificate was issued." %}</p>
       </div>
     </header>
     <div class="management-results-bar">
       <div class="management-results-meta">
         {% if paginator.count %}
-          <p class="muted">Showing {{ page_obj.start_index }}-{{ page_obj.end_index }} of {{ paginator.count }} certificates.</p>
+          <p class="muted">{% blocktranslate with start=page_obj.start_index end=page_obj.end_index total=paginator.count %}Showing {{ start }}-{{ end }} of {{ total }} certificates.{% endblocktranslate %}</p>
         {% else %}
-          <p class="muted">Showing 0 certificates.</p>
+          <p class="muted">{% translate "Showing 0 certificates." %}</p>
         {% endif %}
-        <p class="muted">Page {{ page_obj.number }} of {{ paginator.num_pages }}</p>
+        <p class="muted">{% blocktranslate with current=page_obj.number total=paginator.num_pages %}Page {{ current }} of {{ total }}{% endblocktranslate %}</p>
       </div>
       {% if page_obj.has_other_pages %}
-        <nav class="record-actions" aria-label="Certificate pages">
+        <nav class="record-actions" aria-label="{% translate 'Certificate pages' %}">
           {% if page_obj.has_previous %}
-            <a class="btn btn-secondary" rel="prev" aria-label="Previous page"
-               href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+            <a class="btn btn-secondary" rel="prev" aria-label="{% translate 'Previous page' %}"
+               href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">{% translate "Previous" %}</a>
           {% else %}
-            <span class="btn btn-secondary" aria-disabled="true">Previous</span>
+            <span class="btn btn-secondary" aria-disabled="true">{% translate "Previous" %}</span>
           {% endif %}
           {% if page_obj.has_next %}
-            <a class="btn btn-secondary" rel="next" aria-label="Next page"
-               href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+            <a class="btn btn-secondary" rel="next" aria-label="{% translate 'Next page' %}"
+               href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">{% translate "Next" %}</a>
           {% else %}
-            <span class="btn btn-secondary" aria-disabled="true">Next</span>
+            <span class="btn btn-secondary" aria-disabled="true">{% translate "Next" %}</span>
           {% endif %}
         </nav>
       {% endif %}
     </div>
     <p class="table-scroll-hint" aria-hidden="true">&larr;&rarr; Scroll horizontally to view all columns</p>
-    <div class="table-scroll catalog-table-scroll" role="region" aria-label="Certificates" tabindex="0">
+    <div class="table-scroll catalog-table-scroll" role="region" aria-label="{% translate 'Certificates' %}" tabindex="0">
       <table class="catalog-table certificate-catalog-table">
         <thead>
           <tr>
-            <th scope="col" class="col-cert">Certificate</th>
-            <th scope="col" class="col-training">Training</th>
-            <th scope="col" class="col-employee">Employee</th>
-            <th scope="col" class="col-issued">Issued</th>
-            <th scope="col" class="col-status">Status</th>
-            <th scope="col">Actions</th>
+            <th scope="col" class="col-cert">{% translate "Certificate" %}</th>
+            <th scope="col" class="col-training">{% translate "Training" %}</th>
+            <th scope="col" class="col-employee">{% translate "Employee" %}</th>
+            <th scope="col" class="col-issued">{% translate "Issued" %}</th>
+            <th scope="col" class="col-status">{% translate "Status" %}</th>
+            <th scope="col">{% translate "Actions" %}</th>
           </tr>
         </thead>
         <tbody>
@@ -127,25 +141,25 @@
             </th>
             <td class="col-training">
               <strong>{{ certificate.training_title_snapshot }}</strong>
-              <span class="catalog-description">Version {{ certificate.version_number_snapshot }}</span>
+              <span class="catalog-description">{% blocktranslate with version=certificate.version_number_snapshot %}Version {{ version }}{% endblocktranslate %}</span>
             </td>
             <td class="col-employee">
               <span class="certificate-employee-name">{{ certificate.employee_name_snapshot }}</span>
-              <span class="catalog-description">Employee code {{ certificate.employee_code_snapshot }}</span>
+              <span class="catalog-description">{% translate "Employee code" %} {{ certificate.employee_code_snapshot }}</span>
             </td>
             <td class="col-issued"><time datetime="{{ certificate.issued_at|date:'c' }}">{{ certificate.issued_at|date:"M j, Y" }}</time></td>
             <td class="col-status">
               {% if certificate.revoked_at %}
-                <span class="status-badge status-inactive">Revoked</span>
-                <span class="catalog-description">Revoked <time datetime="{{ certificate.revoked_at|date:'c' }}">{{ certificate.revoked_at|date:"M j, Y" }}</time></span>
+                <span class="status-badge status-inactive">{% translate "Revoked" %}</span>
+                <span class="catalog-description">{% translate "Revoked" %} <time datetime="{{ certificate.revoked_at|date:'c' }}">{{ certificate.revoked_at|date:"M j, Y" }}</time></span>
               {% else %}
-                <span class="status-badge status-completed">Valid</span>
+                <span class="status-badge status-completed">{% translate "Valid" %}</span>
               {% endif %}
             </td>
-            <td class="catalog-table-actions"><div class="record-actions"><a class="btn btn-secondary" href="{% url 'certifications:certificate-detail' certificate.pk %}" aria-label="View certificate: {{ certificate.certificate_number }}">View</a></div></td>
+            <td class="catalog-table-actions"><div class="record-actions"><a class="btn btn-secondary" href="{% url 'certifications:certificate-detail' certificate.pk %}" aria-label="{% blocktranslate with number=certificate.certificate_number %}View certificate: {{ number }}{% endblocktranslate %}">{% translate "View" %}</a></div></td>
           </tr>
         {% empty %}
-          <tr><td class="catalog-empty" colspan="6">No certificates are available.</td></tr>
+          <tr><td class="catalog-empty" colspan="6">{% translate "No certificates are available." %}</td></tr>
         {% endfor %}
         </tbody>
       </table>

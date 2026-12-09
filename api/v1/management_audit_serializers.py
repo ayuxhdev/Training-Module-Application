@@ -37,10 +37,10 @@ ID_FIELDS = {
 }
 NUMBER_FIELDS = {
     "position", "version_number", "revision_number", "attempt_number", "max_attempts",
-    "created_count", "skipped_count", "time_limit_minutes",
+    "created_count", "skipped_count", "time_limit_minutes", "exported_count",
 }
 PERCENTAGE_FIELDS = {"minimum_watch_percent", "pass_percentage"}
-BOOLEAN_FIELDS = {"is_active", "is_required", "completed_normally", "content_updated", "passed"}
+BOOLEAN_FIELDS = {"is_active", "is_required", "completed_normally", "content_updated", "passed", "overdue_only"}
 DATE_FIELDS = {"started_at", "ended_at", "completed_at", "due_at", "revoked_at"}
 
 

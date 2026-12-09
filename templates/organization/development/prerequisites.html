@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Training prerequisites" %} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <header class="page-header">
+    <div class="page-header-main"><h1>{% translate "Training prerequisites" %}</h1></div>
+  </header>
+  {% include "organization/development/navigation.html" %}
+  <section class="org-panel" aria-labelledby="prerequisite-form">
+    <header class="org-panel-heading"><h2 id="prerequisite-form">{% translate "Add prerequisite" %}</h2></header>
+    <form class="form-stack org-form" method="post">
+      {% csrf_token %}
+      {% if notice %}<p role="alert">{{ notice }}</p>{% endif %}
+      {% include "organization/development/fields.html" %}
+      <div class="org-form-actions"><button type="submit" class="btn btn-primary">{% translate "Save" %}</button></div>
+    </form>
+  </section>
+  <section class="org-panel" aria-labelledby="prerequisite-rules">
+    <header class="org-panel-heading"><h2 id="prerequisite-rules">{% translate "Existing prerequisites" %}</h2></header>
+    <div class="org-panel-body">
+      {% for edge in page_obj %}
+        <div class="record-actions">
+          <span>{{ edge.training.catalog_title }} · {{ edge.required_training.catalog_title }}</span>
+          {% if edge.is_active %}
+            <form method="post" action="{% url 'development:prerequisite-disable' edge.pk %}">
+              {% csrf_token %}<button type="submit" class="btn btn-secondary">{% translate "Deactivate" %}</button>
+            </form>
+          {% else %}<span>{% translate "Inactive" %}</span>{% endif %}
+        </div>
+      {% empty %}<p class="empty-state">{% translate "No prerequisites are configured." %}</p>{% endfor %}
+      {% include "organization/development/pagination.html" %}
+    </div>
+  </section>
+</div>
+{% endblock %}

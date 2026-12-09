@@ -1,0 +1,41 @@
+{% load i18n %}
+<li class="org-chart-item" role="treeitem" aria-expanded="true" data-org-node data-node-id="{{ node.id }}">
+  <article class="org-chart-card{% if not node.is_active %} is-inactive{% endif %}">
+    <div class="org-chart-card-head">
+      <div>
+        <h3 class="org-chart-name">
+          {% if node.can_view_profile %}
+            <a href="{% url 'organization:employee-detail' node.id %}">{{ node.display_name }}</a>
+          {% else %}
+            {{ node.display_name }}
+          {% endif %}
+        </h3>
+        <p class="org-record-code">{{ node.employee_code }}{% if node.designation %} &middot; {{ node.designation }}{% endif %}</p>
+      </div>
+      {% if not node.is_active %}
+        {% include "components/status_badge.html" with status="INACTIVE" label="Inactive" only %}
+      {% endif %}
+    </div>
+    <dl class="org-chart-meta">
+      <div><dt>{% translate "Department" %}</dt><dd>{{ node.department.name }}</dd></div>
+      <div><dt>{% translate "Job role" %}</dt><dd>{{ node.job_role.name }}</dd></div>
+      <div><dt>{% translate "Direct reports" %}</dt><dd>{{ node.direct_report_count }}</dd></div>
+    </dl>
+    {% if node.children %}
+      <button type="button"
+              class="btn btn-secondary org-chart-toggle"
+              aria-expanded="true"
+              aria-controls="org-children-{{ node.id }}"
+              data-org-toggle>
+        {% blocktranslate with count=node.children|length %}Toggle reports ({{ count }}){% endblocktranslate %}
+      </button>
+    {% endif %}
+  </article>
+  {% if node.children %}
+    <ul id="org-children-{{ node.id }}" class="org-chart-children" role="group">
+      {% for child in node.children %}
+        {% include "organization/components/org_chart_node.html" with node=child %}
+      {% endfor %}
+    </ul>
+  {% endif %}
+</li>

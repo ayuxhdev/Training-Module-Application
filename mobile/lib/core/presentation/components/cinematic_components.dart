@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/presentation/components/status_badge.dart';
 
 /// A restrained entrance, disabled for reduced motion. It never gates input.
@@ -48,17 +49,7 @@ class CinematicHero extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: colors.outlineVariant),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color.alphaBlend(
-                colors.primary.withValues(alpha: .09),
-                colors.surfaceContainerLow,
-              ),
-              colors.surfaceContainerLow,
-            ],
-          ),
+          color: colors.surfaceContainerLow,
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
@@ -72,7 +63,7 @@ class CinematicHero extends StatelessWidget {
                 children: [
                   Icon(icon, color: colors.primary, size: 20),
                   Text(
-                    eyebrow.toUpperCase(),
+                    context.tr(eyebrow).toUpperCase(),
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: colors.primary,
                       fontWeight: FontWeight.w700,
@@ -86,7 +77,8 @@ class CinematicHero extends StatelessWidget {
                 header: true,
                 child: Text(
                   title,
-                  style: theme.textTheme.displayLarge?.copyWith(
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
                     color: colors.onSurface,
                   ),
                 ),
@@ -121,12 +113,15 @@ class SectionHeading extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+          child: Text(
+            context.tr(title),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
         ),
         if (subtitle != null) ...[
           const SizedBox(height: 6),
           Text(
-            subtitle!,
+            context.tr(subtitle!),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),

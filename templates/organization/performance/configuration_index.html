@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ title }} | Performance configuration | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <header class="page-header"><div class="page-header-main"><h1>Performance configuration</h1></div></header>
+  {% include "organization/performance/navigation.html" %}
+  <nav class="page-header-actions" aria-label="Configuration sections">
+    {% for slug, label in tabs %}
+      <a class="btn btn-secondary" href="{% url 'organization:performance-configuration-section' slug %}"{% if slug == section %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <section class="org-panel" aria-labelledby="configuration-list-heading">
+    <header class="org-panel-heading">
+      <h2 id="configuration-list-heading">{{ title }}</h2>
+      <a class="btn btn-primary" href="{% url 'organization:performance-configuration-create' section %}">Add record</a>
+    </header>
+    <div class="org-panel-body">
+      {% if page_obj.object_list %}
+        <div class="table-scroll" tabindex="0" role="region" aria-label="{{ title }}">
+          <table class="org-table">
+            <thead><tr><th scope="col">Record</th><th scope="col">{% translate "Status" %}</th><th scope="col">{% translate "Action" %}</th></tr></thead>
+            <tbody>
+              {% for record in page_obj %}
+                <tr>
+                  <th scope="row">{{ record }}</th>
+                  <td>{% if section == "rating-levels" %}{% if record.scale.is_active %}Active scale{% else %}Inactive scale{% endif %}{% elif record.is_active %}{% translate "Active" %}{% else %}{% translate "Inactive" %}{% endif %}</td>
+                  <td><a href="{% url 'organization:performance-configuration-edit' section record.pk %}" aria-label="Edit {{ record }}">{% translate "Edit" %}</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include "organization/performance/pagination.html" with label="Configuration pages" %}
+      {% else %}
+        <p class="empty-state">No records have been configured in this section.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

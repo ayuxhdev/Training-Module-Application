@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Competency matrix" %} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <header class="page-header"><div class="page-header-main"><h1>{% translate "Competency matrix" %}</h1></div></header>
+  {% include "organization/competency/navigation.html" %}
+  <section class="org-panel" aria-labelledby="competency-filter-heading">
+    <header class="org-panel-heading"><h2 id="competency-filter-heading">{% translate "Filter competencies" %}</h2></header>
+    <div class="org-panel-body">
+      <form method="get" class="form-stack org-form">
+        <div class="org-fields">{{ form.as_div }}</div>
+        <button class="btn btn-primary" type="submit">{% translate "Apply filters" %}</button>
+      </form>
+    </div>
+  </section>
+  <section class="org-panel" aria-labelledby="competency-matrix-heading">
+    <header class="org-panel-heading"><h2 id="competency-matrix-heading">{% translate "Required and observed proficiency" %}</h2></header>
+    <div class="org-panel-body">
+      {% if rows %}
+        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="competency-matrix-heading">
+          <table class="org-table">
+            <thead><tr><th scope="col">{% translate "Employee" %}</th><th scope="col">{% translate "Competency" %}</th><th scope="col">{% translate "Required level" %}</th><th scope="col">{% translate "Observed level" %}</th><th scope="col">{% translate "Gap status" %}</th><th scope="col">{% translate "Recommended training" %}</th></tr></thead>
+            <tbody>
+            {% for row in rows %}
+              <tr>
+                <th scope="row">{{ row.employee }}<br><span class="muted">{{ row.department }} · {{ row.job_role }}</span></th>
+                <td><a href="{% url 'competency:history' row.employee_id row.competency_id %}">{{ row.competency }}</a></td>
+                <td>{{ row.expected_level|default_if_none:"—" }}</td>
+                <td>{% if row.observed %}{{ row.observed.observed_level }}<br><time datetime="{{ row.observed.evaluated_on }}">{{ row.observed.evaluated_on }}</time>{% else %}{% translate "No evaluation" %}{% endif %}</td>
+                <td>{{ row.status_label }}{% if row.status == "GAP" %} ({{ row.gap }}){% endif %}</td>
+                <td>{% for training in row.recommended_training %}{{ training.title }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty-state">{% translate "No competencies match this page and these filters." %}</p>
+      {% endif %}
+      {% include "organization/competency/pagination.html" %}
+    </div>
+  </section>
+</div>
+{% endblock %}

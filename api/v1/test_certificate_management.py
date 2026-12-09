@@ -6,7 +6,7 @@ only run in an explicitly approved disposable MySQL environment.
 
 from datetime import timedelta
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, PropertyMock, patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import ModelBackend
@@ -60,6 +60,7 @@ class CertificateManagementContractTests(SimpleTestCase):
             issued_at=timezone.now() - timedelta(days=1),
             revoked_at=timezone.now() if revoked else None,
             revocation_reason="Issued in error" if revoked else "",
+            design_id=None,
             _meta=SimpleNamespace(label_lower="certifications.certificate"),
             _state=SimpleNamespace(db="default"),
         )
@@ -69,7 +70,11 @@ class CertificateManagementContractTests(SimpleTestCase):
 
         for source in ("user", "group"):
             user = get_user_model()(pk=123, username="certificate-identity", is_active=True)
+            user._state.adding = False
+            user._state.db = "default"
             user._meta.get_field("employee").set_cached_value(user, None)
+            groups_qs = Mock()
+            groups_qs.filter.return_value.exists.return_value = False
             querysets = {}
             for name in ("user", "group"):
                 querysets[name] = Mock()
@@ -79,7 +84,12 @@ class CertificateManagementContractTests(SimpleTestCase):
             force_authenticate(request, user=user)
             with self.subTest(source=source), \
                  patch.object(ModelBackend, "_get_user_permissions", return_value=querysets["user"]), \
-                 patch.object(ModelBackend, "_get_group_permissions", return_value=querysets["group"]):
+                 patch.object(ModelBackend, "_get_group_permissions", return_value=querysets["group"]), \
+                 patch.object(get_user_model(), "groups", PropertyMock(return_value=groups_qs)), \
+                 patch("reports.queries.Employee.objects.filter") as report_emp, \
+                 patch("organization.org_chart.Employee.objects.filter") as chart_emp:
+                report_emp.return_value.exists.return_value = False
+                chart_emp.return_value.exists.return_value = False
                 response = EmployeeMeView.as_view()(request)
             self.assertEqual(response.status_code, 200)
             self.assertEqual(set(response.data["capabilities"]), {

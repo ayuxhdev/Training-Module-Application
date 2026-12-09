@@ -15,6 +15,9 @@ from .views import (
     attempt_detail,
     create_question_revision,
     edit_question_revision,
+    exam_review,
+    exam_review_list,
+    exam_state,
     freeze_question_revision,
     question_revision_detail,
     start_attempt,
@@ -42,4 +45,7 @@ urlpatterns = [
     path("assignments/<int:assignment_pk>/assessments/<int:assessment_pk>/", assessment_overview, name="learner-overview"),
     path("attempts/<int:pk>/", attempt_detail, name="attempt-detail"),
     path("attempts/<int:pk>/submit/", submit_attempt, name="attempt-submit"),
+    path("attempts/<int:pk>/state/", exam_state, name="exam-state"),
+    path("exam-reviews/", exam_review_list, name="exam-review-list"),
+    path("exam-reviews/<int:pk>/", exam_review, name="exam-review"),
 ]

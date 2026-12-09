@@ -16,6 +16,7 @@ from audit.models import AuditLog
 from notifications.models import Notification
 from organization.models import Employee
 from config.role_requirement_test_config import require_verified_database
+from config.model_test_utils import save_historical_publication
 from training.models import Lesson, Module, RoleTrainingRequirement, Training, TrainingAssignment, TrainingVersion
 
 from .test_m21_concurrency import MySQLConcurrencyFixtures
@@ -53,7 +54,7 @@ class RoleRequirementConcurrencyTests(MySQLConcurrencyFixtures):
         final = self.remember(Assessment.objects.create(training_version=self.version, kind="FINAL", title="Final"))
         self.remember(AssessmentQuestion.objects.create(assessment=final, question_revision=revision, position=1))
         self.version.status, self.version.published_at, self.version.published_by = "PUBLISHED", timezone.now(), self.actor
-        self.version.save()
+        save_historical_publication(self.version)
         self.requirement = self.remember(RoleTrainingRequirement.objects.create(
             job_role_id=self.role_id, training_version=self.version, created_by=self.actor,
         ))

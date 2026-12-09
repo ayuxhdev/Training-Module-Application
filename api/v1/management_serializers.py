@@ -52,6 +52,7 @@ class EmployeeDirectorySerializer(serializers.Serializer):
 
 
 class EmployeeDirectoryDetailSerializer(EmployeeDirectorySerializer):
+    designation = serializers.CharField(read_only=True, allow_blank=True)
     reporting_manager_id = serializers.IntegerField(read_only=True, allow_null=True)
     date_joined = serializers.DateField()
     login_status = serializers.SerializerMethodField()
@@ -85,7 +86,7 @@ class EmployeeDirectoryFilterSerializer(serializers.Serializer):
 class EmployeeProfileWriteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Employee
-        fields = ("display_name", "department", "job_role", "reporting_manager", "date_joined")
+        fields = ("display_name", "department", "job_role", "reporting_manager", "date_joined", "designation")
 
     def to_internal_value(self, data):
         if isinstance(data, Mapping):
@@ -97,7 +98,10 @@ class EmployeeProfileWriteSerializer(serializers.ModelSerializer):
 
 class EmployeeCreateSerializer(EmployeeProfileWriteSerializer):
     class Meta(EmployeeProfileWriteSerializer.Meta):
-        fields = ("employee_code", "display_name", "user", "department", "job_role", "reporting_manager", "date_joined")
+        fields = (
+            "employee_code", "display_name", "user", "department", "job_role", "reporting_manager", "date_joined",
+            "designation",
+        )
 
     def validate_user(self, user):
         actor = getattr(self.context.get("request"), "user", None)
@@ -147,7 +151,32 @@ class IncompleteEmployeeSerializer(serializers.Serializer):
 
 class ManagementDashboardSerializer(serializers.Serializer):
     scope = serializers.ChoiceField(choices=("company", "team"))
+    dashboard_mode = serializers.ChoiceField(choices=("executive", "operational", "team"))
+    can_view_detailed_reports = serializers.BooleanField()
+    can_export_reports = serializers.BooleanField()
+    can_export_summary = serializers.BooleanField()
+    can_view_org_chart = serializers.BooleanField()
     metrics = ManagementMetricsSerializer()
     summary = serializers.DictField(child=serializers.IntegerField())
+    department_summaries = serializers.ListField(child=serializers.DictField())
     recent_failures = RecentFailureSerializer(many=True)
     incomplete_employees = IncompleteEmployeeSerializer(many=True)
+
+
+class DashboardPeriodQuerySerializer(serializers.Serializer):
+    date_basis = serializers.ChoiceField(choices=("assigned_at", "due_at", "completed_at"), required=False)
+    period = serializers.ChoiceField(choices=("", "7d", "30d", "90d", "ytd", "custom"), required=False, allow_blank=True)
+    date_from = serializers.DateField(required=False)
+    date_to = serializers.DateField(required=False)
+
+    def validate(self, values):
+        date_from = values.get("date_from")
+        date_to = values.get("date_to")
+        if date_from is not None and date_to is not None and date_from > date_to:
+            raise serializers.ValidationError({"date_to": "End date cannot precede start date."})
+        return values
+
+
+class OrganizationChartQuerySerializer(serializers.Serializer):
+    department = serializers.IntegerField(min_value=1, required=False)
+    include_inactive = serializers.BooleanField(required=False)

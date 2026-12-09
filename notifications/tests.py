@@ -121,7 +121,7 @@ class NotificationTests(CurriculumTestCase):
 
     def test_role_event_failure_is_not_swallowed_as_duplicate_assignment(self):
         requirement = self.role_requirement()
-        with patch("notifications.services.create_assignment_notification", side_effect=IntegrityError("Test failure")):
+        with patch("training.views.create_assignment_notification", side_effect=IntegrityError("Test failure")):
             with self.assertRaises(IntegrityError):
                 self.client.post("/assignments/role/new/", {"role_requirement": requirement.pk})
         self.assertFalse(TrainingAssignment.objects.filter(employee=self.recipient).exists())
@@ -142,7 +142,7 @@ class NotificationTests(CurriculumTestCase):
                 raise RuntimeError("Rollback entire batch")
             return create_assignment_notification(*args)
 
-        with patch("notifications.services.create_assignment_notification", side_effect=fail_second):
+        with patch("training.views.create_assignment_notification", side_effect=fail_second):
             with self.assertRaises(RuntimeError):
                 self.client.post("/assignments/role/new/", {"role_requirement": requirement.pk})
         self.assertEqual(calls, 2)
@@ -189,7 +189,7 @@ class NotificationTests(CurriculumTestCase):
 
     def test_completion_event_failure_rolls_back_completion_and_certificate(self):
         self.prepare_completion()
-        with patch("notifications.services.create_assignment_notification", side_effect=IntegrityError("Test failure")):
+        with patch("training.completion.create_assignment_notification", side_effect=IntegrityError("Test failure")):
             with self.assertRaises(IntegrityError):
                 _try_complete_assignment(self.assignment, actor=self.employee_user)
         self.assignment.refresh_from_db()

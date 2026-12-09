@@ -1,0 +1,39 @@
+{% load i18n %}
+<section class="catalog-panel catalog-editor dashboard-section" aria-labelledby="period-filter-heading">
+  <header class="catalog-panel-heading">
+    <div class="management-section-copy">
+      <h2 id="period-filter-heading">{% translate "Reporting period" %}</h2>
+      <p>{% translate "Filter assignment metrics by assigned date (default), deadline, or completion date. Current active employee headcount remains separate from historical assignment periods." %}</p>
+    </div>
+  </header>
+  <form method="get" action="{{ period_action|default:'' }}" class="form-stack catalog-form period-filter-form">
+    {% if period_form.errors %}<p class="catalog-validation" role="alert">{% translate "Please review the reporting period filters and correct any errors." %}</p>{% endif %}
+    {{ period_form.non_field_errors }}
+    <div class="catalog-fields report-filters">
+      <div>
+        {{ period_form.date_basis.label_tag }}
+        {{ period_form.date_basis }}
+        {{ period_form.date_basis.errors }}
+      </div>
+      <div>
+        {{ period_form.period.label_tag }}
+        {{ period_form.period }}
+        {{ period_form.period.errors }}
+      </div>
+      <div>
+        {{ period_form.date_from.label_tag }}
+        {{ period_form.date_from }}
+        {{ period_form.date_from.errors }}
+      </div>
+      <div>
+        {{ period_form.date_to.label_tag }}
+        {{ period_form.date_to }}
+        {{ period_form.date_to.errors }}
+      </div>
+    </div>
+    <div class="catalog-form-actions">
+      <button class="btn btn-primary" type="submit">{% translate "Apply period" %}</button>
+      <a class="btn btn-secondary" href="{{ period_clear_url|default:request.path }}">{% translate "Reset period" %}</a>
+    </div>
+  </form>
+</section>

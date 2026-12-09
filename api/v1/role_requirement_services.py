@@ -19,6 +19,7 @@ from training.forms import (
 )
 from training.models import RoleTrainingRequirement, TrainingAssignment, TrainingVersion
 from training.permissions import can_assign_company_training
+from training.prerequisites import lock_prerequisite_catalog, require_role_prerequisite_compatibility
 
 
 REQUIREMENT_FIELDS = ("job_role_id", "training_version_id", "due_in_days", "is_active")
@@ -34,9 +35,9 @@ def save_requirement(actor, values, requirement_id=None):
     original = None if creating else get_object_or_404(RoleTrainingRequirement, pk=requirement_id)
     version_id = values["training_version_id"] if creating else original.training_version_id
     role_id = values["job_role_id"] if creating else original.job_role_id
-    # Match batch execution: version -> job role -> requirement. References are
-    # immutable; resolve the fresh requirement only after the shared roots lock.
-    get_object_or_404(TrainingVersion.objects.select_for_update(), pk=version_id)
+    # Keep the catalog lock before role and actor locks, as assignment batches do.
+    version = get_object_or_404(TrainingVersion.objects.select_for_update(), pk=version_id)
+    lock_prerequisite_catalog(version.training_id, using=version._state.db)
     get_object_or_404(JobRole.objects.select_for_update(), pk=role_id)
     if creating:
         # Recheck after reference locks using a fresh actor, not request permission
@@ -75,6 +76,8 @@ def execute_role_batch(actor, requirement_id):
         Employee.objects.filter(job_role_id=reference.job_role_id).order_by("pk").select_for_update()
     )
     version = get_object_or_404(TrainingVersion.objects.select_for_update(), pk=reference.training_version_id)
+    lock_prerequisite_catalog(version.training_id, using=version._state.db)
+    require_role_prerequisite_compatibility(version.training_id, using=version._state.db, locked=True)
     get_object_or_404(JobRole.objects.select_for_update(), pk=reference.job_role_id)
     requirement = get_object_or_404(RoleTrainingRequirement.objects.select_for_update(), pk=requirement_id)
     actor = get_user_model().objects.select_for_update().filter(pk=actor.pk).first()

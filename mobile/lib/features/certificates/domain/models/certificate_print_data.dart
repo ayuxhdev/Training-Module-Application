@@ -1,4 +1,7 @@
 import 'package:flutter/foundation.dart';
+
+import 'certificate_document.dart';
+
 import 'package:training_app/features/certificates/domain/models/certificate_detail.dart';
 import 'package:training_app/features/management/domain/models/management_models.dart';
 
@@ -31,6 +34,11 @@ class CertificatePrintData {
 
   /// Creates print data from an employee certificate detail model.
   factory CertificatePrintData.fromCertificateDetail(CertificateDetail detail) {
+    if (detail.design != CertificateDesign.legacy) {
+      throw const FormatException(
+        'Official certificates require a server document.',
+      );
+    }
     return CertificatePrintData(
       certificateId: detail.id,
       certificateNumber: detail.certificateNumber,
@@ -48,6 +56,11 @@ class CertificatePrintData {
   factory CertificatePrintData.fromManagedCertificateDetail(
     ManagedCertificateDetail detail,
   ) {
+    if (detail.design != CertificateDesign.legacy) {
+      throw const FormatException(
+        'Official certificates require a server document.',
+      );
+    }
     return CertificatePrintData(
       certificateId: detail.id,
       certificateNumber: detail.certificateNumber,

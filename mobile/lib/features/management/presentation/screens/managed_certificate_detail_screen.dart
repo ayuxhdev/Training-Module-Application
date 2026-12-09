@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/features/certificates/domain/models/certificate_document.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:training_app/core/errors/api_error.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
@@ -133,7 +135,7 @@ class _ManagedCertificateDetailScreenState
     final auth = ref.watch(authControllerProvider);
     if (auth is! AuthAuthenticated || !canViewCertificates(auth.identity)) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Certificate details')),
+        appBar: AppBar(title: const LocalizedText('Certificate details')),
         body: const Center(
           child: Text('You do not have permission to view certificates.'),
         ),
@@ -147,7 +149,7 @@ class _ManagedCertificateDetailScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Certificate details'),
+        title: const LocalizedText('Certificate details'),
         actions: [
           IconButton(
             tooltip: 'Refresh',
@@ -264,17 +266,24 @@ class _ManagedCertificateDetailScreenState
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                CertificatePrintSection(
-                  refresh: (requests) async =>
-                      CertificatePrintData.fromManagedCertificateDetail(
-                        await ref
-                            .read(managementRepositoryProvider)
-                            .certificateDetail(cert.id, cancelToken: requests),
-                      ),
-                  printData: CertificatePrintData.fromManagedCertificateDetail(
-                    cert,
+                if (cert.design == CertificateDesign.premium)
+                  const LocalizedText(
+                    'This official certificate must be retrieved through the secure website.',
+                  )
+                else
+                  CertificatePrintSection(
+                    refresh: (requests) async =>
+                        CertificatePrintData.fromManagedCertificateDetail(
+                          await ref
+                              .read(managementRepositoryProvider)
+                              .certificateDetail(
+                                cert.id,
+                                cancelToken: requests,
+                              ),
+                        ),
+                    printData:
+                        CertificatePrintData.fromManagedCertificateDetail(cert),
                   ),
-                ),
                 const SizedBox(height: AppSpacing.lg),
                 if (!cert.isRevoked && canRevokeCertificate(identity))
                   FilledButton.icon(
@@ -488,7 +497,7 @@ class _RevocationDialogState extends State<_RevocationDialog> {
             onPressed: _isRevoking
                 ? null
                 : () => Navigator.of(context).pop(null),
-            child: const Text('Cancel'),
+            child: const LocalizedText('Cancel'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(

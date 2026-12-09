@@ -1,4 +1,4 @@
-from django.urls import path, re_path
+from django.urls import include, path, re_path
 
 from .views import APINotFoundView, APIStatusView
 from .auth_views import EmployeeLoginView, EmployeeRefreshView, EmployeeLogoutView, EmployeeMeView
@@ -27,14 +27,16 @@ from .training_management_views import (
 from .management_views import (
     DepartmentReferenceUpdateView, DepartmentReferenceView, EmployeeDeactivationView,
     EmployeeDirectoryDetailView, EmployeeDirectoryView,
-    JobRoleReferenceUpdateView, JobRoleReferenceView, ManagementDashboardView,
+    JobRoleReferenceUpdateView, JobRoleReferenceView, ManagementDashboardView, OrganizationChartView,
 )
-from .certificate_views import CertificateDetailView, CertificateListView
+from .certificate_views import AssignmentCertificateView, CertificateDetailView, CertificateListView, CertificatePDFView
+from .language_views import LanguagePreferenceView
 from .certificate_management_views import (
     CertificateManagementDetailView, CertificateManagementListView, CertificateRevocationView,
 )
 from .assignment_report_views import (
     AssignmentReportExportView, AssignmentReportFiltersView, AssignmentReportView,
+    DepartmentSummaryExportView, DepartmentSummaryReportView,
 )
 from .management_audit_views import AuditLogDetailView, AuditLogFiltersView, AuditLogListView
 from .notification_views import (
@@ -46,6 +48,7 @@ from .notification_views import (
 from .assessment_views import (
     AssessmentAttemptDetailView,
     AssessmentListView,
+    AssessmentSaveAnswersView,
     AssessmentStartView,
     AssessmentSubmitView,
 )
@@ -64,14 +67,17 @@ from .learning_views import (
 app_name = "v1"
 
 urlpatterns = [
+    path("development/", include("api.v1.development_urls")),
     path("status/", APIStatusView.as_view(), name="status"),
     path("auth/login/", EmployeeLoginView.as_view(), name="auth-login"),
     path("auth/refresh/", EmployeeRefreshView.as_view(), name="auth-refresh"),
     path("auth/logout/", EmployeeLogoutView.as_view(), name="auth-logout"),
     path("auth/me/", EmployeeMeView.as_view(), name="auth-me"),
     path("auth/password-change/", PasswordChangeView.as_view(), name="auth-password-change"),
+    path("language-preference/", LanguagePreferenceView.as_view(), name="language-preference"),
     path("dashboard/", EmployeeDashboardView.as_view(), name="dashboard"),
     path("management/dashboard/", ManagementDashboardView.as_view(), name="management-dashboard"),
+    path("management/org-chart/", OrganizationChartView.as_view(), name="management-org-chart"),
     path("management/trainings/", TrainingCatalogView.as_view(), name="management-trainings"),
     path("management/trainings/<int:pk>/", TrainingCatalogDetailView.as_view(), name="management-training-detail"),
     path("management/trainings/<int:pk>/versions/", TrainingVersionHistoryView.as_view(), name="management-training-history"),
@@ -113,6 +119,8 @@ urlpatterns = [
     path("notifications/read-all/", NotificationReadAllView.as_view(), name="notification-read-all"),
     path("notifications/<int:notification_id>/read/", NotificationReadView.as_view(), name="notification-read"),
     path("management/certificates/", CertificateManagementListView.as_view(), name="management-certificates"),
+    path("management/reports/departments/", DepartmentSummaryReportView.as_view(), name="management-department-summary"),
+    path("management/reports/departments/export/", DepartmentSummaryExportView.as_view(), name="management-department-summary-export"),
     path("management/reports/assignments/", AssignmentReportView.as_view(), name="management-assignment-report"),
     path("management/reports/assignments/export/", AssignmentReportExportView.as_view(), name="management-assignment-report-export"),
     path("management/reports/assignments/filters/", AssignmentReportFiltersView.as_view(), name="management-assignment-report-filters"),
@@ -123,6 +131,8 @@ urlpatterns = [
     path("management/certificates/<int:pk>/revoke/", CertificateRevocationView.as_view(), name="management-certificate-revoke"),
     path("certificates/", CertificateListView.as_view(), name="certificate-list"),
     path("certificates/<int:certificate_id>/", CertificateDetailView.as_view(), name="certificate-detail"),
+    path("certificates/<int:certificate_id>/pdf/", CertificatePDFView.as_view(), name="certificate-pdf"),
+    path("assignments/<int:assignment_id>/certificate/", AssignmentCertificateView.as_view(), name="assignment-certificate"),
     path("assignments/", AssignmentListView.as_view(), name="assignment-list"),
     path("assignments/<int:assignment_id>/", AssignmentDetailView.as_view(), name="assignment-detail"),
     path(
@@ -136,6 +146,10 @@ urlpatterns = [
     path(
         "assessment-attempts/<int:attempt_id>/",
         AssessmentAttemptDetailView.as_view(), name="assessment-attempt-detail",
+    ),
+    path(
+        "assessment-attempts/<int:attempt_id>/answers/",
+        AssessmentSaveAnswersView.as_view(), name="assessment-save-answers",
     ),
     path(
         "assessment-attempts/<int:attempt_id>/submit/",

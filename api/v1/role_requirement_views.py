@@ -9,7 +9,8 @@ from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 
 from organization.models import JobRole
-from training.models import RoleTrainingRequirement, TrainingAssignment, TrainingVersion
+from training.assignment_errors import is_duplicate_assignment
+from training.models import RoleTrainingRequirement, TrainingVersion
 
 from . import role_requirement_services as services
 from .role_requirement_serializers import (
@@ -35,7 +36,7 @@ def write_operation(operation):
         raise APIPermissionDenied() from exc
     except IntegrityError as exc:
         if (_is_unique_constraint_conflict(exc, RoleTrainingRequirement, "unique_role_training_version")
-                or _is_unique_constraint_conflict(exc, TrainingAssignment, "unique_employee_version")):
+                or is_duplicate_assignment(exc)):
             raise RequirementConflict() from exc
         raise
     except OperationalError as exc:

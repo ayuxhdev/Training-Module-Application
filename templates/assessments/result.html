@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}{{ attempt.assessment.title }} | Assessment result | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
-      <li><a href="{% url 'training:assignment-detail' attempt.assignment_id %}">Assignment</a></li>
+      <li><a href="{% url 'training:assignment-detail' attempt.assignment_id %}">{% translate "Assignment" %}</a></li>
       <li><a href="{% url 'assessments:learner-overview' attempt.assignment_id attempt.assessment_id %}">{{ attempt.assessment.title }}</a></li>
       <li aria-current="page">Attempt {{ attempt.attempt_number }} result</li>
     </ol>
@@ -18,7 +19,7 @@
     <div class="header-badges">
       {% if attempt.status == 'SUBMITTED' %}
         <span class="status-badge {% if attempt.passed %}status-completed{% else %}status-inactive{% endif %}">
-          {% if attempt.passed %}Passed{% else %}Not passed{% endif %}
+          {% if attempt.passed %}{% translate "Passed" %}{% else %}{% translate "Not passed" %}{% endif %}
         </span>
       {% elif attempt.status == 'EXPIRED' %}
         <span class="status-badge status-warning">
@@ -62,7 +63,7 @@
 
   <div class="result-metrics-grid">
     <div class="result-metric-card">
-      <span class="result-score-label">Pass threshold</span>
+      <span class="result-score-label">{% translate "Pass threshold" %}</span>
       <p><strong>{{ attempt.pass_percentage_snapshot }}%</strong></p>
     </div>
     <div class="result-metric-card">
@@ -109,8 +110,8 @@
   </section>
 
   <p>
-    <a class="btn btn-primary" href="{% url 'assessments:learner-overview' attempt.assignment_id attempt.assessment_id %}">View attempts and next steps</a>
-    <a class="btn btn-secondary" href="{% url 'training:assignment-detail' attempt.assignment_id %}">Back to assignment</a>
+    <a class="btn btn-primary" href="{% url 'assessments:learner-overview' attempt.assignment_id attempt.assessment_id %}">{% translate "View attempts and next steps" %}</a>
+    <a class="btn btn-secondary" href="{% url 'training:assignment-detail' attempt.assignment_id %}">{% translate "Back to assignment" %}</a>
   </p>
 </div>
 {% endblock %}

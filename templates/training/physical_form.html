@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ title }} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="catalog-workspace">
+  <nav aria-label="{% translate 'Breadcrumb' %}"><ol class="breadcrumbs">
+    <li><a href="{% url 'training:physical-session-list' %}">{% translate "Physical training sessions" %}</a></li>
+    {% if session %}<li><a href="{% url 'training:physical-session-detail' session.pk %}">{% translate "Session details" %}</a></li>{% endif %}
+    <li aria-current="page">{{ title }}</li>
+  </ol></nav>
+  <header class="page-header">
+    <div class="page-header-main">
+      <h1>{{ title }}</h1>
+      {% if participant %}<p class="muted">{{ participant.assignment.employee.display_name }}</p>{% endif %}
+    </div>
+  </header>
+  <section class="catalog-panel" aria-label="{{ title }}">
+    <form method="post" class="catalog-panel-body">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="catalog-fields">
+        {% for field in form %}
+          <div class="form-field">
+            {{ field.label_tag }}
+            {{ field }}
+            {% if field.help_text %}<p class="muted" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>{% endif %}
+            {{ field.errors }}
+          </div>
+        {% endfor %}
+      </div>
+      <div class="catalog-actions">
+        <button type="submit" class="btn btn-primary">{% translate "Save" %}</button>
+        {% if session %}
+          <a class="btn btn-secondary" href="{% url 'training:physical-session-detail' session.pk %}">{% translate "Cancel" %}</a>
+        {% else %}
+          <a class="btn btn-secondary" href="{% url 'training:physical-session-list' %}">{% translate "Cancel" %}</a>
+        {% endif %}
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

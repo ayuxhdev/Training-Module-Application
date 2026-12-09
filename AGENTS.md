@@ -25,6 +25,7 @@ The backend is authoritative for security-sensitive state and business rules.
 Current major state:
 
 - V1 application development and integration completed on 27 November 2026. Production deployment, signing and rollout remain pending.
+- A9.3 P04 (HR operational & MD executive dashboards, separated reporting/export/org-chart permissions, visual org chart, period filters, English/Hindi UI, and security boundary corrections) is implemented locally above `ad5f082` with focused validation passing (Slot 8 MySQL **200/200**, DB-free Django **129/129** + **74/74**, targeted Flutter **175/175**); distinct from focused P04 validation, full `flutter test` currently fails with **40 unresolved full-regression findings** (`1,806` passed of `1,846`). Next development task: **A9.3 P05**.
 - See the [checkpoint](docs/V1_INTEGRATION_CHECKPOINT.md) and [roadmap](docs/ROADMAP.md).
 - Run 5 and Hindi/Devanagari PDF shaping remain deferred.
 
@@ -825,7 +826,7 @@ Future scope must remain clearly separated from implemented V1 functionality.
 
 ## Current Roadmap
 
-V1 integration is complete. See the [roadmap](docs/ROADMAP.md) and the [production launch gates](docs/V1_INTEGRATION_CHECKPOINT.md#production-launch-gates). Production action requires separate operator approval.
+V1 integration is complete; local A9.3 P04 awaits commit/CI verification, followed by **A9.3 P05**. See the [roadmap](docs/ROADMAP.md) and the [production launch gates](docs/V1_INTEGRATION_CHECKPOINT.md#production-launch-gates). Production action requires separate operator approval.
 
 ## M16 Rules
 

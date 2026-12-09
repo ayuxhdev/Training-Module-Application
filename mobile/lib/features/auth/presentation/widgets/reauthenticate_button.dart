@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:training_app/core/errors/api_error.dart';
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
@@ -12,7 +13,7 @@ class ReauthenticateButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => TextButton.icon(
     icon: const Icon(Icons.login),
-    label: const Text('Sign in again'),
+    label: const LocalizedText('Sign in again'),
     onPressed: () async {
       final restored = await showDialog<bool>(
         context: context,
@@ -78,7 +79,7 @@ class _ReauthenticationDialogState
     return PopScope(
       canPop: !_busy,
       child: AlertDialog(
-        title: const Text('Sign in to continue'),
+        title: const LocalizedText('Sign in to continue'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -108,7 +109,7 @@ class _ReauthenticationDialogState
         actions: [
           TextButton(
             onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-            child: const Text('Keep editing'),
+            child: const LocalizedText('Keep editing'),
           ),
           FilledButton(
             onPressed: _busy ? null : _signIn,

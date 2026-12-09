@@ -12,6 +12,7 @@ function setup({ hasToggle = true, hasPassword = true, type = "password" } = {})
   const attrs = { "aria-controls": "id_password" };
   const toggle = {
     hidden: true, textContent: "Show password",
+    dataset: { showLabel: "Show password", hideLabel: "Hide password" },
     getAttribute: name => attrs[name],
     setAttribute: (name, value) => { attrs[name] = value; },
     addEventListener: (name, callback) => listeners.set(name, callback),

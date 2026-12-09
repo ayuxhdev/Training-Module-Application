@@ -8,6 +8,7 @@ import 'package:training_app/features/auth/domain/models/auth_state.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:training_app/features/management/data/repositories/management_repository.dart';
 import 'package:training_app/features/management/data/services/assignment_report_csv_service.dart';
+import 'package:training_app/features/management/domain/models/management_models.dart';
 import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
 import 'package:training_app/features/management/presentation/models/assignment_report_view_data.dart';
 
@@ -122,7 +123,7 @@ class AssignmentReportExportController
     if (_disposed || _request != null || _saveRequest != null) return;
     final auth = _ref.read(authControllerProvider);
     if (auth is! AuthAuthenticated ||
-        !canViewAssignmentReports(auth.identity)) {
+        !canExportAssignmentReports(auth.identity)) {
       state = const AssignmentReportExportError(
         'You do not have permission to export assignment reports.',
       );
@@ -201,5 +202,72 @@ class AssignmentReportExportController
     _disposed = true;
     _invalidate();
     super.dispose();
+  }
+
+  Future<void> exportDepartmentSummary(DashboardPeriodQuery query) async {
+    if (_disposed || _request != null || _saveRequest != null) return;
+    final auth = _ref.read(authControllerProvider);
+    if (auth is! AuthAuthenticated ||
+        !canExportDepartmentSummary(auth.identity)) {
+      state = const AssignmentReportExportError(
+        'You do not have permission to export departmental summary reports.',
+      );
+      return;
+    }
+    final owner = managementAccount(auth);
+    final generation = ++_generation;
+    final requests = CancelToken();
+    _request = requests;
+    state = const AssignmentReportExportInProgress();
+
+    try {
+      final repository = _ref.read(managementRepositoryProvider);
+      final fileSaver = _ref.read(reportFileSaverProvider);
+      final download = await repository.downloadDepartmentSummaryCsv(
+        periodQuery: query,
+        cancelToken: requests,
+      );
+      if (!_current(generation, owner) || requests.isCancelled) return;
+      if (download.itemCount == 0) {
+        state = const AssignmentReportExportEmpty();
+        return;
+      }
+
+      _saveRequest = requests;
+      final result = await fileSaver.saveFile(
+        bytes: download.bytes,
+        filename: download.filename,
+        mimeType: 'text/csv',
+      );
+      if (!_current(generation, owner) || requests.isCancelled) return;
+      switch (result.status) {
+        case ReportFileSaveStatus.saved:
+          state = AssignmentReportExportSuccess(
+            filename: download.filename,
+            itemCount: download.itemCount,
+            savedPath: result.savedPath,
+          );
+        case ReportFileSaveStatus.shared:
+          state = const AssignmentReportExportError(
+            'The share dialog opened, but saving the report was not confirmed.',
+          );
+        case ReportFileSaveStatus.cancelled:
+          state = const AssignmentReportExportCancelled();
+      }
+    } catch (error) {
+      if (!_current(generation, owner) || requests.isCancelled) return;
+      if (error is DioException && CancelToken.isCancel(error)) {
+        state = const AssignmentReportExportCancelled();
+      } else {
+        state = AssignmentReportExportError(
+          error is ApiError
+              ? error.message
+              : 'The departmental summary could not be exported. Please try again.',
+        );
+      }
+    } finally {
+      if (identical(_saveRequest, requests)) _saveRequest = null;
+      if (identical(_request, requests)) _request = null;
+    }
   }
 }
