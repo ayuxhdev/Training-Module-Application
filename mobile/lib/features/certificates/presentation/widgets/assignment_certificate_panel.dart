@@ -63,12 +63,14 @@ class _AssignmentCertificatePanelState
           );
       if (!mounted ||
           active.isCancelled ||
-          _owner(ref.read(authControllerProvider)) != owner)
+          _owner(ref.read(authControllerProvider)) != owner) {
         return;
+      }
       ref.invalidate(_assignmentCertificateProvider(widget.assignmentId));
       ref.invalidate(certificateListProvider);
-      if (status.certificateId case final id?)
+      if (status.certificateId case final id?) {
         context.push('/profile/certificates/$id');
+      }
     } catch (_) {
       if (mounted &&
           !active.isCancelled &&
@@ -83,8 +85,9 @@ class _AssignmentCertificatePanelState
         );
       }
     } finally {
-      if (mounted && identical(requests, active))
+      if (mounted && identical(requests, active)) {
         setState(() => requests = null);
+      }
     }
   }
 

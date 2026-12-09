@@ -37,8 +37,9 @@ class LanguageSettings extends ConsumerWidget {
           onChanged: state.loading
               ? null
               : (choice) {
-                  if (choice != null && choice != state.language)
+                  if (choice != null && choice != state.language) {
                     controller.select(choice);
+                  }
                 },
         ),
         if (state.loading)

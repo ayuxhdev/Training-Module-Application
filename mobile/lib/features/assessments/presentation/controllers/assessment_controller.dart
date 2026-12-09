@@ -491,8 +491,9 @@ class AssessmentController extends Notifier<AssessmentState> {
         } catch (readError) {
           if (!_current(generation)) return;
           final readFailure = _error(readError);
-          if ([401, 403, 404].contains(readFailure.statusCode))
+          if ([401, 403, 404].contains(readFailure.statusCode)) {
             failure = readFailure;
+          }
         }
       }
       if ([401, 403, 404].contains(failure.statusCode)) {
@@ -601,8 +602,9 @@ class AssessmentController extends Notifier<AssessmentState> {
     if (_mutation != null) return _mutation!;
     if (!state.canSubmit) return Future.value();
     final attempt = state.attempt!;
-    if (attempt.summary.revisedExam && !state.canSubmitSavedExam)
+    if (attempt.summary.revisedExam && !state.canSubmitSavedExam) {
       return Future.value();
+    }
     final attemptId = attempt.summary.id;
     final answers = Map<int, int?>.of(state.selectedAnswers);
     return _mutate(AssessmentPhase.submitting, (generation, requests) async {

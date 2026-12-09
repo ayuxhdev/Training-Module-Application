@@ -31,8 +31,9 @@ String developmentErrorMessage(
     final details = (error.details as Map).values.whereType<List>().expand(
       (row) => row.whereType<String>(),
     );
-    if (details.isNotEmpty)
+    if (details.isNotEmpty) {
       return details.take(3).map((text) => context.tr(text)).join(' ');
+    }
   }
   return context.tr(error.message);
 }

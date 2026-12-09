@@ -78,8 +78,9 @@ class _AssessmentAttemptScreenState
   Future<void> _submit(AssessmentState snapshot) async {
     final revised = snapshot.attempt?.summary.revisedExam == true;
     if (_confirming ||
-        (revised ? !snapshot.canSubmitSavedExam : !snapshot.canSubmit))
+        (revised ? !snapshot.canSubmitSavedExam : !snapshot.canSubmit)) {
       return;
+    }
     setState(() => _confirming = true);
     final provider = assessmentAttemptProvider(widget.target);
     final unanswered = snapshot.attempt!.questions

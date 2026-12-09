@@ -136,6 +136,7 @@ class AppShell extends ConsumerWidget {
               ),
               child: NavigationBar(
                 backgroundColor: scheme.surfaceContainerLow,
+                elevation: 0,
                 labelBehavior: largeText
                     ? NavigationDestinationLabelBehavior.onlyShowSelected
                     : NavigationDestinationLabelBehavior.alwaysShow,

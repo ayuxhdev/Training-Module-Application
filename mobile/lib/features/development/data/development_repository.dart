@@ -49,10 +49,10 @@ final developmentDataProvider = FutureProvider.autoDispose
             language: language,
             cancelToken: cancellation,
             query: {
-              if (query.page case final page?) 'page': page,
-              if (query.search case final search?) 'search': search,
-              if (query.start case final start?) 'start': start,
-              if (query.end case final end?) 'end': end,
+              'page': ?query.page,
+              'search': ?query.search,
+              'start': ?query.start,
+              'end': ?query.end,
             },
           );
     });
@@ -71,9 +71,7 @@ class DevelopmentRepository {
   }) async {
     final generation = _api.session.generation;
     final endpoint = '/development/$path/';
-    final options = Options(
-      headers: {if (language != null) 'Accept-Language': language},
-    );
+    final options = Options(headers: {'Accept-Language': ?language});
     try {
       final response = data == null
           ? await _api.dio.get(

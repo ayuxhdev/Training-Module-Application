@@ -14,6 +14,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:training_app/core/errors/api_error.dart';
+import 'package:training_app/core/localization/language_controller.dart';
 import 'package:training_app/core/router/app_router.dart';
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
@@ -27,6 +28,11 @@ import '../../../notifications/notification_fixtures.dart';
 class _Learning extends Mock implements LearningRepository {}
 
 class _Certificates extends Mock implements CertificateRepository {}
+
+class _TestLanguageController extends LanguageController {
+  @override
+  LanguageState build() => const LanguageState();
+}
 
 Map<String, dynamic> _assignmentJson({
   String status = 'COMPLETED',
@@ -86,6 +92,7 @@ class _CertificateNavigation {
     container = ProviderContainer(
       overrides: [
         authControllerProvider.overrideWith(() => auth),
+        languageControllerProvider.overrideWith(_TestLanguageController.new),
         notificationUnreadCountProvider.overrideWith(ZeroUnreadController.new),
         learningRepositoryProvider.overrideWithValue(learning),
         certificateRepositoryProvider.overrideWithValue(certificates),

@@ -168,8 +168,9 @@ class _DevelopmentListState extends ConsumerState<_DevelopmentList> {
                           final saved = await context.push<bool>(
                             '/development/request-new',
                           );
-                          if (mounted && saved == true)
+                          if (mounted && saved == true) {
                             ref.invalidate(provider);
+                          }
                         },
                         icon: const Icon(Icons.add),
                         label: const LocalizedText(
@@ -260,12 +261,13 @@ class _DevelopmentListState extends ConsumerState<_DevelopmentList> {
         onTap: id is int
             ? () async {
                 await context.push('/development/$section/$id');
-                if (mounted)
+                if (mounted) {
                   ref.invalidate(
                     developmentDataProvider(
                       developmentQuery(section, page: _page),
                     ),
                   );
+                }
               }
             : null,
       ),
@@ -331,12 +333,13 @@ class _TrainingCalendarState extends ConsumerState<_TrainingCalendar> {
                 ),
                 data: (response) {
                   final events = developmentRows(response, 'events');
-                  if (events.isEmpty)
+                  if (events.isEmpty) {
                     return const Center(
                       child: LocalizedText(
                         'No training activities match these filters.',
                       ),
                     );
+                  }
                   return ListView(
                     padding: const EdgeInsets.all(AppSpacing.md),
                     children: [
