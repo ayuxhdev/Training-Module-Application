@@ -8,7 +8,15 @@ The project has not yet reached its first production release.
 
 ## [Unreleased]
 
-Production deployment and rollout remain pending.
+Production deployment, signing and rollout remain pending.
+
+### Added / Changed (A9.3 P04 — Local, Uncommitted above `ad5f082`)
+
+- Added dedicated HR operational (`/dashboards/hr/`) and MD aggregate-only executive (`/dashboards/md/`) dashboards with role-separated `HR` and `MD` permission migrations (`accounts/0008`, `organization/0005`, `training/0009`).
+- Separated aggregate report/export permissions, operational report/export permissions, and company directory/org-chart permissions from assignment creation and employee mutation permissions across Django views, templates, context processors, `/api/v1/` capabilities/endpoints, and Flutter management screens (`DepartmentSummaryScreen`, `OrganizationChartScreen`, `PeriodFilterBar`, `ManagementDashboardScreen`).
+- Implemented cycle-guarded visual organization chart (`/org-chart/`, `/api/v1/management/org-chart/`), standardized period filters (`assigned_at` default, `due_at`, `completed_at`), Hindi/English UI translations, and consistent bottom padding on the `WorkspaceScreen` `Development` card.
+- Enforced strict security boundaries so `training.view_company_aggregate_reports` never grants named org-chart, directory, or detailed assignment visibility (`MD`, custom grants, `MD+Manager`, `MD+HR`, and revocations), and corrected the 10 previously identified Flutter failures (`managed_certificate_test.dart`, `workspace_screen.dart`/`workspace_screen_test.dart`, `management_screens_test.dart`, `management_reports_audit_integration_test.dart`, `training_management_screen_test.dart`) plus P04/organization test isolation (`_perm_cache` refresh, cookie isolation, 3-form CSRF checks, scoped manager link checks).
+- Validation snapshot: focused checks passed — Slot 8 MySQL **200/200** (`92.375s`), DB-free Django harness **129/129** + `SimpleTestCase` **74/74**, targeted Flutter **175/175**, and P04 Dart analysis **0 issues** across 20 touched files. Distinct from focused checks, the full Flutter regression currently fails (**1,806 passed, 40 unresolved full-regression failures** across `profile_screen_test.dart`, `appearance_settings_test.dart`, `assessment_repository_test.dart`, `app_shell_test.dart`, `certificate_repository_test.dart`, `notification_center_screen_test.dart`, `loading_transitions_test.dart`, `app_router_test.dart`, `role_navigation_test.dart`, `m17_screens_test.dart`, `assignment_detail_screen_test.dart`; baseline origin unverified) and full `flutter analyze --no-pub` reports **21 unresolved `info` lint hints** (`0` errors/warnings). `npm test` (pre-final test/doc edit, no JS edits since): **94 passed, 0 failed, 1 skipped**. Next development task: **A9.3 P05**.
 
 ## 27 November 2026 — V1 integration checkpoint
 

@@ -11,7 +11,10 @@ import 'package:training_app/features/management/presentation/models/assignment_
 import 'package:training_app/features/management/presentation/models/audit_log_view_data.dart';
 
 bool canViewManagementDashboard(AuthenticatedIdentity identity) =>
-    identity.capabilities.contains('company_dashboard') || identity.canViewTeam;
+    identity.capabilities.contains('company_aggregate_dashboard') ||
+    identity.capabilities.contains('hr_operational_dashboard') ||
+    identity.capabilities.contains('company_dashboard') ||
+    identity.canViewTeam;
 
 String? managementAccount(AuthState auth) {
   if (auth is! AuthAuthenticated) return null;
@@ -47,6 +50,22 @@ bool canViewAssignmentReports(AuthenticatedIdentity identity) =>
     identity.capabilities.contains('assignment_report') ||
     identity.capabilities.contains('company_dashboard') ||
     identity.canViewTeam;
+
+bool canExportAssignmentReports(AuthenticatedIdentity identity) =>
+    identity.capabilities.contains('assignment_report_export');
+
+bool canViewDepartmentSummary(AuthenticatedIdentity identity) =>
+    identity.capabilities.contains('departmental_summary') ||
+    identity.capabilities.contains('company_aggregate_dashboard') ||
+    identity.capabilities.contains('company_dashboard') ||
+    identity.canViewTeam;
+
+bool canExportDepartmentSummary(AuthenticatedIdentity identity) =>
+    identity.capabilities.contains('department_summary_export');
+
+bool canViewOrganizationChart(AuthenticatedIdentity identity) =>
+    identity.capabilities.contains('organization_chart') ||
+    identity.capabilities.contains('organization.view_organization_chart');
 
 bool canViewAuditLogs(AuthenticatedIdentity identity) =>
     identity.capabilities.contains('audit.view_auditlog');
@@ -2182,4 +2201,30 @@ final auditLogFilterOptionsProvider =
       final cancelToken = _request(ref, canViewAuditLogs);
       final repository = ref.watch(managementRepositoryProvider);
       return repository.auditLogFilterOptions(cancelToken: cancelToken);
+    }, retry: (_, _) => null);
+
+final managementDashboardFilteredProvider = FutureProvider.autoDispose
+    .family<ManagementDashboard, DashboardPeriodQuery>((ref, query) {
+      final request = _request(ref, canViewManagementDashboard);
+      final repository = ref.watch(managementRepositoryProvider);
+      if (query.isDefault) {
+        return repository.dashboard(cancelToken: request);
+      }
+      return repository.dashboard(periodQuery: query, cancelToken: request);
+    }, retry: (_, _) => null);
+
+final departmentSummaryProvider = FutureProvider.autoDispose
+    .family<DepartmentSummaryPage, DashboardPeriodQuery>((ref, query) {
+      final request = _request(ref, canViewDepartmentSummary);
+      return ref
+          .watch(managementRepositoryProvider)
+          .departmentSummary(periodQuery: query, cancelToken: request);
+    }, retry: (_, _) => null);
+
+final organizationChartProvider = FutureProvider.autoDispose
+    .family<OrganizationChartData, OrganizationChartQuery>((ref, query) {
+      final request = _request(ref, canViewOrganizationChart);
+      return ref
+          .watch(managementRepositoryProvider)
+          .organizationChart(query: query, cancelToken: request);
     }, retry: (_, _) => null);

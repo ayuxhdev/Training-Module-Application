@@ -37,9 +37,12 @@ import 'package:training_app/features/management/presentation/screens/managed_ce
 import 'package:training_app/features/management/presentation/screens/managed_certificate_detail_screen.dart';
 import 'package:training_app/features/management/presentation/screens/assignment_report_screen.dart';
 import 'package:training_app/features/management/presentation/screens/audit_log_screen.dart';
+import 'package:training_app/features/management/presentation/screens/department_summary_screen.dart';
+import 'package:training_app/features/management/presentation/screens/organization_chart_screen.dart';
 import 'package:training_app/features/management/domain/models/management_models.dart';
 import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
 import 'package:training_app/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:training_app/features/development/presentation/development_screen.dart';
 import 'package:training_app/features/learning/presentation/screens/learning_screen.dart';
 import 'package:training_app/features/learning/presentation/screens/assignment_detail_screen.dart';
 import 'package:training_app/features/learning/presentation/screens/module_list_screen.dart';
@@ -67,6 +70,12 @@ bool _canAccessWorkspacePath(String path, AuthenticatedIdentity identity) {
   }
   if (path == '/workspace/reports/assignments') {
     return canViewAssignmentReports(identity);
+  }
+  if (path == '/workspace/reports/departments') {
+    return canViewDepartmentSummary(identity);
+  }
+  if (path == '/workspace/org-chart') {
+    return canViewOrganizationChart(identity);
   }
   if (path == '/workspace/audit-log') {
     return canViewAuditLogs(identity);
@@ -269,6 +278,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path == '/profile/certificates' ||
             path.startsWith('/profile/certificates/');
         if (personal && !identity.canLearn) return identity.homePath;
+        if ((path == '/development' || path.startsWith('/development/')) &&
+            !identity.canLearn &&
+            !identity.canManage &&
+            !identity.canViewTeam) {
+          return identity.homePath;
+        }
         if (path.startsWith('/workspace/')) {
           final allowed = _canAccessWorkspacePath(path, identity);
           if (!allowed) return identity.homePath;
@@ -321,6 +336,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state, child) =>
             AppShell(location: state.uri.path, child: child),
         routes: [
+          GoRoute(
+            path: '/development',
+            builder: (_, _) => const DevelopmentScreen(),
+            routes: [
+              GoRoute(
+                path: ':section',
+                builder: (_, state) =>
+                    DevelopmentScreen(section: state.pathParameters['section']),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, state) => DevelopmentScreen(
+                      section: state.pathParameters['section'],
+                      recordId:
+                          int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
           GoRoute(
             path: '/workspace',
             builder: (context, state) => const WorkspaceScreen(),
@@ -852,6 +888,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/workspace/reports/assignments',
             builder: (_, _) => const AssignmentReportScreen(),
+          ),
+          GoRoute(
+            path: '/workspace/reports/departments',
+            builder: (_, _) => const DepartmentSummaryScreen(),
+          ),
+          GoRoute(
+            path: '/workspace/org-chart',
+            builder: (_, _) => const OrganizationChartScreen(),
           ),
           GoRoute(
             path: '/workspace/audit-log',

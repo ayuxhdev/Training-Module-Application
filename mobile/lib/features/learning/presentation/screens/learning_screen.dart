@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:training_app/core/presentation/components/cinematic_components.dart';
 import 'package:training_app/core/presentation/components/empty_view.dart';
@@ -19,7 +20,7 @@ class LearningScreen extends ConsumerWidget {
     final assignmentsAsync = ref.watch(assignmentListProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Learning')),
+      appBar: AppBar(title: const LocalizedText('Learning')),
       body: assignmentsAsync.when(
         skipLoadingOnRefresh: false,
         skipLoadingOnReload: false,
@@ -49,10 +50,12 @@ class LearningScreen extends ConsumerWidget {
                     separatorBuilder: (context, index) => AppSpacing.gapMd,
                     itemBuilder: (context, index) {
                       if (index == 0) {
-                        return const CinematicHero(
+                        return CinematicHero(
                           eyebrow: 'Learning library',
-                          title: 'Your next chapter.',
-                          subtitle: 'Explore your assigned training and pick up where you left off.',
+                          title: context.tr('Your next chapter.'),
+                          subtitle: context.tr(
+                            'Explore your assigned training and pick up where you left off.',
+                          ),
                           icon: Icons.school_outlined,
                         );
                       }
@@ -95,12 +98,17 @@ class _AssignmentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final dueDate = assignment.dueAt;
     final formattedDate = dueDate != null
-        ? assignmentDeadlineLabel(dueDate)
-        : 'No due date';
+        ? assignmentDeadlineLabel(dueDate, context: context)
+        : context.tr('No due date');
+    final version = context.tr('Version: {number}', {
+      'number': context.number(assignment.versionNumber),
+    });
 
     return LearningCard(
       title: assignment.trainingTitle,
-      subtitle: 'Version: ${assignment.versionNumber}',
+      subtitle: assignment.deliveryType == TrainingDelivery.digital
+          ? version
+          : '$version · ${context.tr(assignment.deliveryType.label)}',
       status: assignment.status,
       badgeStatus: _getStatusBadge(assignment.status),
       onTap: () => context.go('/learning/assignments/${assignment.id}'),
@@ -108,7 +116,7 @@ class _AssignmentCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Due: $formattedDate',
+            context.tr('Due: {date}', {'date': formattedDate}),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: assignment.isOverdue
                   ? Theme.of(context).colorScheme.error
@@ -116,12 +124,19 @@ class _AssignmentCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          LearningProgress(
-            completed: assignment.progressSummary.requiredLessonsCompleted,
-            total: assignment.progressSummary.requiredLessonsTotal,
-            label:
-                'Progress: ${assignment.progressSummary.requiredLessonsCompleted}/${assignment.progressSummary.requiredLessonsTotal}',
-          ),
+          if (assignment.deliveryType != TrainingDelivery.physical)
+            LearningProgress(
+              completed: assignment.progressSummary.requiredLessonsCompleted,
+              total: assignment.progressSummary.requiredLessonsTotal,
+              label: context.tr('Progress: {completed}/{total}', {
+                'completed': context.number(
+                  assignment.progressSummary.requiredLessonsCompleted,
+                ),
+                'total': context.number(
+                  assignment.progressSummary.requiredLessonsTotal,
+                ),
+              }),
+            ),
         ],
       ),
     );

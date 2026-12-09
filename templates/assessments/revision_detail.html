@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}{{ revision.question.code }} · Revision {{ revision.revision_number }} | Garden's Need Training{% endblock %}
 {% block content %}
 <style>
@@ -24,9 +25,9 @@
 </style>
 
 <div class="revision-workspace">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
-      <li>{% if perms.assessments.view_question %}<a href="{% url 'assessments:question-list' %}">Question bank</a>{% else %}Question bank{% endif %}</li>
+      <li>{% if perms.assessments.view_question %}<a href="{% url 'assessments:question-list' %}">{% translate "Question bank" %}</a>{% else %}{% translate "Question bank" %}{% endif %}</li>
       <li>{% if perms.assessments.view_question %}<a href="{% url 'assessments:question-detail' revision.question_id %}">{{ revision.question.code }}</a>{% else %}{{ revision.question.code }}{% endif %}</li>
       <li aria-current="page">Revision {{ revision.revision_number }}</li>
     </ol>

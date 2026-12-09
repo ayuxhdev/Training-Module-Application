@@ -181,12 +181,11 @@ class LearnerParityTests(CurriculumTestCase):
                 user.save(update_fields=["is_active"])
                 client = self.client_for(user)
                 dashboard = client.get(reverse("reports:dashboard"))
-                self.assertEqual(dashboard.context["role"], "unavailable")
+                self.assertNotContains(dashboard, "Your training workspace", status_code=403)
                 self.assertNotIn("My training", NavigationLinks(dashboard).links)
                 response = client.get(reverse("training:assignment-list"), {"scope": "mine"})
                 self.assertEqual(response.status_code, 403)
-                if role != "Manager":
-                    self.assertEqual(client.get(reverse("training:assignment-list")).status_code, 403)
+                self.assertEqual(client.get(reverse("training:assignment-list")).status_code, 403)
 
     def test_unlinked_employee_is_denied_instead_of_receiving_an_empty_list(self):
         user, _ = self.role_user("Employee", linked=False)
@@ -197,7 +196,7 @@ class LearnerParityTests(CurriculumTestCase):
                 self.assertEqual(client.get(url, params).status_code, 403)
         self.assertEqual(client.get(reverse("training:assignment-detail", args=[self.assignment.pk])).status_code, 404)
 
-    def test_inactive_manager_preserves_team_read_scope_but_cannot_learn(self):
+    def test_existing_manager_session_loses_team_and_personal_access_on_employee_deactivation(self):
         user, manager = self.role_user("Manager")
         user.groups.add(Group.objects.get(name="Employee"), Group.objects.get(name="Trainer"))
         own = self.assignment_for(manager)
@@ -205,6 +204,16 @@ class LearnerParityTests(CurriculumTestCase):
         self.employee.save()
         _, outsider = self.role_user("Employee")
         foreign = self.assignment_for(outsider)
+        client = self.client_for(user)
+        url = reverse("training:assignment-list")
+        team = client.get(url, {"employee": outsider.pk})
+        self.assertEqual(self.list_ids(team), {own.pk, self.assignment.pk})
+        self.assertFalse(team.context["personal_assignments"])
+        own_detail_url = reverse("training:assignment-detail", args=[own.pk])
+        self.assertTrue(client.get(own_detail_url).context["can_learn"])
+        foreign_url = reverse("training:assignment-detail", args=[foreign.pk])
+        self.assertEqual(client.get(foreign_url).status_code, 404)
+
         manager.is_active = False
         manager.deactivation_reason = "QA fixture"
         manager.save()
@@ -212,43 +221,40 @@ class LearnerParityTests(CurriculumTestCase):
         user.save(update_fields=["is_active"])
         self.assertTrue(get_user_model().objects.get(pk=user.pk).is_active)
         self.assertFalse(Employee.objects.get(pk=manager.pk).is_active)
-        client = self.client_for(user)
-        url = reverse("training:assignment-list")
-        team = client.get(url, {"employee": outsider.pk})
-        self.assertEqual(self.list_ids(team), {own.pk, self.assignment.pk})
-        self.assertFalse(team.context["personal_assignments"])
+        self.assertEqual(client.get(url, {"employee": outsider.pk}).status_code, 403)
         self.assertEqual(client.get(url, {"scope": "mine"}).status_code, 403)
-        own_detail = client.get(reverse("training:assignment-detail", args=[own.pk]))
-        self.assertEqual(own_detail.status_code, 200)
-        self.assertFalse(own_detail.context.get("can_learn", False))
-        self.assertEqual(client.get(reverse("training:assignment-detail", args=[foreign.pk])).status_code, 404)
+        self.assertEqual(client.get(own_detail_url).status_code, 404)
+        self.assertEqual(client.get(foreign_url).status_code, 404)
 
-    def test_company_assignment_authority_is_independent_of_learner_activity(self):
+    def test_company_assignment_authority_allows_unlinked_accounts_but_not_inactive_employees(self):
         permission = Permission.objects.get(
             content_type__app_label="training", codename="add_trainingassignment",
         )
         for role in ("Administrator", "Training Coordinator", "Manager"):
             with self.subTest(role=role):
-                user, employee = self.role_user(role)
+                user, _ = self.role_user(role, linked=False)
                 if role == "Manager":
                     user.user_permissions.add(permission)
-                own = self.assignment_for(employee)
-                employee.is_active = False
-                employee.deactivation_reason = "QA fixture"
-                employee.save()
-                user.is_active = True
-                user.save(update_fields=["is_active"])
-                self.assertTrue(get_user_model().objects.get(pk=user.pk).is_active)
-                self.assertFalse(Employee.objects.get(pk=employee.pk).is_active)
                 client = self.client_for(user)
                 url = reverse("training:assignment-list")
                 listing = client.get(url)
                 self.assertEqual(self.list_ids(listing), set(TrainingAssignment.objects.values_list("pk", flat=True)))
                 self.assertFalse(listing.context["personal_assignments"])
                 self.assertEqual(client.get(url, {"scope": "mine"}).status_code, 403)
-                detail = client.get(reverse("training:assignment-detail", args=[own.pk]))
+                detail_url = reverse("training:assignment-detail", args=[self.assignment.pk])
+                detail = client.get(detail_url)
                 self.assertEqual(detail.status_code, 200)
                 self.assertFalse(detail.context.get("can_learn", False))
+
+                Employee.objects.create(
+                    employee_code=f"P-{role}", display_name=f"QA {role}", user=user,
+                    department=self.department, job_role=self.role, date_joined=timezone.localdate(),
+                    is_active=False, deactivation_reason="QA fixture",
+                )
+                user.is_active = True
+                user.save(update_fields=["is_active"])
+                self.assertEqual(client.get(url).status_code, 403)
+                self.assertEqual(client.get(detail_url).status_code, 404)
 
     def test_inactive_user_and_anonymous_have_no_learner_access(self):
         user, _ = self.role_user("Trainer")

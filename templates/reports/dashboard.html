@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{% if role == "company" %}Company dashboard{% elif role == "manager" %}Team dashboard{% else %}Dashboard{% endif %} | Garden's Need Training{% endblock %}
+{% load i18n %}
+{% block title %}{% if role == "company" %}{% translate "Company dashboard" %}{% elif role == "manager" %}{% translate "Team dashboard" %}{% else %}{% translate "Dashboard" %}{% endif %} | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="dashboard-workspace{% if role == 'company' or role == 'manager' %} management-workspace management-dashboard management-dashboard--{{ role }}{% endif %}">
 {% if role == "unavailable" %}
@@ -8,37 +9,51 @@
 {% elif role == "company" or role == "manager" %}
   <header class="page-header">
     <div class="page-header-main">
-      <span class="management-scope-label">{% if role == "company" %}Company workspace{% else %}Team workspace{% endif %}</span>
+      <span class="management-scope-label">{% if role == "company" %}{% translate "Company workspace" %}{% else %}{% translate "Team workspace" %}{% endif %}</span>
       {% if role == "company" %}
-        <h1>Company dashboard</h1>
-        <p class="muted">Company-wide training activity and workforce indicators</p>
+        <h1>{% translate "Company dashboard" %}</h1>
+        <p class="muted">{% translate "Company-wide training activity and workforce indicators" %}</p>
       {% else %}
-        <h1>Team dashboard</h1>
-        <p class="muted">Training activity and progress within your reporting scope</p>
+        <h1>{% translate "Team dashboard" %}</h1>
+        <p class="muted">{% translate "Training activity and progress within your reporting scope" %}</p>
       {% endif %}
     </div>
-    <span class="management-overdue-count{% if metrics.overdue %} is-overdue{% endif %}">{% if metrics.overdue %}<span aria-hidden="true">!</span> {% endif %}{{ metrics.overdue }} overdue assignment{{ metrics.overdue|pluralize }}</span>
+    <span class="management-overdue-count{% if metrics.overdue %} is-overdue{% endif %}">{% if metrics.overdue %}<span aria-hidden="true">!</span> {% endif %}{% blocktranslate count overdue=metrics.overdue %}{{ overdue }} overdue assignment{% plural %}{{ overdue }} overdue assignments{% endblocktranslate %}</span>
   </header>
 
   <p class="catalog-notice">
-    {% if role == "company" %}<strong>Reporting scope:</strong> company-wide.
-    {% else %}<strong>Reporting scope:</strong> employees in your authorized reporting team.{% endif %}
+    {% if role == "company" %}<strong>{% translate "Reporting scope:" %}</strong> {% translate "company-wide." %}
+    {% else %}<strong>{% translate "Reporting scope:" %}</strong> {% translate "employees in your authorized reporting team." %}{% endif %}
   </p>
 
-  <nav class="dashboard-quick-actions" aria-label="Management quick actions">
+  <nav class="dashboard-quick-actions" aria-label="{% translate 'Management quick actions' %}">
     {% if perms.organization.view_employee %}
-      <a class="btn btn-secondary" href="{% url 'organization:employee-list' %}">Employee directory</a>
+      <a class="btn btn-secondary" href="{% url 'organization:employee-list' %}">{% translate "Employee directory" %}</a>
     {% endif %}
-    <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">Team assignments</a>
-    <a class="btn btn-secondary" href="{% url 'reports:assignment-report' %}">Assignment report</a>
+    {% if can_view_org_chart %}
+      <a class="btn btn-secondary" href="{% url 'organization:org-chart' %}">{% translate "Organization chart" %}</a>
+    {% endif %}
+    {% if can_view_assignments or can_view_assignments is None %}
+      <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">{% translate "Team assignments" %}</a>
+    {% endif %}
+    {% if can_view_departmental_summary %}
+      <a class="btn btn-secondary" href="{% url 'reports:department-summary' %}{% if period_query %}?{{ period_query }}{% endif %}">{% translate "Department summary" %}</a>
+    {% endif %}
+    {% if can_view_report or can_view_report is None %}
+      <a class="btn btn-secondary" href="{% url 'reports:assignment-report' %}{% if period_query %}?{{ period_query }}{% endif %}">{% translate "Assignment report" %}</a>
+    {% endif %}
   </nav>
+
+  {% if period_form %}
+    {% include "reports/components/period_filter_bar.html" with period_action=request.path period_clear_url=request.path %}
+  {% endif %}
 
   <section class="dashboard-section" aria-labelledby="dashboard-overview-heading">
     <div class="management-section-copy">
-      <h2 id="dashboard-overview-heading">{% if role == "company" %}Workforce overview{% else %}Team overview{% endif %}</h2>
+      <h2 id="dashboard-overview-heading">{% if role == "company" %}{% translate "Workforce overview" %}{% else %}{% translate "Team overview" %}{% endif %}</h2>
       <p class="muted">
-        {% if role == "company" %}Current employee, department, published training and certificate counts.
-        {% else %}Active employees and certificates associated with assignments in your reporting scope.{% endif %}
+        {% if role == "company" %}{% translate "Current employee, department, published training and certificate counts." %}
+        {% else %}{% translate "Active employees and certificates associated with assignments in your reporting scope." %}{% endif %}
       </p>
     </div>
     <div class="dashboard-summary{% if role == 'manager' %} dashboard-summary--team{% endif %}">
@@ -58,10 +73,14 @@
     {% include "reports/components/recent_failures.html" %}
   </div>
 
+  {% if department_summaries is not None %}
+    {% include "reports/components/department_summary_table.html" with summary_query=period_query %}
+  {% endif %}
+
   {% if role == "manager" %}
     <section class="dashboard-panel dashboard-section" aria-labelledby="incomplete-employees-heading">
       <header class="dashboard-panel-heading">
-        <h2 id="incomplete-employees-heading">Employees with incomplete training</h2>
+        <h2 id="incomplete-employees-heading">{% translate "Employees with incomplete training" %}</h2>
       </header>
       {% if incomplete_employees %}
         <ul class="dashboard-follow-up">
@@ -70,38 +89,39 @@
               <div class="dashboard-follow-up-copy">
                 <h3>{{ employee.display_name }}</h3>
                 <dl class="dashboard-follow-up-counts">
-                  <div><dt>Incomplete assignments</dt><dd>{{ employee.incomplete_assignment_count }}</dd></div>
-                  <div><dt>Overdue assignments</dt><dd>{{ employee.overdue_assignment_count }}</dd></div>
+                  <div><dt>{% translate "Incomplete assignments" %}</dt><dd>{{ employee.incomplete_assignment_count }}</dd></div>
+                  <div><dt>{% translate "Overdue assignments" %}</dt><dd>{{ employee.overdue_assignment_count }}</dd></div>
                 </dl>
               </div>
-              <a class="btn btn-secondary" href="{% url 'organization:employee-detail' employee.pk %}" aria-label="View employee: {{ employee.display_name }}">View employee</a>
+              <a class="btn btn-secondary" href="{% url 'organization:employee-detail' employee.pk %}" aria-label="{% blocktranslate with name=employee.display_name %}View employee: {{ name }}{% endblocktranslate %}">{% translate "View employee" %}</a>
             </li>
           {% endfor %}
         </ul>
       {% else %}
-        <p class="dashboard-panel-empty">No employees in your reporting scope currently have incomplete training.</p>
+        <p class="dashboard-panel-empty">{% translate "No employees in your reporting scope currently have incomplete training." %}</p>
       {% endif %}
     </section>
   {% endif %}
 {% else %}
-  <div class="dashboard-hero-greeting">
+  <header class="dashboard-hero-greeting">
     <div>
-      <h2>Welcome back, {{ user.get_full_name|default:user.username }}</h2>
-      <p>Your assigned training and learning progress</p>
+      <h1>{% translate "My training" %}</h1>
+      {% with learner_name=user.get_full_name|default:user.username %}
+        <p>{% blocktranslate %}Welcome back, {{ learner_name }}{% endblocktranslate %}</p>
+      {% endwith %}
     </div>
     {% if metrics.total > 0 %}
       <div class="hero-badge">
-        <span>{{ metrics.completed }}/{{ metrics.total }} Completed</span>
+        {% blocktranslate with completed=metrics.completed total=metrics.total %}{{ completed }} of {{ total }} completed{% endblocktranslate %}
       </div>
     {% endif %}
-  </div>
+  </header>
 
-  {% include "components/page_header.html" with title="My training" supporting_text="Your assigned training and learning progress" %}
   {% include "reports/components/assignment_summary.html" %}
 
   {% if assigned_training or in_progress_training %}
     <section class="dashboard-section" aria-labelledby="action-required-heading">
-      <h2 class="dashboard-section-heading" id="action-required-heading">Action Required</h2>
+      <h2 class="dashboard-section-heading" id="action-required-heading">{% translate "Action Required" %}</h2>
       <ol class="dashboard-task-list">
         {% for assignment in assigned_training %}
           <li>
@@ -114,14 +134,14 @@
                   </div>
                   <h3>{{ assignment.training_version.title }}</h3>
                   <dl class="dashboard-task-details">
-                    <div><dt>Version</dt><dd>{{ assignment.training_version.version_number }}</dd></div>
+                    <div><dt>{% translate "Version" %}</dt><dd>{{ assignment.training_version.version_number }}</dd></div>
                     <div>
-                      <dt>Due date</dt>
-                      <dd>{% if assignment.due_at %}<time datetime="{{ assignment.due_at|date:'c' }}">{{ assignment.due_at|date:"M j, Y" }}</time>{% else %}No due date{% endif %}</dd>
+                      <dt>{% translate "Due date" %}</dt>
+                      <dd>{% if assignment.due_at %}<time datetime="{{ assignment.due_at|date:'c' }}">{{ assignment.due_at|date:"M j, Y" }}</time>{% else %}{% translate "No due date" %}{% endif %}</dd>
                     </div>
                   </dl>
                 </div>
-                <a class="btn btn-primary dashboard-task-action" href="{% url 'training:assignment-detail' assignment.pk %}">Start training</a>
+                <a class="btn btn-primary dashboard-task-action" href="{% url 'training:assignment-detail' assignment.pk %}">{% translate "Start training" %}</a>
               </div>
             </article>
           </li>
@@ -137,14 +157,14 @@
                   </div>
                   <h3>{{ assignment.training_version.title }}</h3>
                   <dl class="dashboard-task-details">
-                    <div><dt>Version</dt><dd>{{ assignment.training_version.version_number }}</dd></div>
+                    <div><dt>{% translate "Version" %}</dt><dd>{{ assignment.training_version.version_number }}</dd></div>
                     <div>
-                      <dt>Due date</dt>
-                      <dd>{% if assignment.due_at %}<time datetime="{{ assignment.due_at|date:'c' }}">{{ assignment.due_at|date:"M j, Y" }}</time>{% else %}No due date{% endif %}</dd>
+                      <dt>{% translate "Due date" %}</dt>
+                      <dd>{% if assignment.due_at %}<time datetime="{{ assignment.due_at|date:'c' }}">{{ assignment.due_at|date:"M j, Y" }}</time>{% else %}{% translate "No due date" %}{% endif %}</dd>
                     </div>
                   </dl>
                 </div>
-                <a class="btn btn-primary dashboard-task-action" href="{% url 'training:assignment-detail' assignment.pk %}">Continue training</a>
+                <a class="btn btn-primary dashboard-task-action" href="{% url 'training:assignment-detail' assignment.pk %}">{% translate "Continue training" %}</a>
               </div>
             </article>
           </li>
@@ -158,8 +178,8 @@
   {% if certificates %}
     <section class="dashboard-section" aria-labelledby="recent-certificates-heading">
       <div class="dashboard-section-title">
-        <h2 class="dashboard-section-heading" id="recent-certificates-heading">Recent Certificates</h2>
-        <p>Recent certificates: {{ certificates|length }} <span class="muted">(up to 10 latest)</span></p>
+        <h2 class="dashboard-section-heading" id="recent-certificates-heading">{% translate "Recent Certificates" %}</h2>
+        <p>{% blocktranslate with total=certificates|length %}Recent certificates: {{ total }}{% endblocktranslate %} <span class="muted">{% translate "(up to 10 latest)" %}</span></p>
       </div>
       <ul class="dashboard-record-list">
         {% for certificate in certificates %}
@@ -175,11 +195,11 @@
                   {% endif %}
                 </div>
                 <dl class="dashboard-record-details">
-                  <div><dt>Version</dt><dd>{{ certificate.version_number_snapshot }}</dd></div>
-                  <div><dt>Certificate number</dt><dd>{{ certificate.certificate_number }}</dd></div>
-                  <div><dt>Issue date</dt><dd><time datetime="{{ certificate.issued_at|date:'c' }}">{{ certificate.issued_at|date:"M j, Y" }}</time></dd></div>
+                  <div><dt>{% translate "Version" %}</dt><dd>{{ certificate.version_number_snapshot }}</dd></div>
+                  <div><dt>{% translate "Certificate number" %}</dt><dd>{{ certificate.certificate_number }}</dd></div>
+                  <div><dt>{% translate "Issue date" %}</dt><dd><time datetime="{{ certificate.issued_at|date:'c' }}">{{ certificate.issued_at|date:"M j, Y" }}</time></dd></div>
                 </dl>
-                <a class="btn btn-secondary" href="{% url 'certifications:certificate-detail' certificate.pk %}">View certificate</a>
+                <a class="btn btn-secondary" href="{% url 'certifications:certificate-detail' certificate.pk %}">{% translate "View certificate" %}</a>
               </div>
             </article>
           </li>
@@ -187,15 +207,15 @@
       </ul>
     </section>
   {% else %}
-    <section class="dashboard-section" aria-label="Recent certificates">
-      <p class="muted">Recent certificates: {{ certificates|length }} (up to 10 latest)</p>
+    <section class="dashboard-section" aria-label="{% translate 'Recent Certificates' %}">
+      <p class="muted">{% blocktranslate with total=certificates|length %}Recent certificates: {{ total }}{% endblocktranslate %} {% translate "(up to 10 latest)" %}</p>
       {% include "components/empty_state.html" with title="Recent Certificates" message="Certificates you earn will be available here." %}
     </section>
   {% endif %}
 
   {% if recent_attempts %}
     <section class="dashboard-section" aria-labelledby="recent-results-heading">
-      <h2 class="dashboard-section-heading" id="recent-results-heading">Recent assessment results</h2>
+      <h2 class="dashboard-section-heading" id="recent-results-heading">{% translate "Recent assessment results" %}</h2>
       <ul class="dashboard-record-list">
         {% for attempt in recent_attempts %}
           <li>
@@ -210,8 +230,8 @@
                   {% endif %}
                 </div>
                 <dl class="dashboard-record-details">
-                  <div><dt>Score</dt><dd>{{ attempt.score_points }} / {{ attempt.maximum_points }}</dd></div>
-                  <div><dt>Submitted</dt><dd><time datetime="{{ attempt.submitted_at|date:'c' }}">{{ attempt.submitted_at|date:"M j, Y" }}</time></dd></div>
+                  <div><dt>{% translate "Score" %}</dt><dd>{{ attempt.score_points }} / {{ attempt.maximum_points }}</dd></div>
+                  <div><dt>{% translate "Submitted" %}</dt><dd><time datetime="{{ attempt.submitted_at|date:'c' }}">{{ attempt.submitted_at|date:"M j, Y" }}</time></dd></div>
                 </dl>
               </div>
             </article>
@@ -222,6 +242,16 @@
   {% else %}
     {% include "components/empty_state.html" with title="Recent assessment results" message="Your submitted assessment results will appear here." %}
   {% endif %}
+{% endif %}
+{% if due_development_followups %}
+  <section class="dashboard-panel dashboard-section" aria-labelledby="due-followups-heading">
+    <header class="dashboard-panel-heading"><h2 id="due-followups-heading">{% translate "Due development follow-ups" %}</h2></header>
+    <ul class="dashboard-follow-up">
+      {% for followup in due_development_followups %}
+        <li><a href="{% url 'competency:followup-detail' followup.pk %}">{{ followup.title }}</a> · <time datetime="{{ followup.scheduled_for|date:'Y-m-d' }}">{{ followup.scheduled_for|date:"DATE_FORMAT" }}</time></li>
+      {% endfor %}
+    </ul>
+  </section>
 {% endif %}
 </div>
 {% endblock %}

@@ -1,3 +1,19 @@
+enum TrainingDelivery {
+  digital('Digital'),
+  physical('Physical'),
+  hybrid('Hybrid');
+
+  const TrainingDelivery(this.label);
+
+  final String label;
+
+  factory TrainingDelivery.fromJson(Object? value) => switch (value) {
+    'PHYSICAL' => physical,
+    'HYBRID' => hybrid,
+    _ => digital,
+  };
+}
+
 class ProgressSummary {
   final int requiredLessonsCompleted;
   final int requiredLessonsTotal;
@@ -27,6 +43,7 @@ class Assignment {
   final DateTime? completedAt;
   final bool isOverdue;
   final ProgressSummary progressSummary;
+  final TrainingDelivery deliveryType;
 
   Assignment({
     required this.id,
@@ -40,6 +57,7 @@ class Assignment {
     this.completedAt,
     required this.isOverdue,
     required this.progressSummary,
+    this.deliveryType = TrainingDelivery.digital,
   });
 
   factory Assignment.fromJson(Map<String, dynamic> json) {
@@ -61,6 +79,7 @@ class Assignment {
           : null,
       isOverdue: json['is_overdue'] as bool? ?? false,
       progressSummary: ProgressSummary.fromJson(json['progress_summary'] ?? {}),
+      deliveryType: TrainingDelivery.fromJson(json['delivery_type']),
     );
   }
 }

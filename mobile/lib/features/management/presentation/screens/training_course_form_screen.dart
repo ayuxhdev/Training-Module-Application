@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/errors/api_error.dart';
@@ -149,11 +150,11 @@ class _TrainingCourseFormScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep editing'),
+            child: const LocalizedText('Keep editing'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Discard'),
+            child: const LocalizedText('Discard'),
           ),
         ],
       ),
@@ -297,7 +298,7 @@ class _TrainingCourseFormScreenState
       );
       return asyncCourse.when(
         loading: () => Scaffold(
-          appBar: AppBar(title: const Text('Edit course')),
+          appBar: AppBar(title: const LocalizedText('Edit course')),
           body: const Center(
             child: CardListSkeleton(
               message: 'Loading course details',
@@ -306,7 +307,7 @@ class _TrainingCourseFormScreenState
           ),
         ),
         error: (error, _) => Scaffold(
-          appBar: AppBar(title: const Text('Edit course')),
+          appBar: AppBar(title: const LocalizedText('Edit course')),
           body: ApiErrorView(
             error: error,
             onRetry: () => ref.refresh(
@@ -489,7 +490,7 @@ class _TrainingCourseFormScreenState
                   Expanded(
                     child: OutlinedButton(
                       onPressed: _isSaving ? null : _leave,
-                      child: const Text('Cancel'),
+                      child: const LocalizedText('Cancel'),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),

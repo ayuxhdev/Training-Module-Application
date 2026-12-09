@@ -16,6 +16,8 @@ from django.contrib.auth.models import AnonymousUser, Group, Permission
 from django.http import Http404, HttpResponse
 from django.template.loader import render_to_string
 from django.test import Client, RequestFactory, SimpleTestCase
+from django.urls import reverse
+from django.utils.translation import override
 
 from config.model_test_utils import CurriculumTestCase
 from organization.models import Employee
@@ -137,6 +139,40 @@ class CertificateListPresentationTests(SimpleTestCase):
         self.assertIn("Page 1 of 1", html)
         self.assertIn("No certificates are available.", html)
         self.assertNotIn('aria-label="Certificate pages"', html)
+
+    def test_only_active_learners_are_linked_to_personal_assignments(self):
+        context, _ = self.context(0)
+        training_url = reverse("training:assignment-list") + "?scope=mine"
+        for role, user_active, employee_active, expected in (
+            ("employee", True, True, True),
+            ("manager", True, True, True),
+            ("company", True, None, False),
+            ("company", True, False, False),
+            ("employee", False, True, False),
+            (None, True, True, False),
+        ):
+            with self.subTest(role=role, user_active=user_active, employee_active=employee_active):
+                context["shell_role"] = role
+                context["user"] = SimpleNamespace(
+                    is_authenticated=True,
+                    is_active=user_active,
+                    employee=SimpleNamespace(is_active=employee_active) if employee_active is not None else None,
+                )
+                html = self.html(context)
+                self.assertEqual(f'href="{training_url}"' in html, expected)
+
+    def test_hindi_pagination_and_eligibility_notice_preserve_snapshot_content(self):
+        context, _ = self.context(1)
+        context["shell_role"] = "employee"
+        context["user"] = SimpleNamespace(
+            is_authenticated=True, is_active=True, employee=SimpleNamespace(is_active=True),
+        )
+        with override("hi"):
+            html = self.html(context)
+        self.assertIn('lang="hi"', html)
+        self.assertIn("कुल 1 में से 1–1 प्रमाणपत्र दिख रहे हैं।", html)
+        self.assertIn("प्रमाणपत्र की पात्रता देखने के लिए", html)
+        self.assertIn("Original &lt;Training &amp; Title&gt;", html)
 
     def test_exactly_one_page_has_no_dead_previous_or_next_links(self):
         context, _ = self.context(50)

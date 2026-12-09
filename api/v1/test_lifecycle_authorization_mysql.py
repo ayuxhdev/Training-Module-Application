@@ -64,7 +64,10 @@ class LifecycleAuthorizationMySQLTests(TransactionTestCase):
         frozen.frozen_at = timezone.now()
         frozen.save()
         self.revision, self.option = self.make_revision(2)
-        assessment = Assessment.objects.create(training_version=self.version, kind="FINAL", title="Final")
+        assessment = Assessment.objects.create(
+            training_version=self.version, kind="FINAL", title="Final", time_limit_minutes=20,
+            pass_percentage=100, shuffle_questions=True, shuffle_options=True,
+        )
         AssessmentQuestion.objects.create(assessment=assessment, question_revision=frozen, position=1)
 
     def make_employee(self, code, user):

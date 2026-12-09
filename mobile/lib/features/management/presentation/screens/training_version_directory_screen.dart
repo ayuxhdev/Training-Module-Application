@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
@@ -40,7 +41,7 @@ class _TrainingVersionDirectoryScreenState
     final auth = ref.watch(authControllerProvider);
     if (auth is! AuthAuthenticated || !canViewVersions(auth.identity)) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Training versions')),
+        appBar: AppBar(title: const LocalizedText('Training versions')),
         body: const Center(
           child: Text('You do not have permission to view training versions.'),
         ),
@@ -52,7 +53,7 @@ class _TrainingVersionDirectoryScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Training versions'),
+        title: const LocalizedText('Training versions'),
         actions: [
           if (canAssignTraining(auth.identity))
             IconButton(
@@ -124,7 +125,7 @@ class _TrainingVersionDirectoryScreenState
                               ? () => setState(() => _page--)
                               : null,
                           icon: const Icon(Icons.chevron_left),
-                          label: const Text('Previous page'),
+                          label: const LocalizedText('Previous page'),
                         ),
                         Text(
                           'Page $_page',
@@ -137,7 +138,7 @@ class _TrainingVersionDirectoryScreenState
                               ? () => setState(() => _page++)
                               : null,
                           icon: const Icon(Icons.chevron_right),
-                          label: const Text('Next page'),
+                          label: const LocalizedText('Next page'),
                         ),
                       ],
                     ),

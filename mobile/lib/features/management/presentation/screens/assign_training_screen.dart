@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/errors/api_error.dart';
@@ -135,11 +136,7 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
     final details = error.details;
     if (details is! Map) return const {};
     final result = <String, String>{};
-    for (final field in [
-      'employee_id',
-      'training_version_id',
-      'due_date',
-    ]) {
+    for (final field in ['employee_id', 'training_version_id', 'due_date']) {
       final value = details[field];
       if (value is String && value.isNotEmpty) {
         result[field] = value;
@@ -177,11 +174,11 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep editing'),
+            child: const LocalizedText('Keep editing'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Discard'),
+            child: const LocalizedText('Discard'),
           ),
         ],
       ),
@@ -195,7 +192,10 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
     final auth = ref.read(authControllerProvider);
     if (auth is! AuthAuthenticated ||
         managementAccount(auth) != _account ||
-        !canAssignTrainingToEmployee(identity: auth.identity, employee: employee)) {
+        !canAssignTrainingToEmployee(
+          identity: auth.identity,
+          employee: employee,
+        )) {
       setState(() {
         _serverError =
             'Your account or permissions changed. Reopen the form to continue.';
@@ -274,7 +274,7 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
     final auth = ref.watch(authControllerProvider);
     if (auth is! AuthAuthenticated || !canAssignTraining(auth.identity)) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Assign training')),
+        appBar: AppBar(title: const LocalizedText('Assign training')),
         body: const Center(
           child: Text('You do not have permission to assign training.'),
         ),
@@ -292,7 +292,7 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Assign training'),
+          title: const LocalizedText('Assign training'),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             tooltip: 'Back',
@@ -329,9 +329,9 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
       final reason = !employee.isActive
           ? 'Inactive employees cannot receive training assignments.'
           : (identity.employee != null &&
-                  identity.employee!.employeeCode == employee.employeeCode)
-              ? 'Managers cannot assign training to themselves.'
-              : 'You are not authorized to assign training to this employee.';
+                identity.employee!.employeeCode == employee.employeeCode)
+          ? 'Managers cannot assign training to themselves.'
+          : 'You are not authorized to assign training to this employee.';
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
@@ -460,7 +460,8 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
   Widget _buildErrorBanner(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final message = _serverValidationError ??
+    final message =
+        _serverValidationError ??
         _fieldErrors['employee_id'] ??
         _fieldErrors['training_version_id'] ??
         _fieldErrors['due_date'] ??
@@ -655,7 +656,7 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
                   ? () => setState(() => _page--)
                   : null,
               icon: const Icon(Icons.chevron_left),
-              label: const Text('Previous'),
+              label: const LocalizedText('Previous'),
             ),
             Text('Page $_page', style: theme.textTheme.bodyMedium),
             TextButton.icon(
@@ -663,7 +664,7 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
                   ? () => setState(() => _page++)
                   : null,
               icon: const Icon(Icons.chevron_right),
-              label: const Text('Next'),
+              label: const LocalizedText('Next'),
             ),
           ],
         ),
@@ -689,8 +690,9 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
                       ? 'No due date set'
                       : 'Due: ${_formatDate(_dueDate!)}',
                   style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight:
-                        _dueDate != null ? FontWeight.w600 : FontWeight.normal,
+                    fontWeight: _dueDate != null
+                        ? FontWeight.w600
+                        : FontWeight.normal,
                   ),
                 ),
                 Text(
@@ -719,4 +721,3 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
     );
   }
 }
-

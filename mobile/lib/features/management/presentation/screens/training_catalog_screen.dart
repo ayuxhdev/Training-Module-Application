@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
@@ -77,7 +78,7 @@ class _TrainingCatalogScreenState extends ConsumerState<TrainingCatalogScreen> {
     final auth = ref.watch(authControllerProvider);
     if (auth is! AuthAuthenticated || !canViewTraining(auth.identity)) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Training catalog')),
+        appBar: AppBar(title: const LocalizedText('Training catalog')),
         body: const Center(
           child: Text(
             'You do not have permission to view the training catalog.',
@@ -92,7 +93,7 @@ class _TrainingCatalogScreenState extends ConsumerState<TrainingCatalogScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Training catalog'),
+        title: const LocalizedText('Training catalog'),
         actions: [
           if (canCreateTraining(auth.identity))
             IconButton(
@@ -195,7 +196,7 @@ class _TrainingCatalogScreenState extends ConsumerState<TrainingCatalogScreen> {
                               ? () => setState(() => _page--)
                               : null,
                           icon: const Icon(Icons.chevron_left),
-                          label: const Text('Previous page'),
+                          label: const LocalizedText('Previous page'),
                         ),
                         Text(
                           'Page $_page',
@@ -208,7 +209,7 @@ class _TrainingCatalogScreenState extends ConsumerState<TrainingCatalogScreen> {
                               ? () => setState(() => _page++)
                               : null,
                           icon: const Icon(Icons.chevron_right),
-                          label: const Text('Next page'),
+                          label: const LocalizedText('Next page'),
                         ),
                       ],
                     ),

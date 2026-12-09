@@ -1,4 +1,5 @@
 import 'package:training_app/features/learning/domain/models/assignment.dart';
+import 'package:training_app/features/certificates/domain/models/certificate_document.dart';
 
 enum ReferenceKind { departments, jobRoles }
 
@@ -204,33 +205,69 @@ class IncompleteEmployee {
 
 class ManagementDashboard {
   final bool isCompany;
+  final String dashboardMode;
+  final bool canViewDetailedReports;
+  final bool canExportReports;
+  final bool canExportSummary;
+  final bool canViewOrgChart;
   final ManagementMetrics metrics;
   final Map<String, int> summary;
+  final List<DepartmentSummaryRow> departmentSummaries;
   final List<RecentFailure> recentFailures;
   final List<IncompleteEmployee> incompleteEmployees;
 
   ManagementDashboard({
     required this.isCompany,
+    String? dashboardMode,
+    this.canViewDetailedReports = true,
+    this.canExportReports = true,
+    this.canExportSummary = true,
+    this.canViewOrgChart = true,
     required this.metrics,
     required Map<String, int> summary,
+    List<DepartmentSummaryRow> departmentSummaries = const [],
     required List<RecentFailure> recentFailures,
     required List<IncompleteEmployee> incompleteEmployees,
-  }) : summary = Map.unmodifiable(summary),
+  }) : dashboardMode = dashboardMode ?? (isCompany ? 'operational' : 'team'),
+       summary = Map.unmodifiable(summary),
+       departmentSummaries = List.unmodifiable(departmentSummaries),
        recentFailures = List.unmodifiable(recentFailures),
        incompleteEmployees = List.unmodifiable(incompleteEmployees);
+
+  bool get isExecutive => dashboardMode == 'executive';
+  bool get isOperational => dashboardMode == 'operational';
 
   factory ManagementDashboard.fromJson(Map<String, dynamic> json) {
     if (json['scope'] != 'company' && json['scope'] != 'team') {
       throw const FormatException('Invalid dashboard scope.');
     }
+    final isCompany = json['scope'] == 'company';
+    final rawMode = json['dashboard_mode'] as String?;
+    final mode = switch (rawMode) {
+      'executive' || 'operational' || 'team' => rawMode!,
+      null => isCompany ? 'operational' : 'team',
+      _ => throw const FormatException('Invalid dashboard mode.'),
+    };
+    final rawDepartments = json['department_summaries'] as List? ?? const [];
     return ManagementDashboard(
-      isCompany: json['scope'] == 'company',
+      isCompany: isCompany,
+      dashboardMode: mode,
+      canViewDetailedReports:
+          json['can_view_detailed_reports'] as bool? ?? (mode != 'executive'),
+      canExportReports:
+          json['can_export_reports'] as bool? ?? (mode != 'executive'),
+      canExportSummary: json['can_export_summary'] as bool? ?? true,
+      canViewOrgChart:
+          json['can_view_org_chart'] as bool? ?? (mode != 'executive'),
       metrics: ManagementMetrics.fromJson(
         json['metrics'] as Map<String, dynamic>,
       ),
       summary: (json['summary'] as Map<String, dynamic>).map(
         (key, value) => MapEntry(key, value as int),
       ),
+      departmentSummaries: rawDepartments
+          .map((item) => DepartmentSummaryRow.fromJson(item as Map<String, dynamic>))
+          .toList(),
       recentFailures: (json['recent_failures'] as List)
           .map((item) => RecentFailure.fromJson(item as Map<String, dynamic>))
           .toList(),
@@ -1192,6 +1229,7 @@ class ManagedCertificateDetail {
   final String employeeCode;
   final DateTime? revokedAt;
   final String? revocationReason;
+  final CertificateDesign design;
 
   const ManagedCertificateDetail({
     required this.id,
@@ -1204,6 +1242,7 @@ class ManagedCertificateDetail {
     required this.employeeCode,
     this.revokedAt,
     this.revocationReason,
+    this.design = CertificateDesign.legacy,
   });
 
   factory ManagedCertificateDetail.fromJson(Map<String, dynamic> json) {
@@ -1223,6 +1262,7 @@ class ManagedCertificateDetail {
       employeeCode: base.employeeCode,
       revokedAt: base.revokedAt,
       revocationReason: reason as String?,
+      design: CertificateDesign.fromJson(json),
     );
   }
 }
@@ -1259,6 +1299,286 @@ class CertificateRevocationResult {
       id: id,
       isRevoked: isRevoked,
       revokedAt: revokedAt,
+    );
+  }
+}
+
+class DashboardPeriodQuery {
+  final String dateBasis;
+  final String? period;
+  final String? dateFrom;
+  final String? dateTo;
+
+  const DashboardPeriodQuery({
+    this.dateBasis = 'assigned_at',
+    this.period,
+    this.dateFrom,
+    this.dateTo,
+  });
+
+  bool get isDefault =>
+      dateBasis == 'assigned_at' &&
+      (period == null || period!.isEmpty) &&
+      (dateFrom == null || dateFrom!.isEmpty) &&
+      (dateTo == null || dateTo!.isEmpty);
+
+  DashboardPeriodQuery copyWith({
+    String? dateBasis,
+    String? period,
+    String? dateFrom,
+    String? dateTo,
+    bool clearPeriod = false,
+    bool clearDateFrom = false,
+    bool clearDateTo = false,
+  }) {
+    return DashboardPeriodQuery(
+      dateBasis: dateBasis ?? this.dateBasis,
+      period: clearPeriod ? null : (period ?? this.period),
+      dateFrom: clearDateFrom ? null : (dateFrom ?? this.dateFrom),
+      dateTo: clearDateTo ? null : (dateTo ?? this.dateTo),
+    );
+  }
+
+  Map<String, dynamic> toQueryParameters() {
+    final params = <String, dynamic>{};
+    if (dateBasis.isNotEmpty) params['date_basis'] = dateBasis;
+    if (period != null && period!.isNotEmpty) params['period'] = period;
+    if (dateFrom != null && dateFrom!.isNotEmpty) params['date_from'] = dateFrom;
+    if (dateTo != null && dateTo!.isNotEmpty) params['date_to'] = dateTo;
+    return params;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DashboardPeriodQuery &&
+          runtimeType == other.runtimeType &&
+          dateBasis == other.dateBasis &&
+          period == other.period &&
+          dateFrom == other.dateFrom &&
+          dateTo == other.dateTo;
+
+  @override
+  int get hashCode => Object.hash(dateBasis, period, dateFrom, dateTo);
+}
+
+class DepartmentSummaryRow {
+  final int? departmentId;
+  final String departmentCode;
+  final String departmentName;
+  final bool isActive;
+  final int activeEmployeeCount;
+  final int total;
+  final int assigned;
+  final int inProgress;
+  final int completed;
+  final int cancelled;
+  final int overdue;
+  final int eligible;
+  final double completionPercent;
+
+  const DepartmentSummaryRow({
+    required this.departmentId,
+    required this.departmentCode,
+    required this.departmentName,
+    required this.isActive,
+    required this.activeEmployeeCount,
+    required this.total,
+    required this.assigned,
+    required this.inProgress,
+    required this.completed,
+    required this.cancelled,
+    required this.overdue,
+    required this.eligible,
+    required this.completionPercent,
+  });
+
+  factory DepartmentSummaryRow.fromJson(Map<String, dynamic> json) =>
+      DepartmentSummaryRow(
+        departmentId: json['department_id'] as int?,
+        departmentCode: (json['department_code'] as String?) ?? '',
+        departmentName: (json['department_name'] as String?) ?? '',
+        isActive: (json['is_active'] as bool?) ?? true,
+        activeEmployeeCount: (json['active_employee_count'] as int?) ?? 0,
+        total: json['total'] as int,
+        assigned: json['assigned'] as int,
+        inProgress: json['in_progress'] as int,
+        completed: json['completed'] as int,
+        cancelled: json['cancelled'] as int,
+        overdue: json['overdue'] as int,
+        eligible: json['eligible'] as int,
+        completionPercent: (json['completion_percent'] as num).toDouble(),
+      );
+}
+
+class DepartmentSummaryPage {
+  final bool isCompany;
+  final bool isAggregateOnly;
+  final bool canExportSummary;
+  final ManagementMetrics metrics;
+  final List<DepartmentSummaryRow> results;
+
+  DepartmentSummaryPage({
+    required this.isCompany,
+    required this.isAggregateOnly,
+    required this.canExportSummary,
+    required this.metrics,
+    required List<DepartmentSummaryRow> results,
+  }) : results = List.unmodifiable(results);
+
+  factory DepartmentSummaryPage.fromJson(Map<String, dynamic> json) {
+    final scope = json['scope'];
+    if (scope != 'company' && scope != 'team') {
+      throw const FormatException('Invalid department summary scope.');
+    }
+    return DepartmentSummaryPage(
+      isCompany: scope == 'company',
+      isAggregateOnly: (json['is_aggregate_only'] as bool?) ?? true,
+      canExportSummary: (json['can_export_summary'] as bool?) ?? false,
+      metrics: ManagementMetrics.fromJson(
+        json['metrics'] as Map<String, dynamic>,
+      ),
+      results: (json['results'] as List)
+          .map(
+            (item) =>
+                DepartmentSummaryRow.fromJson(item as Map<String, dynamic>),
+          )
+          .toList(),
+    );
+  }
+}
+
+class OrganizationChartQuery {
+  final int? departmentId;
+  final bool includeInactive;
+
+  const OrganizationChartQuery({
+    this.departmentId,
+    this.includeInactive = false,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OrganizationChartQuery &&
+          runtimeType == other.runtimeType &&
+          departmentId == other.departmentId &&
+          includeInactive == other.includeInactive;
+
+  @override
+  int get hashCode => Object.hash(departmentId, includeInactive);
+}
+
+class OrganizationChartDepartment {
+  final int id;
+  final String code;
+  final String name;
+
+  const OrganizationChartDepartment({
+    required this.id,
+    required this.code,
+    required this.name,
+  });
+
+  factory OrganizationChartDepartment.fromJson(Map<String, dynamic> json) =>
+      OrganizationChartDepartment(
+        id: json['id'] as int,
+        code: (json['code'] as String?) ?? '',
+        name: (json['name'] as String?) ?? '',
+      );
+}
+
+class OrganizationChartNode {
+  final int id;
+  final String employeeCode;
+  final String displayName;
+  final String designation;
+  final OrganizationReference? department;
+  final OrganizationReference? jobRole;
+  final bool isActive;
+  final int directReportCount;
+  final int descendantCount;
+  final bool canViewProfile;
+  final List<OrganizationChartNode> children;
+
+  OrganizationChartNode({
+    required this.id,
+    required this.employeeCode,
+    required this.displayName,
+    required this.designation,
+    required this.department,
+    required this.jobRole,
+    required this.isActive,
+    required this.directReportCount,
+    required this.descendantCount,
+    required this.canViewProfile,
+    required List<OrganizationChartNode> children,
+  }) : children = List.unmodifiable(children);
+
+  factory OrganizationChartNode.fromJson(Map<String, dynamic> json) {
+    final rawDept = json['department'] as Map<String, dynamic>?;
+    final rawRole = json['job_role'] as Map<String, dynamic>?;
+    return OrganizationChartNode(
+      id: json['id'] as int,
+      employeeCode: (json['employee_code'] as String?) ?? '',
+      displayName: (json['display_name'] as String?) ?? '',
+      designation: (json['designation'] as String?) ?? '',
+      department:
+          rawDept == null ? null : OrganizationReference.fromJson(rawDept),
+      jobRole: rawRole == null ? null : OrganizationReference.fromJson(rawRole),
+      isActive: (json['is_active'] as bool?) ?? true,
+      directReportCount: (json['direct_report_count'] as int?) ?? 0,
+      descendantCount: (json['descendant_count'] as int?) ?? 0,
+      canViewProfile: (json['can_view_profile'] as bool?) ?? false,
+      children: (json['children'] as List? ?? const [])
+          .map(
+            (child) =>
+                OrganizationChartNode.fromJson(child as Map<String, dynamic>),
+          )
+          .toList(),
+    );
+  }
+}
+
+class OrganizationChartData {
+  final bool isCompany;
+  final bool includeInactive;
+  final bool canIncludeInactive;
+  final int totalNodes;
+  final List<OrganizationChartDepartment> departments;
+  final List<OrganizationChartNode> roots;
+
+  OrganizationChartData({
+    required this.isCompany,
+    required this.includeInactive,
+    required this.canIncludeInactive,
+    required this.totalNodes,
+    required List<OrganizationChartDepartment> departments,
+    required List<OrganizationChartNode> roots,
+  }) : departments = List.unmodifiable(departments),
+       roots = List.unmodifiable(roots);
+
+  factory OrganizationChartData.fromJson(Map<String, dynamic> json) {
+    final scope = json['scope'];
+    if (scope != 'company' && scope != 'team') {
+      throw const FormatException('Invalid organization chart scope.');
+    }
+    return OrganizationChartData(
+      isCompany: scope == 'company',
+      includeInactive: (json['include_inactive'] as bool?) ?? false,
+      canIncludeInactive: (json['can_include_inactive'] as bool?) ?? false,
+      totalNodes: (json['total_nodes'] as int?) ?? 0,
+      departments: (json['departments'] as List? ?? const [])
+          .map(
+            (d) =>
+                OrganizationChartDepartment.fromJson(d as Map<String, dynamic>),
+          )
+          .toList(),
+      roots: (json['roots'] as List? ?? const [])
+          .map(
+            (r) => OrganizationChartNode.fromJson(r as Map<String, dynamic>),
+          )
+          .toList(),
     );
   }
 }

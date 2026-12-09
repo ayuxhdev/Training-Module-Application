@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/theme/app_theme.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:training_app/features/certificates/domain/models/certificate.dart';
@@ -30,6 +33,48 @@ class _BoundaryDate extends Fake implements DateTime {
 }
 
 void main() {
+  testWidgets('certificate hub points Hindi learners to Learning', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      initialLocation: '/profile/certificates',
+      routes: [
+        GoRoute(
+          path: '/profile/certificates',
+          builder: (context, state) => const CertificateListScreen(),
+        ),
+        GoRoute(
+          path: '/learning',
+          builder: (context, state) =>
+              const Scaffold(body: Text('Learning route')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [certificateListProvider.overrideWith(_EmptyList.new)],
+        child: MaterialApp.router(
+          routerConfig: router,
+          locale: const Locale('hi'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('मेरे प्रमाणपत्र'), findsOneWidget);
+    expect(find.text('Open Learning'), findsNothing);
+    await tester.tap(find.text('प्रशिक्षण खोलें'));
+    await tester.pumpAndSettle();
+    expect(find.text('Learning route'), findsOneWidget);
+  });
+
   for (final issued in [
     _BoundaryDate(
       DateTime.utc(2026, 10, 20, 20, 30),
@@ -106,6 +151,11 @@ void main() {
       },
     );
   }
+}
+
+class _EmptyList extends CertificateListController {
+  @override
+  Future<List<Certificate>> build() async => [];
 }
 
 class _List extends CertificateListController {

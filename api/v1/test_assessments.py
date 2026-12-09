@@ -16,7 +16,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from assessments.models import Assessment, AssessmentAttempt, AssessmentQuestion, Question, QuestionOption, QuestionRevision
 from certifications.models import Certificate
-from config.model_test_utils import CurriculumTestCase
+from config.model_test_utils import CurriculumTestCase, save_historical_publication
 from organization.models import Employee
 from training.models import Lesson, LessonProgress, Module, TrainingAssignment, TrainingVersion
 
@@ -344,7 +344,7 @@ class AssessmentAPITests(AssessmentAPIRequests, CurriculumTestCase):
 		version.status = "PUBLISHED"
 		version.published_at = timezone.now()
 		version.published_by = self.user
-		version.save()
+		save_historical_publication(version)
 		assignment = TrainingAssignment.objects.create(
 			employee=self.employee, training_version=version, department_at_assignment=self.department,
 			job_role_at_assignment=self.role, assigned_by=self.user,
@@ -452,7 +452,7 @@ class AssessmentOverviewOrderingTests(AssessmentAPIRequests, CurriculumTestCase)
 		cls.version.status = TrainingVersion.Status.PUBLISHED
 		cls.version.published_at = cls.now
 		cls.version.published_by = cls.user
-		cls.version.save()
+		save_historical_publication(cls.version)
 		cls.assignment = TrainingAssignment.objects.create(
 			employee=cls.employee, training_version=cls.version, department_at_assignment=cls.department,
 			job_role_at_assignment=cls.role, assigned_by=cls.user, assigned_at=cls.now,

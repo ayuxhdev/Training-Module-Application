@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}Training needs | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <header class="page-header">
+    <div class="page-header-main"><h1>{% translate "Training needs" %}</h1><p class="muted">Training recommendations from finalized evaluations.</p></div>
+  </header>
+  {% include "organization/performance/navigation.html" %}
+  <section class="org-panel" aria-labelledby="training-needs-heading">
+    <header class="org-panel-heading"><h2 id="training-needs-heading">Recommendations in your scope</h2></header>
+    <form method="get" class="form-stack org-form">
+      <div class="org-fields management-fields">
+        <div>
+          <label for="need-status">Review status</label>
+          <select id="need-status" name="status">
+            <option value="">{% translate "All statuses" %}</option>
+            {% for value, label in statuses %}<option value="{{ value }}"{% if selected_status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="org-form-actions"><button class="btn btn-secondary" type="submit">{% translate "Apply filter" %}</button></div>
+    </form>
+    <div class="org-panel-body">
+      {% if page_obj.object_list %}
+        <div class="table-scroll" tabindex="0" role="region" aria-label="{% translate 'Training needs' %}">
+          <table class="org-table">
+            <thead><tr><th scope="col">{% translate "Training" %}</th><th scope="col">{% translate "Employee" %}</th><th scope="col">{% translate "Competency" %}</th><th scope="col">{% translate "Status" %}</th></tr></thead>
+            <tbody>
+              {% for need in page_obj %}
+                <tr>
+                  <th scope="row"><a href="{% url 'organization:performance-need' need.pk %}">{{ need.training.catalog_title }}</a></th>
+                  <td>{{ need.evaluation_item.evaluation.employee.display_name }}</td>
+                  <td>{{ need.evaluation_item.competency_name_snapshot }}</td>
+                  <td>{{ need.get_status_display }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include "organization/performance/pagination.html" with label="Training need pages" %}
+      {% else %}
+        <p class="empty-state">No recommendations match this view.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

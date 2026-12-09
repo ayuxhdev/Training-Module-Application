@@ -1,44 +1,51 @@
 {% extends "base.html" %}
-{% block title %}Employees | Garden's Need Training{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Employees" %} | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="org-workspace management-workspace">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
-      <li><a href="{% url 'reports:dashboard' %}">Dashboard</a></li>
-      <li aria-current="page">Employees</li>
+      <li><a href="{% url 'reports:dashboard' %}">{% translate "Dashboard" %}</a></li>
+      <li aria-current="page">{% translate "Employees" %}</li>
     </ol>
   </nav>
   <header class="page-header">
-    <div class="page-header-main"><h1>Employees</h1><p class="muted">Employee profiles and reporting relationships</p></div>
+    <div class="page-header-main"><h1>{% translate "Employees" %}</h1><p class="muted">{% translate "Employee profiles and reporting relationships" %}</p></div>
     <div class="page-header-actions">
-      {% if shell_role and shell_role != 'employee' %}
-        <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">Team assignments</a>
-        <a class="btn btn-secondary" href="{% url 'reports:assignment-report' %}">Assignment report</a>
+      {% if shell_can_view_org_chart or shell_can_view_org_chart is None and perms.organization.view_organization_chart %}
+        <a class="btn btn-secondary" href="{% url 'organization:org-chart' %}">{% translate "Organization chart" %}</a>
       {% endif %}
-      {% if perms.organization.add_employee %}<a class="btn btn-primary" href="{% url 'organization:employee-create' %}">Add employee</a>{% endif %}
+      {% if shell_can_view_assignments or shell_can_view_assignments is None and shell_role and shell_role != 'employee' %}
+        <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">{% translate "Team assignments" %}</a>
+      {% endif %}
+      {% if shell_can_view_assignment_report or shell_can_view_assignment_report is None and shell_role and shell_role != 'employee' %}
+        <a class="btn btn-secondary" href="{% url 'reports:assignment-report' %}">{% translate "Assignment report" %}</a>
+      {% endif %}
+      {% if perms.organization.view_performanceevaluation %}
+        <a class="btn btn-secondary" href="{% url 'organization:performance-evaluations' %}">{% translate "Performance" %}</a>
+      {% elif perms.organization.configure_performance %}
+        <a class="btn btn-secondary" href="{% url 'organization:performance-configuration' %}">Performance configuration</a>
+      {% endif %}
+      {% if perms.organization.add_employee %}<a class="btn btn-primary" href="{% url 'organization:employee-create' %}">{% translate "Add employee" %}</a>{% endif %}
     </div>
   </header>
   <section class="org-panel" aria-labelledby="employee-directory-heading">
     <header class="org-panel-heading">
       <div class="management-section-copy">
-        <h2 id="employee-directory-heading">Employee directory</h2>
+        <h2 id="employee-directory-heading">{% translate "Employee directory" %}</h2>
         <p>Organization, reporting and employment status</p>
       </div>
     </header>
     <form method="get" action="{% url 'organization:employee-list' %}" class="form-stack catalog-form" aria-label="Filter employee directory">
       {% if filter_form.errors %}<p class="catalog-validation" role="alert">Please correct the highlighted filters.</p>{% endif %}
-      <div class="catalog-fields">
+      <div class="catalog-fields management-fields">
         {% for field in filter_form %}
-          <div>
-            {{ field.label_tag }}
-            {{ field }}
-            {{ field.errors }}
-          </div>
+          {% include "components/management_field.html" with field=field %}
         {% endfor %}
       </div>
       <div class="catalog-form-actions">
-        <button class="btn btn-primary" type="submit">Apply filters</button>
-        <a class="btn btn-secondary" href="{% url 'organization:employee-list' %}">Clear filters</a>
+        <button class="btn btn-primary" type="submit">{% translate "Apply filters" %}</button>
+        <a class="btn btn-secondary" href="{% url 'organization:employee-list' %}">{% translate "Clear filters" %}</a>
       </div>
     </form>
     <div class="management-results-bar">
@@ -51,35 +58,35 @@
         <nav class="record-actions" aria-label="Employee directory pages">
           {% if page_obj.has_previous %}
             <a class="btn btn-secondary" rel="prev" aria-label="Previous employee page"
-               href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+               href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">{% translate "Previous" %}</a>
           {% else %}
-            <span class="btn btn-secondary" aria-disabled="true">Previous</span>
+            <span class="btn btn-secondary" aria-disabled="true">{% translate "Previous" %}</span>
           {% endif %}
           <span class="muted" aria-current="page">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
           {% if page_obj.has_next %}
             <a class="btn btn-secondary" rel="next" aria-label="Next employee page"
-               href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+               href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">{% translate "Next" %}</a>
           {% else %}
-            <span class="btn btn-secondary" aria-disabled="true">Next</span>
+            <span class="btn btn-secondary" aria-disabled="true">{% translate "Next" %}</span>
           {% endif %}
         </nav>
       {% endif %}
     </div>
     <p class="management-scroll-hint" id="employee-table-help">Scroll horizontally if needed. Keyboard: focus this table region and use the arrow keys.</p>
-    <div class="table-scroll org-table-scroll management-table-region" role="region" aria-label="Employees" aria-describedby="employee-table-help" tabindex="0">
+    <div class="table-scroll org-table-scroll management-table-region" role="region" aria-label="{% translate 'Employees' %}" aria-describedby="employee-table-help" tabindex="0">
       <table class="org-table">
-        <thead><tr><th scope="col">Employee</th><th scope="col">Department</th><th scope="col">Job role</th><th scope="col">Reporting manager</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+        <thead><tr><th scope="col">{% translate "Employee" %}</th><th scope="col">{% translate "Department" %}</th><th scope="col">{% translate "Job role" %}</th><th scope="col">{% translate "Reporting manager" %}</th><th scope="col">{% translate "Status" %}</th><th scope="col">{% translate "Actions" %}</th></tr></thead>
         <tbody>
         {% for employee in employees %}
           <tr>
-            <th scope="row">{{ employee.display_name }}<span class="org-record-code">{{ employee.employee_code }}</span></th>
+            <th scope="row">{{ employee.display_name }}<span class="org-record-code">{{ employee.employee_code }}{% if employee.designation %} &middot; {{ employee.designation }}{% endif %}</span></th>
             <td>{{ employee.department.name }}</td>
             <td>{{ employee.job_role.name }}</td>
             <td>{% if employee.reporting_manager %}{{ employee.reporting_manager.display_name }}{% else %}<span class="muted">Not assigned</span>{% endif %}</td>
             <td>{% if employee.is_active %}{% include "components/status_badge.html" with status="ACTIVE" label="Active" %}{% else %}{% include "components/status_badge.html" with status="INACTIVE" label="Inactive" %}{% endif %}</td>
             <td class="org-table-actions"><div class="record-actions">
-              <a class="btn btn-secondary" href="{% url 'organization:employee-detail' employee.pk %}" aria-label="View employee: {{ employee.display_name }} ({{ employee.employee_code }})">View</a>
-              {% if perms.organization.change_employee %}<a class="btn btn-secondary" href="{% url 'organization:employee-update' employee.pk %}" aria-label="Edit employee: {{ employee.display_name }} ({{ employee.employee_code }})">Edit</a>{% endif %}
+              <a class="btn btn-secondary" href="{% url 'organization:employee-detail' employee.pk %}" aria-label="View employee: {{ employee.display_name }} ({{ employee.employee_code }})">{% translate "View" %}</a>
+              {% if perms.organization.change_employee %}<a class="btn btn-secondary" href="{% url 'organization:employee-update' employee.pk %}" aria-label="Edit employee: {{ employee.display_name }} ({{ employee.employee_code }})">{% translate "Edit" %}</a>{% endif %}
             </div></td>
           </tr>
         {% empty %}

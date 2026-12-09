@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:training_app/core/errors/api_error.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/router/app_router.dart';
 import 'package:training_app/core/theme/app_theme.dart';
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
@@ -95,6 +97,7 @@ void main() {
     ThemeMode themeMode = ThemeMode.light,
     Size size = const Size(800, 2400),
     double textScale = 1.0,
+    Locale locale = const Locale('en'),
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -146,6 +149,12 @@ void main() {
         container: container,
         child: MaterialApp.router(
           routerConfig: router,
+          locale: locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: themeMode,
@@ -217,6 +226,22 @@ void main() {
       verifyNever(assignableVersions);
     },
   );
+
+  testWidgets('Hindi management shortcuts preserve permission boundaries', (
+    tester,
+  ) async {
+    await launch(
+      tester,
+      path: home,
+      identity: account({'training.view_training'}),
+      locale: const Locale('hi'),
+    );
+
+    expect(find.byType(TrainingNavigationCard), findsOneWidget);
+    expect(find.text('प्रश्न बैंक'), findsNothing);
+    await tapText(tester, 'पाठ्यक्रम सूची');
+    expect(router.state.matchedLocation, '$home/catalog');
+  });
 
   for (final entry in {
     'Course catalog': '$home/catalog',
@@ -471,6 +496,8 @@ void main() {
         );
         expect(find.bySemanticsLabel(RegExp('Course catalog')), findsOneWidget);
         await tester.scrollUntilVisible(find.text('Role requirements'), 150);
+        await tester.ensureVisible(find.text('Role requirements'));
+        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.text('Role requirements').hitTestable(), findsOneWidget);
       } finally {

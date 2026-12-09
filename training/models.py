@@ -5,6 +5,7 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from config.model_utils import TimestampedModel, protect_delete, require
 from .video_uploads import MAX_VIDEO_BYTES, VIDEO_EXTENSIONS, has_video_signature
@@ -17,6 +18,12 @@ class Training(TimestampedModel):
     code = models.CharField(max_length=40, unique=True)
     catalog_title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
+    category = models.CharField(max_length=120, blank=True, default="")
+    target_job_roles = models.ManyToManyField(
+        "organization.JobRole",
+        blank=True,
+        related_name="targeted_trainings",
+    )
     is_active = models.BooleanField(default=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
                                    related_name="created_trainings")
@@ -34,12 +41,31 @@ class TrainingVersion(TimestampedModel):
         PUBLISHED = "PUBLISHED", "Published"
         RETIRED = "RETIRED", "Retired"
 
+    class DeliveryType(models.TextChoices):
+        DIGITAL = "DIGITAL", "Digital (self-paced)"
+        PHYSICAL = "PHYSICAL", "Physical (instructor-led)"
+        HYBRID = "HYBRID", "Hybrid (blended)"
+
     training = models.ForeignKey(Training, on_delete=models.PROTECT, related_name="versions")
     version_number = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
     learning_objectives = models.TextField(blank=True)
     change_summary = models.TextField(blank=True)
+    delivery_type = models.CharField(max_length=10, choices=DeliveryType, default=DeliveryType.DIGITAL)
+    revised_final = models.BooleanField(default=False, editable=False)
+    uses_premium_certificate = models.BooleanField(default=False, editable=False)
+    physical_delivery_notes = models.TextField(blank=True, default="")
+    attendance_required = models.BooleanField(default=False)
+    practical_evaluation_criteria = models.TextField(blank=True, default="")
+    practical_maximum_marks = models.DecimalField(
+        max_digits=7, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal("0.01"))],
+    )
+    practical_passing_marks = models.DecimalField(
+        max_digits=7, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal("0.01"))],
+    )
     status = models.CharField(max_length=12, choices=Status, default=Status.DRAFT)
     published_at = models.DateTimeField(null=True, blank=True)
     published_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
@@ -57,6 +83,37 @@ class TrainingVersion(TimestampedModel):
         ]
         indexes = [models.Index(fields=["training", "status"], name="training_version_status_idx")]
 
+    @property
+    def uses_digital_delivery(self):
+        return self.delivery_type in (self.DeliveryType.DIGITAL, self.DeliveryType.HYBRID)
+
+    @property
+    def uses_physical_delivery(self):
+        return self.delivery_type in (self.DeliveryType.PHYSICAL, self.DeliveryType.HYBRID)
+
+    @property
+    def requires_practical_evaluation(self):
+        return self.practical_maximum_marks is not None
+
+    def validate_physical_configuration(self):
+        if not self.uses_physical_delivery:
+            return
+        require(bool(self.physical_delivery_notes.strip()), "Enter physical training instructions.")
+        has_criteria = bool(self.practical_evaluation_criteria.strip())
+        has_maximum = self.practical_maximum_marks is not None
+        has_minimum = self.practical_passing_marks is not None
+        if has_criteria or has_maximum or has_minimum:
+            require(has_criteria and has_maximum and has_minimum,
+                    "Set practical evaluation criteria, maximum marks, and passing marks.")
+            require(
+                all(isinstance(value, Decimal) and value.is_finite()
+                    for value in (self.practical_maximum_marks, self.practical_passing_marks))
+                and 0 < self.practical_passing_marks <= self.practical_maximum_marks,
+                "Practical passing marks must be positive and cannot exceed maximum marks.",
+            )
+        require(self.attendance_required or self.requires_practical_evaluation,
+                "Require attendance, practical evaluation, or both.")
+
     def clean(self):
         super().clean()
         old = self.original()
@@ -65,16 +122,35 @@ class TrainingVersion(TimestampedModel):
             self.require_frozen(old, except_fields=["status"])
             require(self.status == old.status or (old.status == self.Status.PUBLISHED and self.status == self.Status.RETIRED),
                     "Published versions may only transition to retired.")
-        elif self.status != self.Status.DRAFT:
+        elif self.status == self.Status.DRAFT:
+            require(not self.revised_final, "Examination policy is set during publication.")
+            require(not self.uses_premium_certificate, "Certificate policy is set during publication.")
+        else:
             require(self.status == self.Status.PUBLISHED and self.pk, "Create a draft before publishing.")
-            require(self.assessments.filter(kind="FINAL").count() == 1, "Publication requires exactly one final assessment.")
-            require(self.modules.exists(), "Publication requires at least one module.")
-            for module in self.modules.all():
-                require(module.lessons.exists(), "Every published module must contain a lesson.")
-                for lesson in module.lessons.all():
-                    lesson.full_clean()
-            for assessment in self.assessments.all():
-                assessment.validate_for_publication()
+            self.validate_physical_configuration()
+            require(
+                self.requires_practical_evaluation or not self.practical_checklist.exists(),
+                _("Remove the draft checklist or enable practical evaluation before publishing."),
+            )
+            if self.uses_digital_delivery:
+                require(self.assessments.filter(kind="FINAL").count() == 1,
+                        "Publication requires exactly one final assessment.")
+                require(self.modules.exists(), "Publication requires at least one module.")
+                for module in self.modules.all():
+                    require(module.lessons.exists(), "Every published module must contain a lesson.")
+                    for lesson in module.lessons.all():
+                        lesson.full_clean()
+                for assessment in self.assessments.all():
+                    assessment.validate_for_publication(advanced=True)
+                self.revised_final = True
+            else:
+                require(not self.modules.exists() and not self.assessments.exists(),
+                        "Physical-only training cannot include online lessons or assessments. Choose Hybrid to keep them.")
+                self.revised_final = False
+            from .localization import validate_hindi_publication
+
+            validate_hindi_publication(self)
+            self.uses_premium_certificate = True
 
     def validate_delete(self):
         require(self.original().status == self.Status.DRAFT, "Published training versions cannot be deleted.")
@@ -204,14 +280,28 @@ class RoleTrainingRequirement(TimestampedModel):
         constraints = [models.UniqueConstraint(fields=["job_role", "training_version"], name="unique_role_training_version")]
         indexes = [models.Index(fields=["job_role", "is_active"], name="role_requirement_active_idx")]
 
+    def lock_parents(self, using):
+        from .prerequisites import lock_prerequisite_catalog, require_role_prerequisite_compatibility
+
+        version = TrainingVersion.objects.using(using).select_for_update().get(pk=self.training_version_id)
+        if self.is_active:
+            lock_prerequisite_catalog(version.training_id, using=using)
+            require_role_prerequisite_compatibility(version.training_id, using=using, locked=True)
+
     def clean(self):
         super().clean()
         self.require_unchanged(self.original(), ["job_role_id", "training_version_id"])
-        if self.is_active:
+        if self.is_active and self.job_role_id and self.training_version_id:
             from organization.models import JobRole
-            require(JobRole.objects.get(pk=self.job_role_id).is_active, "An active requirement needs an active job role.")
-            require(TrainingVersion.objects.get(pk=self.training_version_id).status == TrainingVersion.Status.PUBLISHED,
+            from .prerequisites import require_role_prerequisite_compatibility
+
+            using = self._state.db or TrainingVersion.objects.db
+            version = TrainingVersion.objects.using(using).get(pk=self.training_version_id)
+            require(JobRole.objects.using(using).get(pk=self.job_role_id).is_active,
+                    "An active requirement needs an active job role.")
+            require(version.status == TrainingVersion.Status.PUBLISHED,
                     "Requirements must target a published version.")
+            require_role_prerequisite_compatibility(version.training_id, using=using)
 
     def delete(self, *args, **kwargs):
         protect_delete("Deactivate training requirements instead of deleting them.")
@@ -246,6 +336,10 @@ class TrainingAssignment(TimestampedModel):
     class Meta:
         permissions = [
             ("assign_team_trainingassignment", "Can assign training to reporting hierarchy"),
+            ("view_company_aggregate_reports", "Can view company aggregate reports"),
+            ("export_company_aggregate_reports", "Can export company aggregate summary"),
+            ("view_operational_reports", "Can view operational dashboard and reports"),
+            ("export_assignment_reports", "Can export assignment reports"),
         ]
         constraints = [
             models.UniqueConstraint(fields=["employee", "training_version"], name="unique_employee_version"),
@@ -265,7 +359,20 @@ class TrainingAssignment(TimestampedModel):
     def lock_parents(self, using):
         from organization.models import Employee
         Employee.objects.using(using).select_for_update().get(pk=self.employee_id)
-        TrainingVersion.objects.using(using).select_for_update().get(pk=self.training_version_id)
+        version = TrainingVersion.objects.using(using).select_for_update().get(pk=self.training_version_id)
+        if self._state.adding or (
+            self.status != self.Status.CANCELLED
+            and type(self).objects.using(using).filter(pk=self.pk, status=self.Status.CANCELLED).exists()
+        ):
+            from .prerequisites import (
+                lock_prerequisite_catalog, require_assignment_prerequisites, require_role_prerequisite_compatibility,
+            )
+
+            lock_prerequisite_catalog(version.training_id, using=using)
+            if self.source == self.Source.ROLE:
+                require_role_prerequisite_compatibility(version.training_id, using=using, locked=True)
+            else:
+                require_assignment_prerequisites(self.employee_id, version.training_id, using=using, locked=True)
 
     def clean(self):
         super().clean()
@@ -280,8 +387,16 @@ class TrainingAssignment(TimestampedModel):
             from organization.models import Employee
             employee = Employee.objects.get(pk=self.employee_id)
             require(employee.is_active, "Inactive employees cannot receive assignments.")
-            require(TrainingVersion.objects.get(pk=self.training_version_id).status == TrainingVersion.Status.PUBLISHED,
+            from .prerequisites import require_assignment_prerequisites, require_role_prerequisite_compatibility
+
+            using = self._state.db or TrainingVersion.objects.db
+            version = TrainingVersion.objects.using(using).get(pk=self.training_version_id)
+            require(version.status == TrainingVersion.Status.PUBLISHED,
                     "New or reopened assignments require a published version.")
+            if self.source == self.Source.ROLE:
+                require_role_prerequisite_compatibility(version.training_id, using=using)
+            else:
+                require_assignment_prerequisites(self.employee_id, version.training_id, using=using)
             if not old:
                 require(self.department_at_assignment_id == employee.department_id and self.job_role_at_assignment_id == employee.job_role_id,
                         "Assignment snapshots must match the employee's current department and role.")
@@ -296,12 +411,31 @@ class TrainingAssignment(TimestampedModel):
             require(self.started_at is not None, "In-progress assignments need a start time.")
         if self.status == self.Status.COMPLETED:
             require(self.pk is not None, "Save an assignment before completing it.")
-            required = Lesson.objects.filter(module__training_version_id=self.training_version_id, is_required=True)
-            require(not required.exclude(pk__in=self.lesson_progress.filter(completed_at__isnull=False).values("lesson_id")).exists(),
-                    "All required lessons must be completed.")
-            assessments = self.training_version.assessments.filter(is_required=True)
-            require(not assessments.exclude(pk__in=self.attempts.filter(status="SUBMITTED", passed=True).values("assessment_id")).exists(),
-                    "All required assessments must be passed.")
+            blockers = self.completion_blockers()
+            require(not blockers, blockers)
+
+    def completion_blockers(self):
+        version = TrainingVersion.objects.using(self._state.db).get(pk=self.training_version_id)
+        self.training_version = version
+        blockers = []
+        if not (version.uses_digital_delivery or version.uses_physical_delivery):
+            return ["The assignment has an unsupported delivery type."]
+        if version.uses_digital_delivery:
+            lessons = Lesson.objects.filter(module__training_version=version, is_required=True)
+            completed_lessons = self.lesson_progress.filter(completed_at__isnull=False).values("lesson_id")
+            if lessons.exclude(pk__in=completed_lessons).exists():
+                blockers.append("All required lessons must be completed.")
+            from assessments.qualification import qualifying_attempts
+
+            passed_assessments = qualifying_attempts(self.attempts.all()).values("assessment_id")
+            if version.assessments.filter(is_required=True).exclude(pk__in=passed_assessments).exists():
+                blockers.append("All required assessments must be passed.")
+        if version.uses_physical_delivery:
+            from .physical_services import qualifying_participation
+
+            if qualifying_participation(self) is None:
+                blockers.append("All required physical training components must be completed.")
+        return blockers
 
     def delete(self, *args, **kwargs):
         protect_delete("Cancel assignments instead of deleting history.")
@@ -427,3 +561,9 @@ class VideoWatchSession(AssignmentLessonRecord):
                 "Active watch time cannot exceed elapsed session time and heartbeat tolerance.",
             )
         # Seeking backwards is allowed. Session duration is not unique content coverage.
+
+
+# Register curriculum translations and physical-training models with the training app.
+from .localization_models import TrainingVersionTranslation  # noqa: E402, F401
+from .physical_models import PhysicalTrainingParticipant, PhysicalTrainingSession, PracticalEvaluation  # noqa: E402, F401
+from . import delivery_models  # noqa: E402, F401

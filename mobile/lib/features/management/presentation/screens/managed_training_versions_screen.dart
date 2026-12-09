@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
@@ -43,7 +44,7 @@ class _ManagedTrainingVersionsScreenState
     final auth = ref.watch(authControllerProvider);
     if (auth is! AuthAuthenticated || !canViewVersions(auth.identity)) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Version history')),
+        appBar: AppBar(title: const LocalizedText('Version history')),
         body: const Center(
           child: Text('You do not have permission to view version history.'),
         ),
@@ -56,7 +57,7 @@ class _ManagedTrainingVersionsScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Version history'),
+        title: const LocalizedText('Version history'),
         actions: [
           if (canCreateVersions(auth.identity))
             IconButton(
@@ -130,7 +131,7 @@ class _ManagedTrainingVersionsScreenState
                               ? () => setState(() => _page--)
                               : null,
                           icon: const Icon(Icons.chevron_left),
-                          label: const Text('Previous page'),
+                          label: const LocalizedText('Previous page'),
                         ),
                         Text(
                           'Page $_page',
@@ -143,7 +144,7 @@ class _ManagedTrainingVersionsScreenState
                               ? () => setState(() => _page++)
                               : null,
                           icon: const Icon(Icons.chevron_right),
-                          label: const Text('Next page'),
+                          label: const LocalizedText('Next page'),
                         ),
                       ],
                     ),

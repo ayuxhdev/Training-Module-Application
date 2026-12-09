@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:training_app/core/errors/api_error.dart';
+import 'package:training_app/core/localization/language_controller.dart';
 import 'package:training_app/core/presentation/components/content_skeleton.dart';
 import 'package:flutter/services.dart';
 import 'package:training_app/core/router/app_router.dart';
@@ -34,6 +35,11 @@ class ScreenRepositoryMock extends Mock implements ManagementRepository {}
 class ZeroUnread extends NotificationUnreadController {
   @override
   Future<int?> build() async => 0;
+}
+
+class EnglishLanguageController extends LanguageController {
+  @override
+  LanguageState build() => const LanguageState(language: 'en');
 }
 
 void main() {
@@ -130,6 +136,7 @@ void main() {
           ),
         ),
         notificationUnreadCountProvider.overrideWith(ZeroUnread.new),
+        languageControllerProvider.overrideWith(EnglishLanguageController.new),
       ],
     );
     addTearDown(container.dispose);

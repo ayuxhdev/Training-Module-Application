@@ -14,21 +14,30 @@ from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpRespon
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.cache import add_never_cache_headers
+from django.utils.translation import get_language
 from django.views.decorators.http import require_http_methods
 from django.views.generic import CreateView, DetailView, FormView, ListView, UpdateView
 
 from accounts.lifecycle_authorization import require_lifecycle_permission
+from accounts.website_access import website_account_is_eligible
 from audit.mixins import AuditedFormMixin
 from audit.services import audit_snapshot, record_event
-from organization.models import Employee
+from notifications.models import Notification
+from notifications.services import create_assignment_notification
+from organization.models import Employee, JobRole
 from organization.views import employee_scope
 
+from .assignment_errors import is_duplicate_assignment
 from .forms import (LessonForm, ModuleForm, RoleTrainingAssignmentForm,
 					RoleTrainingRequirementCreateForm, RoleTrainingRequirementUpdateForm,
 					TrainingAssignmentForm, TrainingForm, TrainingVersionForm)
 from .permissions import can_assign_company_training, can_assign_team_training
+from .physical_services import learner_physical_status
+from .prerequisites import lock_prerequisite_catalog, require_role_prerequisite_compatibility
 from .models import (Lesson, LessonProgress, Module, RoleTrainingRequirement, Training, TrainingAssignment,
 						 TrainingVersion, VideoWatchSession, VIDEO_HEARTBEAT_TOLERANCE)
+from .video_uploads import OwnedVideoUpload, VideoStorageUnavailable
 
 
 class ContentPermissionMixin(AuditedFormMixin, LoginRequiredMixin, PermissionRequiredMixin):
@@ -686,6 +695,12 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 		).filter(employee__in=assignment_scope(self.request.user))
 		return _with_assignment_overdue(queryset)
 
+	def render_to_response(self, context, **response_kwargs):
+		response = super().render_to_response(context, **response_kwargs)
+		if context.get("physical_progress") is not None or context.get("can_learn"):
+			add_never_cache_headers(response)
+		return response
+
 	def management_progress(self, assignment):
 		"""Read stored results for the already-scoped assignment; never start learning."""
 		from assessments.models import Assessment, AssessmentAttempt
@@ -787,8 +802,28 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 				)
 			):
 				context["management_progress"] = self.management_progress(assignment)
+				if assignment.training_version.status in (
+					TrainingVersion.Status.PUBLISHED, TrainingVersion.Status.RETIRED,
+				):
+					context["physical_progress"] = learner_physical_status(assignment)
 			return context
-		context["can_learn"] = True
+		from certifications.services import assignment_certificate_status
+		from .localization import approved_hindi_content
+
+		version = assignment.training_version
+		hindi_requested = (get_language() or "en").split("-")[0] == "hi"
+		translation = approved_hindi_content(version) if hindi_requested else None
+		context.update(
+			can_learn=True,
+			physical_progress=learner_physical_status(assignment),
+			learning_translation={
+				key: value for key, value in translation.items()
+				if not key.endswith((".evaluation_criteria", ".practical_evaluation_criteria"))
+			} if translation else None,
+			hindi_content_unavailable=hindi_requested and translation is None,
+		)
+		if version.uses_premium_certificate and assignment.status == TrainingAssignment.Status.COMPLETED:
+			context["certificate_availability"] = assignment_certificate_status(assignment)
 
 		modules = list(Module.objects.filter(training_version=assignment.training_version).prefetch_related("lessons"))
 		lessons = [lesson for module in modules for lesson in module.lessons.all()]
@@ -838,6 +873,12 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 		return context
 
 
+def _locked_assignment_exists(employee_id, version_id):
+	return TrainingAssignment.objects.select_for_update().filter(
+		employee_id=employee_id, training_version_id=version_id,
+	).exists()
+
+
 class TrainingAssignmentCreateView(AuditedFormMixin, LoginRequiredMixin, PermissionRequiredMixin, CreateView):
 	permission_required = ASSIGNMENT_MANAGE_PERMISSION
 	raise_exception = True
@@ -863,8 +904,12 @@ class TrainingAssignmentCreateView(AuditedFormMixin, LoginRequiredMixin, Permiss
 			else:
 				form.add_error(None, exc)
 			return self.form_invalid(form)
-		except IntegrityError:
-			form.add_error(None, "This assignment conflicts with an existing record. Reload the page and try again.")
+		except IntegrityError as exc:
+			if not is_duplicate_assignment(exc) or not _locked_assignment_exists(
+				form.cleaned_data["employee"].pk, form.cleaned_data["training_version"].pk,
+			):
+				raise
+			form.add_error(None, "This employee already has an assignment for that training version.")
 			return self.form_invalid(form)
 		record_event(
 			self.request.user,
@@ -935,57 +980,79 @@ class RoleTrainingAssignmentCreateView(LoginRequiredMixin, PermissionRequiredMix
 		return context
 
 	def form_valid(self, form):
-		requirement = form.cleaned_data["role_requirement"]
-		try:
-			assigned_at = timezone.now()
-			due_at = assigned_at + timedelta(days=requirement.due_in_days)
-		except OverflowError:
-			form.add_error("role_requirement", "The due period is outside the supported date range.")
-			return self.form_invalid(form)
-		matching_employees = Employee.objects.filter(job_role=requirement.job_role)
-		employees = matching_employees.filter(is_active=True).select_related("department", "job_role")
-		existing_ids = set(TrainingAssignment.objects.filter(
-			employee__in=matching_employees, training_version=requirement.training_version
-		).values_list("employee_id", flat=True))
+		reference = form.cleaned_data["role_requirement"]
+		candidate_ids = list(Employee.objects.filter(job_role_id=reference.job_role_id).values_list("pk", flat=True))
 		created = 0
 		with transaction.atomic():
+			# Take primary-key locks before the version, like manual assignment.
+			# A role-index locking scan can acquire rows in a different order.
+			employees = [
+				employee
+				for employee in Employee.objects.filter(pk__in=candidate_ids).order_by("pk").select_for_update()
+				if employee.job_role_id == reference.job_role_id
+			]
+			version = get_object_or_404(TrainingVersion.objects.select_for_update(), pk=reference.training_version_id)
+			try:
+				lock_prerequisite_catalog(version.training_id, using=version._state.db)
+				require_role_prerequisite_compatibility(version.training_id, using=version._state.db, locked=True)
+			except ValidationError as exc:
+				form.add_error("role_requirement", exc)
+				return self.form_invalid(form)
+			job_role = get_object_or_404(JobRole.objects.select_for_update(), pk=reference.job_role_id)
+			requirement = get_object_or_404(
+				RoleTrainingRequirement.objects.select_for_update(), pk=reference.pk,
+				job_role_id=job_role.pk, training_version_id=version.pk,
+			)
+			actor = require_lifecycle_permission(
+				self.request.user, self.permission_required, using=requirement._state.db,
+			)
+			if not website_account_is_eligible(actor):
+				raise PermissionDenied
+			if not requirement.is_active or version.status != TrainingVersion.Status.PUBLISHED:
+				form.add_error("role_requirement", "Choose an active requirement for a published training version.")
+				return self.form_invalid(form)
+			assigned_at = timezone.now()
+			try:
+				due_at = assigned_at + timedelta(days=requirement.due_in_days)
+			except OverflowError:
+				form.add_error("role_requirement", "The due period is outside the supported date range.")
+				return self.form_invalid(form)
+			# A current read sees assignments committed while these locks were
+			# being acquired, even when the transaction already has a snapshot.
+			existing_ids = set(TrainingAssignment.objects.select_for_update().filter(
+				employee_id__in=[employee.pk for employee in employees], training_version_id=version.pk,
+			).values_list("employee_id", flat=True))
 			for employee in employees:
-				if employee.pk in existing_ids:
+				if not employee.is_active or employee.pk in existing_ids:
 					continue
 				try:
+					# The validated model's savepoint rolls the failed insert back.
 					assignment = TrainingAssignment.objects.create(
 						employee=employee,
-						training_version=requirement.training_version,
+						training_version=version,
 						source=TrainingAssignment.Source.ROLE,
 						role_requirement=requirement,
-						department_at_assignment=employee.department,
-						job_role_at_assignment=employee.job_role,
-						assigned_by=self.request.user,
+						department_at_assignment_id=employee.department_id,
+						job_role_at_assignment_id=employee.job_role_id,
+						assigned_by=actor,
 						assigned_at=assigned_at,
 						due_at=due_at,
 					)
-				except (IntegrityError, ValidationError):
-					if TrainingAssignment.objects.filter(
-						employee=employee, training_version=requirement.training_version,
-					).exists():
-						existing_ids.add(employee.pk)
-					else:
+				except IntegrityError as exc:
+					if not is_duplicate_assignment(exc) or not _locked_assignment_exists(employee.pk, version.pk):
 						raise
-				else:
-					from notifications.models import Notification
-					from notifications.services import create_assignment_notification
-
-					create_assignment_notification(assignment.pk, Notification.EventType.ASSIGNED)
-					created += 1
-			skipped = matching_employees.count() - created
+					continue
+				create_assignment_notification(assignment.pk, Notification.EventType.ASSIGNED)
+				created += 1
+			skipped = len(employees) - created
 			if created:
 				record_event(
-					self.request.user,
+					actor,
 					"training.role_assignment.batch_created",
 					requirement,
 					after={
 						"job_role_id": requirement.job_role_id,
-						"training_version_id": requirement.training_version_id,
+						"training_version_id": version.pk,
 						"created_count": created,
 						"skipped_count": skipped,
 					},
@@ -1138,9 +1205,132 @@ class ModuleUpdateView(DraftModuleMixin, UpdateView):
 		return reverse("training:version-detail", kwargs={"pk": self.object.training_version_id})
 
 
+_VIDEO_STORAGE_UNAVAILABLE_MESSAGE = "Video storage is unavailable. Contact your administrator and try again."
+
+
+def _apply_validation_error_to_form(form, exc):
+	if hasattr(exc, "error_dict"):
+		for field, errors in exc.error_dict.items():
+			form.add_error(field if field in form.fields else None, errors)
+	else:
+		form.add_error(None, exc)
+
+
+def _refresh_lesson_form_instance(view, form, *, initial_module, lesson_id):
+	if lesson_id is None:
+		refreshed = Lesson(module=initial_module)
+		view.object = None
+	else:
+		refreshed = get_object_or_404(
+			Lesson.objects.select_related("module__training_version__training"),
+			pk=lesson_id,
+		)
+		view.object = refreshed
+	if form is not None:
+		form.instance = refreshed
+
+
+def _save_website_lesson(view, *, initial_module, lesson_id=None):
+	creating = lesson_id is None
+	version_id = initial_module.training_version_id
+	module_id = initial_module.pk
+	form = None
+	owned = None
+	commit_started = False
+	try:
+		try:
+			with transaction.atomic(durable=True):
+				try:
+					TrainingVersion.objects.select_for_update().get(
+						pk=version_id,
+						status=TrainingVersion.Status.DRAFT,
+					)
+					module = Module.objects.select_for_update().get(
+						pk=module_id,
+						training_version_id=version_id,
+					)
+					if creating:
+						instance = Lesson(module=module)
+					else:
+						instance = Lesson.objects.select_for_update().get(pk=lesson_id, module=module)
+						instance.module = module
+				except (TrainingVersion.DoesNotExist, Module.DoesNotExist, Lesson.DoesNotExist) as exc:
+					raise Http404 from exc
+				before = {} if creating else audit_snapshot(instance)
+				form = view.get_form_class()(
+					data=view.request.POST,
+					files=view.request.FILES,
+					instance=instance,
+					initial=view.get_initial(),
+					prefix=view.get_prefix(),
+				)
+				if not form.is_valid():
+					transaction.set_rollback(True)
+					saved_instance = None
+				else:
+					changed = list(form.changed_data)
+					if not creating and not changed:
+						saved_instance = instance
+					else:
+						saved_instance = form.save(commit=False)
+						if (
+							saved_instance.content_type == Lesson.ContentType.VIDEO
+							and "video_file" in form.files
+							and form.cleaned_data.get("video_file")
+						):
+							uploaded = form.cleaned_data["video_file"]
+							try:
+								owned = OwnedVideoUpload(saved_instance, uploaded)
+								name = owned.save(uploaded, saved_instance._meta.get_field("video_file").max_length)
+								# Already stored through the configured storage abstraction;
+								# prevent FileField.pre_save() from writing a second copy.
+								saved_instance.video_file = name
+							except OSError as exc:
+								raise VideoStorageUnavailable from exc
+						saved_instance.save()
+						record_event(
+							view.request.user,
+							"training.lesson.created" if creating else "training.lesson.updated",
+							saved_instance,
+							before=before,
+							after={**audit_snapshot(saved_instance), "changed_fields": changed},
+						)
+				commit_started = True
+		except BaseException:
+			if owned is not None:
+				owned.cleanup_if_unreferenced(commit_started=commit_started)
+			raise
+	except (ValidationError, IntegrityError) as exc:
+		if form is None:
+			raise
+		_refresh_lesson_form_instance(view, form, initial_module=initial_module, lesson_id=lesson_id)
+		if isinstance(exc, ValidationError):
+			_apply_validation_error_to_form(form, exc)
+		else:
+			form.add_error(None, "This record conflicts with an existing record.")
+		return view.form_invalid(form)
+	except VideoStorageUnavailable:
+		if form is None:
+			raise
+		_refresh_lesson_form_instance(view, form, initial_module=initial_module, lesson_id=lesson_id)
+		form.add_error(None, _VIDEO_STORAGE_UNAVAILABLE_MESSAGE)
+		return view.render_to_response(view.get_context_data(form=form), status=503)
+
+	if saved_instance is None:
+		_refresh_lesson_form_instance(view, form, initial_module=initial_module, lesson_id=lesson_id)
+		return view.form_invalid(form)
+
+	view.object = saved_instance
+	return redirect(view.get_success_url())
+
+
 class DraftLessonMixin(DraftVersionMixin):
 	def get_module(self):
-		return get_object_or_404(Module, pk=self.kwargs["module_pk"], training_version__status=TrainingVersion.Status.DRAFT)
+		return get_object_or_404(
+			Module.objects.select_related("training_version__training"),
+			pk=self.kwargs["module_pk"],
+			training_version__status=TrainingVersion.Status.DRAFT,
+		)
 
 	def get_queryset(self):
 		return Lesson.objects.filter(module=self.get_module())
@@ -1157,6 +1347,11 @@ class LessonCreateView(DraftLessonMixin, CreateView):
 		kwargs["instance"] = Lesson(module=self.get_module())
 		return kwargs
 
+	def post(self, request, *args, **kwargs):
+		self.object = None
+		initial_module = self.get_module()
+		return _save_website_lesson(self, initial_module=initial_module)
+
 	def get_success_url(self):
 		return reverse("training:version-detail", kwargs={"pk": self.object.module.training_version_id})
 
@@ -1168,7 +1363,17 @@ class LessonUpdateView(DraftLessonMixin, UpdateView):
 	template_name = "training/lesson_form.html"
 
 	def get_queryset(self):
-		return Lesson.objects.filter(module__training_version__status=TrainingVersion.Status.DRAFT)
+		return Lesson.objects.select_related("module__training_version__training").filter(
+			module__training_version__status=TrainingVersion.Status.DRAFT,
+		)
+
+	def post(self, request, *args, **kwargs):
+		self.object = self.get_object()
+		return _save_website_lesson(
+			self,
+			initial_module=self.object.module,
+			lesson_id=self.object.pk,
+		)
 
 	def get_success_url(self):
 		return reverse("training:version-detail", kwargs={"pk": self.object.module.training_version_id})

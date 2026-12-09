@@ -1,0 +1,56 @@
+{% load i18n training_i18n %}
+<section class="dashboard-panel dashboard-section" aria-labelledby="department-summary-heading">
+  <header class="dashboard-panel-heading">
+    <div class="management-section-copy">
+      <h2 id="department-summary-heading">{% translate "Departmental compliance summary" %}</h2>
+      <p class="muted">{% translate "Assignment metrics are grouped by historical department at assignment; active headcount reflects current department membership." %}</p>
+    </div>
+    {% if can_export_summary %}
+      <div class="page-header-actions">
+        <a class="btn btn-secondary"
+           href="{% url 'reports:department-summary-export' %}{% if summary_query %}?{{ summary_query }}{% endif %}"
+           aria-label="{% translate 'Download the departmental compliance summary as a CSV file' %}">{% translate "Export summary CSV" %}</a>
+      </div>
+    {% endif %}
+  </header>
+  {% if department_summaries %}
+    <p class="management-scroll-hint" id="dept-summary-table-help">{% translate "Scroll horizontally to view all columns. Keyboard: focus this table region and use the arrow keys." %}</p>
+    <div class="table-scroll catalog-table-scroll management-table-region" role="region" aria-label="{% translate 'Departmental compliance summary' %}" aria-describedby="dept-summary-table-help" tabindex="0">
+      <table class="catalog-table department-summary-table">
+        <thead>
+          <tr>
+            <th scope="col">{% translate "Department" %}</th>
+            <th scope="col">{% translate "Current active headcount" %}</th>
+            <th scope="col">{% translate "Total assignments" %}</th>
+            <th scope="col">{% translate "Assigned" %}</th>
+            <th scope="col">{% translate "In progress" %}</th>
+            <th scope="col">{% translate "Completed" %}</th>
+            <th scope="col">{% translate "Cancelled" %}</th>
+            <th scope="col">{% translate "Overdue" %}</th>
+            <th scope="col">{% literal_translate "Completion (%)" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in department_summaries %}
+            <tr>
+              <th scope="row">
+                {{ row.department_name }}
+                <span class="org-record-code">{{ row.department_code }}{% if not row.is_active %} &middot; {% translate "Inactive" %}{% endif %}</span>
+              </th>
+              <td>{{ row.active_employee_count }}</td>
+              <td>{{ row.total }}</td>
+              <td>{{ row.assigned }}</td>
+              <td>{{ row.in_progress }}</td>
+              <td>{{ row.completed }}</td>
+              <td>{{ row.cancelled }}</td>
+              <td>{{ row.overdue }}</td>
+              <td>{{ row.completion_percent }}%</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="dashboard-panel-empty">{% translate "No departmental metrics are available for the selected scope and period." %}</p>
+  {% endif %}
+</section>

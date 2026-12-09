@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% block title %}{% if reference_edit %}Edit{% else %}Add{% endif %} {{ reference_name }} | Garden's Need Training{% endblock %}
+{% load i18n %}
+{% block title %}{% if reference_edit %}{% translate "Edit" %}{% else %}Add{% endif %} {{ reference_name }} | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="org-workspace">
   <header class="page-header">
-    <div class="page-header-main"><h1>{% if reference_edit %}Edit{% else %}Add{% endif %} {{ reference_name }}</h1><p class="muted">Organization reference information</p></div>
+    <div class="page-header-main"><h1>{% if reference_edit %}{% translate "Edit" %}{% else %}Add{% endif %} {{ reference_name }}</h1><p class="muted">Organization reference information</p></div>
     <a class="btn btn-secondary" href="{% url reference_list_url %}">Back to {{ reference_name|lower }} list</a>
   </header>
   <section class="org-panel org-editor" aria-labelledby="reference-information-heading">
@@ -12,7 +13,7 @@
       {% csrf_token %}
       {% if form.errors %}<p class="org-validation" role="alert">Please correct the errors below. Your entries have been preserved.</p>{% endif %}
       <div class="org-fields">{{ form.as_div }}</div>
-      <div class="org-form-actions"><button class="btn btn-primary" type="submit">Save {{ reference_name|lower }}</button><a class="btn btn-secondary" href="{% url reference_list_url %}">Cancel</a></div>
+      <div class="org-form-actions"><button class="btn btn-primary" type="submit">Save {{ reference_name|lower }}</button><a class="btn btn-secondary" href="{% url reference_list_url %}">{% translate "Cancel" %}</a></div>
     </form>
   </section>
 </div>

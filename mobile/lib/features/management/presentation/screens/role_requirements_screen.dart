@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:training_app/core/errors/api_error.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
@@ -111,7 +112,7 @@ class _RoleRequirementsScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: const LocalizedText('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -194,12 +195,12 @@ class _RoleRequirementsScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: const LocalizedText('Cancel'),
           ),
           FilledButton.icon(
             icon: const Icon(Icons.send_outlined),
             onPressed: () => Navigator.of(ctx).pop(true),
-            label: const Text('Assign now'),
+            label: const LocalizedText('Assign now'),
           ),
         ],
       ),
@@ -259,7 +260,7 @@ class _RoleRequirementsScreenState
           actions: [
             FilledButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('OK'),
+              child: const LocalizedText('OK'),
             ),
           ],
         ),
@@ -424,7 +425,7 @@ class _RoleRequirementsScreenState
         (!canViewRoleRequirements(auth.identity) &&
             !canCreateRoleRequirement(auth.identity))) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Role requirements')),
+        appBar: AppBar(title: const LocalizedText('Role requirements')),
         body: const Center(
           child: Text('You do not have permission to view role requirements.'),
         ),
@@ -439,7 +440,7 @@ class _RoleRequirementsScreenState
 
     if (!canView) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Role requirements')),
+        appBar: AppBar(title: const LocalizedText('Role requirements')),
         body: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.lg),
@@ -469,7 +470,7 @@ class _RoleRequirementsScreenState
                 const SizedBox(height: AppSpacing.lg),
                 FilledButton.icon(
                   icon: const Icon(Icons.add),
-                  label: const Text('Add role requirement'),
+                  label: const LocalizedText('Add role requirement'),
                   onPressed: _showCreateDialog,
                 ),
               ],
@@ -484,7 +485,7 @@ class _RoleRequirementsScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Role requirements'),
+        title: const LocalizedText('Role requirements'),
         actions: [
           if (canCreate)
             IconButton(
@@ -527,7 +528,7 @@ class _RoleRequirementsScreenState
                 Row(
                   children: [
                     FilterChip(
-                      label: const Text('All'),
+                      label: const LocalizedText('All'),
                       selected: _isActive == null,
                       onSelected: (_) => _onFilterChanged(null),
                     ),
@@ -586,7 +587,7 @@ class _RoleRequirementsScreenState
                     action: canCreate
                         ? FilledButton.icon(
                             icon: const Icon(Icons.add),
-                            label: const Text('Add requirement'),
+                            label: const LocalizedText('Add requirement'),
                             onPressed: _showCreateDialog,
                           )
                         : null,
@@ -614,7 +615,7 @@ class _RoleRequirementsScreenState
                             children: [
                               TextButton.icon(
                                 icon: const Icon(Icons.chevron_left),
-                                label: const Text('Previous'),
+                                label: const LocalizedText('Previous'),
                                 onPressed: _page > 1
                                     ? () => setState(() => _page--)
                                     : null,
@@ -624,7 +625,7 @@ class _RoleRequirementsScreenState
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                               TextButton.icon(
-                                label: const Text('Next'),
+                                label: const LocalizedText('Next'),
                                 icon: const Icon(Icons.chevron_right),
                                 onPressed: pageData.hasMore
                                     ? () => setState(() => _page++)
@@ -1042,7 +1043,7 @@ class _CreateRoleRequirementDialogState
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Add role requirement'),
+      title: const LocalizedText('Add role requirement'),
       content: SizedBox(
         width: double.maxFinite,
         child: _loadingReferences
@@ -1072,7 +1073,7 @@ class _CreateRoleRequirementDialogState
                       });
                       _fetchReferences();
                     },
-                    child: const Text('Retry'),
+                    child: const LocalizedText('Retry'),
                   ),
                 ],
               )
@@ -1184,7 +1185,7 @@ class _CreateRoleRequirementDialogState
       actions: [
         TextButton(
           onPressed: _submitting ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: const LocalizedText('Cancel'),
         ),
         FilledButton(
           onPressed: _submitting || !_isFormReady ? null : _submit,
@@ -1194,7 +1195,7 @@ class _CreateRoleRequirementDialogState
                   height: 20,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Create'),
+              : const LocalizedText('Create'),
         ),
       ],
     );

@@ -37,14 +37,25 @@ void main() {
     'all operations use fixed v1-relative routes and answers-only payloads',
     () async {
       final token = CancelToken();
-      when(() => dio.get('/assignments/1/assessments/', cancelToken: token))
-          .thenAnswer((_) async => response(catalogJson()));
-      when(() => dio.get('/assessment-attempts/7/', cancelToken: token))
-          .thenAnswer((_) async => response(attemptJson()));
+      when(
+        () => dio.get(
+          '/assignments/1/assessments/',
+          options: any(named: 'options'),
+          cancelToken: token,
+        ),
+      ).thenAnswer((_) async => response(catalogJson()));
+      when(
+        () => dio.get(
+          '/assessment-attempts/7/',
+          options: any(named: 'options'),
+          cancelToken: token,
+        ),
+      ).thenAnswer((_) async => response(attemptJson()));
       when(
         () => dio.post(
           any(),
           data: any(named: 'data'),
+          options: any(named: 'options'),
           cancelToken: token,
         ),
       ).thenAnswer(
@@ -80,6 +91,14 @@ void main() {
         () => dio.post(
           '/assignments/1/assessments/2/attempts/',
           data: {},
+          options: any(
+            named: 'options',
+            that: isA<Options>().having(
+              (o) => o.headers?['X-GN-Exam-Version'],
+              'exam version header',
+              '1',
+            ),
+          ),
           cancelToken: token,
         ),
       ).called(1);
@@ -89,6 +108,14 @@ void main() {
           data: {
             'answers': {'11': 21, '12': null},
           },
+          options: any(
+            named: 'options',
+            that: isA<Options>().having(
+              (o) => o.headers?['X-GN-Exam-Version'],
+              'exam version header',
+              '1',
+            ),
+          ),
           cancelToken: token,
         ),
       ).called(1);
@@ -107,26 +134,31 @@ void main() {
   for (final status in [400, 401, 403, 404, 409]) {
     test('preserves structured $status errors, codes and fields', () async {
       final options = RequestOptions(path: '/assessment-attempts/7/');
-      when(() => dio.get(any(), cancelToken: any(named: 'cancelToken')))
-          .thenThrow(
-            DioException(
-              requestOptions: options,
-              type: DioExceptionType.badResponse,
-              response: Response(
-                requestOptions: options,
-                statusCode: status,
-                data: {
-                  'error': {
-                    'code': 'test_code',
-                    'message': 'Controlled error',
-                    'fields': {
-                      'answers': ['Invalid'],
-                    },
-                  },
+      when(
+        () => dio.get(
+          any(),
+          options: any(named: 'options'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenThrow(
+        DioException(
+          requestOptions: options,
+          type: DioExceptionType.badResponse,
+          response: Response(
+            requestOptions: options,
+            statusCode: status,
+            data: {
+              'error': {
+                'code': 'test_code',
+                'message': 'Controlled error',
+                'fields': {
+                  'answers': ['Invalid'],
                 },
-              ),
-            ),
-          );
+              },
+            },
+          ),
+        ),
+      );
       await expectLater(
         repository.getAttempt(7),
         throwsA(
@@ -150,6 +182,7 @@ void main() {
         () => dio.post(
           any(),
           data: any(named: 'data'),
+          options: any(named: 'options'),
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenThrow(
@@ -164,19 +197,30 @@ void main() {
       () => dio.post(
         any(),
         data: any(named: 'data'),
+        options: any(named: 'options'),
         cancelToken: any(named: 'cancelToken'),
       ),
     ).called(2);
-    when(() => dio.get(any(), cancelToken: any(named: 'cancelToken')))
-        .thenAnswer((_) async => response({'id': 'bad'}));
+    when(
+      () => dio.get(
+        any(),
+        options: any(named: 'options'),
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    ).thenAnswer((_) async => response({'id': 'bad'}));
     await expectLater(repository.getAttempt(7), throwsA(isA<ApiError>()));
   });
 
   test(
     'a mismatched assignment response is a controlled parsing failure',
     () async {
-      when(() => dio.get(any(), cancelToken: any(named: 'cancelToken')))
-          .thenAnswer((_) async => response(catalogJson(assignmentId: 99)));
+      when(
+        () => dio.get(
+          any(),
+          options: any(named: 'options'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer((_) async => response(catalogJson(assignmentId: 99)));
       await expectLater(
         repository.getAssessments(1),
         throwsA(isA<ApiError>().having((e) => e.code, 'code', 'unexpected')),

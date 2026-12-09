@@ -1,7 +1,5 @@
 """Permission-separated company catalog authoring, independent of assignments."""
 
-import re
-
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError
 from django.db.models import OuterRef, Prefetch, Q, Subquery
@@ -14,6 +12,7 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from api.pagination import StandardResultsSetPagination
 from api.permissions import IsMobileAccount
+from training.assignment_errors import is_mysql_unique_constraint_conflict as _is_unique_constraint_conflict
 from training.models import Lesson, Module, Training, TrainingVersion
 
 from . import training_management_services as services
@@ -49,17 +48,6 @@ class VersionNumberConflict(APIException):
 
 # Verified against model metadata and the real MySQL index in the API tests.
 VERSION_NUMBER_CONSTRAINT = "unique_training_version"
-
-
-def _is_unique_constraint_conflict(exc, model, constraint):
-    if len(exc.args) < 2 or exc.args[0] != 1062 or not isinstance(exc.args[1], str):
-        return False
-    # MySQL reports the key separately from the duplicated value. Match the
-    # entire quoted key, including its table when supplied, not arbitrary text.
-    match = re.search(r"\bfor key (['`])([^'`]+)\1\Z", exc.args[1])
-    return bool(match and match.group(2) in {
-        constraint, f"{model._meta.db_table}.{constraint}",
-    })
 
 
 def _is_version_number_conflict(exc):

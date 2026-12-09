@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/presentation/components/custom_card.dart';
@@ -31,13 +34,16 @@ class AssessmentAttemptScreen extends ConsumerStatefulWidget {
 }
 
 class _AssessmentAttemptScreenState
-    extends ConsumerState<AssessmentAttemptScreen> {
+    extends ConsumerState<AssessmentAttemptScreen>
+    with WidgetsBindingObserver {
   int _questionIndex = 0;
   bool _confirming = false;
+  AssessmentAttempt? _checkedDeadlineFor;
   final _scroll = ScrollController(keepScrollOffset: false);
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _scroll.dispose();
     super.dispose();
   }
@@ -45,6 +51,7 @@ class _AssessmentAttemptScreenState
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     Future.microtask(() {
       if (!mounted) return;
       final controller = ref.read(
@@ -58,12 +65,26 @@ class _AssessmentAttemptScreenState
     });
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) return;
+    unawaited(
+      ref
+          .read(assessmentAttemptProvider(widget.target).notifier)
+          .synchronizeExam(),
+    );
+  }
+
   Future<void> _submit(AssessmentState snapshot) async {
-    if (_confirming || !snapshot.canSubmit) return;
+    final revised = snapshot.attempt?.summary.revisedExam == true;
+    if (_confirming ||
+        (revised ? !snapshot.canSubmitSavedExam : !snapshot.canSubmit)) {
+      return;
+    }
     setState(() => _confirming = true);
     final provider = assessmentAttemptProvider(widget.target);
     final unanswered = snapshot.attempt!.questions
-        .where((q) => snapshot.selectedAnswers[q.id] == null)
+        .where((q) => !snapshot.isAnswered(q))
         .length;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -75,7 +96,7 @@ class _AssessmentAttemptScreenState
         ),
         backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-        title: const Text('Submit assessment?'),
+        title: const LocalizedText('Submit assessment?'),
         content: Text(
           unanswered == 0
               ? 'Your answers will be scored by the server. Submitted answers cannot be changed.'
@@ -84,11 +105,11 @@ class _AssessmentAttemptScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep working'),
+            child: const LocalizedText('Keep working'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Confirm submission'),
+            child: const LocalizedText('Confirm submission'),
           ),
         ],
       ),
@@ -133,7 +154,7 @@ class _AssessmentAttemptScreenState
       canPop: !busy && !_confirming,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(
+          title: LocalizedText(
             attempt?.summary.isClosed == true
                 ? 'Assessment result'
                 : 'Assessment',
@@ -147,7 +168,8 @@ class _AssessmentAttemptScreenState
                     ? 'Checking submission with the server…'
                     : 'Loading assessment…',
               )
-            : state.error != null && [401, 403].contains(state.error!.statusCode)
+            : state.error != null &&
+                  [401, 403].contains(state.error!.statusCode)
             ? ApiErrorView(error: state.error!)
             : attempt == null
             ? SingleChildScrollView(
@@ -174,12 +196,20 @@ class _AssessmentAttemptScreenState
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             if (state.phase == AssessmentPhase.uncertain)
-                              const Text(
+                              const LocalizedText(
                                 'Submission is not confirmed. Check its status before trying again.',
                               ),
                             OutlinedButton(
                               onPressed: controller.retry,
-                              child: const Text('Check attempt status'),
+                              child: LocalizedText(
+                                switch (state.examSaveStatus) {
+                                  ExamSaveStatus.unsaved =>
+                                    'Retry saving answers',
+                                  ExamSaveStatus.conflict =>
+                                    'Reload saved answers',
+                                  _ => 'Check attempt status',
+                                },
+                              ),
                             ),
                           ],
                         ),
@@ -204,7 +234,7 @@ class _AssessmentAttemptScreenState
                       '/learning/assignments/${widget.target.assignmentId}',
                     ),
                     icon: const Icon(Icons.arrow_back),
-                    label: const Text('Back to training'),
+                    label: const LocalizedText('Back to training'),
                   ),
                 ],
               ),
@@ -220,9 +250,15 @@ class _AssessmentAttemptScreenState
     final question = questions[index];
     final options = [...question.options]
       ..sort((a, b) => a.position.compareTo(b.position));
-    final answered = questions
-        .where((q) => state.selectedAnswers[q.id] != null)
-        .length;
+    final answered = questions.where(state.isAnswered).length;
+    final revised = attempt.summary.revisedExam;
+    final canEdit =
+        (revised ? state.canEditExam : state.canSubmit) && !_confirming;
+    final canSubmit =
+        (revised ? state.canSubmitSavedExam : state.canSubmit) && !_confirming;
+    final written =
+        question.type == AssessmentQuestionType.behavioral ||
+        question.type == AssessmentQuestionType.descriptive;
     final controller = ref.read(
       assessmentAttemptProvider(widget.target).notifier,
     );
@@ -232,16 +268,52 @@ class _AssessmentAttemptScreenState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Attempt ${attempt.summary.attemptNumber}',
+          context.tr('Attempt {number}', {
+            'number': context.number(attempt.summary.attemptNumber),
+          }),
           style: theme.textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.w700,
           ),
         ),
+        if (attempt.summary.revisedExam) ...[
+          Text(
+            context.tr('Exam language: {language}', {
+              'language': context.tr(
+                attempt.contentLanguage == 'hi' ? 'Hindi' : 'English',
+              ),
+            }),
+          ),
+          if (attempt.contentLanguage !=
+              AppLocalizations.of(context).locale.languageCode)
+            const LocalizedText(
+              'The language was fixed when this exam started.',
+            ),
+          if (attempt.instructions.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(attempt.instructions),
+          ],
+        ],
         if (attempt.summary.deadlineAt != null)
-          AssessmentDeadline(summary: attempt.summary),
+          AssessmentDeadline(
+            key: ValueKey(attempt.summary.id),
+            summary: attempt.summary,
+            now: revised ? attempt.estimatedServerNow : null,
+            onDeadline: revised
+                ? () {
+                    // A failed lookup leaves the same time sample in state.
+                    // Retry is explicit in that case so a reconnect cannot loop.
+                    if (identical(_checkedDeadlineFor, attempt)) return;
+                    _checkedDeadlineFor = attempt;
+                    unawaited(controller.synchronizeExam(atDeadline: true));
+                  }
+                : null,
+          ),
         const SizedBox(height: 16),
         Text(
-          '$answered of ${questions.length} answered',
+          context.tr('{answered} of {total} answered', {
+            'answered': context.number(answered),
+            'total': context.number(questions.length),
+          }),
           style: theme.textTheme.labelLarge?.copyWith(
             color: colors.primary,
             fontWeight: FontWeight.w600,
@@ -250,7 +322,7 @@ class _AssessmentAttemptScreenState
         const SizedBox(height: 8),
         LinearProgressIndicator(
           value: answered / questions.length,
-          semanticsLabel: 'Questions answered',
+          semanticsLabel: context.tr('Questions answered'),
         ),
         const SizedBox(height: 16),
         CustomCard(
@@ -264,7 +336,10 @@ class _AssessmentAttemptScreenState
                 runSpacing: 4,
                 children: [
                   Text(
-                    'Question ${index + 1} of ${questions.length}',
+                    context.tr('Question {number} of {total}', {
+                      'number': context.number(index + 1),
+                      'total': context.number(questions.length),
+                    }),
                     style: theme.textTheme.labelLarge?.copyWith(
                       color: colors.primary,
                       letterSpacing: .5,
@@ -291,17 +366,67 @@ class _AssessmentAttemptScreenState
                 ),
               ),
               const SizedBox(height: 16),
-              for (final option in options)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: AssessmentChoice(
-                    text: option.text,
-                    selected: state.selectedAnswers[question.id] == option.id,
-                    onPressed: state.canSubmit && !_confirming
-                        ? () => controller.selectAnswer(question.id, option.id)
-                        : null,
+              if (written)
+                _WrittenExamAnswer(
+                  key: ValueKey((attempt.summary.id, question.id)),
+                  value: state.examAnswers[question.id] as String? ?? '',
+                  enabled: canEdit,
+                  onChanged: (value) =>
+                      controller.editExamAnswer(question.id, value),
+                )
+              else
+                for (final option in options)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child:
+                        question.type == AssessmentQuestionType.multipleChoice
+                        ? CheckboxListTile(
+                            title: Text(option.text),
+                            value:
+                                (state.examAnswers[question.id] as List<int>? ??
+                                        const [])
+                                    .contains(option.id),
+                            controlAffinity: ListTileControlAffinity.leading,
+                            contentPadding: EdgeInsets.zero,
+                            onChanged: canEdit
+                                ? (selected) {
+                                    final picked = {
+                                      ...state.examAnswers[question.id]
+                                              as List<int>? ??
+                                          <int>[],
+                                    };
+                                    if (selected == true) {
+                                      picked.add(option.id);
+                                    } else {
+                                      picked.remove(option.id);
+                                    }
+                                    controller.editExamAnswer(
+                                      question.id,
+                                      picked.toList(),
+                                    );
+                                  }
+                                : null,
+                          )
+                        : AssessmentChoice(
+                            text: option.text,
+                            selected:
+                                (revised
+                                    ? state.examAnswers
+                                    : state.selectedAnswers)[question.id] ==
+                                option.id,
+                            onPressed: canEdit
+                                ? () => revised
+                                      ? controller.editExamAnswer(
+                                          question.id,
+                                          option.id,
+                                        )
+                                      : controller.selectAnswer(
+                                          question.id,
+                                          option.id,
+                                        )
+                                : null,
+                          ),
                   ),
-                ),
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
@@ -309,14 +434,13 @@ class _AssessmentAttemptScreenState
                     minimumSize: const Size(48, 48),
                     tapTargetSize: MaterialTapTargetSize.padded,
                   ),
-                  onPressed:
-                      state.canSubmit &&
-                          state.selectedAnswers[question.id] != null &&
-                          !_confirming
-                      ? () => controller.selectAnswer(question.id, null)
+                  onPressed: canEdit && state.isAnswered(question)
+                      ? () => revised
+                            ? controller.editExamAnswer(question.id, null)
+                            : controller.selectAnswer(question.id, null)
                       : null,
                   icon: const Icon(Icons.clear, size: 16),
-                  label: const Text('Clear answer'),
+                  label: const LocalizedText('Clear answer'),
                 ),
               ),
             ],
@@ -337,7 +461,7 @@ class _AssessmentAttemptScreenState
                   ? () => setState(() => _questionIndex = index - 1)
                   : null,
               icon: const Icon(Icons.chevron_left),
-              label: const Text('Previous'),
+              label: const LocalizedText('Previous'),
             ),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
@@ -348,25 +472,37 @@ class _AssessmentAttemptScreenState
                   ? () => setState(() => _questionIndex = index + 1)
                   : null,
               icon: const Icon(Icons.chevron_right),
-              label: const Text('Next'),
+              label: const LocalizedText('Next'),
             ),
           ],
         ),
         const SizedBox(height: 16),
-        const CinematicNotice(
-          message: 'Answers are held on this screen only until submitted. Leaving may discard unsubmitted choices.',
-          icon: Icons.edit_note_rounded,
-        ),
+        if (revised)
+          Semantics(
+            liveRegion: true,
+            child: CinematicNotice(
+              message: switch (state.examSaveStatus) {
+                ExamSaveStatus.saved => 'Answers saved.',
+                ExamSaveStatus.scheduled ||
+                ExamSaveStatus.saving => 'Saving answers...',
+                ExamSaveStatus.unsaved => 'Some changes are unsaved. Retry before leaving or submitting.',
+                ExamSaveStatus.conflict =>
+                  'Your unsaved edits cannot replace newer saved answers.',
+              },
+              icon: Icons.cloud_outlined,
+            ),
+          )
+        else
+          const CinematicNotice(
+            message: 'Answers are held on this screen only until submitted. Leaving may discard unsubmitted choices.',
+            icon: Icons.edit_note_rounded,
+          ),
         const SizedBox(height: 12),
         FilledButton.icon(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(48),
-          ),
-          onPressed: state.canSubmit && !_confirming
-              ? () => _submit(state)
-              : null,
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          onPressed: canSubmit ? () => _submit(state) : null,
           icon: const Icon(Icons.check),
-          label: const Text('Submit assessment'),
+          label: const LocalizedText('Submit assessment'),
         ),
       ],
     );
@@ -381,12 +517,16 @@ class _AssessmentAttemptScreenState
       children: [
         CinematicHero(
           eyebrow: 'Assessment result',
-          title: attemptLabel(summary),
-          subtitle: summary.passed == true
-              ? 'Your result is confirmed. Take a moment to celebrate your progress.'
-              : summary.status == AttemptStatus.submitted
-              ? 'Review your recorded answers and check whether another attempt is available.'
-              : 'Check eligibility and attempt history before continuing.',
+          title: context.tr(attemptLabel(summary)),
+          subtitle: context.tr(
+            summary.status == AttemptStatus.pendingReview
+                ? 'Your responses were recorded. The result will appear after manual evaluation.'
+                : summary.finalizationReason == 'DEADLINE'
+                ? 'The server graded the answers saved before the deadline.'
+                : summary.passed == true
+                ? 'Your result is confirmed. Take a moment to celebrate your progress.'
+                : 'Check eligibility and attempt history before continuing.',
+          ),
           icon: summary.passed == true
               ? Icons.verified_outlined
               : Icons.assignment_outlined,
@@ -415,7 +555,9 @@ class _AssessmentAttemptScreenState
               ),
               const SizedBox(height: 20),
               Text(
-                'Attempt ${summary.attemptNumber}',
+                context.tr('Attempt {number}', {
+                  'number': context.number(summary.attemptNumber),
+                }),
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
@@ -424,16 +566,32 @@ class _AssessmentAttemptScreenState
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text(
-                    'Score: ${summary.scorePoints} / ${summary.maximumPoints}',
+                    context.tr('Score: {score} / {maximum}', {
+                      'score': summary.scorePoints!,
+                      'maximum': summary.maximumPoints,
+                    }),
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
-              Text('Passing score: ${summary.passPercentageSnapshot}%'),
+              Text(
+                summary.revisedExam
+                    ? context.tr(
+                        'Passing requires every objective answer to be correct and any required manual evaluation to pass.',
+                      )
+                    : context.tr('Passing score: {score}%', {
+                        'score': summary.passPercentageSnapshot,
+                      }),
+              ),
               if (summary.submittedAt != null)
                 Text(
-                  'Submitted: ${localDateLabel(summary.submittedAt!)}',
+                  context.tr('Submitted: {date}', {
+                    'date': localDateLabel(
+                      summary.submittedAt!,
+                      context: context,
+                    ),
+                  }),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
@@ -451,8 +609,19 @@ class _AssessmentAttemptScreenState
                     onPressed: () => context.go(
                       '/learning/assignments/${widget.target.assignmentId}/assessments',
                     ),
-                    child: const Text('Review eligibility and attempts'),
+                    child: const LocalizedText(
+                      'Review eligibility and attempts',
+                    ),
                   ),
+                  if (summary.status == AttemptStatus.pendingReview)
+                    OutlinedButton(
+                      onPressed: () => ref
+                          .read(
+                            assessmentAttemptProvider(widget.target).notifier,
+                          )
+                          .synchronizeExam(),
+                      child: const LocalizedText('Check evaluation status'),
+                    ),
                   if (attempt.certificateId != null)
                     FilledButton.icon(
                       style: FilledButton.styleFrom(
@@ -463,7 +632,7 @@ class _AssessmentAttemptScreenState
                         '/profile/certificates/${attempt.certificateId}',
                       ),
                       icon: const Icon(Icons.workspace_premium_outlined),
-                      label: const Text('View certificate'),
+                      label: const LocalizedText('View certificate'),
                     ),
                 ],
               ),
@@ -540,4 +709,51 @@ class _AssessmentAttemptScreenState
       ],
     );
   }
+}
+
+class _WrittenExamAnswer extends StatefulWidget {
+  const _WrittenExamAnswer({
+    super.key,
+    required this.value,
+    required this.enabled,
+    required this.onChanged,
+  });
+  final String value;
+  final bool enabled;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_WrittenExamAnswer> createState() => _WrittenExamAnswerState();
+}
+
+class _WrittenExamAnswerState extends State<_WrittenExamAnswer> {
+  late final _controller = TextEditingController(text: widget.value);
+
+  @override
+  void didUpdateWidget(_WrittenExamAnswer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value && _controller.text != widget.value) {
+      _controller.text = widget.value;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: _controller,
+    enabled: widget.enabled,
+    minLines: 4,
+    maxLines: 8,
+    maxLength: 4000,
+    decoration: const InputDecoration(
+      labelText: 'Your response',
+      alignLabelWithHint: true,
+    ),
+    onChanged: widget.onChanged,
+  );
 }

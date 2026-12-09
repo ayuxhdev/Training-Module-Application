@@ -7,6 +7,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
@@ -21,14 +22,14 @@ from .services import mark_notifications_read
 
 class NotificationInboxFilterForm(forms.Form):
     q = forms.CharField(
-        label="Search notifications",
+        label=_("Search notifications"),
         required=False,
         max_length=100,
         widget=forms.SearchInput(attrs={"autocomplete": "off"}),
     )
     status = forms.ChoiceField(
-        label="Read status",
-        choices=(("all", "All"), ("unread", "Unread"), ("read", "Read")),
+        label=_("Read status"),
+        choices=(("all", _("All")), ("unread", _("Unread")), ("read", _("Read"))),
     )
 
     def __init__(self, data=None, **kwargs):

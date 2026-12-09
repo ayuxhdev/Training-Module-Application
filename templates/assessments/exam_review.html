@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% blocktranslate with title=review_heading %}Review {{ title }}{% endblocktranslate %} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="catalog-workspace">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
+    <ol class="breadcrumbs">
+      <li><a href="{% url 'assessments:exam-review-list' %}">{% translate "Examination reviews" %}</a></li>
+      <li aria-current="page">{% blocktranslate with number=attempt.attempt_number %}Review attempt {{ number }}{% endblocktranslate %}</li>
+    </ol>
+  </nav>
+  <header class="page-header">
+    <div class="page-header-main">
+      <h1>{% blocktranslate with title=review_heading %}Review {{ title }}{% endblocktranslate %}</h1>
+      <p>{{ attempt.assignment.employee.display_name }} &middot; {{ attempt.assignment.training_version.title }} &middot; {% blocktranslate with number=attempt.attempt_number %}Attempt {{ number }}{% endblocktranslate %}</p>
+    </div>
+    <div class="header-badges"><span class="status-badge">{% translate attempt.get_status_display %}</span></div>
+  </header>
+  {% if error %}<p class="catalog-validation" role="alert">{{ error }}</p>{% endif %}
+  {% if attempt.passed is not None %}<p class="catalog-notice">{% translate "Final result" %}: {% if attempt.passed %}{% translate "Passed" %}{% else %}{% translate "Not passed" %}{% endif %}</p>{% endif %}
+  {% if can_grade %}
+    <p>{% translate "Grade each descriptive response against its criteria. Finalizing records the marks and closes the evaluation." %}</p>
+    <form method="post" class="assessment-layout">
+      {% csrf_token %}
+  {% else %}
+    <div class="assessment-layout">
+  {% endif %}
+  {% for row in rows %}
+    <section class="catalog-panel" aria-labelledby="review-response-{{ row.answer.pk }}">
+      <header class="catalog-panel-heading">
+        <h2 id="review-response-{{ row.answer.pk }}">{% blocktranslate with position=row.answer.presented_position %}Question {{ position }}{% endblocktranslate %} &middot; {% if row.descriptive %}{% translate 'Descriptive' %}{% else %}{% translate 'Behavioural' %}{% endif %}</h2>
+      </header>
+      <div class="catalog-panel-body">
+        <p lang="{{ content_language }}"><strong>{{ row.prompt }}</strong></p>
+        <p>{% if row.answer.response_text %}{{ row.answer.response_text|linebreaksbr }}{% else %}{% translate "No response" %}{% endif %}</p>
+        {% if row.descriptive %}
+          <dl>
+            <dt>{% translate "Evaluation criteria" %}</dt><dd>{{ row.criteria|linebreaksbr }}</dd>
+            <dt>{% translate "Maximum marks" %}</dt><dd>{{ row.answer.points_possible }}</dd>
+            <dt>{% translate "Minimum passing marks" %}</dt><dd>{{ row.item.minimum_passing_points }}</dd>
+            {% if row.answer.reviewed_at %}
+              <dt>{% translate "Awarded marks" %}</dt><dd>{{ row.answer.points_awarded }}</dd>
+              {% if row.answer.review_remarks %}<dt>{% translate "Evaluator remarks" %}</dt><dd>{{ row.answer.review_remarks|linebreaksbr }}</dd>{% endif %}
+            {% endif %}
+          </dl>
+          {% if row.grade %}{{ row.grade.as_p }}{% endif %}
+        {% else %}
+          <p class="muted">{% translate "This response does not affect the examination score." %}</p>
+        {% endif %}
+      </div>
+    </section>
+  {% endfor %}
+  {% if can_grade %}
+      <div class="assessment-submit-bar"><button type="submit" class="btn btn-primary">{% translate "Finalize evaluation" %}</button></div>
+    </form>
+  {% else %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

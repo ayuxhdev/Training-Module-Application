@@ -10,7 +10,7 @@ from config.model_utils import require
 from organization.models import Employee
 from training.models import TrainingAssignment, TrainingVersion
 
-from .models import Notification, notification_key
+from .models import Notification, followup_notification_key, notification_key
 
 
 @transaction.atomic
@@ -99,7 +99,21 @@ def _create_assignment_event(assignment, event_type):
         return existing, False
 
 
-def mark_notifications_read(employee, *, notification_id=None):
+def create_development_followup_notification(followup):
+    """Publish one generic notice in the same transaction as follow-up scheduling."""
+    return Notification.objects.get_or_create(
+        deduplication_key=followup_notification_key(followup.pk),
+        defaults={
+            "employee_id": followup.employee_id,
+            "development_followup_id": followup.pk,
+            "event_type": Notification.EventType.FOLLOW_UP,
+            "title": "Development follow-up",
+            "message": "A development follow-up was scheduled. Open Development to see the details.",
+        },
+    )
+
+
+def mark_notifications_read(employee, *, notification_id=None, assignment_only=False):
     """Serialize recipient read mutations before touching notification indexes."""
     with transaction.atomic():
         # Individual reads and read-all can scan different indexes. Take the same
@@ -107,6 +121,8 @@ def mark_notifications_read(employee, *, notification_id=None):
         # opposite orders. Hold it through commit, including an outer transaction.
         Employee.objects.select_for_update().only("pk").get(pk=employee.pk)
         unread = Notification.objects.filter(employee_id=employee.pk, read_at__isnull=True)
+        if assignment_only:
+            unread = unread.filter(assignment__isnull=False)
         if notification_id is not None:
             unread = unread.filter(pk=notification_id)
         # A backwards clock adjustment must not violate the model's read/creation order.

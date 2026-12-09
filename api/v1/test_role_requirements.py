@@ -1,7 +1,7 @@
 """JWT role requirement and batch APIs against isolated, rolled-back fixtures."""
 
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, PropertyMock, patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
@@ -17,7 +17,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from api.capabilities import mobile_capabilities
 from assessments.models import Assessment, AssessmentQuestion
 from audit.models import AuditLog
-from config.model_test_utils import CurriculumTestCase
+from config.model_test_utils import CurriculumTestCase, save_historical_publication
 from notifications.models import Notification
 from organization.models import Employee, JobRole
 from training.models import Module, Lesson, RoleTrainingRequirement, Training, TrainingAssignment, TrainingVersion
@@ -61,7 +61,7 @@ class RoleRequirementAPITests(CurriculumTestCase):
         final = Assessment.objects.create(training_version=version, kind="FINAL", title="Final")
         AssessmentQuestion.objects.create(assessment=final, question_revision=self.revision, position=1)
         version.status, version.published_at, version.published_by = "PUBLISHED", timezone.now(), self.user
-        version.save()
+        save_historical_publication(version)
         return version
 
     def recipient(self, code, **values):
@@ -708,16 +708,84 @@ class RequirementCreationOptionsContractTests(SimpleTestCase):
                             self.actor({"training.add_roletrainingrequirement"}, employee=SimpleNamespace(is_active=False))):
             with self.subTest(fresh_actor=fresh_actor):
                 with patch("api.v1.role_requirement_services.get_object_or_404") as roots, \
+                     patch("api.v1.role_requirement_services.lock_prerequisite_catalog") as lock_catalog, \
                      patch("api.v1.role_requirement_services.get_user_model") as user_model, \
                      patch("api.v1.role_requirement_services.RoleTrainingRequirementCreateForm") as form, \
                      patch("api.v1.role_requirement_services.record_event") as audit:
+                    lock_catalog.side_effect = lambda *_args, **_kwargs: self.assertEqual(roots.call_count, 1)
+
                     def fresh_after_locks():
                         self.assertEqual(roots.call_count, 2)
+                        self.assertEqual(lock_catalog.call_count, 1)
                         return fresh_actor
 
                     user_model.return_value.objects.select_for_update.return_value.filter.return_value.first.side_effect = fresh_after_locks
                     # Exercise the service body only; atomic locking itself needs MySQL.
                     with self.assertRaises(PermissionDenied):
                         save_requirement.__wrapped__(self.user, {"job_role_id": 3, "training_version_id": 8})
+                    lock_catalog.assert_called_once_with(
+                        roots.return_value.training_id, using=roots.return_value._state.db,
+                    )
                     form.assert_not_called()
                     audit.assert_not_called()
+
+    def test_post_acquires_catalog_and_reference_locks_before_reauthorizing_fresh_actor_and_saving(self):
+        events = []
+        version = SimpleNamespace(pk=8, training_id=21, _state=SimpleNamespace(db="default"))
+        job_role = SimpleNamespace(pk=3)
+        User = get_user_model()
+        fresh_actor = User(pk=124, username="fresh-actor", is_active=True)
+        fresh_actor._state.adding = False
+        fresh_actor._state.db = "default"
+        fresh_actor._meta.get_field("employee").set_cached_value(fresh_actor, None)
+        fresh_actor.has_perm = lambda perm, obj=None: perm == "training.add_roletrainingrequirement"
+        groups_qs = Mock()
+        groups_qs.filter.return_value.exists.return_value = False
+        saved = SimpleNamespace(pk=55, job_role_id=3, training_version_id=8, due_in_days=14, is_active=True)
+
+        def lock_root(*args, **kwargs):
+            target = len([e for e in events if e in ("version", "role")])
+            events.append("version" if target == 0 else "role")
+            return version if target == 0 else job_role
+
+        def lock_catalog(training_id, *, using):
+            self.assertEqual(events, ["version"])
+            self.assertEqual((training_id, using), (21, "default"))
+            events.append("catalog")
+
+        def fetch_fresh_actor():
+            self.assertEqual(events, ["version", "catalog", "role"])
+            events.append("fresh_actor")
+            return fresh_actor
+
+        def make_form(*, data, instance):
+            self.assertEqual(events, ["version", "catalog", "role", "fresh_actor"])
+            self.assertIs(instance.created_by, fresh_actor)
+            events.append("form_init")
+            mock_form = Mock()
+            mock_form.is_valid.side_effect = lambda: (events.append("form_valid") or True)
+            mock_form.save.side_effect = lambda: (events.append("form_save") or saved)
+            return mock_form
+
+        def audit_call(actor, action, target, **kwargs):
+            self.assertEqual(events, ["version", "catalog", "role", "fresh_actor", "form_init", "form_valid", "form_save"])
+            self.assertIs(actor, fresh_actor)
+            self.assertEqual(action, "training.roletrainingrequirement.created")
+            self.assertIs(target, saved)
+            events.append("audit")
+
+        with patch("api.v1.role_requirement_services.get_object_or_404", side_effect=lock_root), \
+             patch("api.v1.role_requirement_services.lock_prerequisite_catalog", side_effect=lock_catalog), \
+             patch("api.v1.role_requirement_services.get_user_model") as user_model, \
+             patch.object(User, "groups", PropertyMock(return_value=groups_qs)), \
+             patch("reports.queries.Employee.objects.filter") as report_emp, \
+             patch("organization.org_chart.Employee.objects.filter") as chart_emp, \
+             patch("api.v1.role_requirement_services.RoleTrainingRequirementCreateForm", side_effect=make_form), \
+             patch("api.v1.role_requirement_services.record_event", side_effect=audit_call):
+            report_emp.return_value.exists.return_value = False
+            chart_emp.return_value.exists.return_value = False
+            user_model.return_value.objects.select_for_update.return_value.filter.return_value.first.side_effect = fetch_fresh_actor
+            result = save_requirement.__wrapped__(self.user, {"job_role_id": 3, "training_version_id": 8, "due_in_days": 14})
+
+        self.assertIs(result, saved)
+        self.assertEqual(events, ["version", "catalog", "role", "fresh_actor", "form_init", "form_valid", "form_save", "audit"])

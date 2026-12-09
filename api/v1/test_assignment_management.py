@@ -5,16 +5,34 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
+from django.test import SimpleTestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from audit.models import AuditLog
-from config.model_test_utils import CurriculumTestCase
+from config.model_test_utils import CurriculumTestCase, save_historical_publication
 from notifications.models import Notification
 from organization.models import Department, Employee, JobRole
+from training.assignment_errors import is_duplicate_assignment
 from training.forms import TrainingAssignmentForm
 from training.models import Training, TrainingAssignment, TrainingVersion
+
+
+class AssignmentIntegrityErrorTests(SimpleTestCase):
+    def test_only_the_exact_mysql_assignment_key_is_a_duplicate(self):
+        prefix = "Duplicate entry '9-3' for key"
+        cases = (
+            (1062, f"{prefix} 'unique_employee_version'", True),
+            (1062, f"{prefix} 'training_trainingassignment.unique_employee_version'", True),
+            (1452, f"{prefix} 'unique_employee_version'", False),
+            (1062, f"{prefix} 'other_table.unique_employee_version'", False),
+            (1062, f"{prefix} 'unique_employee_version_extra'", False),
+            (1062, "Duplicate entry 'unique_employee_version' for key 'unrelated_constraint'", False),
+        )
+        for code, message, expected in cases:
+            with self.subTest(code=code, message=message):
+                self.assertEqual(is_duplicate_assignment(IntegrityError(code, message)), expected)
 
 
 class AssignmentManagementAPITests(CurriculumTestCase):
@@ -177,7 +195,7 @@ class AssignmentManagementAPITests(CurriculumTestCase):
         second.status = "PUBLISHED"
         second.published_at = timezone.now()
         second.published_by = self.user
-        second.save()
+        save_historical_publication(second)
         self.authenticate()
         first = self.client.get(self.versions_url + "?page_size=1")
         self.assertEqual(first.data, self.client.get(self.versions_url + "?page_size=1").data)
@@ -349,7 +367,8 @@ class AssignmentManagementAPITests(CurriculumTestCase):
             return valid
 
         with patch.object(TrainingAssignmentForm, "is_valid", validate_then_insert):
-            with patch.object(TrainingAssignmentForm, "save", side_effect=IntegrityError(1062, "unique_employee_version")):
+            duplicate = IntegrityError(1062, "Duplicate entry '9-3' for key 'training_trainingassignment.unique_employee_version'")
+            with patch.object(TrainingAssignmentForm, "save", side_effect=duplicate):
                 response = self.post()
         self.assertEqual(response.status_code, 400)
         self.assertIn("non_field_errors", response.data["error"]["fields"])
@@ -358,7 +377,8 @@ class AssignmentManagementAPITests(CurriculumTestCase):
         self.assertFalse(AuditLog.objects.exists())
         request = APIRequestFactory().post(self.create_url, self.payload(self.indirect), format="json")
         force_authenticate(request, user=self.manager)
-        with patch.object(TrainingAssignmentForm, "save", side_effect=IntegrityError(1062, "unrelated_constraint")):
+        unrelated = IntegrityError(1062, "Duplicate entry 'unique_employee_version' for key 'unrelated_constraint'")
+        with patch.object(TrainingAssignmentForm, "save", side_effect=unrelated):
             with self.assertRaises(IntegrityError):
                 ManualAssignmentCreateView.as_view()(request)
 

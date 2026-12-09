@@ -1,0 +1,129 @@
+{% load i18n %}
+<li class="builder-question-card"
+    data-question-card
+    data-question-key="{{ question.client_key }}"
+    data-question-id="{{ question.question_id|default:'' }}"
+    data-revision-id="{{ question.question_revision_id|default:'' }}"
+    data-item-id="{{ question.id|default:'' }}"
+    data-revision-status="{{ question.revision_status|default:'DRAFT' }}"
+    data-revision-number="{{ question.revision_number|default:'1' }}"
+    data-is-frozen="{% if question.is_frozen %}true{% else %}false{% endif %}"
+    data-use-bank="{% if question.use_bank_revision %}true{% else %}false{% endif %}"
+    data-has-loaded-options="{% if question.has_loaded_options %}true{% else %}false{% endif %}">
+  <div class="builder-card-header">
+    <div class="builder-card-title-group">
+      <h4>Question <span data-question-pos>{{ q_number }}</span></h4>
+      {% if question.is_frozen %}
+        <span class="status-badge status-badge--info" data-question-status-badge>
+          Linked from Question Bank / Frozen (Rev {{ question.revision_number|default:1 }})
+        </span>
+      {% else %}
+        <span class="status-badge status-badge--warning" data-question-status-badge>Draft question</span>
+      {% endif %}
+    </div>
+    <div class="builder-card-actions">
+      <button type="button" class="btn btn-secondary builder-btn-sm" data-move-question="up" aria-label="Move question {{ q_number }} up">Move up</button>
+      <button type="button" class="btn btn-secondary builder-btn-sm" data-move-question="down" aria-label="Move question {{ q_number }} down">Move down</button>
+      <button type="button" class="btn btn-danger builder-btn-sm" data-remove-question aria-label="Remove question {{ q_number }}">Remove</button>
+    </div>
+  </div>
+
+  <div class="builder-card-body">
+    <div class="builder-frozen-panel" data-frozen-panel{% if not question.is_frozen %} hidden{% endif %}>
+      <div>
+        <strong>Frozen revision link (Rev <span data-frozen-rev-num>{{ question.revision_number|default:1 }}</span>):</strong>
+        <span>Keeping the frozen link reuses the approved question snapshot without mutating it.</span>
+      </div>
+      <div data-customize-wrap{% if not question.has_loaded_options %} hidden{% endif %}>
+        <label class="builder-checkbox-card">
+          <input type="checkbox" data-customize-revision{% if question.is_frozen and not question.use_bank_revision %} checked{% endif %}>
+          <span class="builder-checkbox-copy">
+            <span>Customize as New Revision</span>
+            <small>Unchecked = Keep Frozen Link</small>
+          </span>
+        </label>
+      </div>
+      <p class="builder-field-hint" data-bank-save-hint{% if question.has_loaded_options %} hidden{% endif %}>
+        Linked from Question Bank. Save draft to load editable options if you wish to customize into a new revision.
+      </p>
+    </div>
+
+    <div class="builder-grid">
+      <div class="builder-field">
+        <label for="q-type-{{ question.client_key }}">Question type<span class="builder-required-mark" aria-hidden="true">*</span></label>
+        <select id="q-type-{{ question.client_key }}" data-q-field="question_type"{% if question.is_frozen and question.use_bank_revision %} disabled{% endif %}>
+          {% for qtype in question_types %}
+            <option value="{{ qtype.value }}"{% if question.question_type == qtype.value %} selected{% endif %}>
+              {{ qtype.label }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="builder-field">
+        <label for="q-points-{{ question.client_key }}">Points<span class="builder-required-mark" aria-hidden="true">*</span></label>
+        <input id="q-points-{{ question.client_key }}" type="number" min="0.01" step="0.01" data-q-field="points" value="{{ question.points|default:'1.00' }}" required data-error="err-q-points-{{ question.client_key }}">
+        <div id="err-q-points-{{ question.client_key }}" class="builder-field-error">Enter a positive point value (at least 0.01).</div>
+      </div>
+
+      <div class="builder-field">
+        <label for="q-code-{{ question.client_key }}">Question code (optional)</label>
+        <span id="hint-q-code-{{ question.client_key }}" class="builder-field-hint">Leave blank to auto-generate a unique code.</span>
+        <input id="q-code-{{ question.client_key }}" type="text" maxlength="40" data-q-field="code" value="{{ question.code|default:'' }}" aria-describedby="hint-q-code-{{ question.client_key }}" autocorrect="off" autocapitalize="none" spellcheck="false"{% if question.question_id %} readonly{% endif %}>
+      </div>
+
+      <div class="builder-field">
+        <label for="q-topic-{{ question.client_key }}">Topic (optional)</label>
+        <input id="q-topic-{{ question.client_key }}" type="text" maxlength="120" data-q-field="topic" value="{{ question.topic|default:'' }}"{% if question.is_frozen and question.use_bank_revision %} readonly{% endif %}>
+      </div>
+
+      <div class="builder-field builder-field--full">
+        <label for="q-prompt-{{ question.client_key }}">Question prompt<span class="builder-required-mark" aria-hidden="true">*</span></label>
+        <textarea id="q-prompt-{{ question.client_key }}" rows="3" data-q-field="prompt" required data-error="err-q-prompt-{{ question.client_key }}"{% if question.is_frozen and question.use_bank_revision %} readonly{% endif %}>{{ question.prompt|default:'' }}</textarea>
+        <div id="err-q-prompt-{{ question.client_key }}" class="builder-field-error">Enter a clear question prompt before saving or publishing.</div>
+      </div>
+
+      <div class="builder-field builder-field--full">
+        <label for="q-expl-{{ question.client_key }}">Explanation (author &amp; post-submission review only)</label>
+        <textarea id="q-expl-{{ question.client_key }}" rows="2" data-q-field="explanation"{% if question.is_frozen and question.use_bank_revision %} readonly{% endif %}>{{ question.explanation|default:'' }}</textarea>
+      </div>
+    </div>
+
+    <div class="builder-grid" data-descriptive-settings{% if question.question_type != 'DESCRIPTIVE' %} hidden{% endif %}>
+              <div class="builder-field builder-field--full">
+                <label for="q-criteria-{{ question.client_key }}">Private evaluation criteria</label>
+                <textarea id="q-criteria-{{ question.client_key }}" rows="3" maxlength="4000" data-q-field="evaluation_criteria">{{ question.evaluation_criteria|default:'' }}</textarea>
+              </div>
+              <div class="builder-field">
+                <label for="q-minimum-{{ question.client_key }}">Minimum passing points</label>
+                <input id="q-minimum-{{ question.client_key }}" type="number" min="0.01" step="0.01" data-q-field="minimum_passing_points" value="{{ question.minimum_passing_points|default_if_none:'' }}">
+                <p class="builder-field-hint">Set a minimum at or below the maximum in Points before publishing.</p>
+              </div>
+            </div>
+
+    <div data-options-wrap{% if question.question_type == 'BEHAVIORAL' or question.question_type == 'DESCRIPTIVE' or question.is_frozen and not question.has_loaded_options %} hidden{% endif %}>
+      <fieldset class="builder-fieldset">
+        <legend data-option-legend>Answer options</legend>
+        <div class="builder-options-wrap" data-option-list>
+          {% for opt in question.options %}
+            <div class="builder-option-row" data-option-row data-option-id="{{ opt.id|default:'' }}">
+              <label class="builder-option-correct">
+                <input type="{% if question.question_type == 'MULTIPLE_CHOICE' %}checkbox{% else %}radio{% endif %}" name="correct_{{ question.client_key }}" data-option-correct{% if opt.is_correct %} checked{% endif %}{% if question.is_frozen and question.use_bank_revision %} disabled{% endif %}>
+                <span>Correct</span>
+              </label>
+              <div class="builder-field">
+                <label class="visually-hidden" for="opt-text-{{ question.client_key }}-{{ forloop.counter }}">Option {{ forloop.counter }} text</label>
+                <input id="opt-text-{{ question.client_key }}-{{ forloop.counter }}" type="text" data-option-text value="{{ opt.text }}"{% if question.question_type == 'TRUE_FALSE' or question.is_frozen and question.use_bank_revision %} readonly{% endif %}{% if question.question_type == 'SINGLE_CHOICE' or question.question_type == 'TRUE_FALSE' %}{% if not question.is_frozen or question.has_loaded_options %} required{% endif %}{% endif %} data-error="err-opt-{{ question.client_key }}-{{ forloop.counter }}">
+                <div id="err-opt-{{ question.client_key }}-{{ forloop.counter }}" class="builder-field-error">Option text cannot be blank.</div>
+              </div>
+              <button type="button" class="btn btn-secondary builder-btn-sm" data-remove-option{% if question.question_type == 'TRUE_FALSE' %} hidden{% endif %}{% if question.options|length <= 2 or question.is_frozen and question.use_bank_revision %} disabled{% endif %}>Remove</button>
+            </div>
+          {% endfor %}
+        </div>
+        <div class="builder-toolbar" style="margin-top: var(--space-3);">
+          <button type="button" class="btn btn-secondary builder-btn-sm" data-add-option{% if question.question_type == 'TRUE_FALSE' %} hidden{% endif %}{% if question.is_frozen and question.use_bank_revision %} disabled{% endif %}>{% translate "Add option" %}</button>
+        </div>
+      </fieldset>
+    </div>
+  </div>
+</li>

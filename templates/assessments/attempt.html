@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}{{ attempt.assessment.title }} | Attempt {{ attempt.attempt_number }} | Garden's Need Training{% endblock %}
 {% load static tz %}
 {% block content %}
 <div class="catalog-workspace">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
-      <li><a href="{% url 'training:assignment-detail' attempt.assignment_id %}">Assignment</a></li>
+      <li><a href="{% url 'training:assignment-detail' attempt.assignment_id %}">{% translate "Assignment" %}</a></li>
       <li><a href="{% url 'assessments:learner-overview' attempt.assignment_id attempt.assessment_id %}">{{ attempt.assessment.title }}</a></li>
       <li aria-current="page">Attempt {{ attempt.attempt_number }}</li>
     </ol>
@@ -26,7 +27,7 @@
     <div class="assessment-timer-banner" id="assessment-timer-banner"
          data-deadline="{{ attempt.deadline_at|date:'c' }}"
          data-server-now="{% now 'c' %}"
-         role="region" aria-label="Assessment time remaining">
+         role="region" aria-label="{% translate 'Assessment time remaining' %}">
       <div class="assessment-timer-content">
         <span class="timer-label">Time remaining:</span>
         <span id="assessment-timer" class="timer-countdown" role="timer">Calculating…</span>
@@ -77,7 +78,7 @@
       <div class="assessment-submit-bar">
         <p class="muted">Review all answers before submitting. Answers are graded by the server upon submission and cannot be modified.</p>
         <div>
-          <button type="submit" class="btn btn-primary">Submit answers</button>
+          <button type="submit" class="btn btn-primary">{% translate "Submit answers" %}</button>
         </div>
       </div>
     </form>

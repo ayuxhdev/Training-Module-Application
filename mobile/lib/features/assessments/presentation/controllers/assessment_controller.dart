@@ -71,23 +71,56 @@ enum AssessmentPhase {
   unavailable,
 }
 
+enum ExamSaveStatus { saved, scheduled, saving, unsaved, conflict }
+
 class AssessmentState {
   final AssessmentPhase phase;
   final AssessmentAttempt? attempt;
   final Map<int, int?> selectedAnswers;
+  final Map<int, Object?> examAnswers;
+  final ExamSaveStatus examSaveStatus;
   final ApiError? error;
 
   AssessmentState({
     this.phase = AssessmentPhase.idle,
     this.attempt,
     Map<int, int?> selectedAnswers = const {},
+    Map<int, Object?> examAnswers = const {},
+    this.examSaveStatus = ExamSaveStatus.saved,
     this.error,
-  }) : selectedAnswers = Map.unmodifiable(selectedAnswers);
+  }) : selectedAnswers = Map.unmodifiable(selectedAnswers),
+       examAnswers = Map.unmodifiable(examAnswers);
+
+  AssessmentState withExamAnswers(
+    Map<int, Object?> answers,
+    ExamSaveStatus status, {
+    ApiError? error,
+  }) => AssessmentState(
+    phase: phase,
+    attempt: attempt,
+    selectedAnswers: selectedAnswers,
+    examAnswers: answers,
+    examSaveStatus: status,
+    error: error,
+  );
+
+  bool get canEditExam =>
+      canSubmit && examSaveStatus != ExamSaveStatus.conflict;
+
+  bool get canSubmitSavedExam =>
+      canEditExam && examSaveStatus == ExamSaveStatus.saved;
+
+  bool isAnswered(AssessmentQuestion question) => attempt!.summary.revisedExam
+      ? hasExamAnswer(examAnswers[question.id])
+      : selectedAnswers[question.id] != null;
 
   bool get canSubmit =>
       phase == AssessmentPhase.ready &&
       attempt != null &&
       !attempt!.summary.isClosed &&
+      (!attempt!.summary.revisedExam ||
+          attempt!.summary.remainingAt(attempt!.estimatedServerNow()) !=
+              Duration.zero) &&
       const {'ASSIGNED', 'IN_PROGRESS'}.contains(attempt!.assignmentStatus);
 }
 
@@ -104,6 +137,8 @@ class AssessmentController extends Notifier<AssessmentState> {
   CancelToken _requests = CancelToken();
   Future<void>? _mutation;
   int? _requestedAttemptId;
+  Timer? _examAutosave;
+  int _editRevision = 0;
 
   AssessmentController(this.target);
 
@@ -135,6 +170,7 @@ class AssessmentController extends Notifier<AssessmentState> {
   }
 
   void _cancel() {
+    _examAutosave?.cancel();
     _generation++;
     _requests.cancel();
     _requests = CancelToken();
@@ -152,7 +188,10 @@ class AssessmentController extends Notifier<AssessmentState> {
 
   void _fail(ApiError error, int generation, {bool uncertain = false}) {
     if (!_current(generation)) return;
-    final denied = error.statusCode == 401 || error.statusCode == 403;
+    final denied =
+        error.statusCode == 401 ||
+        error.statusCode == 403 ||
+        (error.statusCode == 404 && state.attempt?.summary.revisedExam == true);
     state = AssessmentState(
       phase: denied
           ? AssessmentPhase.unavailable
@@ -161,6 +200,8 @@ class AssessmentController extends Notifier<AssessmentState> {
           : AssessmentPhase.failed,
       attempt: denied ? null : state.attempt,
       selectedAnswers: denied ? const {} : state.selectedAnswers,
+      examAnswers: denied ? const {} : state.examAnswers,
+      examSaveStatus: denied ? ExamSaveStatus.saved : state.examSaveStatus,
       error: error,
     );
   }
@@ -170,6 +211,9 @@ class AssessmentController extends Notifier<AssessmentState> {
     int generation, {
     int? attemptId,
     ApiError? error,
+    Map<int, Object?>? examAnswers,
+    ExamSaveStatus examSaveStatus = ExamSaveStatus.saved,
+    bool invalidateOverview = true,
   }) {
     if (!_current(generation)) return;
     if (result.assignmentId != target.assignmentId ||
@@ -185,9 +229,17 @@ class AssessmentController extends Notifier<AssessmentState> {
       phase: AssessmentPhase.ready,
       attempt: result,
       selectedAnswers: keepSelection ? state.selectedAnswers : const {},
+      examAnswers: result.summary.isClosed
+          ? const {}
+          : examAnswers ?? result.savedAnswers,
+      examSaveStatus: result.summary.isClosed
+          ? ExamSaveStatus.saved
+          : examSaveStatus,
       error: result.summary.isClosed ? null : error,
     );
-    ref.invalidate(assessmentOverviewProvider(target.assignmentId));
+    if (invalidateOverview || result.summary.isClosed) {
+      ref.invalidate(assessmentOverviewProvider(target.assignmentId));
+    }
     if (result.summary.isClosed) {
       ref.invalidate(assignmentDetailProvider(target.assignmentId));
       ref.invalidate(assignmentListProvider);
@@ -213,6 +265,10 @@ class AssessmentController extends Notifier<AssessmentState> {
       phase: phase,
       attempt: clearAttempt ? null : state.attempt,
       selectedAnswers: clearAttempt ? const {} : state.selectedAnswers,
+      examAnswers: clearAttempt ? const {} : state.examAnswers,
+      examSaveStatus: clearAttempt
+          ? ExamSaveStatus.saved
+          : state.examSaveStatus,
     );
     try {
       await operation(generation, _requests);
@@ -270,7 +326,7 @@ class AssessmentController extends Notifier<AssessmentState> {
   }
 
   void selectAnswer(int questionId, int? optionId) {
-    if (!state.canSubmit) return;
+    if (!state.canSubmit || state.attempt!.summary.revisedExam) return;
     final questions = state.attempt!.questions.where(
       (item) => item.id == questionId,
     );
@@ -286,6 +342,227 @@ class AssessmentController extends Notifier<AssessmentState> {
     );
   }
 
+  void editExamAnswer(int questionId, Object? answer) {
+    if (!state.canEditExam || !state.attempt!.summary.revisedExam) return;
+    final draft = {...state.examAnswers};
+    if (hasExamAnswer(answer)) {
+      draft[questionId] = answer is List<int>
+          ? List<int>.unmodifiable(answer)
+          : answer;
+    } else {
+      draft.remove(questionId);
+    }
+    _editRevision++;
+    state = state.withExamAnswers(
+      draft,
+      _mutation == null ? ExamSaveStatus.scheduled : ExamSaveStatus.saving,
+    );
+    _scheduleExamSave();
+  }
+
+  void _scheduleExamSave() {
+    _examAutosave?.cancel();
+    _examAutosave = Timer(const Duration(milliseconds: 450), () {
+      unawaited(saveExamNow());
+    });
+  }
+
+  bool _sameExamAnswers(Map<int, Object?> first, Map<int, Object?> second) {
+    if (first.length != second.length) return false;
+    return first.entries.every((entry) {
+      final other = second[entry.key];
+      final answer = entry.value;
+      if (answer is List<int> && other is List<int>) {
+        return answer.length == other.length &&
+            answer.toSet().containsAll(other);
+      }
+      return answer == other;
+    });
+  }
+
+  Future<void> saveExamNow() {
+    final currentMutation = _mutation;
+    if (currentMutation != null) return currentMutation;
+    final snapshot = state;
+    final attempt = snapshot.attempt;
+    if (!snapshot.canEditExam ||
+        attempt == null ||
+        !attempt.summary.revisedExam ||
+        snapshot.examSaveStatus == ExamSaveStatus.saved) {
+      return Future.value();
+    }
+    _examAutosave?.cancel();
+    final generation = _generation;
+    final editRevision = _editRevision;
+    final pending = ref.keepAlive();
+    final requests = _requests;
+    state = snapshot.withExamAnswers(
+      snapshot.examAnswers,
+      ExamSaveStatus.saving,
+    );
+    final work = _saveExamSnapshot(
+      attempt,
+      snapshot.examAnswers,
+      editRevision,
+      generation,
+      requests,
+    );
+    _mutation = work;
+    return work.whenComplete(() {
+      if (identical(_mutation, work)) _mutation = null;
+      if (_current(generation) &&
+          state.examSaveStatus == ExamSaveStatus.scheduled) {
+        _scheduleExamSave();
+      }
+      pending.close();
+    });
+  }
+
+  void _acceptExamSave(
+    AssessmentAttempt result,
+    AssessmentAttempt original,
+    int editRevision,
+    int generation,
+  ) {
+    final hasNewEdits = editRevision != _editRevision;
+    _accept(
+      result,
+      generation,
+      attemptId: original.summary.id,
+      examAnswers: hasNewEdits ? state.examAnswers : null,
+      examSaveStatus: hasNewEdits
+          ? ExamSaveStatus.scheduled
+          : ExamSaveStatus.saved,
+      invalidateOverview: false,
+    );
+  }
+
+  ApiError _examSaveConflict() => ApiError(
+    message: 'Newer answers were saved elsewhere. Reload the saved answers before continuing.',
+    code: 'exam_answer_conflict',
+    statusCode: 409,
+  );
+
+  Future<void> _saveExamSnapshot(
+    AssessmentAttempt attempt,
+    Map<int, Object?> snapshot,
+    int editRevision,
+    int generation,
+    CancelToken requests,
+  ) async {
+    try {
+      final result = await _repository.saveExamAnswers(
+        attempt.summary.id,
+        attempt.responseVersion!,
+        snapshot,
+        cancelToken: requests,
+      );
+      _acceptExamSave(result, attempt, editRevision, generation);
+    } catch (error) {
+      if (!_current(generation)) return;
+      var failure = _error(error);
+      if (failure.statusCode == 409 ||
+          failure.statusCode == 408 ||
+          const {
+            'timeout',
+            'network_failure',
+            'unexpected',
+          }.contains(failure.code) ||
+          (failure.statusCode ?? 0) >= 500) {
+        try {
+          final current = await _repository.getAttempt(
+            attempt.summary.id,
+            cancelToken: requests,
+          );
+          if (!_current(generation)) return;
+          if (current.summary.isClosed ||
+              _sameExamAnswers(current.savedAnswers, snapshot)) {
+            _acceptExamSave(current, attempt, editRevision, generation);
+            return;
+          }
+          if (current.responseVersion != attempt.responseVersion) {
+            state = state.withExamAnswers(
+              state.examAnswers,
+              ExamSaveStatus.conflict,
+              error: _examSaveConflict(),
+            );
+            return;
+          }
+        } catch (readError) {
+          if (!_current(generation)) return;
+          final readFailure = _error(readError);
+          if ([401, 403, 404].contains(readFailure.statusCode)) {
+            failure = readFailure;
+          }
+        }
+      }
+      if ([401, 403, 404].contains(failure.statusCode)) {
+        if (failure.statusCode == 404) {
+          state = AssessmentState(
+            phase: AssessmentPhase.unavailable,
+            error: failure,
+          );
+        } else {
+          _fail(failure, generation);
+        }
+        return;
+      }
+      state = state.withExamAnswers(
+        state.examAnswers,
+        ExamSaveStatus.unsaved,
+        error: failure,
+      );
+    }
+  }
+
+  Future<void> synchronizeExam({bool atDeadline = false}) async {
+    final attempt = state.attempt;
+    if (attempt == null || !attempt.summary.revisedExam || !ref.mounted) return;
+    final currentMutation = _mutation;
+    if (currentMutation != null) await currentMutation;
+    if (!ref.mounted || state.attempt?.summary.id != attempt.summary.id) return;
+    if (!atDeadline &&
+        const {
+          ExamSaveStatus.scheduled,
+          ExamSaveStatus.unsaved,
+        }.contains(state.examSaveStatus)) {
+      await saveExamNow();
+      return;
+    }
+    if (state.examSaveStatus == ExamSaveStatus.conflict && !atDeadline) return;
+    final source = state.attempt!;
+    final id = source.summary.id;
+    final local = state;
+    await _run(AssessmentPhase.reconciling, (generation, requests) async {
+      final result = await _repository.getAttempt(id, cancelToken: requests);
+      if (!_current(generation)) return;
+      final unsaved =
+          local.examSaveStatus != ExamSaveStatus.saved &&
+          !_sameExamAnswers(result.savedAnswers, local.examAnswers);
+      final conflict =
+          unsaved &&
+          (local.examSaveStatus == ExamSaveStatus.conflict ||
+              result.responseVersion != source.responseVersion);
+      _accept(
+        result,
+        generation,
+        attemptId: id,
+        examAnswers: unsaved ? local.examAnswers : null,
+        examSaveStatus: conflict
+            ? ExamSaveStatus.conflict
+            : unsaved
+            ? local.examSaveStatus
+            : ExamSaveStatus.saved,
+        error: conflict
+            ? _examSaveConflict()
+            : unsaved
+            ? local.error
+            : null,
+      );
+      if (state.examSaveStatus == ExamSaveStatus.scheduled) _scheduleExamSave();
+    });
+  }
+
   Future<void> _reconcile(
     int attemptId,
     int generation,
@@ -297,6 +574,8 @@ class AssessmentController extends Notifier<AssessmentState> {
       phase: AssessmentPhase.reconciling,
       attempt: state.attempt,
       selectedAnswers: state.selectedAnswers,
+      examAnswers: state.examAnswers,
+      examSaveStatus: state.examSaveStatus,
     );
     try {
       final result = await _repository.getAttempt(
@@ -322,15 +601,25 @@ class AssessmentController extends Notifier<AssessmentState> {
   Future<void> submit() {
     if (_mutation != null) return _mutation!;
     if (!state.canSubmit) return Future.value();
-    final attemptId = state.attempt!.summary.id;
+    final attempt = state.attempt!;
+    if (attempt.summary.revisedExam && !state.canSubmitSavedExam) {
+      return Future.value();
+    }
+    final attemptId = attempt.summary.id;
     final answers = Map<int, int?>.of(state.selectedAnswers);
     return _mutate(AssessmentPhase.submitting, (generation, requests) async {
       try {
-        final result = await _repository.submitAttempt(
-          attemptId,
-          answers,
-          cancelToken: requests,
-        );
+        final result = attempt.summary.revisedExam
+            ? await _repository.submitExam(
+                attemptId,
+                attempt.responseVersion!,
+                cancelToken: requests,
+              )
+            : await _repository.submitAttempt(
+                attemptId,
+                answers,
+                cancelToken: requests,
+              );
         if (!_current(generation)) return;
         if (!result.summary.isClosed) {
           throw ApiError(
@@ -367,6 +656,18 @@ class AssessmentController extends Notifier<AssessmentState> {
 
   /// Retries reads after an uncertain submission, never silently reposts answers.
   Future<void> retry() {
+    final attempt = state.attempt;
+    if (attempt?.summary.revisedExam == true) {
+      if (state.examSaveStatus == ExamSaveStatus.conflict) {
+        return loadAttempt(attempt!.summary.id);
+      }
+      if (!attempt!.summary.isClosed &&
+          attempt.summary.remainingAt(attempt.estimatedServerNow()) ==
+              Duration.zero) {
+        return synchronizeExam(atDeadline: true);
+      }
+      if (state.examSaveStatus == ExamSaveStatus.unsaved) return saveExamNow();
+    }
     final requested = _requestedAttemptId;
     if (requested != null && state.attempt?.summary.id != requested) {
       return loadAttempt(requested);

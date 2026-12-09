@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/presentation/components/custom_card.dart';
@@ -26,7 +27,9 @@ class AssessmentOverviewScreen extends ConsumerWidget {
     final provider = assessmentOverviewProvider(assignmentId);
     return Scaffold(
       appBar: AppBar(
-        title: Text(moduleId == null ? 'Assessments' : 'Module assessments'),
+        title: LocalizedText(
+          moduleId == null ? 'Assessments' : 'Module assessments',
+        ),
       ),
       body: ref
           .watch(provider)
@@ -58,10 +61,12 @@ class AssessmentOverviewScreen extends ConsumerWidget {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(16),
                   children: [
-                    const CinematicHero(
+                    CinematicHero(
                       eyebrow: 'Assessment center',
-                      title: 'Put your learning into practice.',
-                      subtitle: 'Review your requirements and attempts before you begin.',
+                      title: context.tr('Put your learning into practice.'),
+                      subtitle: context.tr(
+                        'Review your requirements and attempts before you begin.',
+                      ),
                       icon: Icons.quiz_outlined,
                     ),
                     const SizedBox(height: 24),
@@ -97,8 +102,17 @@ class _AssessmentCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final item = assessment;
+    final selectedLanguage = AppLocalizations.of(context).locale.languageCode;
+    final missingTranslation =
+        item.revisedExam &&
+        !item.availableContentLanguages.contains(selectedLanguage);
     final base = '/learning/assignments/$assignmentId/assessments/${item.id}';
-    final label = item.completed
+    final pendingReview = item.attempts.any(
+      (attempt) => attempt.status == AttemptStatus.pendingReview,
+    );
+    final label = pendingReview
+        ? 'Pending evaluation'
+        : item.completed
         ? 'Completed'
         : item.eligibility.canResume
         ? 'In progress'
@@ -155,7 +169,7 @@ class _AssessmentCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '${item.kind == AssessmentKind.quiz ? 'Module quiz' : 'Final assessment'} • ${item.isRequired ? 'Required' : 'Optional'}',
+            '${context.tr(item.kind == AssessmentKind.quiz ? 'Module quiz' : 'Final assessment')} • ${context.tr(item.isRequired ? 'Required' : 'Optional')}',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: colors.onSurfaceVariant,
             ),
@@ -171,14 +185,35 @@ class _AssessmentCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Passing score: ${item.passPercentage}%'),
+                Text(
+                  item.instructions.isNotEmpty
+                      ? item.instructions
+                      : item.revisedExam
+                      ? context.tr(
+                          'Answer every objective question correctly. Written responses may require manual evaluation.',
+                        )
+                      : context.tr('Passing score: {score}%', {
+                          'score': item.passPercentage,
+                        }),
+                ),
                 const SizedBox(height: 4),
                 Text(
-                  'Attempts remaining: ${item.attemptsRemaining} of ${item.maxAttempts}',
+                  context.tr('Attempts remaining: {remaining} of {total}', {
+                    'remaining': context.number(item.attemptsRemaining),
+                    'total': context.number(item.maxAttempts),
+                  }),
                 ),
                 if (item.timeLimitMinutes != null) ...[
                   const SizedBox(height: 4),
-                  Text('Time limit: ${item.timeLimitMinutes} minutes'),
+                  Text(
+                    context.tr('Time limit: {minutes} minutes', {
+                      'minutes': context.number(item.timeLimitMinutes!),
+                    }),
+                  ),
+                  if (item.revisedExam)
+                    const LocalizedText(
+                      'The timer keeps running when you leave. Only answers saved before the deadline are graded.',
+                    ),
                 ],
               ],
             ),
@@ -201,7 +236,17 @@ class _AssessmentCard extends StatelessWidget {
                 icon: Icons.block_outlined,
               ),
             ),
-          if (item.eligibility.canStart || item.eligibility.canResume) ...[
+          if (missingTranslation &&
+              !item.eligibility.canResume &&
+              item.eligibility.canStart)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: LocalizedText(
+                'Hindi is not available for this exam. Switch the app language to English in Profile to start it.',
+              ),
+            ),
+          if ((item.eligibility.canStart && !missingTranslation) ||
+              item.eligibility.canResume) ...[
             const SizedBox(height: 12),
             FilledButton.icon(
               style: FilledButton.styleFrom(
@@ -210,7 +255,7 @@ class _AssessmentCard extends StatelessWidget {
               icon: Icon(
                 item.eligibility.canResume ? Icons.play_arrow : Icons.edit_note,
               ),
-              label: Text(
+              label: LocalizedText(
                 item.eligibility.canResume
                     ? 'Resume assessment'
                     : 'Start assessment',
@@ -249,8 +294,12 @@ class _AssessmentCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                title: Text('Attempt ${attempt.attemptNumber}'),
-                subtitle: Text(attemptLabel(attempt)),
+                title: Text(
+                  context.tr('Attempt {number}', {
+                    'number': context.number(attempt.attemptNumber),
+                  }),
+                ),
+                subtitle: Text(context.tr(attemptLabel(attempt))),
                 trailing: const ExcludeSemantics(
                   child: Icon(Icons.chevron_right),
                 ),
@@ -266,7 +315,9 @@ class _AssessmentCard extends StatelessWidget {
 String attemptLabel(AssessmentAttemptSummary attempt) =>
     switch (attempt.status) {
       AttemptStatus.inProgress => 'In progress',
-      AttemptStatus.expired => 'Expired',
+      AttemptStatus.pendingReview => 'Pending evaluation',
+      AttemptStatus.expired =>
+        attempt.passed == true ? 'Passed at deadline' : 'Expired',
       AttemptStatus.abandoned => 'Abandoned',
       AttemptStatus.submitted =>
         attempt.passed == true ? 'Passed' : 'Not passed',

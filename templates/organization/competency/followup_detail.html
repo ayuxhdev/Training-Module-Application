@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Development follow-up" %} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <header class="page-header"><div class="page-header-main"><h1>{{ record.title }}</h1><p>{{ record.employee }}</p></div></header>
+  {% include "organization/competency/navigation.html" %}
+  <section class="org-panel" aria-labelledby="followup-heading">
+    <header class="org-panel-heading"><h2 id="followup-heading">{% translate "Development follow-up" %}</h2></header>
+    <dl class="org-profile">
+      <div><dt>{% translate "Objective" %}</dt><dd>{{ record.objective|linebreaksbr }}</dd></div>
+      <div><dt>{% translate "Reviewer" %}</dt><dd>{{ record.reviewer }}</dd></div>
+      <div><dt>{% translate "Review date" %}</dt><dd><time datetime="{{ record.scheduled_for }}">{{ record.scheduled_for }}</time></dd></div>
+      <div><dt>{% translate "Status" %}</dt><dd>{{ status_label }}</dd></div>
+      {% if record.competency %}<div><dt>{% translate "Competency" %}</dt><dd>{{ record.competency }}</dd></div>{% endif %}
+      {% if record.observations %}<div><dt>{% translate "Supporting observations" %}</dt><dd>{{ record.observations|linebreaksbr }}</dd></div>{% endif %}
+      {% if record.recommendation %}<div><dt>{% translate "Further development recommendations" %}</dt><dd>{{ record.recommendation|linebreaksbr }}</dd></div>{% endif %}
+    </dl>
+  </section>
+  {% if form %}
+  <section class="org-panel" aria-labelledby="followup-update-heading">
+    <header class="org-panel-heading"><h2 id="followup-update-heading">{% translate "Record the outcome" %}</h2></header>
+    <div class="org-panel-body">
+      <form method="post" class="form-stack org-form">
+        {% csrf_token %}
+        <div class="org-fields">{{ form.as_div }}</div>
+        <button type="submit" class="btn btn-primary">{% translate "Save" %}</button>
+      </form>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

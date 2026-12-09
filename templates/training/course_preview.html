@@ -1,0 +1,320 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% load static %}
+{% block title %}Preview: {{ training.catalog_title }} (v{{ version.version_number }}) | Garden's Need Training{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'training/builder.css' %}">
+
+<div class="preview-workspace">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
+    <ol class="breadcrumbs">
+      <li><a href="{% url 'training:training-list' %}">{% translate "Training" %}</a></li>
+      <li><a href="{% url 'training:training-detail' training.pk %}">{{ training.catalog_title }}</a></li>
+      <li><a href="{% url 'training:version-detail' version.pk %}">Version {{ version.version_number }}</a></li>
+      <li aria-current="page">Course Preview</li>
+    </ol>
+  </nav>
+
+  <div class="preview-mode-bar">
+    <div class="preview-mode-tabs" role="navigation" aria-label="Preview modes">
+      <a class="btn btn-secondary"
+         href="{% url 'training:builder-preview' version.pk %}?mode=learner"
+         {% if preview_mode != 'author' %}aria-current="page"{% endif %}>
+        Learner Preview
+      </a>
+      {% if can_author_preview %}
+        <a class="btn btn-secondary"
+           href="{% url 'training:builder-preview' version.pk %}?mode=author"
+           {% if preview_mode == 'author' %}aria-current="page"{% endif %}>
+          Author Review Preview
+        </a>
+      {% endif %}
+    </div>
+
+    <div>
+      {% if preview_mode == 'author' %}
+        <span class="status-badge status-badge--info">Author Review Preview</span>
+      {% else %}
+        <span class="status-badge status-badge--success">Learner Preview — Answers Hidden</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <header class="preview-hero">
+    <div class="preview-hero-copy">
+      <p class="preview-hero-eyebrow">{{ training.code }}{% if category %} · {{ category }}{% endif %}</p>
+      <h1>{{ training.catalog_title }}</h1>
+      <p class="preview-hero-subtitle">{{ version.title }} · Version {{ version.version_number }}</p>
+      <div class="preview-hero-badges">
+        {% include "components/status_badge.html" with status=version.status label=version.get_status_display %}
+        <span class="status-badge status-badge--neutral">{{ delivery_type_label }}</span>
+        <span class="status-badge status-badge--info">{{ modules|length }} module{{ modules|length|pluralize }} · {{ lesson_count }} lesson{{ lesson_count|pluralize }}</span>
+      </div>
+    </div>
+
+    <div class="preview-hero-actions">
+      {% if version.status == 'DRAFT' %}
+        <a class="btn btn-secondary" href="{% url 'training:builder-version' version.pk %}">Back to Builder</a>
+        {% if can_publish_draft %}
+          <form method="post" action="{% url 'training:builder-publish' version.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">Publish Version</button>
+          </form>
+        {% endif %}
+      {% else %}
+        {% if can_clone_to_draft %}
+          <form method="post" action="{% url 'training:builder-version-clone' version.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">Clone to New Draft</button>
+          </form>
+        {% endif %}
+        <a class="btn btn-secondary" href="{% url 'training:version-detail' version.pk %}">Version Details</a>
+      {% endif %}
+    </div>
+  </header>
+
+  {% for banner in status_banners %}
+    <div class="builder-banner builder-banner--{% if banner.level == 'warning' %}warning{% elif banner.level == 'info' %}info{% else %}info{% endif %}" role="status">
+      <p><strong>{{ banner.title }}:</strong> {{ banner.message }}</p>
+    </div>
+  {% endfor %}
+
+  <section class="preview-panel" aria-labelledby="preview-overview-heading">
+    <header class="preview-panel-heading">
+      <h2 id="preview-overview-heading">Course Overview</h2>
+      <span class="muted">Read-only simulation — no learning progress or video sessions are recorded</span>
+    </header>
+    <div class="preview-panel-body">
+      {% if version.description %}
+        <div>
+          <h3>Version Description</h3>
+          <p class="preview-lesson-body">{{ version.description }}</p>
+        </div>
+      {% elif training.description %}
+        <div>
+          <h3>Course Description</h3>
+          <p class="preview-lesson-body">{{ training.description }}</p>
+        </div>
+      {% endif %}
+
+      {% if version.learning_objectives %}
+        <div>
+          <h3>Learning Objectives</h3>
+          <div class="preview-lesson-body">{{ version.learning_objectives|linebreaks }}</div>
+        </div>
+      {% endif %}
+
+      {% if target_job_roles %}
+        <div>
+          <h3>Target Job Roles</h3>
+          <div class="preview-hero-badges">
+            {% for role in target_job_roles %}
+              <span class="status-badge status-badge--neutral">{{ role.name }} ({{ role.code }})</span>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      {% if version.uses_physical_delivery %}
+        <section aria-labelledby="physical-delivery-preview-heading">
+          <h3 id="physical-delivery-preview-heading">{% translate "In-person training" %}</h3>
+          {% if physical_delivery_notes %}
+            <p>{{ physical_delivery_notes|linebreaksbr }}</p>
+          {% endif %}
+          <dl class="detail-list">
+            <div><dt>{% translate "Attendance" %}</dt><dd>{% if attendance_required %}{% translate "Required" %}{% else %}Not required{% endif %}</dd></div>
+            {% if practical_evaluation_criteria or practical_maximum_marks or practical_passing_marks %}
+              <div><dt>Practical evaluation criteria</dt><dd>{{ practical_evaluation_criteria|linebreaksbr }}</dd></div>
+              <div><dt>{% translate "Maximum marks" %}</dt><dd>{{ practical_maximum_marks|default_if_none:"?" }}</dd></div>
+              <div><dt>Passing marks</dt><dd>{{ practical_passing_marks|default_if_none:"?" }}</dd></div>
+            {% endif %}
+          </dl>
+        </section>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if version.uses_digital_delivery %}
+  <section class="preview-panel" aria-labelledby="preview-curriculum-heading">
+    <header class="preview-panel-heading">
+      <h2 id="preview-curriculum-heading">Curriculum ({{ modules|length }} module{{ modules|length|pluralize }})</h2>
+    </header>
+    <div class="preview-panel-body">
+      {% if modules %}
+        <ol class="preview-module-list">
+          {% for mod in modules %}
+            <li class="preview-panel">
+              <header class="preview-panel-heading">
+                <h3>Module {{ mod.position }}: {{ mod.title }}</h3>
+                <span class="muted">{{ mod.lessons|length }} lesson{{ mod.lessons|length|pluralize }}</span>
+              </header>
+              <div class="preview-panel-body">
+                {% if mod.description %}
+                  <p class="muted" style="margin: 0;">{{ mod.description }}</p>
+                {% endif %}
+
+                {% if mod.lessons %}
+                  <ol class="preview-lesson-list">
+                    {% for lesson in mod.lessons %}
+                      <li class="preview-lesson-card">
+                        <div class="preview-lesson-meta">
+                          <strong>Lesson {{ lesson.position }}: {{ lesson.title }}</strong>
+                          {% include "components/status_badge.html" with status=lesson.content_type label=lesson.content_type %}
+                          <span>{% if lesson.is_required %}{% translate "Required" %}{% else %}{% translate "Optional" %}{% endif %}</span>
+                        </div>
+
+                        {% if lesson.content_type == 'VIDEO' %}
+                          <p class="muted" style="margin: 0;">
+                            {% if lesson.has_video %}
+                              Video attached{% if lesson.video_duration_seconds %} ({{ lesson.video_duration_seconds }} seconds){% endif %}
+                            {% else %}
+                              Video upload pending
+                            {% endif %}
+                            · Minimum watched coverage required: {{ lesson.minimum_watch_percent }}%
+                          </p>
+                        {% else %}
+                          <div class="preview-lesson-body">{{ lesson.body|linebreaks }}</div>
+                        {% endif %}
+                      </li>
+                    {% endfor %}
+                  </ol>
+                {% else %}
+                  <p class="muted" style="margin: 0;">No lessons in this module yet.</p>
+                {% endif %}
+
+                {% if mod.quiz %}
+                  <div class="preview-lesson-card">
+                    <div class="preview-lesson-meta">
+                      <strong>Module Quiz: {{ mod.quiz.title }}</strong>
+                      <span>Pass threshold: {{ mod.quiz.pass_percentage }}%</span>
+                      <span>Max attempts: {{ mod.quiz.max_attempts }}</span>
+                      {% if mod.quiz.time_limit_minutes %}<span>Time limit: {{ mod.quiz.time_limit_minutes }} min</span>{% endif %}
+                      <span>{% if mod.quiz.is_required %}{% translate "Required" %}{% else %}{% translate "Optional" %}{% endif %}</span>
+                    </div>
+                    {% if mod.quiz.questions %}
+                      <ol class="preview-question-list">
+                        {% for q in mod.quiz.questions %}
+                          <li class="preview-question-card">
+                            <div class="preview-question-meta">
+                              <strong>Q{{ q.position }}</strong>
+                              <span>{{ q.question_type_label|default:q.question_type }}</span>
+                              <span>{{ q.points }} pt{{ q.points|pluralize }}</span>
+                            </div>
+                            <p style="margin: 0; font-weight: 600;">{{ q.prompt }}</p>
+                            {% if q.options %}
+                              <ul class="preview-option-list">
+                                {% if preview_mode == 'author' %}
+                                  {% for opt in q.options %}
+                                    <li class="preview-option-item{% if opt.is_correct %} is-correct-author{% endif %}">
+                                      <span>{{ opt.text }}</span>
+                                      {% if opt.is_correct %}<span class="status-badge status-badge--success">Correct Answer</span>{% endif %}
+                                    </li>
+                                  {% endfor %}
+                                {% else %}
+                                  {% for opt in q.options %}
+                                    <li class="preview-option-item">
+                                      <span>{{ opt.text }}</span>
+                                    </li>
+                                  {% endfor %}
+                                {% endif %}
+                              </ul>
+                            {% endif %}
+                            {% if preview_mode == 'author' and q.explanation %}
+                              <div class="preview-explanation-box">
+                                <strong>Author explanation:</strong> {{ q.explanation }}
+                              </div>
+                            {% endif %}
+                          </li>
+                        {% endfor %}
+                      </ol>
+                    {% endif %}
+                  </div>
+                {% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="muted" style="margin: 0;">No modules have been added to this version yet.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="preview-panel" aria-labelledby="preview-final-heading">
+    <header class="preview-panel-heading">
+      <h2 id="preview-final-heading">Final Assessment</h2>
+      {% if final_assessment %}
+        <span class="muted">{{ final_assessment.questions|length }} question{{ final_assessment.questions|length|pluralize }}</span>
+      {% endif %}
+    </header>
+    <div class="preview-panel-body">
+      {% if final_assessment %}
+        <dl class="detail-list">
+          <div><dt>{% translate "Title" %}</dt><dd>{{ final_assessment.title }}</dd></div>
+          <div><dt>{% translate "Pass threshold" %}</dt><dd>{{ final_assessment.pass_percentage }}%</dd></div>
+          <div><dt>{% translate "Attempt limit" %}</dt><dd>{{ final_assessment.max_attempts }}</dd></div>
+          <div><dt>{% translate "Time limit" %}</dt><dd>{% if final_assessment.time_limit_minutes %}{{ final_assessment.time_limit_minutes }} minutes{% else %}Untimed{% endif %}</dd></div>
+        </dl>
+
+        {% if version.revised_final or version.status == 'DRAFT' %}
+          <p>All objective answers must be correct. Each attempt has its own question and option order.</p>
+        {% endif %}
+
+        {% if final_assessment.questions %}
+          <ol class="preview-question-list">
+            {% for q in final_assessment.questions %}
+              <li class="preview-question-card">
+                <div class="preview-question-meta">
+                  <strong>Question {{ q.position }}</strong>
+                  <span>{{ q.question_type_label|default:q.question_type }}</span>
+                  <span>{{ q.points }} pt{{ q.points|pluralize }}</span>
+                  {% if q.code %}<span>Code: {{ q.code }}</span>{% endif %}
+                </div>
+                <p style="margin: 0; font-weight: 600;">{{ q.prompt }}</p>
+                {% if q.question_type == 'BEHAVIORAL' %}
+                  <p class="muted">Written response for review. This response does not affect the score.</p>
+                {% elif q.question_type == 'DESCRIPTIVE' %}
+                  <p class="muted">Written response graded by an authorized evaluator.</p>
+                  {% if preview_mode == 'author' %}
+                    <p><strong>Private criteria:</strong> {{ q.evaluation_criteria|linebreaksbr }}</p>
+                    <p><strong>Minimum passing points:</strong> {{ q.minimum_passing_points|default_if_none:"Not set" }}</p>
+                  {% endif %}
+                {% endif %}
+                {% if q.options %}
+                  <ul class="preview-option-list">
+                    {% if preview_mode == 'author' %}
+                      {% for opt in q.options %}
+                        <li class="preview-option-item{% if opt.is_correct %} is-correct-author{% endif %}">
+                          <span>{{ opt.text }}</span>
+                          {% if opt.is_correct %}<span class="status-badge status-badge--success">Correct Answer</span>{% endif %}
+                        </li>
+                      {% endfor %}
+                    {% else %}
+                      {% for opt in q.options %}
+                        <li class="preview-option-item">
+                          <span>{{ opt.text }}</span>
+                        </li>
+                      {% endfor %}
+                    {% endif %}
+                  </ul>
+                {% endif %}
+                {% if preview_mode == 'author' and q.explanation %}
+                  <div class="preview-explanation-box">
+                    <strong>Author explanation:</strong> {{ q.explanation }}
+                  </div>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ol>
+        {% else %}
+          <p class="muted" style="margin: 0;">No questions added to the Final Assessment yet.</p>
+        {% endif %}
+      {% else %}
+        <p class="muted" style="margin: 0;">Final assessment has not been configured yet.</p>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:training_app/core/errors/api_error.dart';
+import 'package:training_app/core/localization/language_controller.dart';
 import 'package:training_app/core/network/dio_client.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
 import 'package:training_app/core/presentation/screens/workspace_screen.dart';
@@ -11,6 +12,8 @@ import 'package:training_app/core/router/app_router.dart';
 import 'package:training_app/core/theme/app_theme.dart';
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:training_app/features/dashboard/domain/models/dashboard_data.dart';
+import 'package:training_app/features/dashboard/presentation/controllers/dashboard_controller.dart';
 import 'package:training_app/features/management/data/repositories/management_repository.dart';
 import 'package:training_app/features/management/domain/models/management_models.dart';
 import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
@@ -31,6 +34,11 @@ class MockDio extends Mock implements Dio {}
 class ZeroUnread extends NotificationUnreadController {
   @override
   Future<int?> build() async => 0;
+}
+
+class EnglishLanguageController extends LanguageController {
+  @override
+  LanguageState build() => const LanguageState(language: 'en');
 }
 
 Map<String, dynamic> sampleAssignmentReportItemJson({
@@ -1078,7 +1086,26 @@ void main() {
           overrides: [
             authControllerProvider.overrideWith(() => auth),
             managementRepositoryProvider.overrideWithValue(mockRepo),
+            dashboardDataProvider.overrideWith(
+              (_) async => DashboardData(
+                metrics: DashboardMetrics(
+                  total: 0,
+                  assigned: 0,
+                  inProgress: 0,
+                  completed: 0,
+                  cancelled: 0,
+                  overdue: 0,
+                  completionPercent: 0,
+                  certificatesCount: 0,
+                ),
+                actionRequired: [],
+                recentCertificates: [],
+              ),
+            ),
             notificationUnreadCountProvider.overrideWith(ZeroUnread.new),
+            languageControllerProvider.overrideWith(
+              EnglishLanguageController.new,
+            ),
           ],
         );
         addTearDown(container.dispose);
@@ -1113,7 +1140,26 @@ void main() {
           overrides: [
             authControllerProvider.overrideWith(() => auth),
             managementRepositoryProvider.overrideWithValue(mockRepo),
+            dashboardDataProvider.overrideWith(
+              (_) async => DashboardData(
+                metrics: DashboardMetrics(
+                  total: 0,
+                  assigned: 0,
+                  inProgress: 0,
+                  completed: 0,
+                  cancelled: 0,
+                  overdue: 0,
+                  completionPercent: 0,
+                  certificatesCount: 0,
+                ),
+                actionRequired: [],
+                recentCertificates: [],
+              ),
+            ),
             notificationUnreadCountProvider.overrideWith(ZeroUnread.new),
+            languageControllerProvider.overrideWith(
+              EnglishLanguageController.new,
+            ),
           ],
         );
         addTearDown(container.dispose);
@@ -1151,7 +1197,26 @@ void main() {
           overrides: [
             authControllerProvider.overrideWith(() => auth),
             managementRepositoryProvider.overrideWithValue(mockRepo),
+            dashboardDataProvider.overrideWith(
+              (_) async => DashboardData(
+                metrics: DashboardMetrics(
+                  total: 0,
+                  assigned: 0,
+                  inProgress: 0,
+                  completed: 0,
+                  cancelled: 0,
+                  overdue: 0,
+                  completionPercent: 0,
+                  certificatesCount: 0,
+                ),
+                actionRequired: [],
+                recentCertificates: [],
+              ),
+            ),
             notificationUnreadCountProvider.overrideWith(ZeroUnread.new),
+            languageControllerProvider.overrideWith(
+              EnglishLanguageController.new,
+            ),
           ],
         );
         addTearDown(container.dispose);
@@ -1186,7 +1251,26 @@ void main() {
           overrides: [
             authControllerProvider.overrideWith(() => auth),
             managementRepositoryProvider.overrideWithValue(mockRepo),
+            dashboardDataProvider.overrideWith(
+              (_) async => DashboardData(
+                metrics: DashboardMetrics(
+                  total: 0,
+                  assigned: 0,
+                  inProgress: 0,
+                  completed: 0,
+                  cancelled: 0,
+                  overdue: 0,
+                  completionPercent: 0,
+                  certificatesCount: 0,
+                ),
+                actionRequired: [],
+                recentCertificates: [],
+              ),
+            ),
             notificationUnreadCountProvider.overrideWith(ZeroUnread.new),
+            languageControllerProvider.overrideWith(
+              EnglishLanguageController.new,
+            ),
           ],
         );
         addTearDown(container.dispose);
@@ -1226,7 +1310,26 @@ void main() {
           overrides: [
             authControllerProvider.overrideWith(() => auth),
             managementRepositoryProvider.overrideWithValue(mockRepo),
+            dashboardDataProvider.overrideWith(
+              (_) async => DashboardData(
+                metrics: DashboardMetrics(
+                  total: 0,
+                  assigned: 0,
+                  inProgress: 0,
+                  completed: 0,
+                  cancelled: 0,
+                  overdue: 0,
+                  completionPercent: 0,
+                  certificatesCount: 0,
+                ),
+                actionRequired: [],
+                recentCertificates: [],
+              ),
+            ),
             notificationUnreadCountProvider.overrideWith(ZeroUnread.new),
+            languageControllerProvider.overrideWith(
+              EnglishLanguageController.new,
+            ),
           ],
         );
         addTearDown(container.dispose);
@@ -1268,7 +1371,26 @@ void main() {
           overrides: [
             authControllerProvider.overrideWith(() => auth),
             managementRepositoryProvider.overrideWithValue(mockRepo),
+            dashboardDataProvider.overrideWith(
+              (_) async => DashboardData(
+                metrics: DashboardMetrics(
+                  total: 0,
+                  assigned: 0,
+                  inProgress: 0,
+                  completed: 0,
+                  cancelled: 0,
+                  overdue: 0,
+                  completionPercent: 0,
+                  certificatesCount: 0,
+                ),
+                actionRequired: [],
+                recentCertificates: [],
+              ),
+            ),
             notificationUnreadCountProvider.overrideWith(ZeroUnread.new),
+            languageControllerProvider.overrideWith(
+              EnglishLanguageController.new,
+            ),
           ],
         );
         addTearDown(container.dispose);

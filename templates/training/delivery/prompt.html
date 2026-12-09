@@ -1,0 +1,1 @@
+{% load i18n %}{% get_current_language as language %}{% if language == 'hi' and question.prompt_hi %}{{ question.prompt_hi }}{% else %}{{ question.prompt }}{% endif %}

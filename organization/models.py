@@ -1,10 +1,27 @@
+from datetime import date
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 
 from config.model_utils import TimestampedModel, protect_delete, require
+
+# Import the separate performance models for Django app discovery.
+from . import performance_models  # noqa: F401
+
+
+def validate_birth_date(value):
+    if value > timezone.localdate():
+        raise ValidationError("Date of birth cannot be in the future.")
+
+
+def validate_award_year(value):
+    if value > timezone.localdate().year:
+        raise ValidationError("Award year cannot be in the future.")
 
 
 class Department(TimestampedModel):
@@ -36,6 +53,12 @@ class JobRole(TimestampedModel):
 class Employee(TimestampedModel):
     employee_code = models.CharField(max_length=30, unique=True)
     display_name = models.CharField(max_length=150)
+    designation = models.CharField(max_length=150, blank=True, default="", db_default="")
+    date_of_birth = models.DateField(null=True, blank=True, validators=[validate_birth_date])
+    personal_email = models.EmailField(blank=True, default="", db_default="")
+    personal_phone = models.CharField(max_length=40, blank=True, default="", db_default="")
+    # Reserved for a future private storage key. No upload or URL handling.
+    photo_key = models.CharField(max_length=255, blank=True, default="", db_default="", editable=False)
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
                                null=True, blank=True, related_name="employee")
     department = models.ForeignKey(Department, on_delete=models.PROTECT, related_name="employees")
@@ -48,6 +71,12 @@ class Employee(TimestampedModel):
     deactivation_reason = models.TextField(blank=True)
 
     class Meta:
+        permissions = [
+            ("view_employee_private_profile", "Can view private employee profile fields"),
+            ("change_employee_private_profile", "Can change private employee profile fields"),
+            ("view_company_employee_directory", "Can view company-wide employee directory"),
+            ("view_organization_chart", "Can view visual organization chart"),
+        ]
         constraints = [
             # MySQL CHECK expressions cannot reference the auto-increment PK.
             # Self-reporting and longer cycles are validated in clean().
@@ -57,6 +86,15 @@ class Employee(TimestampedModel):
         ]
         indexes = [models.Index(fields=["department", "is_active"], name="employee_dept_active_idx"),
                    models.Index(fields=["job_role", "is_active"], name="employee_role_active_idx")]
+
+    @property
+    def age(self):
+        if self.date_of_birth is None:
+            return None
+        birthday = self.date_of_birth
+        today = timezone.localdate()
+        anniversary_pending = (today.month, today.day) < (birthday.month, birthday.day)
+        return today.year - birthday.year - anniversary_pending
 
     def clean(self):
         super().clean()
@@ -94,3 +132,75 @@ class Employee(TimestampedModel):
 
     def __str__(self):
         return f"{self.employee_code} - {self.display_name}"
+
+
+class EmployeeQualification(TimestampedModel):
+    class Kind(models.TextChoices):
+        EDUCATION = "EDUCATION", "Education"
+        PROFESSIONAL = "PROFESSIONAL", "Professional qualification"
+
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name="qualifications")
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    title = models.CharField(max_length=150)
+    institution = models.CharField(max_length=150, blank=True)
+    year_awarded = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(9999), validate_award_year],
+    )
+
+    class Meta:
+        ordering = ["kind", "-year_awarded", "pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(kind__in=("EDUCATION", "PROFESSIONAL")),
+                name="employee_qualification_kind",
+            ),
+            models.CheckConstraint(
+                condition=Q(year_awarded__isnull=True) | Q(year_awarded__range=(1, 9999)),
+                name="employee_qualification_year",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        self.require_unchanged(self.original(), ["employee_id"])
+        if isinstance(self.title, str) and not self.title.strip():
+            raise ValidationError({"title": "Enter a qualification title."})
+
+
+class EmployeeExperience(TimestampedModel):
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name="experiences")
+    employer = models.CharField(max_length=150)
+    job_title = models.CharField(max_length=150)
+    started_on = models.DateField()
+    ended_on = models.DateField(null=True, blank=True)
+    description = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-started_on", "pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(ended_on__isnull=True) | Q(ended_on__gte=F("started_on")),
+                name="employee_experience_date_order",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        self.require_unchanged(self.original(), ["employee_id"])
+        errors = {}
+        if isinstance(self.employer, str) and not self.employer.strip():
+            errors["employer"] = "Enter an employer name."
+        if isinstance(self.job_title, str) and not self.job_title.strip():
+            errors["job_title"] = "Enter a job title."
+        if (
+            isinstance(self.started_on, date)
+            and isinstance(self.ended_on, date)
+            and self.ended_on < self.started_on
+        ):
+            errors["ended_on"] = "End date must be on or after the start date."
+        if errors:
+            raise ValidationError(errors)
+
+
+# Register employee development extensions with the existing application.
+from . import competency_models, development_models  # noqa: E402, F401

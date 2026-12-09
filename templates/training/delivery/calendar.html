@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Training calendar" %}{% endblock %}
+{% block content %}
+<div class="catalog-workspace">
+  <header class="page-header"><h1>{% translate "Training calendar" %}</h1></header>
+  <section class="catalog-panel">
+    <div class="catalog-panel-body">
+      <form method="get" class="form-stack">
+        <div class="catalog-grid">{{ form.as_div }}</div>
+        <button class="btn btn-primary" type="submit">{% translate "Apply filters" %}</button>
+      </form>
+    </div>
+  </section>
+  {% if truncated %}<p role="status">{% translate "More events match this range. Narrow your dates or filters to see them." %}</p>{% endif %}
+  {% if weeks %}
+  <section class="catalog-panel">
+    <div class="table-scroll catalog-table-scroll" role="region" aria-label="{% translate 'Monthly training calendar' %}" tabindex="0">
+      <table class="catalog-table">
+        <caption>{{ month|date:"F Y" }}</caption>
+        <thead>
+          <tr>{% for day in weeks.0 %}<th scope="col">{{ day.date|date:"l" }}</th>{% endfor %}</tr>
+        </thead>
+        <tbody>
+          {% for week in weeks %}
+            <tr>{% for day in week %}
+              <td>
+                {% if day.in_month %}
+                  <time datetime="{{ day.date|date:'Y-m-d' }}" aria-label="{{ day.date|date:'DATE_FORMAT' }}">{{ day.date|date:"j" }}</time>
+                  {% if day.events %}<ul>{% for event in day.events %}<li>{% include "training/delivery/event.html" %}</li>{% endfor %}</ul>{% endif %}
+                {% endif %}
+              </td>
+            {% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% elif events %}
+  <section class="catalog-panel">
+    <div class="catalog-panel-body">
+      <h2>{% translate "Agenda" %}</h2>
+      <ul>{% for event in events %}<li>
+        {% if event.datetime %}<time datetime="{{ event.starts_at }}">{{ event.date|date:"DATETIME_FORMAT" }}</time>{% else %}<time datetime="{{ event.starts_at }}">{{ event.date|date:"DATE_FORMAT" }}</time>{% endif %}
+        {% include "training/delivery/event.html" %}
+      </li>{% endfor %}</ul>
+    </div>
+  </section>
+  {% endif %}
+  {% if not events and not form.errors %}<p class="empty-state">{% translate "No training activities match these filters." %}</p>{% endif %}
+</div>
+{% endblock %}

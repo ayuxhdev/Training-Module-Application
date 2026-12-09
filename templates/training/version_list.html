@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}{{ training.catalog_title }} | Training versions | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
-  <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li><a href="{% url 'training:training-list' %}">Training</a></li><li><a href="{% url 'training:training-detail' training.pk %}">{{ training.catalog_title }}</a></li><li>Versions</li></ol></nav>
+  <nav aria-label="{% translate 'Breadcrumb' %}"><ol class="breadcrumbs"><li><a href="{% url 'training:training-list' %}">{% translate "Training" %}</a></li><li><a href="{% url 'training:training-detail' training.pk %}">{{ training.catalog_title }}</a></li><li>Versions</li></ol></nav>
   <header class="page-header">
     <div class="page-header-main"><h1>Versions of {{ training.catalog_title }}</h1><p class="muted">Draft, published and retired versions</p></div>
     {% if perms.training.add_trainingversion %}<a class="btn btn-primary" href="{% url 'training:version-create' training.pk %}">Add version</a>{% endif %}

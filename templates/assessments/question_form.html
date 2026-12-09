@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{% if form.instance.pk %}Edit question metadata | {{ form.instance.code }}{% else %}Add question{% endif %} | Garden's Need Training{% endblock %}
+{% load i18n %}
+{% block title %}{% if form.instance.pk %}Edit question metadata | {{ form.instance.code }}{% else %}{% translate "Add question" %}{% endif %} | Garden's Need Training{% endblock %}
 {% block content %}
 <style>
   .question-workspace { display: grid; gap: var(--space-4); min-width: 0; }
@@ -11,21 +12,21 @@
 </style>
 
 <div class="question-workspace">
-  <nav aria-label="Breadcrumb">
+  <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
-      <li>{% if perms.assessments.view_question %}<a href="{% url 'assessments:question-list' %}">Question bank</a>{% else %}Question bank{% endif %}</li>
+      <li>{% if perms.assessments.view_question %}<a href="{% url 'assessments:question-list' %}">{% translate "Question bank" %}</a>{% else %}{% translate "Question bank" %}{% endif %}</li>
       {% if form.instance.pk %}
         <li>{% if perms.assessments.view_question %}<a href="{% url 'assessments:question-detail' form.instance.pk %}">{{ form.instance.code }}</a>{% else %}{{ form.instance.code }}{% endif %}</li>
-        <li aria-current="page">Edit</li>
+        <li aria-current="page">{% translate "Edit" %}</li>
       {% else %}
-        <li aria-current="page">Add question</li>
+        <li aria-current="page">{% translate "Add question" %}</li>
       {% endif %}
     </ol>
   </nav>
 
   <header class="page-heading question-header">
     <div>
-      <h1>{% if form.instance.pk %}Edit question metadata{% else %}Add question{% endif %}</h1>
+      <h1>{% if form.instance.pk %}Edit question metadata{% else %}{% translate "Add question" %}{% endif %}</h1>
       <p>Configure question bank code, topic classification, and active status.</p>
     </div>
   </header>
@@ -41,8 +42,8 @@
       </div>
 
       <div class="action-list question-form-actions">
-        <button type="submit" class="btn btn-primary">Save</button>
-        <a class="btn btn-secondary" href="{% if perms.assessments.view_question %}{% if form.instance.pk %}{% url 'assessments:question-detail' form.instance.pk %}{% else %}{% url 'assessments:question-list' %}{% endif %}{% else %}{% url 'reports:dashboard' %}{% endif %}">Cancel</a>
+        <button type="submit" class="btn btn-primary">{% translate "Save" %}</button>
+        <a class="btn btn-secondary" href="{% if perms.assessments.view_question %}{% if form.instance.pk %}{% url 'assessments:question-detail' form.instance.pk %}{% else %}{% url 'assessments:question-list' %}{% endif %}{% else %}{% url 'reports:dashboard' %}{% endif %}">{% translate "Cancel" %}</a>
       </div>
     </form>
   </section>

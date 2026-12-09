@@ -2,6 +2,7 @@
 
 from django.core.exceptions import ValidationError
 from django.db import models, router, transaction
+from django.db.models.base import ModelState
 
 
 class ValidatedQuerySet(models.QuerySet):
@@ -90,3 +91,9 @@ def require(condition, message):
 
 def protect_delete(message):
     raise ValidationError(message)
+
+
+def is_unsaved_model(instance):
+    """Return True for an unpersisted Django ORM model instance."""
+    state = getattr(instance, "_state", None)
+    return isinstance(state, ModelState) and (bool(state.adding) or state.db is None)

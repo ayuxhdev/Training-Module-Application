@@ -47,12 +47,23 @@ class AssignmentReportCsvDownload {
     required this.itemCount,
   });
 
-  static const _header =
+  static const _assignmentHeader =
       'Employee,Department,Job role,Training,Version,Assigned,Deadline,Status,Overdue,Completed,Certificate';
+  static const _departmentHeader =
+      'Department code,Department name,Department active,Current active headcount,Total assignments (historical dept),Assigned,In progress,Completed,Cancelled,Overdue,Eligible assignments,Completion percent';
 
   factory AssignmentReportCsvDownload.fromResponse(
     Response<List<int>> response,
-  ) {
+  ) => _fromResponse(response, expectedHeader: _assignmentHeader);
+
+  factory AssignmentReportCsvDownload.fromDepartmentSummaryResponse(
+    Response<List<int>> response,
+  ) => _fromResponse(response, expectedHeader: _departmentHeader);
+
+  static AssignmentReportCsvDownload _fromResponse(
+    Response<List<int>> response, {
+    required String expectedHeader,
+  }) {
     final types = response.headers[Headers.contentTypeHeader];
     final contentType = types != null && types.length == 1
         ? types.single.toLowerCase()
@@ -69,9 +80,9 @@ class AssignmentReportCsvDownload {
     }
     var csv = utf8.decode(bytes);
     if (csv.startsWith('\uFEFF')) csv = csv.substring(1);
-    if (csv != _header &&
-        !csv.startsWith('$_header\r\n') &&
-        !csv.startsWith('$_header\n')) {
+    if (csv != expectedHeader &&
+        !csv.startsWith('$expectedHeader\r\n') &&
+        !csv.startsWith('$expectedHeader\n')) {
       throw const FormatException('The CSV report header is invalid.');
     }
     final dispositions = response.headers['content-disposition'];
@@ -203,6 +214,7 @@ class ManagementRepository {
     int? page,
     int? pageSize,
     Map<String, dynamic>? additionalQueryParameters,
+    Map<String, dynamic>? headers,
     CancelToken? cancelToken,
   }) async {
     if (page != null && page <= 0) throw ArgumentError.value(page, 'page');
@@ -218,6 +230,7 @@ class ManagementRepository {
       final response = await apiClient.dio.get(
         '/management/$path',
         queryParameters: query.isEmpty ? null : query,
+        options: headers == null ? null : Options(headers: headers),
         cancelToken: cancelToken,
       );
       if (cancelToken?.cancelError case final error?) throw error;
@@ -227,11 +240,56 @@ class ManagementRepository {
     }
   }
 
-  Future<ManagementDashboard> dashboard({CancelToken? cancelToken}) => _get(
-    'dashboard/',
-    ManagementDashboard.fromJson,
-    cancelToken: cancelToken,
-  );
+  Future<ManagementDashboard> dashboard({
+    DashboardPeriodQuery? periodQuery,
+    CancelToken? cancelToken,
+  }) {
+    final params =
+        periodQuery != null && !periodQuery.isDefault
+            ? periodQuery.toQueryParameters()
+            : null;
+    return _get(
+      'dashboard/',
+      ManagementDashboard.fromJson,
+      additionalQueryParameters: params,
+      cancelToken: cancelToken,
+    );
+  }
+
+  Future<DepartmentSummaryPage> departmentSummary({
+    DashboardPeriodQuery? periodQuery,
+    CancelToken? cancelToken,
+  }) {
+    final params =
+        periodQuery != null && !periodQuery.isDefault
+            ? periodQuery.toQueryParameters()
+            : null;
+    return _get(
+      'reports/departments/',
+      DepartmentSummaryPage.fromJson,
+      additionalQueryParameters: params,
+      cancelToken: cancelToken,
+    );
+  }
+
+  Future<OrganizationChartData> organizationChart({
+    OrganizationChartQuery? query,
+    CancelToken? cancelToken,
+  }) {
+    final params = <String, dynamic>{};
+    if (query?.departmentId != null && query!.departmentId! > 0) {
+      params['department'] = query.departmentId;
+    }
+    if (query?.includeInactive == true) {
+      params['include_inactive'] = true;
+    }
+    return _get(
+      'org-chart/',
+      OrganizationChartData.fromJson,
+      additionalQueryParameters: params.isEmpty ? null : params,
+      cancelToken: cancelToken,
+    );
+  }
 
   Future<ManagementPage<DirectoryEmployee>> employees({
     int page = 1,
@@ -2254,6 +2312,7 @@ class ManagementRepository {
     return _get(
       'certificates/$certificateId/',
       ManagedCertificateDetail.fromJson,
+      headers: const {'X-GN-Certificate-Version': '1'},
       cancelToken: cancelToken,
     );
   }
@@ -2340,7 +2399,102 @@ class ManagementRepository {
       parameters[entry.key] = id;
     }
     if (query.overdueOnly == true) parameters['overdue_only'] = true;
+    if (query.hasPeriodFilter) {
+      if (query.dateBasis.isNotEmpty) {
+        parameters['date_basis'] = query.dateBasis;
+      }
+      if (query.period != null && query.period!.isNotEmpty) {
+        parameters['period'] = query.period;
+      }
+      if (query.dateFrom != null && query.dateFrom!.isNotEmpty) {
+        parameters['date_from'] = query.dateFrom;
+      }
+      if (query.dateTo != null && query.dateTo!.isNotEmpty) {
+        parameters['date_to'] = query.dateTo;
+      }
+    }
     return parameters;
+  }
+
+  Future<AssignmentReportCsvDownload> downloadDepartmentSummaryCsv({
+    DashboardPeriodQuery? periodQuery,
+    CancelToken? cancelToken,
+  }) async {
+    final requests = CancelToken();
+    var pending = true;
+    cancelToken?.whenCancel.then((error) {
+      if (pending) requests.cancel(error);
+    });
+    try {
+      if (cancelToken?.cancelError case final cancelled?) throw cancelled;
+      final params =
+          periodQuery != null && !periodQuery.isDefault
+              ? periodQuery.toQueryParameters()
+              : null;
+      final response = await apiClient.dio
+          .get<List<int>>(
+            '/management/reports/departments/export/',
+            queryParameters: params,
+            cancelToken: requests,
+            options: Options(
+              responseType: ResponseType.bytes,
+              headers: {'Accept': 'text/csv, application/json'},
+              receiveTimeout: const Duration(seconds: 60),
+            ),
+          )
+          .timeout(
+            const Duration(minutes: 2),
+            onTimeout: () {
+              requests.cancel('Summary download deadline exceeded.');
+              throw ApiError.timeout();
+            },
+          );
+      if (cancelToken?.cancelError case final cancelled?) throw cancelled;
+      return AssignmentReportCsvDownload.fromDepartmentSummaryResponse(
+        response,
+      );
+    } catch (error) {
+      if (error is DioException) {
+        if (CancelToken.isCancel(error)) rethrow;
+        if (error.error is ApiError) {
+          throw apiClient.mapExceptionToApiError(error);
+        }
+        final status = error.response?.statusCode;
+        if (status != null) {
+          try {
+            final body = error.response?.data;
+            final decoded = body is List<int>
+                ? jsonDecode(utf8.decode(body))
+                : body;
+            if (decoded is Map<String, dynamic> && status < 500) {
+              throw ApiError.fromBackend(status, decoded);
+            }
+          } on FormatException {
+            // Fall through to status messages below.
+          }
+          throw ApiError(
+            message: status == 401
+                ? 'Your session has ended. Sign in again to continue.'
+                : status == 403
+                ? 'You do not have permission to export this report.'
+                : status == 400
+                ? 'The period filters are invalid. Review them and try again.'
+                : 'The report could not be downloaded. Please try again later.',
+            statusCode: status,
+          );
+        }
+      }
+      if (error is FormatException) {
+        throw ApiError(
+          message:
+              'The server did not return a valid CSV report. Please try again.',
+          code: 'invalid_response',
+        );
+      }
+      throw apiClient.mapExceptionToApiError(error);
+    } finally {
+      pending = false;
+    }
   }
 
   Future<AssignmentReportCsvDownload> downloadAssignmentReportCsv({

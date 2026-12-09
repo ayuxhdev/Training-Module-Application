@@ -25,11 +25,17 @@ class AssessmentRepository {
     CancelToken? cancelToken,
   }) async {
     try {
+      final options = Options(headers: const {'X-GN-Exam-Version': '1'});
       final response = data == null
-          ? await apiClient.dio.get(path, cancelToken: cancelToken)
+          ? await apiClient.dio.get(
+              path,
+              options: options,
+              cancelToken: cancelToken,
+            )
           : await apiClient.dio.post(
               path,
               data: data,
+              options: options,
               cancelToken: cancelToken,
             );
       return parse(response.data as Map<String, dynamic>);
@@ -75,6 +81,40 @@ class AssessmentRepository {
     return _request(
       '/assessment-attempts/$attemptId/',
       AssessmentAttempt.fromJson,
+      cancelToken: cancelToken,
+    );
+  }
+
+  Future<AssessmentAttempt> saveExamAnswers(
+    int attemptId,
+    int revision,
+    Map<int, Object?> answers, {
+    CancelToken? cancelToken,
+  }) {
+    _id(attemptId);
+    return _request(
+      '/assessment-attempts/$attemptId/answers/',
+      AssessmentAttempt.fromJson,
+      data: {
+        'revision': revision,
+        'answers': {
+          for (final entry in answers.entries) '${entry.key}': entry.value,
+        },
+      },
+      cancelToken: cancelToken,
+    );
+  }
+
+  Future<AssessmentAttempt> submitExam(
+    int attemptId,
+    int revision, {
+    CancelToken? cancelToken,
+  }) {
+    _id(attemptId);
+    return _request(
+      '/assessment-attempts/$attemptId/submit/',
+      AssessmentAttempt.fromJson,
+      data: {'revision': revision},
       cancelToken: cancelToken,
     );
   }

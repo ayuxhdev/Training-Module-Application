@@ -11,7 +11,7 @@ from assessments.models import Assessment, AssessmentAttempt, AssessmentQuestion
 from audit.models import AuditLog
 from certifications.models import Certificate
 from certifications.services import issue_completed_assignment_certificate
-from config.model_test_utils import CurriculumTestCase
+from config.model_test_utils import CurriculumTestCase, save_historical_publication
 from organization.models import Employee
 from training.models import Lesson, LessonProgress, Module, TrainingAssignment, VideoWatchSession
 
@@ -146,7 +146,7 @@ class ReplayPolicyChecks:
         final = Assessment.objects.create(training_version=version, kind="FINAL", title="Final")
         AssessmentQuestion.objects.create(assessment=final, question_revision=self.revision, position=1, points=2)
         version.status, version.published_at, version.published_by = "PUBLISHED", self.now, self.user
-        version.save()
+        save_historical_publication(version)
         assignment = TrainingAssignment.objects.create(
             employee=self.employee, training_version=version, department_at_assignment=self.department,
             job_role_at_assignment=self.role, assigned_by=self.user, assigned_at=self.now,

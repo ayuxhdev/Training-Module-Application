@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
@@ -182,9 +183,9 @@ class _OrganizationListScreenState
         isExpanded: true,
         decoration: const InputDecoration(labelText: 'Active status'),
         items: const [
-          DropdownMenuItem(value: 'all', child: Text('All employees')),
-          DropdownMenuItem(value: 'active', child: Text('Active')),
-          DropdownMenuItem(value: 'inactive', child: Text('Inactive')),
+          DropdownMenuItem(value: 'all', child: LocalizedText('All employees')),
+          DropdownMenuItem(value: 'active', child: LocalizedText('Active')),
+          DropdownMenuItem(value: 'inactive', child: LocalizedText('Inactive')),
         ],
         onChanged: (value) {
           if (value != null) {
@@ -199,7 +200,7 @@ class _OrganizationListScreenState
           child: TextButton.icon(
             onPressed: _clearDirectoryFilters,
             icon: const Icon(Icons.filter_alt_off_outlined),
-            label: const Text('Clear filters'),
+            label: const LocalizedText('Clear filters'),
           ),
         ),
       ],
@@ -266,7 +267,7 @@ class _OrganizationListScreenState
         action: _hasEmployeeFilters
             ? TextButton(
                 onPressed: _clearDirectoryFilters,
-                child: const Text('Clear filters'),
+                child: const LocalizedText('Clear filters'),
               )
             : null,
       ),
@@ -304,12 +305,12 @@ class _OrganizationListScreenState
         TextButton.icon(
           onPressed: _page > 1 ? () => setState(() => _page--) : null,
           icon: const Icon(Icons.chevron_left),
-          label: const Text('Previous page'),
+          label: const LocalizedText('Previous page'),
         ),
         TextButton.icon(
           onPressed: page.hasMore ? () => setState(() => _page++) : null,
           icon: const Icon(Icons.chevron_right),
-          label: const Text('Next page'),
+          label: const LocalizedText('Next page'),
         ),
       ],
     ),
@@ -342,7 +343,7 @@ class _OrganizationListScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Employees'),
+        title: const LocalizedText('Employees'),
         actions: [
           if (canCreateEmployee(auth.identity))
             IconButton(
@@ -442,12 +443,12 @@ class _OrganizationListScreenState
         TextButton.icon(
           onPressed: _page > 1 ? () => setState(() => _page--) : null,
           icon: const Icon(Icons.chevron_left),
-          label: const Text('Previous page'),
+          label: const LocalizedText('Previous page'),
         ),
         TextButton.icon(
           onPressed: page.hasMore ? () => setState(() => _page++) : null,
           icon: const Icon(Icons.chevron_right),
-          label: const Text('Next page'),
+          label: const LocalizedText('Next page'),
         ),
       ],
     ),
@@ -692,14 +693,16 @@ class DirectoryEmployeeScreen extends ConsumerWidget {
               }
             },
             icon: const Icon(Icons.school_outlined),
-            label: const Text('Assign training'),
+            label: const LocalizedText('Assign training'),
           ),
         ],
         if (canViewEmployeeAssignments(
           auth.identity,
-          isCurrentEmployee: isCurrentEmployee ||
+          isCurrentEmployee:
+              isCurrentEmployee ||
               (auth.identity.employee != null &&
-                  auth.identity.employee!.employeeCode == employee.employeeCode),
+                  auth.identity.employee!.employeeCode ==
+                      employee.employeeCode),
         )) ...[
           const SizedBox(height: 24),
           EmployeeAssignmentsSection(employeeId: employeeId),

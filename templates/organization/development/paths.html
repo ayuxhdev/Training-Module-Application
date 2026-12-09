@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Learning paths" %} | Garden's Need Training{% endblock %}
+{% block content %}
+<div class="org-workspace management-workspace">
+  <header class="page-header">
+    <div class="page-header-main"><h1>{% translate "Learning paths" %}</h1></div>
+    <div class="page-header-actions">
+      {% if perms.organization.configure_learning_paths %}<a class="btn btn-primary" href="{% url 'development:path-create' %}">{% translate "New learning path" %}</a>{% endif %}
+    </div>
+  </header>
+  {% include "organization/development/navigation.html" %}
+  <section class="org-panel" aria-label="{% translate "Learning paths" %}">
+    <div class="org-panel-body">
+      {% if page_obj.object_list %}
+        <div class="table-scroll" role="region" aria-label="{% translate "Learning paths" %}" tabindex="0">
+          <table class="org-table">
+            <thead><tr><th scope="col">{% translate "Learning path" %}</th><th scope="col">{% translate "Status" %}</th></tr></thead>
+            <tbody>
+              {% for item in page_obj %}
+                <tr><th scope="row"><a href="{% url 'development:path-detail' item.pk %}">{% get_current_language as language %}{% if language == "hi" and item.title_hi %}{{ item.title_hi }}{% else %}{{ item.title }}{% endif %}</a></th><td>{{ item.get_status_display }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include "organization/development/pagination.html" %}
+      {% else %}
+        <p class="empty-state">{% translate "No learning paths are available." %}</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

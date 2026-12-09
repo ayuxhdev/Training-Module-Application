@@ -287,7 +287,8 @@ class NotificationWebsitePresentationTests(SimpleTestCase):
         self.assertIn("Assignment unavailable with your current access.", html)
         self.assertIn('action="/notifications/1/read/"', html)
         self.assertNotIn('action="/notifications/2/read/"', html)
-        self.assertEqual(html.count('method="post"'), 2)
+        self.assertIn('action="/accounts/language/"', html)
+        self.assertEqual(html.count('method="post"'), 3)
 
     def test_bell_uses_an_owned_unread_aggregate_not_history(self):
         request = self.request()
@@ -588,7 +589,7 @@ class NotificationWebsiteDatabaseTests(CurriculumTestCase):
         self.assertEqual(queries.assignment_link_ids(self.employee_user, self.employee, [self.owned]), set())
         self.client.force_login(self.employee_user)
         self.assertEqual(self.client.get(reverse("notifications:inbox")).status_code, 403)
-        self.assertEqual(self.client.get(reverse("training:assignment-detail", args=[self.assignment.pk])).status_code, 403)
+        self.assertEqual(self.client.get(reverse("training:assignment-detail", args=[self.assignment.pk])).status_code, 404)
 
     def test_unlinked_trainer_and_supervisor_cannot_open_notification_inbox(self):
         for role in ("Trainer", "Supervisor"):

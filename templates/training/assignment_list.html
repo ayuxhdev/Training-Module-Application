@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{% if personal_assignments %}My assignments{% elif shell_role == "manager" %}Team assignments{% elif shell_role == "employee" %}My assignments{% else %}Training assignments{% endif %} | Garden's Need Training{% endblock %}
+{% load i18n %}
+{% block title %}{% if personal_assignments %}My assignments{% elif shell_role == "manager" %}{% translate "Team assignments" %}{% elif shell_role == "employee" %}My assignments{% else %}Training assignments{% endif %} | Garden's Need Training{% endblock %}
 {% block content %}
 <style>
   .assignment-catalog-table {
@@ -60,7 +61,7 @@
 <div class="catalog-workspace">
   <header class="page-header">
     <div class="page-header-main">
-      <h1>{% if personal_assignments %}My assignments{% elif shell_role == 'manager' %}Team assignments{% elif shell_role == 'employee' %}My assignments{% else %}Training assignments{% endif %}</h1>
+      <h1>{% if personal_assignments %}My assignments{% elif shell_role == 'manager' %}{% translate "Team assignments" %}{% elif shell_role == 'employee' %}My assignments{% else %}Training assignments{% endif %}</h1>
       <p class="muted">
         {% if personal_assignments %}Your assigned training, deadlines and completion dates.
         {% elif shell_role == 'manager' %}Training assigned within your authorized team scope.
@@ -72,7 +73,7 @@
       <nav class="catalog-actions" aria-label="Assignment management">
         <a class="btn btn-primary" href="{% url 'training:assignment-create' %}">Assign to one employee</a>
         {% if perms.training.add_trainingassignment %}
-          <a class="btn btn-secondary" href="{% url 'training:role-assignment-create' %}">Assign by job role</a>
+          <a class="btn btn-secondary" href="{% url 'training:role-assignment-create' %}">{% translate "Assign by job role" %}</a>
           <a class="btn btn-secondary" href="{% url 'training:role-requirement-list' %}">Job-role requirements</a>
         {% endif %}
       </nav>
@@ -89,12 +90,12 @@
       <table class="catalog-table assignment-catalog-table">
         <thead>
           <tr>
-            {% if not personal_assignments and shell_role != 'employee' %}<th scope="col" class="col-employee">Employee</th>{% endif %}
-            <th scope="col" class="col-training">Training</th>
-            <th scope="col" class="col-status">Status</th>
-            <th scope="col" class="col-date">Assigned</th>
-            <th scope="col" class="col-date">Deadline</th>
-            <th scope="col" class="col-date">Completed</th>
+            {% if not personal_assignments and shell_role != 'employee' %}<th scope="col" class="col-employee">{% translate "Employee" %}</th>{% endif %}
+            <th scope="col" class="col-training">{% translate "Training" %}</th>
+            <th scope="col" class="col-status">{% translate "Status" %}</th>
+            <th scope="col" class="col-date">{% translate "Assigned" %}</th>
+            <th scope="col" class="col-date">{% translate "Deadline" %}</th>
+            <th scope="col" class="col-date">{% translate "Completed" %}</th>
             <th scope="col" class="col-actions">Details</th>
           </tr>
         </thead>
@@ -120,20 +121,20 @@
             {% endif %}
             <td class="col-status">
               <span class="status-badge status-{{ assignment.status|lower }}">{{ assignment.get_status_display }}</span>
-              {% if assignment.is_overdue %}<span class="status-badge status-overdue">Overdue</span>{% endif %}
+              {% if assignment.is_overdue %}<span class="status-badge status-overdue">{% translate "Overdue" %}</span>{% endif %}
             </td>
             <td class="col-date"><time datetime="{{ assignment.assigned_at|date:'c' }}">{{ assignment.assigned_at|date:"M j, Y" }}</time></td>
             <td class="col-date{% if assignment.is_overdue %} due-overdue{% endif %}">
-              {% if assignment.due_at %}<time datetime="{{ assignment.due_at|date:'c' }}">{{ assignment.due_at|date:"M j, Y" }}</time>{% else %}<span class="muted">No deadline</span>{% endif %}
+              {% if assignment.due_at %}<time datetime="{{ assignment.due_at|date:'c' }}">{{ assignment.due_at|date:"M j, Y" }}</time>{% else %}<span class="muted">{% translate "No deadline" %}</span>{% endif %}
             </td>
             <td class="col-date">
               {% if assignment.completed_at %}<time datetime="{{ assignment.completed_at|date:'c' }}">{{ assignment.completed_at|date:"M j, Y" }}</time>
-              {% elif assignment.status == 'CANCELLED' %}<span class="muted">Not completed</span>
-              {% elif assignment.status == 'ASSIGNED' %}<span class="muted">Not started</span>
-              {% elif assignment.status == 'IN_PROGRESS' %}<span class="muted">In progress</span>
+              {% elif assignment.status == 'CANCELLED' %}<span class="muted">{% translate "Not completed" %}</span>
+              {% elif assignment.status == 'ASSIGNED' %}<span class="muted">{% translate "Not started" %}</span>
+              {% elif assignment.status == 'IN_PROGRESS' %}<span class="muted">{% translate "In progress" %}</span>
               {% else %}<span class="muted">No completion date</span>{% endif %}
             </td>
-            <td class="catalog-table-actions col-actions"><a class="btn btn-secondary" href="{% url 'training:assignment-detail' assignment.pk %}" aria-label="View assignment: {{ assignment.training_version.training.catalog_title }}{% if not personal_assignments and shell_role != 'employee' %} for {{ assignment.employee.display_name }}{% endif %}">View</a></td>
+            <td class="catalog-table-actions col-actions"><a class="btn btn-secondary" href="{% url 'training:assignment-detail' assignment.pk %}" aria-label="View assignment: {{ assignment.training_version.training.catalog_title }}{% if not personal_assignments and shell_role != 'employee' %} for {{ assignment.employee.display_name }}{% endif %}">{% translate "View" %}</a></td>
           </tr>
         {% empty %}
           <tr>

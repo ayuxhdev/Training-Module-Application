@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/errors/api_error.dart';
@@ -91,11 +92,11 @@ class _EmployeeCreationFormScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep editing'),
+            child: const LocalizedText('Keep editing'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Discard'),
+            child: const LocalizedText('Discard'),
           ),
         ],
       ),
@@ -248,7 +249,7 @@ class _EmployeeCreationFormScreenState
         if (!didPop && !_isSaving) _leave();
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Add employee')),
+        appBar: AppBar(title: const LocalizedText('Add employee')),
         body: SafeArea(
           child: !permitted
               ? const _CreationNotice(
@@ -403,7 +404,7 @@ class _EmployeeCreationFormScreenState
           items: [
             const DropdownMenuItem(
               value: _noManager,
-              child: Text('No reporting manager'),
+              child: LocalizedText('No reporting manager'),
             ),
             ...choices.reportingManagers.map(
               (employee) => DropdownMenuItem(
@@ -442,7 +443,7 @@ class _EmployeeCreationFormScreenState
             ),
             OutlinedButton(
               onPressed: _isSaving ? null : _leave,
-              child: const Text('Cancel'),
+              child: const LocalizedText('Cancel'),
             ),
           ],
         ),
@@ -486,7 +487,7 @@ class _CreationNotice extends StatelessWidget {
             ),
           ),
           if (onRetry != null)
-            TextButton(onPressed: onRetry, child: const Text('Retry')),
+            TextButton(onPressed: onRetry, child: const LocalizedText('Retry')),
         ],
       ),
     );
