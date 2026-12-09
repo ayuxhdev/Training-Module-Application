@@ -32,6 +32,7 @@ from .queries import (
     can_view_company_aggregate_reports,
     can_view_hr_dashboard,
     can_view_md_dashboard,
+    can_view_operational_reports,
     dashboard_mode,
     dashboard_role,
     detailed_assignment_queryset_for_user,
@@ -812,3 +813,93 @@ class P04PermissionContractUnitTests(SimpleTestCase):
             }))
         self.assertNotIn(reverse("reports:md-dashboard"), hr_html)
         self.assertIn(reverse("reports:hr-dashboard"), hr_html)
+
+    def test_unsaved_orm_actors_fail_closed_across_reporting_org_chart_permissions_and_shell(self):
+        from config.context_processors import _can_view_certificates, shell_navigation
+        from organization.org_chart import can_view_inactive_chart_nodes
+        from training.permissions import assignable_employees, can_assign_company_training, can_assign_team_training
+        from .queries import (
+            can_export_assignment_reports,
+            can_export_company_aggregate_reports,
+            can_export_departmental_summary,
+            can_view_departmental_summary,
+            can_view_detailed_assignment_reports,
+            can_view_operational_reports,
+            is_eligible_actor,
+            is_manager_reporter,
+            report_employee_scope,
+        )
+
+        User = get_user_model()
+        unsaved_plain = User(pk=901, username="unsaved-plain", is_active=True, is_superuser=True)
+        unsaved_plain.has_perm = Mock(return_value=True)
+        unsaved_cached_emp = User(pk=902, username="unsaved-cached-emp", is_active=True, is_superuser=True)
+        unsaved_cached_emp.has_perm = Mock(return_value=True)
+        unsaved_cached_emp._meta.get_field("employee").set_cached_value(
+            unsaved_cached_emp, SimpleNamespace(is_active=True),
+        )
+
+        for actor in (unsaved_plain, unsaved_cached_emp):
+            with self.subTest(actor=actor.username):
+                self.assertFalse(is_eligible_actor(actor))
+                self.assertFalse(can_view_company_aggregate_reports(actor))
+                self.assertFalse(can_view_operational_reports(actor))
+                self.assertFalse(can_view_md_dashboard(actor))
+                self.assertFalse(can_view_hr_dashboard(actor))
+                self.assertFalse(can_export_company_aggregate_reports(actor))
+                self.assertFalse(is_manager_reporter(actor))
+                self.assertFalse(can_view_detailed_assignment_reports(actor))
+                self.assertFalse(can_export_assignment_reports(actor))
+                self.assertFalse(can_view_departmental_summary(actor))
+                self.assertFalse(can_export_departmental_summary(actor))
+                self.assertIsNone(dashboard_role(actor))
+                self.assertIsNone(dashboard_mode(actor))
+                self.assertEqual(list(report_employee_scope(actor)), [])
+                self.assertEqual(list(assignment_queryset_for_user(actor)), [])
+                self.assertEqual(list(detailed_assignment_queryset_for_user(actor)), [])
+
+                self.assertFalse(can_view_organization_chart(actor))
+                self.assertFalse(can_view_inactive_chart_nodes(actor))
+                with self.assertRaises(PermissionDenied):
+                    org_chart_scope_kind(actor)
+
+                self.assertFalse(can_assign_company_training(actor))
+                self.assertFalse(can_assign_team_training(actor))
+                self.assertEqual(list(assignable_employees(actor)), [])
+
+                self.assertFalse(_can_view_certificates(actor))
+                req = RequestFactory().get("/")
+                req.user = actor
+                nav = shell_navigation(req)
+                self.assertIsNone(nav["shell_role"])
+                self.assertIsNone(nav["shell_dashboard_mode"])
+                for key, value in nav.items():
+                    if key.startswith("shell_can_"):
+                        self.assertFalse(value, key)
+
+    def test_persisted_orm_actor_still_enforces_inactive_employee_eligibility(self):
+        from .queries import is_eligible_actor
+
+        User = get_user_model()
+        persisted = User(pk=903, username="persisted-split-actor", is_active=True, is_superuser=True)
+        persisted._state.adding = False
+        persisted._state.db = "default"
+        persisted._meta.get_field("employee").set_cached_value(persisted, None)
+        persisted.has_perm = Mock(return_value=True)
+
+        with patch("organization.models.Employee.objects.filter") as emp_filter:
+            emp_filter.return_value.exists.return_value = True
+            self.assertFalse(is_eligible_actor(persisted))
+            self.assertFalse(can_view_company_aggregate_reports(persisted))
+            self.assertFalse(can_view_organization_chart(persisted))
+            self.assertEqual(emp_filter.call_count, 3)
+            for call_args, call_kwargs in emp_filter.call_args_list:
+                self.assertEqual((call_args, call_kwargs), ((), {"user_id": 903, "is_active": False}))
+
+        with patch("organization.models.Employee.objects.filter") as emp_filter:
+            emp_filter.return_value.exists.return_value = False
+            self.assertTrue(can_view_operational_reports(persisted))
+            self.assertTrue(can_view_organization_chart(persisted))
+            self.assertEqual(emp_filter.call_count, 2)
+            for call_args, call_kwargs in emp_filter.call_args_list:
+                self.assertEqual((call_args, call_kwargs), ((), {"user_id": 903, "is_active": False}))

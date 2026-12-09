@@ -287,7 +287,8 @@ class NotificationWebsitePresentationTests(SimpleTestCase):
         self.assertIn("Assignment unavailable with your current access.", html)
         self.assertIn('action="/notifications/1/read/"', html)
         self.assertNotIn('action="/notifications/2/read/"', html)
-        self.assertEqual(html.count('method="post"'), 2)
+        self.assertIn('action="/accounts/language/"', html)
+        self.assertEqual(html.count('method="post"'), 3)
 
     def test_bell_uses_an_owned_unread_aggregate_not_history(self):
         request = self.request()

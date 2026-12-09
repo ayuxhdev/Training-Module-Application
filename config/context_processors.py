@@ -1,3 +1,4 @@
+from config.model_utils import is_unsaved_model
 from reports.queries import (
     can_view_company_aggregate_reports,
     can_view_departmental_summary,
@@ -10,6 +11,15 @@ from reports.queries import (
 from organization.models import Employee
 from organization.org_chart import can_view_organization_chart
 from training.permissions import can_assign_company_training, can_assign_team_training
+
+
+def _can_view_certificates(user):
+    if is_unsaved_model(user):
+        return False
+    return bool(
+        user.has_perm("certifications.view_certificate")
+        or Employee.objects.filter(user=user, is_active=True).exists()
+    )
 
 
 def shell_navigation(request):
@@ -35,10 +45,7 @@ def shell_navigation(request):
         return {
             "shell_role": role,
             "shell_dashboard_mode": role,
-            "shell_can_view_certificates": (
-                user.has_perm("certifications.view_certificate")
-                or Employee.objects.filter(user=user, is_active=True).exists()
-            ),
+            "shell_can_view_certificates": _can_view_certificates(user),
             "shell_can_view_assignments": False,
             "shell_can_view_assignment_report": False,
             "shell_can_view_departmental_summary": False,
@@ -49,10 +56,7 @@ def shell_navigation(request):
     return {
         "shell_role": role,
         "shell_dashboard_mode": dashboard_mode(user),
-        "shell_can_view_certificates": (
-            user.has_perm("certifications.view_certificate")
-            or Employee.objects.filter(user=user, is_active=True).exists()
-        ),
+        "shell_can_view_certificates": _can_view_certificates(user),
         "shell_can_view_assignments": (
             can_assign_company_training(user) or can_assign_team_training(user)
         ),

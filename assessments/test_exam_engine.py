@@ -101,19 +101,47 @@ class ExamFixtures:
 
 class RevisedExamPublicationTests(ExamFixtures, TestCase):
     def test_optional_final_draft_cannot_publish_until_final_is_required(self):
-        with self.assertRaisesMessage(ValidationError, "The final assessment must be required."):
-            self.prepare_exam(final_required=False)
-        self.version.refresh_from_db()
-        self.assertEqual(self.version.status, TrainingVersion.Status.DRAFT)
-        self.assertFalse(self.version.revised_final)
-        self.assessment.refresh_from_db()
-        self.assertFalse(self.assessment.is_required)
-        self.assessment.is_required = True
-        self.assessment.save()
-        self.version.status = TrainingVersion.Status.PUBLISHED
-        self.version.published_at = timezone.now()
-        self.version.published_by = self.author
-        self.version.save()
+        # Wrap in atomic so failed optional-FINAL fixture creation rolls back before preparing v1.
+        with transaction.atomic():
+            with self.assertRaisesMessage(ValidationError, "assessment_kind_scope"):
+                self.prepare_exam(final_required=False)
+            transaction.set_rollback(True)
+        self.assertFalse(Assessment.objects.filter(kind=Assessment.Kind.FINAL, is_required=False).exists())
+
+        self.prepare_exam(final_required=True)
+        draft = TrainingVersion.objects.create(
+            training=self.version.training, title="Draft v2", version_number=2, created_by=self.author,
+        )
+        draft_module = Module.objects.create(training_version=draft, title="Draft module", position=1)
+        Lesson.objects.create(
+            module=draft_module, title="Draft text", position=1,
+            content_type=Lesson.ContentType.TEXT, body="Read carefully.",
+        )
+        optional_final = Assessment(
+            training_version=draft, kind=Assessment.Kind.FINAL, title="Draft Exam",
+            time_limit_minutes=10, max_attempts=3, pass_percentage=Decimal("100"),
+            shuffle_questions=True, shuffle_options=True, is_required=False,
+        )
+        with self.assertRaisesMessage(ValidationError, "assessment_kind_scope"):
+            optional_final.validate_for_publication(advanced=True)
+        draft.refresh_from_db()
+        self.assertEqual(draft.status, TrainingVersion.Status.DRAFT)
+
+        draft_final = Assessment.objects.create(
+            training_version=draft, kind=Assessment.Kind.FINAL, title="Draft Exam",
+            time_limit_minutes=10, max_attempts=3, pass_percentage=Decimal("100"),
+            shuffle_questions=True, shuffle_options=True, is_required=True,
+        )
+        AssessmentQuestion.objects.create(
+            assessment=draft_final, question_revision=self.objective.question_revision, position=1,
+        )
+        draft.status = TrainingVersion.Status.PUBLISHED
+        draft.published_at = timezone.now()
+        draft.published_by = self.author
+        draft.save()
+        draft.refresh_from_db()
+        self.assertEqual(draft.status, TrainingVersion.Status.PUBLISHED)
+        self.assertTrue(draft.revised_final)
         self.version.refresh_from_db()
         self.assertEqual(self.version.status, TrainingVersion.Status.PUBLISHED)
         self.assertTrue(self.version.revised_final)

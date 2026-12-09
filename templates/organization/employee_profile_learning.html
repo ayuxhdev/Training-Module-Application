@@ -2,7 +2,7 @@
 {% if learning.can_view_assignments or shell_can_view_assignments or shell_can_view_assignment_report or shell_can_view_certificates or shell_can_view_assignments is None and shell_role and shell_role != 'employee' %}
   <section class="org-panel" aria-labelledby="employee-training-nav-heading">
     <header class="org-panel-heading">
-      <h2 id="employee-training-nav-heading">{% translate "Training & assignments" %}</h2>
+      <h2 id="employee-training-nav-heading">{% translate "Training & assignments" as training_assignments_heading %}{{ training_assignments_heading|force_escape }}</h2>
       {% if learning.can_view_assignments %}<p>Most recent {{ learning.limit }} assignments</p>{% endif %}
     </header>
     <div class="org-panel-body">

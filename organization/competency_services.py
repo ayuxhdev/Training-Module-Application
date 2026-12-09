@@ -238,7 +238,7 @@ def _training_rating_snapshot(assignment, competency_id):
     )
     entries = list(rows)
     require(bool(entries), _("Configure a rating target for this competency and the assignment job role."))
-    name, scale, scale_name, expected, expected_label, _, _ = entries[0]
+    name, scale, scale_name, expected, expected_label, _rating_value, _rating_label = entries[0]
     return {
         "competency_name_snapshot": name,
         "scale_id": scale,

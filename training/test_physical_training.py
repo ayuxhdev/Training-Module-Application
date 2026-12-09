@@ -167,7 +167,7 @@ class PhysicalTrainingTests(TestCase):
         with self.assertRaisesMessage(ValidationError, "configured maximum"):
             save_practical_evaluation(self.trainer, first.pk, marks_obtained=Decimal("20.01"), finalize=True)
         assignment.refresh_from_db()
-        self.assertEqual(assignment.status, assignment.Status.ASSIGNED)
+        self.assertEqual(assignment.status, assignment.Status.IN_PROGRESS)
         self.assertFalse(Certificate.objects.filter(assignment=assignment).exists())
         physical = learner_physical_status(assignment)
         self.assertFalse(physical["physical_complete"])

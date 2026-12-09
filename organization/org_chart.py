@@ -3,6 +3,8 @@
 from django.core.exceptions import PermissionDenied
 from django.utils.translation import gettext_lazy as _
 
+from config.model_utils import is_unsaved_model
+
 from .models import Department, Employee
 from .scopes import employee_scope
 
@@ -12,7 +14,7 @@ VIEW_COMPANY_DIRECTORY_PERMISSION = "organization.view_company_employee_director
 
 
 def _active_actor(user):
-    if not user or not user.is_authenticated or not user.is_active:
+    if not user or not user.is_authenticated or not user.is_active or is_unsaved_model(user):
         return False
     emp = getattr(user, "employee", None)
     if emp is not None:
@@ -32,6 +34,8 @@ def _has_company_chart_scope(user):
 
 
 def _is_active_manager(user):
+    if is_unsaved_model(user):
+        return False
     return bool(
         user.groups.filter(name="Manager").exists()
         and Employee.objects.filter(user_id=getattr(user, "pk", None), is_active=True).exists()

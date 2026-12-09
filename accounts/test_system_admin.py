@@ -206,9 +206,13 @@ class SystemAdministrationTests(TestCase):
         self.assertEqual(known.status_code, 403)
         # Django deliberately masks the CSRF token differently per response.
         def without_csrf_mask(response):
-            return re.sub(
+            body = re.sub(
                 r'(name="csrfmiddlewaretoken" value=")[^"]*',
                 r'\1[CSRF mask]', response.content.decode(),
+            )
+            return re.sub(
+                r'(<input type="hidden" name="next" value=")[^"]*',
+                r'\1[next path]', body,
             )
         self.assertEqual(without_csrf_mask(known), without_csrf_mask(missing))
 

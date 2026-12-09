@@ -9,6 +9,7 @@ from django.utils.translation import gettext_lazy as _
 
 from assessments.models import AssessmentAttempt
 from audit.services import record_event
+from config.model_utils import is_unsaved_model
 from organization.models import Department, Employee
 from organization.scopes import employee_scope
 from training.models import TrainingAssignment, TrainingVersion
@@ -56,7 +57,12 @@ def _has_inactive_employee(user):
 
 
 def _eligible_actor(user):
+    if is_unsaved_model(user):
+        return False
     return _active_authenticated_user(user) and not _has_inactive_employee(user)
+
+
+is_eligible_actor = _eligible_actor
 
 
 def can_view_company_aggregate_reports(user):

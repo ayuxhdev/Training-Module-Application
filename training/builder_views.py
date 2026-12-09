@@ -57,7 +57,10 @@ def _require_builder_access(user, permissions):
 class BuilderAccessMixin(LoginRequiredMixin, PermissionRequiredMixin):
     """Enforce authentication, website account eligibility, and authoring permissions."""
 
-    raise_exception = True
+    def handle_no_permission(self):
+        if self.request.user.is_authenticated:
+            raise PermissionDenied
+        return super().handle_no_permission()
 
     def has_permission(self):
         return website_account_is_eligible(self.request.user) and super().has_permission()

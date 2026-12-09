@@ -266,7 +266,7 @@ class ContentManagementViewTests(CurriculumTestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertContains(response, 'class="catalog-workspace"')
                 self.assertContains(response, 'class="form-stack catalog-form"')
-                self.assertContains(response, 'name="csrfmiddlewaretoken"', count=2)
+                self.assertContains(response, 'name="csrfmiddlewaretoken"', count=3)
                 for field in response.context["form"]:
                     self.assertContains(response, f'name="{field.name}"', count=1)
                     self.assertContains(response, f'id="{field.auto_id}"', count=1)
@@ -1484,7 +1484,7 @@ class LearnerFrontendTests(CurriculumTestCase):
         self.assertContains(response, "Safety instructions")
         self.assertContains(response, "Mark lesson complete")
         self.assertContains(response, self.page(self.video_lesson))
-        self.assertContains(response, "Next: Watch")
+        self.assertContains(response, "Next lesson: Watch")
         self.assertNotContains(response, "Edit lesson")
         self.assertNotContains(response, "Add lesson")
         self.assertNotContains(response, 'id="lesson-video"')
@@ -1511,7 +1511,7 @@ class LearnerFrontendTests(CurriculumTestCase):
         self.assertContains(response, f'/assignments/{self.assignment.pk}/lessons/{self.video_lesson.pk}/progress/')
         self.assertContains(response, 'value="20')
         self.assertContains(response, "Resume position: 20 seconds")
-        self.assertContains(response, "Previous: Read")
+        self.assertContains(response, "Previous lesson: Read")
         self.assertNotContains(response, "Edit lesson")
 
     def test_completed_text_and_video_use_persisted_completion(self):

@@ -533,6 +533,13 @@ class AssignmentAuthorizationIntegrationTests(CurriculumTestCase):
         # 9A. Web notification failure triggers full atomic rollback
         self.client.force_login(self.manager_user)
         with patch("training.forms.create_assignment_notification", side_effect=IntegrityError("Simulated failure")):
+            with self.assertRaises(IntegrityError), self.captureOnCommitCallbacks(execute=True):
+                self.client.post(self.web_create_url, {
+                    "employee": self.direct_employee.pk,
+                    "training_version": self.version.pk,
+                    "due_date": "",
+                })
+        with patch("training.forms.create_assignment_notification", side_effect=DjangoValidationError("Simulated validation failure")):
             with self.captureOnCommitCallbacks(execute=True):
                 web_resp = self.client.post(self.web_create_url, {
                     "employee": self.direct_employee.pk,

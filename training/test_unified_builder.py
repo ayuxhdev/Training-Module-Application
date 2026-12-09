@@ -1491,7 +1491,7 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
                     "quiz": {
                         "title": "Module 1 Draft Quiz",
                         "questions": [
-                            {"question_type": "BEHAVIORAL", "prompt": "Demonstrate pre-check", "points": "2.00"}
+                            {"question_type": "SINGLE_CHOICE", "prompt": "Demonstrate pre-check", "points": "2.00"}
                         ],
                     },
                 }
@@ -1656,7 +1656,11 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
         self.assertEqual(self._media_files(), [])
 
     def test_clone_published_version_reuses_draft_keeps_assignment_pinned_and_forks_frozen_question(self):
-        # CurriculumTestCase provides published self.version (v1), self.assignment pinned to v1, and frozen self.revision
+        # CurriculumTestCase provides published self.version (v1), self.assignment pinned to v1, and frozen self.revision.
+        # Populate the source lesson video under this test's isolated MEDIA_ROOT so clone validation can read it.
+        video_path = Path(self.media_dir.name) / self.video_lesson.video_file.name
+        video_path.parent.mkdir(parents=True, exist_ok=True)
+        video_path.write_bytes(b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom")
         v2, created = clone_published_version_to_draft(self.coordinator, self.version.pk)
         self.assertTrue(created)
         self.assertEqual(v2.version_number, 2)
@@ -2064,6 +2068,9 @@ class UnifiedBuilderSecurityAndViewsDBTests(CurriculumTestCase):
             is_active=False,
             deactivation_reason="Separated",
         )
+        # Keep the auth User active so sessions reach WebsiteEligibilityMiddleware (403 split state).
+        cls.ineligible_coordinator.is_active = True
+        cls.ineligible_coordinator.save(update_fields=["is_active"])
 
         # Disabled user account
         cls.disabled_coordinator = get_user_model().objects.create_user(

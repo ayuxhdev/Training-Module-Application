@@ -315,7 +315,11 @@ class EmployeeCreationAPITests(CurriculumTestCase):
         with CaptureQueriesContext(connection) as queries:
             response = self.create(self.payload(user=self.login.pk, reporting_manager=self.manager.pk))
         self.assertEqual(response.status_code, 201, response.data)
-        locks = [item["sql"] for item in queries if "FOR UPDATE" in item["sql"]]
+        locks = [
+            item["sql"]
+            for item in queries
+            if "FOR UPDATE" in item["sql"] or "FOR SHARE" in item["sql"]
+        ]
         self.assertIn("organization_employee", locks[0])
         self.assertRegex(locks[0], r"ORDER BY (?:1|`organization_employee`\.`id`) ASC")
         self.assertIn("auth_user", locks[1])
