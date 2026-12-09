@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/errors/api_error.dart';
+import 'package:training_app/core/localization/language_controller.dart';
 import 'package:training_app/core/presentation/components/secondary_button.dart';
 import 'package:training_app/core/theme/app_spacing.dart';
 import 'package:training_app/core/theme/app_theme.dart';
@@ -59,6 +60,11 @@ class ProfileIdentityAuthController extends AuthController {
   AuthState build() => AuthAuthenticated.identity(_identity);
 }
 
+class _TestLanguageController extends LanguageController {
+  @override
+  LanguageState build() => const LanguageState();
+}
+
 void main() {
   for (final brightness in Brightness.values) {
     for (final scenario in [
@@ -80,6 +86,9 @@ void main() {
                 overrides: [
                   authControllerProvider.overrideWith(
                     () => AuthControllerMock(),
+                  ),
+                  languageControllerProvider.overrideWith(
+                    _TestLanguageController.new,
                   ),
                 ],
                 child: MaterialApp(
@@ -155,7 +164,10 @@ void main() {
   Future<void> pumpProfile(WidgetTester tester, AuthControllerMock auth) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [authControllerProvider.overrideWith(() => auth)],
+        overrides: [
+          authControllerProvider.overrideWith(() => auth),
+          languageControllerProvider.overrideWith(_TestLanguageController.new),
+        ],
         child: const MaterialApp(home: ProfileScreen()),
       ),
     );
@@ -180,12 +192,15 @@ void main() {
       ProviderScope(
         overrides: [
           authControllerProvider.overrideWith(() => AuthControllerMock()),
+          languageControllerProvider.overrideWith(_TestLanguageController.new),
         ],
         child: MaterialApp.router(routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('My Certificates'), 150);
+    await tester.ensureVisible(find.text('My Certificates'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('My Certificates'));
     await tester.pumpAndSettle();
     expect(find.text('Certificate destination'), findsOneWidget);
@@ -209,6 +224,7 @@ void main() {
       ProviderScope(
         overrides: [
           authControllerProvider.overrideWith(() => AuthControllerMock()),
+          languageControllerProvider.overrideWith(_TestLanguageController.new),
         ],
         child: MaterialApp.router(routerConfig: router),
       ),
@@ -237,6 +253,9 @@ void main() {
                 ),
               ),
             ),
+            languageControllerProvider.overrideWith(
+              _TestLanguageController.new,
+            ),
           ],
           child: MaterialApp(
             theme: AppTheme.lightTheme,
@@ -256,6 +275,8 @@ void main() {
         expect(find.text(label), findsNothing);
       }
       expect(find.byTooltip('Appearance'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Logout'), 150);
+      await tester.pumpAndSettle();
       expect(find.text('Logout'), findsOneWidget);
     },
   );
@@ -327,6 +348,7 @@ void main() {
       ProviderScope(
         overrides: [
           authControllerProvider.overrideWith(() => AuthControllerMock()),
+          languageControllerProvider.overrideWith(_TestLanguageController.new),
         ],
         child: const MaterialApp(home: ProfileScreen()),
       ),
@@ -389,6 +411,9 @@ void main() {
             overrides: [
               authControllerProvider.overrideWith(
                 () => ProfileIdentityAuthController(identity),
+              ),
+              languageControllerProvider.overrideWith(
+                _TestLanguageController.new,
               ),
             ],
             child: MaterialApp(theme: theme, home: const ProfileScreen()),

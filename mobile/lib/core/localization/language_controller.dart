@@ -85,8 +85,9 @@ class LanguageController extends Notifier<LanguageState> {
       final response = await _api.dio.get('/language-preference/');
       if (_current(revision, owner)) _apply(_responseLanguage(response.data));
     } catch (_) {
-      if (_current(revision, owner))
+      if (_current(revision, owner)) {
         _apply(state.language, failure: LanguageFailure.load);
+      }
     }
   }
 
@@ -117,8 +118,9 @@ class LanguageController extends Notifier<LanguageState> {
       if (!_current(revision, owner)) return;
       _apply(_responseLanguage(response.data));
     } catch (_) {
-      if (_current(revision, owner))
+      if (_current(revision, owner)) {
         _apply(previous, failure: LanguageFailure.save);
+      }
     }
   }
 }

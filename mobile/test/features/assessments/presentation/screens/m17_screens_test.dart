@@ -45,6 +45,11 @@ class _HindiLanguage extends LanguageController {
   LanguageState build() => const LanguageState(language: 'hi');
 }
 
+class _EnglishLanguage extends LanguageController {
+  @override
+  LanguageState build() => const LanguageState();
+}
+
 class _Auth extends AuthController {
   @override
   AuthState build() => AuthAuthenticated(_employee('A'));
@@ -158,8 +163,9 @@ void main() {
       overrides: [
         notificationUnreadCountProvider.overrideWith(ZeroUnreadController.new),
         authControllerProvider.overrideWith(() => auth),
-        if (useHindi)
-          languageControllerProvider.overrideWith(_HindiLanguage.new),
+        languageControllerProvider.overrideWith(
+          useHindi ? _HindiLanguage.new : _EnglishLanguage.new,
+        ),
         assessmentRepositoryProvider.overrideWithValue(assessments),
         certificateRepositoryProvider.overrideWithValue(certificates),
         dashboardDataProvider.overrideWith((_) async {

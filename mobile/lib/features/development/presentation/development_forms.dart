@@ -471,8 +471,9 @@ class _RecordPickerState extends ConsumerState<_RecordPicker> {
                   ).where((row) => row['id'] is int).toList();
                   final selected = _selectedItem;
                   if (selected != null &&
-                      !rows.any((row) => row['id'] == selected['id']))
+                      !rows.any((row) => row['id'] == selected['id'])) {
                     rows.insert(0, selected);
+                  }
                   return DropdownButtonFormField<int>(
                     key: ValueKey(_search),
                     initialValue: _selected,
@@ -551,8 +552,9 @@ class _WriteActionState extends ConsumerState<_WriteAction> {
             data: payload,
             language: ref.read(languageControllerProvider).language,
           );
-      if (!mounted || !identical(owner, ref.read(authControllerProvider)))
+      if (!mounted || !identical(owner, ref.read(authControllerProvider))) {
         return;
+      }
       setState(() => _saving = false);
       if (widget.onSaved case final callback?) {
         callback();
@@ -563,8 +565,9 @@ class _WriteActionState extends ConsumerState<_WriteAction> {
         ).showSnackBar(SnackBar(content: Text(context.tr('Changes saved.'))));
       }
     } catch (error) {
-      if (!mounted || !identical(owner, ref.read(authControllerProvider)))
+      if (!mounted || !identical(owner, ref.read(authControllerProvider))) {
         return;
+      }
       setState(() {
         _saving = false;
         _error =

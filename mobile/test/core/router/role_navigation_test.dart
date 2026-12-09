@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:training_app/core/localization/language_controller.dart';
 import 'package:training_app/core/router/app_router.dart';
 import 'package:training_app/core/theme/app_theme.dart';
 import 'package:training_app/core/presentation/screens/workspace_screen.dart';
@@ -42,6 +43,11 @@ class NotificationMock extends Mock implements NotificationRepository {}
 class CertificateMock extends Mock implements CertificateRepository {}
 
 class AssessmentMock extends Mock implements AssessmentRepository {}
+
+class _TestLanguageController extends LanguageController {
+  @override
+  LanguageState build() => const LanguageState();
+}
 
 final learner = Employee(
   username: 'learner',
@@ -86,6 +92,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         authControllerProvider.overrideWith(() => auth),
+        languageControllerProvider.overrideWith(_TestLanguageController.new),
         dashboardDataProvider.overrideWith((_) async => emptyDashboard()),
         notificationUnreadCountProvider.overrideWith(() => ZeroUnread()),
       ],

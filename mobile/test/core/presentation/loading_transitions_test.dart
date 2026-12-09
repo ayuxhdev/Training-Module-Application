@@ -104,6 +104,13 @@ void _flow<T>(
         scrollable: scrollable?.call() ?? find.byType(Scrollable).last,
       );
       expect(find.text(emptyText), findsWidgets);
+      final targetScrollable =
+          scrollable?.call() ?? find.byType(Scrollable).last;
+      if (targetScrollable.evaluate().isNotEmpty) {
+        // Pull-to-refresh starts at the top of the scrollable container.
+        tester.state<ScrollableState>(targetScrollable).position.jumpTo(0);
+        await tester.pump();
+      }
       pending = Completer<T>();
       final refresh = tester
           .widget<RefreshIndicator>(find.byType(RefreshIndicator).first)
