@@ -241,7 +241,13 @@ class AssignmentMonitoringAPITests(CurriculumTestCase):
         self.assertEqual(row["progress_summary"], {"required_lessons_completed": 1, "required_lessons_total": 2})
         self.authenticate(self.employee_user)
         learner = self.client.get("/api/v1/assignments/").data["results"][0]
-        self.assertEqual({key: value for key, value in row.items() if key != "training_version_id"}, learner)
+        self.assertEqual(set(row) - set(learner), {"training_version_id"})
+        self.assertEqual(set(learner) - set(row), {"delivery_type"})
+        shared_keys = [key for key in row if key != "training_version_id"]
+        self.assertEqual(
+            {key: row[key] for key in shared_keys},
+            {key: learner[key] for key in shared_keys},
+        )
 
     def test_null_deadline_and_assigned_status(self):
         row = self.get(self.indirect).data["results"][0]

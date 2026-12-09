@@ -235,7 +235,9 @@ class WebsiteLoginAndTitlesTests(SimpleTestCase):
     def title(self, name, context):
         template = get_template(name).template
         block = next(b for b in template.nodelist.get_nodes_by_type(BlockNode) if b.name == "title")
-        return block.nodelist.render(Context(context))
+        ctx = Context(context)
+        with ctx.bind_template(template):
+            return block.nodelist.render(ctx)
 
     def test_dashboard_and_assignment_titles_follow_existing_role_context(self):
         for role, label in (("company", "Company dashboard"), ("manager", "Team dashboard"), ("employee", "Dashboard")):

@@ -75,7 +75,7 @@ class ProfileTests(SimpleTestCase):
             response = ProfileView.as_view()(self.request(self.user))
             response.render()
         html = response.content.decode()
-        labels = ("Username", "Employee Code", "Department", "Job Role")
+        labels = ("Username", "Employee code", "Department", "Job role")
         indices = [html.index(f"<dt>{label}</dt>") for label in labels]
         self.assertEqual(indices, sorted(indices))
         self.assertIn("&lt;script&gt;unsafe&lt;/script&gt;", html)

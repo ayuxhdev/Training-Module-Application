@@ -282,7 +282,13 @@ class AuditWorkflowTests(CurriculumTestCase):
         self.assertIn("body", lesson_update.after_data["changed_fields"])
         self.assertNotIn("Changed read", str(lesson_update.before_data) + str(lesson_update.after_data))
         assessment = Assessment.objects.create(
-            training_version=version, kind=Assessment.Kind.FINAL, title="Final assessment",
+            training_version=version,
+            kind=Assessment.Kind.FINAL,
+            title="Final assessment",
+            time_limit_minutes=15,
+            pass_percentage=100,
+            shuffle_questions=True,
+            shuffle_options=True,
         )
         self.assertEqual(self.audited_post(client, f"/assessments/{assessment.pk}/questions/new/", {
             "question_revision": self.revision.pk, "position": 1, "points": "2.00",

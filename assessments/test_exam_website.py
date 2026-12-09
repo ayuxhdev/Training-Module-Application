@@ -1,4 +1,5 @@
 import json
+from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -114,7 +115,8 @@ class RevisedExamWebsiteTests(CurriculumTestCase):
         self.assertEqual(self.client.get(self.state_url).status_code, 404)
         self.assertContains(self.client.get(review_url), "Saved written response.")
         answer = self.attempt.answers.get(assessment_question=self.descriptive)
-        result = self.client.post(review_url, {f"grade-{answer.pk}-marks": "2", f"grade-{answer.pk}-remarks": "Confirmed."})
+        with patch("assessments.exam_services.timezone.now", return_value=self.attempt.deadline_at + timedelta(seconds=1)):
+            result = self.client.post(review_url, {f"grade-{answer.pk}-marks": "2", f"grade-{answer.pk}-remarks": "Confirmed."})
         self.assertRedirects(result, review_url, fetch_redirect_response=False)
 
         self.client.force_login(self.employee_user)

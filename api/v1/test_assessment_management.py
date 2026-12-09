@@ -225,7 +225,7 @@ class AssessmentManagementAPITests(CurriculumTestCase):
                 self.assertEqual((response.data["revision_number"], response.data["status"]), (2, "DRAFT"))
             self.assertEqual(self.client.patch(self.revision_url(), {"prompt": "Updated"}, format="json").status_code, 200 if action == "change" else 403)
         self.authenticate(self.user)
-        self.assert_field_error(self.client.patch(self.revision_url(), {"question_type": "MULTIPLE_CHOICE"}, format="json"), "question_type")
+        self.assert_field_error(self.client.patch(self.revision_url(), {"question_type": "INVALID_TYPE"}, format="json"), "question_type")
 
     def test_revision_edit_updates_options_atomically_and_audits_no_answers(self):
         with self.captureOnCommitCallbacks(execute=True):
@@ -296,6 +296,56 @@ class AssessmentManagementAPITests(CurriculumTestCase):
         ]}, format="json")
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(self.client.post(self.revision_url() + "freeze/", {}, format="json").status_code, 200)
+
+    def test_multiple_choice_draft_edits_and_freeze_validation(self):
+        # Draft revisions may temporarily store incomplete MULTIPLE_CHOICE options.
+        response = self.client.patch(
+            self.revision_url(),
+            {
+                "question_type": "MULTIPLE_CHOICE",
+                "prompt": "Select all safe actions.",
+                "options": [
+                    {"text": "Wear gloves", "position": 1, "is_correct": True},
+                    {"text": "Ignore leaks", "position": 2, "is_correct": False},
+                ],
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["question_type"], "MULTIPLE_CHOICE")
+
+        # Freezing requires at least two correct options and at least one incorrect option.
+        freeze_too_few = self.client.post(self.revision_url() + "freeze/", {}, format="json")
+        self.assertEqual(freeze_too_few.status_code, 400, freeze_too_few.data)
+
+        options = response.data["options"]
+        self.assertEqual(
+            self.client.patch(
+                self.revision_url(),
+                {"options": [{"id": options[1]["id"], "is_correct": True}]},
+                format="json",
+            ).status_code,
+            200,
+        )
+        freeze_no_incorrect = self.client.post(self.revision_url() + "freeze/", {}, format="json")
+        self.assertEqual(freeze_no_incorrect.status_code, 400, freeze_no_incorrect.data)
+        self.bank_revision.refresh_from_db()
+        self.assertEqual(self.bank_revision.status, QuestionRevision.Status.DRAFT)
+
+        # Adding an incorrect third option makes the MULTIPLE_CHOICE revision freezable.
+        self.assertEqual(
+            self.client.patch(
+                self.revision_url(),
+                {"options": [{"text": "Skip inspection", "position": 3, "is_correct": False}]},
+                format="json",
+            ).status_code,
+            200,
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            frozen = self.client.post(self.revision_url() + "freeze/", {}, format="json")
+        self.assertEqual(frozen.status_code, 200, frozen.data)
+        self.assertEqual(frozen.data["status"], "FROZEN")
+        self.assertEqual(frozen.data["question_type"], "MULTIPLE_CHOICE")
 
     def test_true_false_malformed_persisted_options_cannot_freeze_or_change_audit_state(self):
         cases = (
@@ -649,7 +699,10 @@ class AssessmentManagementAPITests(CurriculumTestCase):
             response = self.client.get(self.items_url() + f"{item.pk}/")
             self.assertEqual(response.status_code, 200 if action == "view" else 403)
             if action == "view":
-                self.assertEqual(set(response.data), {"id", "assessment_id", "question_revision_id", "position", "points"})
+                self.assertEqual(
+                    set(response.data),
+                    {"id", "assessment_id", "question_revision_id", "position", "points", "evaluation_criteria", "minimum_passing_points"},
+                )
             self.assertEqual(self.client.patch(self.items_url() + f"{item.pk}/", {"points": "2.00"}, format="json").status_code, 200 if action == "change" else 403)
             # Authorized add reaches validation; all other grants are rejected before it.
             self.assertEqual(self.client.post(self.items_url(), {}, format="json").status_code, 400 if action == "add" else 403)

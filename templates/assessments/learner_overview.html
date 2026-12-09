@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load tz i18n %}
+{% load tz i18n training_i18n %}
 {% block title %}{{ assessment_heading }} | {% translate 'Assessment overview' %} | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
@@ -26,7 +26,7 @@
   <div class="result-metrics-grid">
     <div class="result-metric-card">
       <span class="result-score-label">{% translate "Pass threshold" %}</span>
-      <p><strong>{% if assessment.is_revised_final %}{% translate "100% objective accuracy" %}{% else %}{{ assessment.pass_percentage }}%{% endif %}</strong></p>
+      <p><strong>{% if assessment.is_revised_final %}{% if revised_final_rule_label %}{{ revised_final_rule_label }}{% else %}{% literal_translate "100% objective accuracy" %}{% endif %}{% else %}{{ assessment.pass_percentage }}%{% endif %}</strong></p>
     </div>
     <div class="result-metric-card">
       <span class="result-score-label">{% translate "Attempts used" %}</span>

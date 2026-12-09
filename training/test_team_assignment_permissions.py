@@ -184,10 +184,15 @@ class TeamAssignmentPermissionTests(TestCase):
         ))
         self.assertTrue(can_assign_company_training(user))
         self.assertTrue(can_assign_team_training(user))
+        self.assertTrue(can_manage_assignments(user))
         self.assertIn(self.manager.pk, self.ids(user))
         self.assertIn(self.foreign.pk, self.ids(user))
-        self.assertEqual(dashboard_role(user), "company")
-        self.assertIn("company_dashboard", mobile_capabilities(user))
+        # Explicit assignment grants remain separate from P04 company reporting roles.
+        self.assertEqual(dashboard_role(user), "manager")
+        caps = mobile_capabilities(user)
+        self.assertIn("training.add_trainingassignment", caps)
+        self.assertIn("management_workspace", caps)
+        self.assertNotIn("company_dashboard", caps)
 
     def test_old_read_scope_preserves_self_and_inactive_members(self):
         user = self.user(self.manager)

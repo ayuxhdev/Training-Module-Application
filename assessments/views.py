@@ -454,6 +454,7 @@ def assessment_overview(request, assignment_pk, assessment_pk):
 			translation[f"assessment.{assessment.pk}.instructions"]
 			if hindi_selected and translation else ""
 		),
+		revised_final_rule_label=_("100% objective accuracy"),
 	)
 	return render(request, "assessments/learner_overview.html", state)
 
@@ -604,7 +605,10 @@ def attempt_detail(request, pk):
 				title = translation[f"assessment.{attempt.assessment_id}.title"]
 		if attempt.status != AssessmentAttempt.Status.IN_PROGRESS:
 			return render(request, "assessments/exam_result.html", {
-				"attempt": attempt, "exam_heading": title, "exam_language": exam_language,
+				"attempt": attempt,
+				"exam_heading": title,
+				"exam_language": exam_language,
+				"passing_requirements_label": _("100% objective accuracy and the required descriptive marks"),
 			})
 		state = _exam_state_payload(attempt)
 		state["messages"] = {

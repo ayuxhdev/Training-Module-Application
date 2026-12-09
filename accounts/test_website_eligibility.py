@@ -112,12 +112,12 @@ class WebsiteEligibilityTests(TestCase):
     def test_existing_session_cannot_render_protected_portal_pages_or_loop_through_login(self):
         self.client.force_login(self.user)
         profile_url = reverse("accounts:profile")
-        self.assertContains(self.client.get(profile_url), "Private profile display name")
+        self.assertContains(self.client.get(profile_url), "WEB-ELIG-01")
         self.make_split_state(self.employee)
 
         for url in (profile_url, reverse("organization:employee-list"), reverse("accounts:login")):
             with self.subTest(url=url):
-                self.assertNotContains(self.client.get(url), "Private profile display name", status_code=403)
+                self.assertNotContains(self.client.get(url), "WEB-ELIG-01", status_code=403)
         self.assertEqual(self.client.post(reverse("organization:employee-create")).status_code, 403)
         self.assertEqual(self.client.get(reverse("admin:index")).status_code, 302)
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load tz i18n %}
+{% load tz i18n training_i18n %}
 {% block title %}{{ exam_heading }} | {% translate "Examination result" %} | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
@@ -34,7 +34,7 @@
       </div>
       <div class="result-metric-card">
         <span class="result-score-label">{% translate "Passing requirements" %}</span>
-        <p><strong>{% translate "100% objective accuracy and the required descriptive marks" %}</strong></p>
+        <p><strong>{% if passing_requirements_label %}{{ passing_requirements_label }}{% else %}{% literal_translate "100% objective accuracy and the required descriptive marks" %}{% endif %}</strong></p>
       </div>
     </div>
   {% endif %}

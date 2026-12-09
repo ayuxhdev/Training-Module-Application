@@ -197,6 +197,8 @@ def _create_training_needs(evaluation, items):
     ).order_by("competency_id", "training_id").values_list("competency_id", "training_id")
     for competency_id, training_id in mappings:
         item = gaps[competency_id]
+        # Refresh cached relation so TrainingNeed.clean sees the saved FINALIZED state.
+        item.evaluation = evaluation
         TrainingNeed.objects.create(
             evaluation_item=item, training_id=training_id,
             reason=f"{item.competency_name_snapshot}: observed {item.observed_label} ({item.observed_value}), "

@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n training_i18n %}
 <section class="dashboard-panel dashboard-section" aria-labelledby="department-summary-heading">
   <header class="dashboard-panel-heading">
     <div class="management-section-copy">
@@ -27,7 +27,7 @@
             <th scope="col">{% translate "Completed" %}</th>
             <th scope="col">{% translate "Cancelled" %}</th>
             <th scope="col">{% translate "Overdue" %}</th>
-            <th scope="col">{% translate "Completion (%)" %}</th>
+            <th scope="col">{% literal_translate "Completion (%)" %}</th>
           </tr>
         </thead>
         <tbody>

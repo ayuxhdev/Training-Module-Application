@@ -132,9 +132,142 @@ class P04ReportingApiTests(CurriculumTestCase):
             "/api/v1/management/org-chart/",
             "/api/v1/management/employees/",
             f"/api/v1/management/employees/{self.outsider.pk}/",
+            f"/api/v1/management/employees/{self.employee.pk}/assignments/",
+            f"/api/v1/management/employees/{self.outsider.pk}/assignments/",
         ):
             with self.subTest(path=denied):
                 self.assertEqual(client.get(denied).status_code, 403)
+
+    def test_employee_assignments_endpoint_enforces_p04_monitoring_boundaries(self):
+        # Aggregate-only MD and custom aggregate grants cannot monitor employee assignments.
+        for actor in (self.md,):
+            actor_client = jwt_client(actor)
+            for target in (self.employee, self.outsider):
+                with self.subTest(actor=actor.username, target=target.pk):
+                    self.assertEqual(
+                        actor_client.get(f"/api/v1/management/employees/{target.pk}/assignments/").status_code,
+                        403,
+                    )
+
+        custom_agg = get_user_model().objects.create_user(username="api-p04-custom-agg-emp-assign")
+        custom_agg.user_permissions.add(
+            Permission.objects.get(content_type__app_label="training", codename="view_company_aggregate_reports"),
+            Permission.objects.get(content_type__app_label="organization", codename="view_organization_chart"),
+            Permission.objects.get(content_type__app_label="organization", codename="view_employee"),
+        )
+        self.assertEqual(
+            jwt_client(custom_agg).get(f"/api/v1/management/employees/{self.employee.pk}/assignments/").status_code,
+            403,
+        )
+
+        # HR retains operational monitoring across departments.
+        hr_client = jwt_client(self.hr)
+        hr_emp = hr_client.get(f"/api/v1/management/employees/{self.employee.pk}/assignments/")
+        self.assertEqual(hr_emp.status_code, 200)
+        self.assertEqual([row["id"] for row in hr_emp.data["results"]], [self.assignment.pk])
+        hr_out = hr_client.get(f"/api/v1/management/employees/{self.outsider.pk}/assignments/")
+        self.assertEqual(hr_out.status_code, 200)
+        self.assertEqual([row["id"] for row in hr_out.data["results"]], [self.outsider_assignment.pk])
+
+        # Explicit global assignment-management authority grants company monitoring while active,
+        # and stays blocked on split-state inactive linked Employees.
+        global_actor = get_user_model().objects.create_user(username="api-p04-global-assign")
+        global_actor.user_permissions.add(
+            Permission.objects.get(content_type__app_label="training", codename="add_trainingassignment"),
+        )
+        global_client = jwt_client(global_actor)
+        self.assertEqual(
+            global_client.get(f"/api/v1/management/employees/{self.outsider.pk}/assignments/").status_code,
+            200,
+        )
+        Employee.objects.create(
+            employee_code="APIP04-INACT-GLOBAL",
+            display_name="Inactive Global Actor",
+            user=global_actor,
+            department=self.department,
+            job_role=self.role,
+            date_joined=self.now.date(),
+            is_active=False,
+            deactivation_reason="Split-state actor fixture",
+        )
+        get_user_model().objects.filter(pk=global_actor.pk).update(is_active=True)
+        self.assertEqual(
+            global_client.get(f"/api/v1/management/employees/{self.outsider.pk}/assignments/").status_code,
+            403,
+        )
+
+        # Mixed MD + Manager keeps recursive team scope (direct + indirect reports) while
+        # excluding self, inactive subordinates, and unrelated employees.
+        md_mgr = get_user_model().objects.create_user(username="api-p04-md-mgr-assign")
+        md_mgr.groups.add(Group.objects.get(name="MD"), Group.objects.get(name="Manager"))
+        md_mgr_emp = Employee.objects.create(
+            employee_code="APIP04-MDMGR-EMP",
+            display_name="API Executive Manager Assign",
+            user=md_mgr,
+            department=self.department,
+            job_role=self.role,
+            date_joined=self.now.date(),
+        )
+        TrainingAssignment.objects.create(
+            employee=md_mgr_emp,
+            training_version=self.version,
+            status=TrainingAssignment.Status.ASSIGNED,
+            department_at_assignment=self.department,
+            job_role_at_assignment=self.role,
+            assigned_by=self.user,
+            assigned_at=self.now - timedelta(days=2),
+        )
+        mgr_assignment = TrainingAssignment.objects.create(
+            employee=self.manager_emp,
+            training_version=self.version,
+            status=TrainingAssignment.Status.ASSIGNED,
+            department_at_assignment=self.department,
+            job_role_at_assignment=self.role,
+            assigned_by=self.user,
+            assigned_at=self.now - timedelta(days=2),
+        )
+        inactive_sub = Employee.objects.create(
+            employee_code="APIP04-INACT-SUB",
+            display_name="Inactive Subordinate",
+            reporting_manager=self.manager_emp,
+            department=self.department,
+            job_role=self.role,
+            date_joined=self.now.date(),
+        )
+        TrainingAssignment.objects.create(
+            employee=inactive_sub,
+            training_version=self.version,
+            status=TrainingAssignment.Status.ASSIGNED,
+            department_at_assignment=self.department,
+            job_role_at_assignment=self.role,
+            assigned_by=self.user,
+            assigned_at=self.now - timedelta(days=2),
+        )
+        inactive_sub.is_active = False
+        inactive_sub.deactivation_reason = "Inactive report fixture"
+        inactive_sub.save()
+
+        self.manager_emp.reporting_manager = md_mgr_emp
+        self.manager_emp.save(update_fields=["reporting_manager"])
+        try:
+            mixed = jwt_client(md_mgr)
+            direct_resp = mixed.get(f"/api/v1/management/employees/{self.manager_emp.pk}/assignments/")
+            self.assertEqual(direct_resp.status_code, 200)
+            self.assertEqual([row["id"] for row in direct_resp.data["results"]], [mgr_assignment.pk])
+
+            indirect_resp = mixed.get(f"/api/v1/management/employees/{self.employee.pk}/assignments/")
+            self.assertEqual(indirect_resp.status_code, 200)
+            self.assertEqual([row["id"] for row in indirect_resp.data["results"]], [self.assignment.pk])
+
+            for excluded in (md_mgr_emp, inactive_sub, self.outsider):
+                with self.subTest(excluded=excluded.employee_code):
+                    self.assertEqual(
+                        mixed.get(f"/api/v1/management/employees/{excluded.pk}/assignments/").status_code,
+                        404,
+                    )
+        finally:
+            self.manager_emp.reporting_manager = None
+            self.manager_emp.save(update_fields=["reporting_manager"])
 
     def test_hr_api_grants_operational_reporting_chart_and_non_private_read_only_directory(self):
         client = jwt_client(self.hr)

@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n training_i18n %}
 <section class="dashboard-panel dashboard-assignment-summary" aria-labelledby="assignment-summary-heading">
   <header class="dashboard-panel-heading">
     <h2 id="assignment-summary-heading">{% translate "Training status" %}</h2>
@@ -7,7 +7,7 @@
     <dl class="dashboard-primary-metrics">
       <div><dt>{% translate "Total assignments" %}</dt><dd>{{ metrics.total }}</dd></div>
       <div class="dashboard-completion">
-        <dt>{% translate "Completion (%)" %}</dt>
+        <dt>{% literal_translate "Completion (%)" %}</dt>
         <dd>{{ metrics.completion_percent }}<span aria-hidden="true">%</span></dd>
         <div class="dashboard-progress-track" aria-hidden="true">
           <div class="dashboard-progress-fill" style="width: {{ metrics.completion_percent }}%;"></div>

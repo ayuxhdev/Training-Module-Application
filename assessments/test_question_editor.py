@@ -47,7 +47,7 @@ class QuestionEditorTests(SimpleTestCase):
     def render_editor(self, name, context):
         engine = Engine(
             dirs=[str(Path(__file__).resolve().parents[1] / "templates")],
-            libraries={"static": "django.templatetags.static"},
+            libraries={"static": "django.templatetags.static", "i18n": "django.templatetags.i18n"},
             loaders=[("django.template.loaders.locmem.Loader", {
                 "base.html": "{% block content %}{% endblock %}",
             }), "django.template.loaders.filesystem.Loader"],
