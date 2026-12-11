@@ -488,6 +488,33 @@ class ManagerWebsiteAssignmentTests(CurriculumTestCase):
                 self.assertEqual(self.client.post(self.url, self.payload()).status_code, 403)
         self.assert_no_writes()
 
+    def test_manager_without_curriculum_or_creation_permissions_keeps_scoped_navigation(self):
+        Group.objects.get(name="Manager").permissions.clear()
+        assignments = {}
+        for employee in (self.direct, self.indirect, self.peer, self.foreign):
+            assignments[employee.pk] = TrainingAssignment.objects.create(
+                employee=employee, training_version=self.version,
+                department_at_assignment=self.department, job_role_at_assignment=self.role,
+                assigned_by=self.user,
+            )
+        self.login()
+        response = self.client.get("/assignments/")
+        self.assertEqual(response.status_code, 200)
+        navigation = response.content.decode().split('<nav class="primary-nav"', 1)[1].split("</nav>", 1)[0]
+        self.assertIn('href="/assignments/"', navigation)
+        self.assertFalse(response.context["can_assign_training"])
+        self.assertEqual(set(response.context["assignments"]), {
+            assignments[self.direct.pk], assignments[self.indirect.pk],
+        })
+        self.assertEqual(self.client.get(
+            f"/assignments/{assignments[self.peer.pk].pk}/",
+        ).status_code, 404)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.assertEqual(self.client.post(self.url, self.payload()).status_code, 403)
+        self.assertEqual(TrainingAssignment.objects.count(), 5)
+        self.assertFalse(Notification.objects.exists())
+        self.assertFalse(AuditLog.objects.exists())
+
     def test_manager_without_permission_has_no_action_get_or_post_access(self):
         permission = Permission.objects.get(codename="assign_team_trainingassignment")
         Group.objects.get(name="Manager").permissions.remove(permission)

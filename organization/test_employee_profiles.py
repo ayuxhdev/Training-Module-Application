@@ -8,7 +8,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import connection
+from django.db import connection, models
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase
 from django.test.utils import CaptureQueriesContext
@@ -348,8 +348,9 @@ class ExpandedEmployeeProfileTests(CurriculumTestCase):
             evaluation_status=PracticalEvaluation.Status.FINALIZED,
             marks=Decimal("20.00"),
         )
-        # Model validation normally forbids this; it verifies historical data is still version-pinned.
-        PhysicalTrainingParticipant.objects.filter(pk=mismatched_participant.pk).update(session_id=session.pk)
+        # Model validation normally forbids this; emulate a legacy mismatch without weakening queryset safeguards.
+        mismatched_participant.session_id = session.pk
+        models.Model.save(mismatched_participant, update_fields=["session"])
 
         history = employee_learning_history(self.manager_user, self.employee)
         practical = history["practical_evaluations"]

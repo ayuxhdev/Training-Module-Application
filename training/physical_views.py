@@ -51,7 +51,9 @@ def _participant(request, pk, participant_pk, permission):
     return participant
 
 
-def _form_page(request, form, *, title, session=None, participant=None, status=200):
+def _form_page(
+    request, form, *, title, session=None, participant=None, eligible_participant_count=None, status=200,
+):
     version = getattr(session, "training_version", None)
     if version is None:
         version_id = form.data.get(form.add_prefix("version")) if form.is_bound else form.initial.get("version")
@@ -65,6 +67,8 @@ def _form_page(request, form, *, title, session=None, participant=None, status=2
         "attendance_required": bool(version and version.attendance_required),
         "practical_required": bool(version and version.requires_practical_evaluation),
     }
+    if eligible_participant_count is not None:
+        context["eligible_participant_count"] = eligible_participant_count
     if version and version.requires_practical_evaluation:
         context["practical_maximum"] = version.practical_maximum_marks
         context["practical_passing"] = version.practical_passing_marks
@@ -186,19 +190,19 @@ def session_create(request):
         request.POST if request.method == "POST" else None,
         initial=initial,
     )
-    context = {"title": _("Schedule physical training")}
+    title = _("Schedule physical training")
     if request.method == "POST":
         if form.is_valid():
             try:
                 session = create_physical_session(request.user, form.cleaned_data["version"].pk, **form.session_values)
             except TrainerEligibilityError as error:
-                return _trainer_invalid(request, form, error, **context)
+                return _trainer_invalid(request, form, error, title=title)
             except ValidationError as error:
-                return _invalid(request, form, error, **context)
+                return _invalid(request, form, error, title=title)
             messages.success(request, _("Physical session scheduled."))
             return redirect("training:physical-session-detail", pk=session.pk)
-        return _form_page(request, form, status=400, **context)
-    return _form_page(request, form, **context)
+        return _form_page(request, form, title=title, status=400)
+    return _form_page(request, form, title=title)
 
 
 @login_required
@@ -252,21 +256,23 @@ def participant_add(request, pk):
         request.POST if request.method == "POST" else None, session=session, actor=request.user,
     )
     eligible_count = form.fields["assignment"].queryset.count()
-    context = {
-        "title": _("Add participant"),
-        "session": session,
-        "eligible_participant_count": eligible_count,
-    }
+    title = _("Add participant")
     if request.method == "POST":
         if form.is_valid():
             try:
                 add_physical_participant(request.user, pk, assignment_id=form.cleaned_data["assignment"].pk)
             except ValidationError as error:
-                return _invalid(request, form, error, **context)
+                return _invalid(
+                    request, form, error, title=title, session=session,
+                    eligible_participant_count=eligible_count,
+                )
             messages.success(request, _("Participant added."))
             return redirect("training:physical-session-detail", pk=pk)
-        return _form_page(request, form, status=400, **context)
-    return _form_page(request, form, **context)
+        return _form_page(
+            request, form, title=title, session=session,
+            eligible_participant_count=eligible_count, status=400,
+        )
+    return _form_page(request, form, title=title, session=session, eligible_participant_count=eligible_count)
 
 
 @login_required

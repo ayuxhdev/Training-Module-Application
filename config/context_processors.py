@@ -7,10 +7,11 @@ from reports.queries import (
     can_view_md_dashboard,
     dashboard_mode,
     dashboard_role,
+    is_manager_reporter,
 )
 from organization.models import Employee
 from organization.org_chart import can_view_organization_chart
-from training.permissions import can_assign_company_training, can_assign_team_training
+from training.permissions import can_assign_company_training
 
 
 def _can_view_certificates(user):
@@ -28,6 +29,7 @@ def shell_navigation(request):
         not user
         or not getattr(user, "is_authenticated", False)
         or getattr(user, "is_active", None) is False
+        or is_unsaved_model(user)
     ):
         return {
             "shell_role": None,
@@ -90,8 +92,9 @@ def shell_navigation(request):
         "shell_role": role,
         "shell_dashboard_mode": dashboard_mode(user),
         "shell_can_view_certificates": _can_view_certificates(user),
+        # Viewing team assignments does not confer assignment-creation rights.
         "shell_can_view_assignments": (
-            can_assign_company_training(user) or can_assign_team_training(user)
+            can_assign_company_training(user) or is_manager_reporter(user)
         ),
         "shell_can_view_assignment_report": can_view_detailed_assignment_reports(user),
         "shell_can_view_departmental_summary": can_view_departmental_summary(user),

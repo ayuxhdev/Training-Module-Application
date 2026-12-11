@@ -224,6 +224,9 @@ class ApplicationShellTests(TestCase):
 				self.assertEqual(report_link in navigation, expected_report)
 
 	def test_employee_only_navigation_uses_permission_derived_learning_destinations(self):
+		Group.objects.get(name="Employee").permissions.remove(
+			Permission.objects.get(content_type__app_label="organization", codename="view_employee"),
+		)
 		client = Client()
 		client.force_login(self.user_with_role("shell-learning-only", "Employee", employee=True))
 		response = client.get(reverse("reports:dashboard"))
@@ -235,6 +238,27 @@ class ApplicationShellTests(TestCase):
 		self.assertNotIn(f'href="{reverse("organization:employee-list")}"', navigation)
 		self.assertNotIn(f'href="{reverse("training:training-list")}"', navigation)
 		self.assertNotIn("Performance and TNI", navigation)
+
+	def test_directory_navigation_honors_direct_group_and_roleless_permissions(self):
+		permission = Permission.objects.get(content_type__app_label="organization", codename="view_employee")
+		Group.objects.get(name="Employee").permissions.remove(permission)
+		for grant in ("none", "direct", "group", "mixed", "roleless"):
+			with self.subTest(grant=grant):
+				user = self.user_with_role("directory-" + grant, "Employee", employee=True)
+				if grant == "roleless":
+					user.groups.clear()
+				if grant in {"direct", "roleless"}:
+					user.user_permissions.add(permission)
+				elif grant == "group":
+					group = Group.objects.create(name="Directory viewers")
+					group.permissions.add(permission)
+					user.groups.add(group)
+				elif grant == "mixed":
+					user.groups.add(Group.objects.get(name="Training Coordinator"))
+				client = Client()
+				client.force_login(user)
+				nav = self.navigation(client.get(reverse("accounts:profile")))
+				self.assertEqual(f'href="{reverse("organization:employee-list")}"' in nav, grant != "none")
 
 	def test_mixed_role_permissions_keep_authorized_destinations_visible(self):
 		client = Client()

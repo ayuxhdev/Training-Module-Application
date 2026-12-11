@@ -230,7 +230,7 @@ class RevisedExamWebsiteTests(CurriculumTestCase):
         )
 
         self.client.force_login(self.employee_user)
-        outcome = self.client.get(self.detail_url)
+        outcome = self.client.get(detail_url)
         self.assertContains(outcome, "Passed")
         self.assertNotContains(outcome, "Private evaluation criteria.")
         self.assertNotContains(outcome, "Saved written response.")

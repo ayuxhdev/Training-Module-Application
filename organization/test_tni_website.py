@@ -167,8 +167,9 @@ class PerformanceWebsiteTests(CurriculumTestCase):
 
     def test_training_needs_empty_state_distinguishes_missing_finalization_and_mappings(self):
         self.client.force_login(self.evaluator)
-        TrainingNeed.objects.all().delete()
-        TrainingCompetencyMapping.objects.all().delete()
+        mapping = TrainingCompetencyMapping.objects.get(training=self.training, competency=self.competency)
+        mapping.is_active = False
+        mapping.save()
         response = self.client.get(reverse("organization:performance-needs"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "No finalized employee evaluations")

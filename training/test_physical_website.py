@@ -308,13 +308,36 @@ class PhysicalTrainingWebsiteTests(CurriculumTestCase):
         self.assertEqual(filtered.context["session_filter_version"].pk, self.version.pk)
         self.assertContains(filtered, "Workshop")
 
-        unrelated = TrainingVersion.objects.exclude(pk=self.version.pk).first()
-        if unrelated:
-            other_filtered = self.client.get(
-                reverse("training:physical-session-list"),
-                {"version": unrelated.pk},
-            )
-            self.assertNotContains(other_filtered, "Workshop")
+        unrelated = self.physical_version(attendance=True, practical=False)
+        other_session = create_physical_session(
+            self.manager, unrelated.pk, scheduled_at=self.now, location="Other physical room",
+            trainer_id=self.trainer.pk,
+        )
+        other_filtered = self.client.get(
+            reverse("training:physical-session-list"), {"version": unrelated.pk},
+        )
+        self.assertEqual(other_filtered.status_code, 200)
+        self.assertEqual(other_filtered.context["session_filter_version"].pk, unrelated.pk)
+        self.assertEqual(list(other_filtered.context["page"].object_list), [other_session])
+        self.assertNotContains(other_filtered, "Workshop")
+        filtered = self.client.get(
+            reverse("training:physical-session-list"), {"version": self.version.pk},
+        )
+        self.assertEqual(filtered.status_code, 200)
+        self.assertEqual(list(filtered.context["page"].object_list), [self.session])
+        self.assertNotContains(filtered, "Other physical room")
+
+        digital = TrainingVersion.objects.get(training=self.training, version_number=1)
+        draft = TrainingVersion.objects.create(
+            training=self.training, title="Draft physical", version_number=4,
+            created_by=self.manager, delivery_type=TrainingVersion.DeliveryType.PHYSICAL,
+        )
+        missing_id = max(TrainingVersion.objects.values_list("pk", flat=True)) + 1
+        for version_id in (digital.pk, draft.pk, missing_id):
+            with self.subTest(version_id=version_id):
+                self.assertEqual(self.client.get(
+                    reverse("training:physical-session-list"), {"version": version_id},
+                ).status_code, 404)
 
         detail = self.client.get(reverse("training:physical-session-detail", args=[self.session.pk]))
         self.assertEqual(detail.status_code, 200)
@@ -330,6 +353,7 @@ class PhysicalTrainingWebsiteTests(CurriculumTestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertIn("eligible_participant_count", response.context)
+        eligible_count = response.context["eligible_participant_count"]
 
         unrelated = TrainingAssignment.objects.exclude(training_version=self.version).first()
         if unrelated:
@@ -338,6 +362,7 @@ class PhysicalTrainingWebsiteTests(CurriculumTestCase):
                 {"assignment": unrelated.pk},
             )
             self.assertEqual(post.status_code, 400)
+            self.assertEqual(post.context["eligible_participant_count"], eligible_count)
 
     def test_trainer_records_attendance_only_for_their_session(self):
         other = self.schedule("Other location", trainer=self.manager)

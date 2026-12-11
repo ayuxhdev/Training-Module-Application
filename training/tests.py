@@ -22,6 +22,7 @@ from django.db import IntegrityError, connection, models, transaction
 from django.test import Client, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 
+from assessments.models import Assessment
 from audit.models import AuditLog
 from config.model_test_utils import CurriculumTestCase
 from notifications.models import Notification
@@ -154,7 +155,7 @@ class ContentManagementViewTests(CurriculumTestCase):
         training_list = client.get("/trainings/")
         self.assertEqual(training_list.status_code, 200)
         self.assertContains(training_list, "Safety")
-        self.assertContains(training_list, f"/trainings/{self.training.pk}/edit/")
+        self.assertContains(training_list, f"/trainings/{self.training.pk}/builder/")
         self.assertContains(training_list, "/trainings/new/")
 
         training_detail = client.get(f"/trainings/{self.training.pk}/")
@@ -371,7 +372,7 @@ class ContentManagementViewTests(CurriculumTestCase):
         client.force_login(self.coordinator)
         draft = self.new_version()
         page = client.get(f"/versions/{draft.pk}/")
-        self.assertContains(page, f'<form method="post" action="/versions/{draft.pk}/publish/">')
+        self.assertContains(page, f'href="/versions/{draft.pk}/builder/">')
         self.assertContains(page, f'href="/versions/{draft.pk}/edit/"')
         self.assertNotContains(page, 'name="title"')
         self.assertEqual(client.post(f"/versions/{draft.pk}/publish/").status_code, 403)
@@ -599,7 +600,7 @@ class ContentManagementViewTests(CurriculumTestCase):
         self.assertEqual(response.status_code, 400)
         self.assertContains(response, "Status: Draft", status_code=400)
         self.assertContains(response, "final assessment", status_code=400)
-        self.assertContains(response, "Publish", status_code=400)
+        self.assertContains(response, "Continue Draft", status_code=400)
         self.assertNotContains(response, "Retire", status_code=400)
         version.refresh_from_db()
         self.assertEqual(version.status, "DRAFT")
