@@ -39,8 +39,40 @@ def shell_navigation(request):
             "shell_can_view_md_dashboard": False,
             "shell_can_view_hr_dashboard": False,
             "shell_can_view_org_chart": False,
+            "shell_is_employee_only": False,
         }
     role = dashboard_role(user)
+    management_permissions = (
+        "organization.view_employee",
+        "organization.change_employee",
+        "organization.view_organization_chart",
+        "organization.view_department",
+        "organization.view_jobrole",
+        "organization.view_performanceevaluation",
+        "organization.configure_performance",
+        "organization.manage_development_plans",
+        "organization.view_company_development",
+        "training.view_training",
+        "training.add_training",
+        "training.change_training",
+        "training.view_trainingversion",
+        "training.manage_physical_sessions",
+        "training.manage_trainer_directory",
+        "training.record_physical_attendance",
+        "training.record_practical_evaluation",
+        "training.configure_practical_checklists",
+        "training.configure_training_feedback",
+        "training.review_training_feedback",
+        "assessments.view_question",
+        "assessments.evaluate_descriptive",
+        "audit.view_auditlog",
+        "certifications.manage_certificate_signatories",
+    )
+    has_management_permission = any(user.has_perm(permission) for permission in management_permissions)
+    has_active_employee = False
+    if hasattr(user, "pk"):
+        has_active_employee = Employee.objects.filter(user=user, is_active=True).exists()
+    is_employee_only = bool(has_active_employee and not has_management_permission)
     if not (hasattr(user, "is_active") and hasattr(user, "groups")):
         return {
             "shell_role": role,
@@ -52,6 +84,7 @@ def shell_navigation(request):
             "shell_can_view_md_dashboard": False,
             "shell_can_view_hr_dashboard": False,
             "shell_can_view_org_chart": False,
+            "shell_is_employee_only": is_employee_only,
         }
     return {
         "shell_role": role,
@@ -65,4 +98,5 @@ def shell_navigation(request):
         "shell_can_view_md_dashboard": can_view_md_dashboard(user),
         "shell_can_view_hr_dashboard": can_view_hr_dashboard(user),
         "shell_can_view_org_chart": can_view_organization_chart(user),
+        "shell_is_employee_only": is_employee_only,
     }

@@ -27,6 +27,96 @@ class ZeroUnread extends NotificationUnreadController {
   Future<int?> build() async => 0;
 }
 
+Map<String, dynamic> employeeProfileJson(int id, {required bool authorized}) =>
+    employeeDetailJson(id, 'Profile Test Employee')
+      ..['employee_code'] = 'GN-$id'
+      ..['initials'] = 'PT'
+      ..['profile'] = {
+        'private_profile': authorized
+            ? {
+                'date_of_birth': '1991-04-03',
+                'age': 35,
+                'personal_email': 'profile-private@example.test',
+                'personal_phone': '5550100',
+                'qualifications': [
+                  {
+                    'kind': 'EDUCATION',
+                    'title': 'Authorized qualification',
+                    'institution': 'Training Institute',
+                    'year_awarded': 2015,
+                  },
+                ],
+                'experiences': [
+                  {
+                    'employer': 'Authorized employer',
+                    'job_title': 'Inspector',
+                    'started_on': '2016-01-01',
+                    'ended_on': null,
+                    'description': 'Authorized experience',
+                  },
+                ],
+              }
+            : null,
+        'can_view_assignments': authorized,
+        'assignments': [
+          {
+            'training': 'Profile Safety',
+            'version_title': 'Pinned v2',
+            'status': 'COMPLETED',
+            'assigned_at': '2026-01-01T10:00:00Z',
+            'due_at': null,
+          },
+        ],
+        'assessments': [
+          {
+            'title': 'Safety assessment',
+            'status': 'SUBMITTED',
+            'passed': true,
+            'score_points': '4.00',
+            'maximum_points': '4.00',
+            'submitted_at': '2026-01-02T10:00:00Z',
+            'finalization_reason': 'SUBMITTED',
+          },
+        ],
+        'practical_evaluations': [
+          {
+            'training': 'Practical Safety',
+            'training_version': 'Practical v2',
+            'scheduled_at': '2026-01-03T10:00:00Z',
+            'status': 'FINALIZED',
+            'passed': true,
+            'attendance': 'PRESENT',
+          },
+        ],
+        'can_view_certificates': authorized,
+        'certificates': [
+          {
+            'id': 42,
+            'number': 'CERT-PROFILE-42',
+            'title': 'Profile Safety certificate',
+            'issued_at': '2026-01-04T10:00:00Z',
+            'revoked_at': null,
+          },
+        ],
+        'can_view_competencies': authorized,
+        'competencies': [
+          {
+            'name': 'Hazard identification',
+            'expected_level': 'Proficient',
+            'observed_level': 'Proficient',
+            'status': 'MET',
+          },
+        ],
+        'can_view_performance': authorized,
+        'performance': [
+          {
+            'period_start': '2026-01-01',
+            'period_end': '2026-12-31',
+            'status': 'FINALIZED',
+          },
+        ],
+      };
+
 void main() {
   late MockManagementRepository repository;
   late ManagementTestAuth auth;
@@ -335,89 +425,85 @@ void main() {
       await launch(tester);
 
       expect(find.text('Progress Course'), findsOneWidget);
-      expect(
-        find.text('4 of 8 required lessons completed'),
-        findsOneWidget,
-      );
+      expect(find.text('4 of 8 required lessons completed'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
     },
   );
 
-  testWidgets(
-    'DirectoryEmployeeScreen supports pagination between pages',
-    (tester) async {
-      when(
-        () => repository.employeeAssignments(
-          1,
-          page: 1,
-          cancelToken: any(named: 'cancelToken'),
+  testWidgets('DirectoryEmployeeScreen supports pagination between pages', (
+    tester,
+  ) async {
+    when(
+      () => repository.employeeAssignments(
+        1,
+        page: 1,
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    ).thenAnswer(
+      (_) async => ManagementPage.fromJson(
+        pageJson(
+          [
+            employeeAssignmentSummaryJson(
+              id: 101,
+              trainingTitle: 'Page One Course',
+            ),
+          ],
+          count: 3,
+          next: 'https://api.gardensneed.test/assignments/?page=2',
         ),
-      ).thenAnswer(
-        (_) async => ManagementPage.fromJson(
-          pageJson(
-            [
-              employeeAssignmentSummaryJson(
-                id: 101,
-                trainingTitle: 'Page One Course',
-              ),
-            ],
-            count: 3,
-            next: 'https://api.gardensneed.test/assignments/?page=2',
-          ),
-          EmployeeAssignmentSummary.fromJson,
+        EmployeeAssignmentSummary.fromJson,
+      ),
+    );
+    when(
+      () => repository.employeeAssignments(
+        1,
+        page: 2,
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    ).thenAnswer(
+      (_) async => ManagementPage.fromJson(
+        pageJson(
+          [
+            employeeAssignmentSummaryJson(
+              id: 102,
+              trainingTitle: 'Page Two Course',
+            ),
+          ],
+          count: 3,
+          next: null,
         ),
-      );
-      when(
-        () => repository.employeeAssignments(
-          1,
-          page: 2,
-          cancelToken: any(named: 'cancelToken'),
-        ),
-      ).thenAnswer(
-        (_) async => ManagementPage.fromJson(
-          pageJson(
-            [
-              employeeAssignmentSummaryJson(
-                id: 102,
-                trainingTitle: 'Page Two Course',
-              ),
-            ],
-            count: 3,
-            next: null,
-          ),
-          EmployeeAssignmentSummary.fromJson,
-        ),
-      );
+        EmployeeAssignmentSummary.fromJson,
+      ),
+    );
 
-      await launch(tester);
+    await launch(tester);
 
-      expect(find.text('Page One Course'), findsOneWidget);
-      expect(find.text('Page 1'), findsOneWidget);
+    expect(find.text('Page One Course'), findsOneWidget);
+    expect(find.text('Page 1'), findsOneWidget);
 
-      final nextButton = find.byKey(const ValueKey('assignments-next-page'));
-      expect(nextButton, findsOneWidget);
+    final nextButton = find.byKey(const ValueKey('assignments-next-page'));
+    expect(nextButton, findsOneWidget);
 
-      await tester.tap(nextButton);
-      await tester.pumpAndSettle();
+    await tester.tap(nextButton);
+    await tester.pumpAndSettle();
 
-      expect(find.text('Page Two Course'), findsOneWidget);
-      expect(find.text('Page 2'), findsOneWidget);
-      verify(
-        () => repository.employeeAssignments(
-          1,
-          page: 2,
-          cancelToken: any(named: 'cancelToken'),
-        ),
-      ).called(1);
+    expect(find.text('Page Two Course'), findsOneWidget);
+    expect(find.text('Page 2'), findsOneWidget);
+    verify(
+      () => repository.employeeAssignments(
+        1,
+        page: 2,
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    ).called(1);
 
-      final prevButton = find.byKey(const ValueKey('assignments-previous-page'));
-      await tester.tap(prevButton);
-      await tester.pumpAndSettle();
+    final prevButton = find.byKey(const ValueKey('assignments-previous-page'));
+    await tester.tap(prevButton);
+    await tester.pumpAndSettle();
 
-      expect(find.text('Page One Course'), findsOneWidget);
-      expect(find.text('Page 1'), findsOneWidget);
-    },
-  );
+    expect(find.text('Page One Course'), findsOneWidget);
+    expect(find.text('Page 1'), findsOneWidget);
+  });
 
   testWidgets(
     'DirectoryEmployeeScreen renders error state and retries on tap',
@@ -456,7 +542,9 @@ void main() {
       );
 
       shouldFail = false;
-      final retryButton = find.byKey(const ValueKey('employee-assignments-retry'));
+      final retryButton = find.byKey(
+        const ValueKey('employee-assignments-retry'),
+      );
       expect(retryButton, findsOneWidget);
 
       await tester.tap(retryButton);
@@ -530,7 +618,10 @@ void main() {
 
       expect(find.text('Employee details'), findsOneWidget);
       expect(find.text('Training assignments'), findsNothing);
-      expect(find.byKey(const ValueKey('assign-training-button')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('assign-training-button')),
+        findsNothing,
+      );
       verifyNever(
         () => repository.employeeAssignments(
           any(),
@@ -665,6 +756,197 @@ void main() {
           cancelToken: any(named: 'cancelToken'),
         ),
       ).called(1);
+    },
+  );
+
+  testWidgets(
+    'employee profile shows initials and only API-authorized history',
+    (tester) async {
+      final employeeJson = employeeDetailJson(44, 'Anita Mehta')
+        ..['employee_code'] = 'GN-44'
+        ..['initials'] = 'AM'
+        ..['designation'] = 'Shift lead'
+        ..['profile'] = {
+          'private_profile': {
+            'date_of_birth': '1991-04-03',
+            'age': 35,
+            'personal_email': 'anita@example.test',
+            'personal_phone': '5550100',
+            'qualifications': [],
+            'experiences': [],
+          },
+          'can_view_assignments': true,
+          'assignments': [
+            {
+              'training': 'Safety',
+              'version_title': 'Annual',
+              'status': 'COMPLETED',
+              'assigned_at': '2026-01-01T10:00:00Z',
+              'due_at': null,
+            },
+          ],
+          'assessments': [],
+          'practical_evaluations': [],
+          'can_view_certificates': false,
+          'certificates': [],
+          'can_view_competencies': false,
+          'competencies': [],
+          'can_view_performance': false,
+          'performance': [],
+        };
+      when(
+        () => repository.employee(44, cancelToken: any(named: 'cancelToken')),
+      ).thenAnswer((_) async => DirectoryEmployee.fromJson(employeeJson));
+
+      await launch(
+        tester,
+        path: '/workspace/employees/44',
+        identity: managementIdentity(
+          capabilities: {'organization.view_employee'},
+        ),
+      );
+
+      expect(find.text('AM'), findsOneWidget);
+      expect(find.text('Personal information'), findsOneWidget);
+      expect(find.text('anita@example.test'), findsOneWidget);
+      expect(find.text('Certificate history'), findsNothing);
+      await tester.drag(find.byType(ListView).first, const Offset(0, -1000));
+      await tester.pumpAndSettle();
+      expect(find.text('Safety · Annual'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'employee profile renders each section authorized by the server payload',
+    (tester) async {
+      when(
+        () => repository.employee(45, cancelToken: any(named: 'cancelToken')),
+      ).thenAnswer(
+        (_) async => DirectoryEmployee.fromJson(
+          employeeProfileJson(45, authorized: true),
+        ),
+      );
+
+      await launch(
+        tester,
+        path: '/workspace/employees/45',
+        identity: managementIdentity(
+          capabilities: {'organization.view_employee'},
+        ),
+      );
+
+      expect(find.text('PT'), findsOneWidget);
+      expect(find.text('Personal information'), findsOneWidget);
+      expect(find.text('profile-private@example.test'), findsOneWidget);
+      Future<void> reveal(String text) async {
+        final finder = find.textContaining(text);
+        for (
+          var attempt = 0;
+          attempt < 8 && finder.evaluate().isEmpty;
+          attempt++
+        ) {
+          await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+          await tester.pumpAndSettle();
+        }
+      }
+
+      await reveal('Authorized qualification');
+      await reveal('Authorized employer');
+      expect(find.text('Authorized qualification'), findsOneWidget);
+      expect(find.textContaining('Authorized employer'), findsOneWidget);
+      for (final section in [
+        'Training history',
+        'Assessment history',
+        'Practical evaluations',
+        'Competency history',
+        'Performance history',
+        'Certificate history',
+      ]) {
+        await reveal(section);
+        expect(find.text(section), findsOneWidget);
+      }
+      for (final entry in [
+        'Profile Safety · Pinned v2',
+        'Practical Safety · Practical v2',
+        'Safety assessment',
+        'Hazard identification',
+        'Profile Safety certificate',
+      ]) {
+        await reveal(entry);
+        expect(find.text(entry), findsOneWidget);
+      }
+    },
+  );
+
+  testWidgets(
+    'restricted employee payload does not render profile sections or hidden history data',
+    (tester) async {
+      when(
+        () => repository.employee(46, cancelToken: any(named: 'cancelToken')),
+      ).thenAnswer(
+        (_) async => DirectoryEmployee.fromJson(
+          employeeProfileJson(46, authorized: false),
+        ),
+      );
+
+      await launch(
+        tester,
+        path: '/workspace/employees/46',
+        identity: managementIdentity(
+          capabilities: {'organization.view_employee'},
+        ),
+      );
+
+      expect(find.text('Personal information'), findsNothing);
+      expect(find.text('profile-private@example.test'), findsNothing);
+      expect(find.text('Authorized qualification'), findsNothing);
+      expect(find.text('Authorized employer'), findsNothing);
+      for (final section in [
+        'Training history',
+        'Assessment history',
+        'Practical evaluations',
+        'Competency history',
+        'Performance history',
+        'Certificate history',
+      ]) {
+        expect(find.text(section), findsNothing);
+      }
+      expect(find.text('Profile Safety · Pinned v2'), findsNothing);
+      expect(find.text('Hazard identification'), findsNothing);
+      expect(find.text('Profile Safety certificate'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'aggregate-only identity cannot infer employee profile visibility',
+    (tester) async {
+      when(
+        () => repository.employee(47, cancelToken: any(named: 'cancelToken')),
+      ).thenAnswer(
+        (_) async => DirectoryEmployee.fromJson(
+          employeeProfileJson(47, authorized: false),
+        ),
+      );
+
+      await launch(
+        tester,
+        path: '/workspace/employees/47',
+        identity: managementIdentity(
+          capabilities: {
+            'organization.view_employee',
+            'training.view_company_aggregate_reports',
+          },
+        ),
+      );
+
+      expect(find.text('Personal information'), findsNothing);
+      expect(find.text('Training history'), findsNothing);
+      expect(find.text('Practical evaluations'), findsNothing);
+      expect(find.text('Competency history'), findsNothing);
+      expect(find.text('Performance history'), findsNothing);
+      expect(find.text('Certificate history'), findsNothing);
+      expect(find.text('profile-private@example.test'), findsNothing);
+      expect(find.text('Profile Safety certificate'), findsNothing);
     },
   );
 }

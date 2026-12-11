@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/localization/app_localizations.dart';
+import 'package:training_app/core/presentation/components/workspace_group.dart';
 import 'package:training_app/core/theme/app_spacing.dart';
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
@@ -22,6 +23,9 @@ const _sectionLabels = {
   'feedback-assignments': 'Training feedback',
   'practical-participants': 'Practical evaluations',
 };
+
+WorkspaceLink _developmentLink(String section, IconData icon) =>
+    workspaceLink(_sectionLabels[section]!, icon, '/development/$section');
 
 class DevelopmentScreen extends ConsumerWidget {
   const DevelopmentScreen({this.section, this.recordId, super.key});
@@ -98,18 +102,38 @@ class _DevelopmentHome extends ConsumerWidget {
           data: (capabilities) => ListView(
             padding: const EdgeInsets.all(AppSpacing.md),
             children: [
-              for (final entry in _sectionLabels.entries)
-                if ((entry.key != 'feedback-assignments' ||
-                        capabilities['may_submit_feedback'] == true) &&
-                    (entry.key != 'practical-participants' ||
-                        capabilities['may_evaluate_practical'] == true))
-                  Card(
-                    child: ListTile(
-                      title: LocalizedText(entry.value),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push('/development/${entry.key}'),
+              WorkspaceGroup(
+                title: 'Plans and requests',
+                links: [
+                  _developmentLink('requests', Icons.post_add_outlined),
+                  _developmentLink('plans', Icons.event_note_outlined),
+                  _developmentLink('paths', Icons.route_outlined),
+                ],
+              ),
+              WorkspaceGroup(
+                title: 'Training activities',
+                links: [
+                  _developmentLink('calendar', Icons.calendar_today_outlined),
+                  if (capabilities['may_evaluate_practical'] == true)
+                    _developmentLink(
+                      'practical-participants',
+                      Icons.fact_check_outlined,
                     ),
-                  ),
+                  if (capabilities['may_submit_feedback'] == true)
+                    _developmentLink(
+                      'feedback-assignments',
+                      Icons.feedback_outlined,
+                    ),
+                ],
+              ),
+              WorkspaceGroup(
+                title: 'Performance and development',
+                links: [
+                  _developmentLink('competencies', Icons.grid_view_outlined),
+                  _developmentLink('observations', Icons.rate_review_outlined),
+                  _developmentLink('follow-ups', Icons.event_repeat_outlined),
+                ],
+              ),
             ],
           ),
         );

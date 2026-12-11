@@ -22,6 +22,15 @@
         <div><dt>{% translate "Period start" %}</dt><dd>{{ plan.period_start|date:"DATE_FORMAT" }}</dd></div>
         <div><dt>{% translate "Period end" %}</dt><dd>{{ plan.period_end|date:"DATE_FORMAT" }}</dd></div>
       </dl>
+      {% if plan.status == "DRAFT" and not milestones %}
+        <p class="catalog-notice" role="status">{% translate "Add at least one milestone before sending this plan for review." %}</p>
+      {% elif plan.status == "ACTIVE" %}
+        <p class="catalog-notice" role="status">{% translate "Complete all milestones before completing this development plan." %}</p>
+      {% elif plan.status == "REVIEW" %}
+        <p class="catalog-notice" role="status">{% translate "This plan is awaiting an authorized reviewer decision." %}</p>
+      {% elif plan.status == "APPROVED" %}
+        <p class="catalog-notice" role="status">{% translate "This plan is approved and may be activated by its authorized owner." %}</p>
+      {% endif %}
       {{ plan.objectives|linebreaks }}
       {% if plan.review_notes %}<h3>{% translate "Review notes" %}</h3>{{ plan.review_notes|linebreaks }}{% endif %}
     </div>

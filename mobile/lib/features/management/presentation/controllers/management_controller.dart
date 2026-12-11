@@ -16,6 +16,16 @@ bool canViewManagementDashboard(AuthenticatedIdentity identity) =>
     identity.capabilities.contains('company_dashboard') ||
     identity.canViewTeam;
 
+bool canOpenManagementWorkspace(AuthenticatedIdentity identity) =>
+    identity.canManage ||
+    canViewManagementDashboard(identity) ||
+    canManageTraining(identity) ||
+    canViewAssignmentReports(identity) ||
+    canViewDepartmentSummary(identity) ||
+    canViewOrganizationChart(identity) ||
+    canViewCertificates(identity) ||
+    canViewAuditLogs(identity);
+
 String? managementAccount(AuthState auth) {
   if (auth is! AuthAuthenticated) return null;
   final identity = auth.identity;

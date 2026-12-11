@@ -47,44 +47,252 @@ class OrganizationReference {
 class DirectoryEmployee {
   final int id;
   final String employeeCode, displayName;
+  final String initials;
+  final String? designation;
   final OrganizationReference department, jobRole;
   final String? reportingManager;
   final int? reportingManagerId;
   final bool isActive;
   final String? dateJoined, loginStatus;
+  final EmployeeProfile? profile;
 
   const DirectoryEmployee({
     required this.id,
     required this.employeeCode,
     required this.displayName,
+    required this.initials,
     required this.department,
     required this.jobRole,
     required this.isActive,
     this.reportingManager,
     this.reportingManagerId,
+    this.designation,
     this.dateJoined,
     this.loginStatus,
+    this.profile,
   });
 
-  factory DirectoryEmployee.fromJson(
-    Map<String, dynamic> json,
-  ) => DirectoryEmployee(
-    id: json['id'] as int,
-    employeeCode: json['employee_code'] as String,
-    displayName: json['display_name'] as String,
-    department: OrganizationReference.fromJson(
-      json['department'] as Map<String, dynamic>,
-    ),
-    jobRole: OrganizationReference.fromJson(
-      json['job_role'] as Map<String, dynamic>,
-    ),
-    reportingManager: json['reporting_manager'] as String?,
-    reportingManagerId: json['reporting_manager_id'] as int?,
-    isActive: json['is_active'] as bool,
-    // Date-only employment dates must not be shifted through a device timezone.
-    dateJoined: json['date_joined'] as String?,
-    loginStatus: json['login_status'] as String?,
-  );
+  factory DirectoryEmployee.fromJson(Map<String, dynamic> json) {
+    final displayName = json['display_name'] as String;
+    final profileJson = json['profile'];
+    return DirectoryEmployee(
+      id: json['id'] as int,
+      employeeCode: json['employee_code'] as String,
+      displayName: displayName,
+      initials: json['initials'] as String? ?? _employeeInitials(displayName),
+      designation: json['designation'] as String?,
+      department: OrganizationReference.fromJson(
+        json['department'] as Map<String, dynamic>,
+      ),
+      jobRole: OrganizationReference.fromJson(
+        json['job_role'] as Map<String, dynamic>,
+      ),
+      reportingManager: json['reporting_manager'] as String?,
+      reportingManagerId: json['reporting_manager_id'] as int?,
+      isActive: json['is_active'] as bool,
+      // Date-only employment dates must not be shifted through a device timezone.
+      dateJoined: json['date_joined'] as String?,
+      loginStatus: json['login_status'] as String?,
+      profile: profileJson is Map<String, dynamic>
+          ? EmployeeProfile.fromJson(profileJson)
+          : null,
+    );
+  }
+}
+
+String _employeeInitials(String name) => name
+    .trim()
+    .split(RegExp(r'\s+'))
+    .where((part) => part.isNotEmpty)
+    .take(2)
+    .map((part) => String.fromCharCode(part.runes.first).toUpperCase())
+    .join();
+
+class EmployeeProfile {
+  final EmployeePrivateProfile? privateProfile;
+  final bool canViewAssignments, canViewCertificates;
+  final bool canViewCompetencies, canViewPerformance;
+  final List<EmployeeHistoryEntry> assignments;
+  final List<EmployeeHistoryEntry> assessments;
+  final List<EmployeeHistoryEntry> practicalEvaluations;
+  final List<EmployeeHistoryEntry> certificates;
+  final List<EmployeeHistoryEntry> competencies;
+  final List<EmployeeHistoryEntry> performance;
+
+  EmployeeProfile({
+    required this.privateProfile,
+    required this.canViewAssignments,
+    required this.canViewCertificates,
+    required this.canViewCompetencies,
+    required this.canViewPerformance,
+    required List<EmployeeHistoryEntry> assignments,
+    required List<EmployeeHistoryEntry> assessments,
+    required List<EmployeeHistoryEntry> practicalEvaluations,
+    required List<EmployeeHistoryEntry> certificates,
+    required List<EmployeeHistoryEntry> competencies,
+    required List<EmployeeHistoryEntry> performance,
+  }) : assignments = List.unmodifiable(assignments),
+       assessments = List.unmodifiable(assessments),
+       practicalEvaluations = List.unmodifiable(practicalEvaluations),
+       certificates = List.unmodifiable(certificates),
+       competencies = List.unmodifiable(competencies),
+       performance = List.unmodifiable(performance);
+
+  factory EmployeeProfile.fromJson(Map<String, dynamic> json) {
+    List<EmployeeHistoryEntry> entries(
+      String key,
+      EmployeeHistoryEntry Function(Map<String, dynamic>) parse,
+    ) {
+      final values = json[key];
+      if (values is! List) return const [];
+      return values
+          .whereType<Map<String, dynamic>>()
+          .map(parse)
+          .toList(growable: false);
+    }
+
+    return EmployeeProfile(
+      privateProfile: switch (json['private_profile']) {
+        final Map<String, dynamic> profile => EmployeePrivateProfile.fromJson(
+          profile,
+        ),
+        _ => null,
+      },
+      canViewAssignments: json['can_view_assignments'] as bool? ?? false,
+      canViewCertificates: json['can_view_certificates'] as bool? ?? false,
+      canViewCompetencies: json['can_view_competencies'] as bool? ?? false,
+      canViewPerformance: json['can_view_performance'] as bool? ?? false,
+      assignments: entries(
+        'assignments',
+        (item) => EmployeeHistoryEntry(
+          title: [
+            item['training'] as String? ?? '',
+            item['version_title'] as String? ?? '',
+          ].where((part) => part.isNotEmpty).join(' · '),
+          status: item['status'] as String? ?? '',
+          date: item['assigned_at'] as String?,
+          detail: item['due_at'] == null ? null : 'Due ${item['due_at']}',
+        ),
+      ),
+      assessments: entries(
+        'assessments',
+        (item) => EmployeeHistoryEntry(
+          title: item['title'] as String? ?? '',
+          status: item['status'] as String? ?? '',
+          date: item['submitted_at'] as String?,
+          detail: item['score_points'] == null
+              ? null
+              : '${item['score_points']} / ${item['maximum_points']}',
+          passed: item['passed'] as bool?,
+        ),
+      ),
+      practicalEvaluations: entries(
+        'practical_evaluations',
+        (item) => EmployeeHistoryEntry(
+          title: [
+            item['training'] as String? ?? '',
+            item['training_version'] as String? ?? '',
+          ].where((part) => part.isNotEmpty).join(' · '),
+          status: item['status'] as String? ?? '',
+          date: item['scheduled_at'] as String?,
+          detail: item['attendance'] as String?,
+          passed: item['passed'] as bool?,
+        ),
+      ),
+      certificates: entries(
+        'certificates',
+        (item) => EmployeeHistoryEntry(
+          title: item['title'] as String? ?? '',
+          status: item['revoked_at'] == null ? 'VALID' : 'REVOKED',
+          date: item['issued_at'] as String?,
+          detail: item['number'] as String?,
+        ),
+      ),
+      competencies: entries(
+        'competencies',
+        (item) => EmployeeHistoryEntry(
+          title: item['name'] as String? ?? '',
+          status: item['status'] as String? ?? '',
+          detail: [
+            item['expected_level'] as String? ?? '',
+            item['observed_level'] as String? ?? '',
+          ].where((part) => part.isNotEmpty).join(' · '),
+        ),
+      ),
+      performance: entries(
+        'performance',
+        (item) => EmployeeHistoryEntry(
+          title:
+              '${item['period_start'] as String? ?? ''} – ${item['period_end'] as String? ?? ''}',
+          status: item['status'] as String? ?? '',
+        ),
+      ),
+    );
+  }
+}
+
+class EmployeePrivateProfile {
+  final String? dateOfBirth, personalEmail, personalPhone;
+  final int? age;
+  final List<EmployeeHistoryEntry> qualifications, experiences;
+
+  EmployeePrivateProfile({
+    required this.dateOfBirth,
+    required this.age,
+    required this.personalEmail,
+    required this.personalPhone,
+    required List<EmployeeHistoryEntry> qualifications,
+    required List<EmployeeHistoryEntry> experiences,
+  }) : qualifications = List.unmodifiable(qualifications),
+       experiences = List.unmodifiable(experiences);
+
+  factory EmployeePrivateProfile.fromJson(Map<String, dynamic> json) {
+    List<EmployeeHistoryEntry> entries(String key, String titleKey) {
+      final values = json[key];
+      if (values is! List) return const [];
+      return values
+          .whereType<Map<String, dynamic>>()
+          .map((item) {
+            final end = item['ended_on'] as String?;
+            final start = item['started_on'] as String?;
+            return EmployeeHistoryEntry(
+              title: item[titleKey] as String? ?? '',
+              status:
+                  item['kind'] as String? ?? item['employer'] as String? ?? '',
+              date:
+                  item['year_awarded']?.toString() ??
+                  (start == null ? null : '$start – ${end ?? 'Present'}'),
+              detail:
+                  item['institution'] as String? ??
+                  item['description'] as String?,
+            );
+          })
+          .toList(growable: false);
+    }
+
+    return EmployeePrivateProfile(
+      dateOfBirth: json['date_of_birth'] as String?,
+      age: json['age'] as int?,
+      personalEmail: json['personal_email'] as String?,
+      personalPhone: json['personal_phone'] as String?,
+      qualifications: entries('qualifications', 'title'),
+      experiences: entries('experiences', 'job_title'),
+    );
+  }
+}
+
+class EmployeeHistoryEntry {
+  final String title, status;
+  final String? date, detail;
+  final bool? passed;
+
+  const EmployeeHistoryEntry({
+    required this.title,
+    required this.status,
+    this.date,
+    this.detail,
+    this.passed,
+  });
 }
 
 class EmployeeEditChoices {
@@ -266,7 +474,10 @@ class ManagementDashboard {
         (key, value) => MapEntry(key, value as int),
       ),
       departmentSummaries: rawDepartments
-          .map((item) => DepartmentSummaryRow.fromJson(item as Map<String, dynamic>))
+          .map(
+            (item) =>
+                DepartmentSummaryRow.fromJson(item as Map<String, dynamic>),
+          )
           .toList(),
       recentFailures: (json['recent_failures'] as List)
           .map((item) => RecentFailure.fromJson(item as Map<String, dynamic>))
@@ -1343,8 +1554,12 @@ class DashboardPeriodQuery {
     final params = <String, dynamic>{};
     if (dateBasis.isNotEmpty) params['date_basis'] = dateBasis;
     if (period != null && period!.isNotEmpty) params['period'] = period;
-    if (dateFrom != null && dateFrom!.isNotEmpty) params['date_from'] = dateFrom;
-    if (dateTo != null && dateTo!.isNotEmpty) params['date_to'] = dateTo;
+    if (dateFrom != null && dateFrom!.isNotEmpty) {
+      params['date_from'] = dateFrom;
+    }
+    if (dateTo != null && dateTo!.isNotEmpty) {
+      params['date_to'] = dateTo;
+    }
     return params;
   }
 
@@ -1523,8 +1738,9 @@ class OrganizationChartNode {
       employeeCode: (json['employee_code'] as String?) ?? '',
       displayName: (json['display_name'] as String?) ?? '',
       designation: (json['designation'] as String?) ?? '',
-      department:
-          rawDept == null ? null : OrganizationReference.fromJson(rawDept),
+      department: rawDept == null
+          ? null
+          : OrganizationReference.fromJson(rawDept),
       jobRole: rawRole == null ? null : OrganizationReference.fromJson(rawRole),
       isActive: (json['is_active'] as bool?) ?? true,
       directReportCount: (json['direct_report_count'] as int?) ?? 0,
@@ -1575,9 +1791,7 @@ class OrganizationChartData {
           )
           .toList(),
       roots: (json['roots'] as List? ?? const [])
-          .map(
-            (r) => OrganizationChartNode.fromJson(r as Map<String, dynamic>),
-          )
+          .map((r) => OrganizationChartNode.fromJson(r as Map<String, dynamic>))
           .toList(),
     );
   }

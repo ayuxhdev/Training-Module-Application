@@ -3,5 +3,8 @@
   <a class="btn btn-secondary" href="{% url 'development:plan-list' %}">{% translate "Development plans" %}</a>
   <a class="btn btn-secondary" href="{% url 'development:request-list' %}">{% translate "Training requests" %}</a>
   <a class="btn btn-secondary" href="{% url 'development:path-list' %}">{% translate "Learning paths" %}</a>
+  {% if perms.organization.view_competency_development %}<a class="btn btn-secondary" href="{% url 'competency:matrix' %}">{% translate "Competency matrix" %}</a>{% endif %}
+  {% if perms.organization.view_competency_development %}<a class="btn btn-secondary" href="{% url 'competency:observations' %}">{% translate "Training evaluations" %}</a>{% endif %}
+  {% if perms.organization.manage_development_followups or perms.organization.review_development_followups %}<a class="btn btn-secondary" href="{% url 'competency:followups' %}">{% translate "Development follow-ups" %}</a>{% endif %}
   {% if perms.organization.configure_learning_paths %}<a class="btn btn-secondary" href="{% url 'development:prerequisite-list' %}">{% translate "Training prerequisites" %}</a>{% endif %}
 </nav>

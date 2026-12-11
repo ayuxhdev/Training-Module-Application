@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:training_app/core/presentation/components/cinematic_components.dart';
-import 'package:training_app/core/presentation/components/custom_card.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
+import 'package:training_app/core/presentation/components/empty_view.dart';
 import 'package:training_app/core/presentation/components/gardens_need_logo.dart';
+import 'package:training_app/core/presentation/components/workspace_group.dart';
 import 'package:training_app/core/theme/app_spacing.dart';
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
-import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
+import 'package:training_app/features/development/data/development_repository.dart';
 import 'package:training_app/features/management/domain/models/management_models.dart';
+import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
 
-/// Only destinations authorized by the identity snapshot are offered here.
 class WorkspaceScreen extends ConsumerWidget {
   const WorkspaceScreen({super.key});
 
@@ -20,213 +19,142 @@ class WorkspaceScreen extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     if (auth is! AuthAuthenticated) return const SizedBox.shrink();
     final identity = auth.identity;
-    return Scaffold(
-      appBar: AppBar(
-        title: const LocalizedText('Account access'),
-        actions: const [GardensNeedHeaderMark()],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        children: [
-          CinematicHero(
-            eyebrow: 'Garden’s Need',
-            title: identity.displayName,
-            subtitle: 'Your authorized workspaces.',
-            icon: Icons.workspaces_outline,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          if (identity.canManage)
-            const Padding(
-              padding: EdgeInsets.only(bottom: AppSpacing.md),
-              child: CustomCard(
-                child: ListTile(
-                  leading: Icon(Icons.business_outlined),
-                  title: LocalizedText('Management access'),
-                  subtitle: Text(
-                    'Manage organization records, training, and compliance.',
-                  ),
-                ),
-              ),
-            ),
-          if (identity.canViewTeam)
-            const Padding(
-              padding: EdgeInsets.only(bottom: AppSpacing.md),
-              child: CustomCard(
-                child: ListTile(
-                  leading: Icon(Icons.groups_outlined),
-                  title: LocalizedText('Team access'),
-                  subtitle: Text(
-                    'Team visibility follows your reporting hierarchy.',
-                  ),
-                ),
-              ),
-            ),
-          if (identity.canLearn || identity.canManage || identity.canViewTeam)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Card(
-                child: ListTile(
-                  leading: const Icon(Icons.timeline),
-                  title: const LocalizedText('Development'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/development'),
-                ),
-              ),
-            ),
+    final mayOpenDevelopment =
+        identity.canLearn || identity.canManage || identity.canViewTeam;
+    final workflow = mayOpenDevelopment
+        ? ref.watch(developmentDataProvider(developmentQuery('capabilities')))
+        : null;
+    final mayEvaluate =
+        workflow?.isLoading == false &&
+        workflow?.asData?.value['may_evaluate_practical'] == true;
+    final capabilities = identity.capabilities;
+    final groups = [
+      WorkspaceGroup(
+        title: 'Overview',
+        links: [
           if (canViewManagementDashboard(identity))
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Card(
-                child: ListTile(
-                  leading: const Icon(Icons.dashboard_outlined),
-                  title: Text(
-                    !identity.capabilities.contains('company_dashboard') &&
-                            identity.capabilities.contains(
-                              'company_aggregate_dashboard',
-                            )
-                        ? 'Executive dashboard'
-                        : identity.capabilities.contains('company_dashboard')
-                        ? 'Company dashboard'
-                        : 'Team dashboard',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/workspace/dashboard'),
-                ),
-              ),
+            workspaceLink(
+              capabilities.contains('company_dashboard')
+                  ? 'Company dashboard'
+                  : capabilities.contains('company_aggregate_dashboard')
+                  ? 'Executive dashboard'
+                  : capabilities.contains('hr_operational_dashboard')
+                  ? 'HR dashboard'
+                  : 'Team dashboard',
+              Icons.dashboard_outlined,
+              '/workspace/dashboard',
             ),
-          if (canManageTraining(identity))
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Card(
-                child: ListTile(
-                  leading: const Icon(Icons.auto_stories_outlined),
-                  title: const LocalizedText('Training management'),
-                  subtitle: const Text(
-                    'Course catalog, version lifecycle, and curriculum authoring.',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/workspace/training'),
-                ),
-              ),
-            ),
-          if (canViewCertificates(identity))
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Card(
-                child: ListTile(
-                  leading: const Icon(Icons.workspace_premium_outlined),
-                  title: const LocalizedText('Certificates'),
-                  subtitle: const Text(
-                    'Company-wide issued and revoked certificates.',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/workspace/certificates'),
-                ),
-              ),
-            ),
-          if (canViewAssignmentReports(identity))
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Card(
-                child: ListTile(
-                  leading: const Icon(Icons.analytics_outlined),
-                  title: const LocalizedText('Assignment reports'),
-                  subtitle: const Text(
-                    'Track employee training status and completion history.',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/workspace/reports/assignments'),
-                ),
-              ),
-            ),
-          if (identity.canViewTeam && canViewAssignmentReports(identity))
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Card(
-                child: ListTile(
-                  leading: const Icon(Icons.assignment_ind_outlined),
-                  title: const LocalizedText('Team Assignments'),
-                  subtitle: const Text(
-                    'View training assignments within your authorized reporting scope.',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/workspace/reports/assignments'),
-                ),
-              ),
-            ),
-          if (identity.capabilities.contains('departmental_summary') ||
-              identity.capabilities.contains('company_aggregate_dashboard'))
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Card(
-                child: ListTile(
-                  leading: const Icon(Icons.bar_chart_outlined),
-                  title: const LocalizedText('Department summary'),
-                  subtitle: const Text(
-                    'Departmental training completion metrics and period trends.',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/workspace/reports/departments'),
-                ),
-              ),
-            ),
-          if (canViewAuditLogs(identity))
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Card(
-                child: ListTile(
-                  leading: const Icon(Icons.history_outlined),
-                  title: const LocalizedText('Audit log'),
-                  subtitle: const Text(
-                    'Immutable company audit history and recorded events.',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/workspace/audit-log'),
-                ),
-              ),
-            ),
-          if (identity.capabilities.contains('organization.view_employee'))
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Card(
-                child: ListTile(
-                  leading: const Icon(Icons.badge_outlined),
-                  title: const LocalizedText('Employee directory'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/workspace/employees'),
-                ),
-              ),
+        ],
+      ),
+      WorkspaceGroup(
+        title: 'Team and organization',
+        links: [
+          if (capabilities.contains('organization.view_employee'))
+            workspaceLink(
+              'Employee directory',
+              Icons.badge_outlined,
+              '/workspace/employees',
             ),
           if (canViewOrganizationChart(identity))
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Card(
-                child: ListTile(
-                  leading: const Icon(Icons.account_tree_outlined),
-                  title: const LocalizedText('Organization chart'),
-                  subtitle: const Text(
-                    'Visual reporting hierarchy across teams.',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/workspace/org-chart'),
-                ),
-              ),
+            workspaceLink(
+              'Organization chart',
+              Icons.account_tree_outlined,
+              '/workspace/org-chart',
             ),
           for (final kind in ReferenceKind.values)
-            if (identity.capabilities.contains(kind.permission))
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                child: Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.account_tree_outlined),
-                    title: Text(kind.title),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/workspace/${kind.path}'),
-                  ),
-                ),
+            if (capabilities.contains(kind.permission))
+              workspaceLink(
+                kind.title,
+                Icons.account_tree_outlined,
+                '/workspace/${kind.path}',
               ),
         ],
       ),
+      WorkspaceGroup(
+        title: 'Training and assignments',
+        links: [
+          if (canManageTraining(identity))
+            workspaceLink(
+              'Training management',
+              Icons.auto_stories_outlined,
+              '/workspace/training',
+            ),
+          if (canViewAssignmentReports(identity))
+            workspaceLink(
+              'Assignment reports',
+              Icons.assignment_outlined,
+              '/workspace/reports/assignments',
+            ),
+        ],
+      ),
+      WorkspaceGroup(
+        title: 'Training activities',
+        links: [
+          if (mayOpenDevelopment)
+            workspaceLink(
+              'Training calendar',
+              Icons.calendar_today_outlined,
+              '/development/calendar',
+            ),
+          if (mayEvaluate)
+            workspaceLink(
+              'Practical evaluations',
+              Icons.fact_check_outlined,
+              '/development/practical-participants',
+            ),
+        ],
+      ),
+      WorkspaceGroup(
+        title: 'Performance and development',
+        links: [
+          if (mayOpenDevelopment)
+            workspaceLink('Development', Icons.timeline, '/development'),
+        ],
+      ),
+      WorkspaceGroup(
+        title: 'Reports and certificates',
+        links: [
+          if (capabilities.contains('departmental_summary') ||
+              capabilities.contains('company_aggregate_dashboard'))
+            workspaceLink(
+              'Department summary',
+              Icons.bar_chart_outlined,
+              '/workspace/reports/departments',
+            ),
+          if (canViewCertificates(identity))
+            workspaceLink(
+              'Certificates',
+              Icons.workspace_premium_outlined,
+              '/workspace/certificates',
+            ),
+          if (canViewAuditLogs(identity))
+            workspaceLink(
+              'Audit log',
+              Icons.history_outlined,
+              '/workspace/audit-log',
+            ),
+        ],
+      ),
+    ].where((group) => group.links.isNotEmpty).toList();
+    return Scaffold(
+      appBar: AppBar(
+        title: LocalizedText(
+          identity.canViewTeam &&
+                  !identity.canManage &&
+                  !canManageTraining(identity)
+              ? 'Team workspace'
+              : 'Management workspace',
+        ),
+        actions: const [GardensNeedHeaderMark()],
+      ),
+      body: groups.isEmpty
+          ? EmptyView(
+              message: context.tr('No workspace actions are available.'),
+            )
+          : ListView(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              children: groups,
+            ),
     );
   }
 }

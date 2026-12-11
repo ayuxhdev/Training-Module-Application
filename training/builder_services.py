@@ -27,6 +27,7 @@ from audit.services import audit_snapshot, record_event
 from organization.models import JobRole
 
 from .assignment_errors import is_mysql_unique_constraint_conflict
+from .localization import copy_draft_translation
 from .models import Lesson, Module, Training, TrainingVersion
 from .video_uploads import OwnedVideoUpload, VideoStorageUnavailable, video_upload_metadata
 
@@ -2104,13 +2105,14 @@ def clone_published_version_to_draft(actor, source_version_id, *, using=None) ->
         )
         new_draft._state.db = using
         new_draft.save(using=using)
-        _clone_delivery_definitions(actor, source_version, new_draft, using=using)
+        _clone_delivery_definitions(source_version, new_draft, using=using)
 
         lessons_by_module = {}
         for lesson in source_lessons:
             lessons_by_module.setdefault(lesson.module_id, []).append(lesson)
 
         module_clone_map = {}
+        lesson_ids = {}
         for src_mod in sorted(source_modules, key=lambda m: (m.position, m.pk)):
             new_mod = Module(
                 training_version=new_draft,
@@ -2138,15 +2140,25 @@ def clone_published_version_to_draft(actor, source_version_id, *, using=None) ->
                 )
                 new_lesson._state.db = using
                 new_lesson.save(using=using)
+                lesson_ids[src_lesson.pk] = new_lesson.pk
 
         try:
-            clone_version_assessments(actor, source_version, new_draft, module_clone_map, using=using)
+            assessment_ids, item_ids = clone_version_assessments(
+                actor, source_version, new_draft, module_clone_map, using=using,
+            )
         except AssessmentBuilderError as exc:
             err_sections = _empty_section_errors()
             _merge_assessment_builder_errors(err_sections, exc)
             raise BuilderValidationError(err_sections) from exc
         except PermissionDenied as exc:
             raise BuilderPermissionError("You do not have permission to clone assessments.") from exc
+
+        copy_draft_translation(actor, source_version, new_draft, {
+            "module": {source_id: module.pk for source_id, module in module_clone_map.items()},
+            "lesson": lesson_ids,
+            "assessment": assessment_ids,
+            "question": item_ids,
+        }, using=using)
 
         record_event(
             actor,
@@ -2162,24 +2174,13 @@ def clone_published_version_to_draft(actor, source_version_id, *, using=None) ->
         return new_draft, True
 
 
-def _clone_delivery_definitions(actor, source, draft, *, using):
-    from .delivery_services import CHECKLIST_CONFIGURE, FEEDBACK_CONFIGURE
-
+def _clone_delivery_definitions(source, draft, *, using):
     common = ("position", "prompt", "prompt_hi", "kind", "required", "maximum_rating")
-    for manager, permission, fields in (
-        (source.practical_checklist, CHECKLIST_CONFIGURE, (*common, "minimum_rating")),
-        (source.feedback_questions, FEEDBACK_CONFIGURE, common),
+    for manager, fields in (
+        (source.practical_checklist, (*common, "minimum_rating")),
+        (source.feedback_questions, common),
     ):
-        definitions = list(manager.using(using).all())
-        if not definitions:
-            continue
-        try:
-            require_lifecycle_permission(actor, permission, using=using)
-        except PermissionDenied as exc:
-            raise BuilderPermissionError(
-                _("You do not have permission to copy this version's practical checklist or feedback questions.")
-            ) from exc
-        for definition in definitions:
+        for definition in manager.using(using).all():
             manager.model.objects.using(using).create(
                 training_version=draft, **{field: getattr(definition, field) for field in fields},
             )

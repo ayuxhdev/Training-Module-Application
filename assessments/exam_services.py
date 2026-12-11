@@ -109,6 +109,18 @@ def _hindi_exam_content(assessment, questions):
     return content if all(isinstance(content.get(key), str) and content[key].strip() for key in keys) else None
 
 
+def _randomize_attempt_orders(question_ids, options_by_question, *, shuffler=None):
+    randomizer = SystemRandom() if shuffler is None else shuffler
+    question_order = list(question_ids)
+    randomizer.shuffle(question_order)
+    option_order = {}
+    for question_id, option_ids in options_by_question.items():
+        shuffled_options = list(option_ids)
+        randomizer.shuffle(shuffled_options)
+        option_order[str(question_id)] = shuffled_options
+    return question_order, option_order
+
+
 @transaction.atomic
 def start_attempt(actor, assignment_id, assessment_id, *, content_language="en"):
     if not actor.is_authenticated or not actor.is_active:
@@ -142,14 +154,11 @@ def start_attempt(actor, assignment_id, assessment_id, *, content_language="en")
     questions = _questions(assessment)
     if content_language == "hi" and _hindi_exam_content(assessment, questions.values()) is None:
         raise ExamConflict(_("Hindi is unavailable for this examination. Select English to continue."))
-    question_order = list(questions)
-    shuffler = SystemRandom()
-    shuffler.shuffle(question_order)
-    option_order = {}
-    for question_id, question in questions.items():
-        options = [option.pk for option in question.question_revision.options.all()]
-        shuffler.shuffle(options)
-        option_order[str(question_id)] = options
+    options_by_question = {
+        question_id: [option.pk for option in question.question_revision.options.all()]
+        for question_id, question in questions.items()
+    }
+    question_order, option_order = _randomize_attempt_orders(tuple(questions), options_by_question)
     now = timezone.now()
     attempt = AssessmentAttempt.objects.create(
         assignment=assignment,

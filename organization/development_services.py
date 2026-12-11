@@ -15,7 +15,7 @@ from accounts.website_access import website_account_is_eligible
 from audit.services import audit_snapshot, record_event
 from training.forms import TrainingAssignmentForm
 from training.localization import approved_hindi_content
-from training.models import Training, TrainingAssignment, TrainingVersion
+from training.models import Training, TrainingAssignment, TrainingVersion, latest_published_version_for_versions
 from training.permissions import COMPANY_ASSIGNMENT_PERMISSION, TEAM_ASSIGNMENT_PERMISSION, assignable_employees
 from training.prerequisites import lock_prerequisite_catalog
 
@@ -315,10 +315,7 @@ def _lock_assignment_training(training_id, *, using):
     fresh_ids = list(training.versions.order_by("pk").values_list("pk", flat=True))
     if fresh_ids != [version.pk for version in versions]:
         raise ValidationError(_("The available versions changed. Reload and try again."))
-    return max(
-        (version for version in versions if version.status == TrainingVersion.Status.PUBLISHED),
-        key=lambda version: version.version_number, default=None,
-    )
+    return latest_published_version_for_versions(versions)
 
 
 def _resulting_assignment(actor, employee, version, due_date):

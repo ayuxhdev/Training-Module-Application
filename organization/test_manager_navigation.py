@@ -115,7 +115,7 @@ class EmployeeDirectoryNavigationTests(SimpleTestCase):
             "paginator": _DummyRecord(count=0, num_pages=1),
             "page_obj": _DummyRecord(start_index=0, end_index=0, number=1, has_other_pages=False),
         })
-        self.assertIn("No employees match the current filters.", html)
+        self.assertIn("No employees match the current search and filters.", html)
 
     def test_employee_directory_table_action_links(self):
         html = self._render({

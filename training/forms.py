@@ -13,7 +13,15 @@ from .video_uploads import video_upload_metadata
 
 from notifications.models import Notification
 from notifications.services import create_assignment_notification
-from .models import Lesson, Module, RoleTrainingRequirement, Training, TrainingAssignment, TrainingVersion
+from .models import (
+    Lesson,
+    Module,
+    RoleTrainingRequirement,
+    Training,
+    TrainingAssignment,
+    TrainingVersion,
+    configure_latest_version_field,
+)
 from organization.models import Employee, JobRole
 from .permissions import assignable_employees, can_assign_company_training
 from .prerequisites import lock_prerequisite_catalog
@@ -152,15 +160,17 @@ class TrainingAssignmentForm(forms.ModelForm):
         if not can_assign_company_training(user):
             self.fields["employee"].help_text = "Only active employees in your reporting hierarchy can be assigned training."
         self.fields["employee"].empty_label = "Select an employee"
-        self.fields["training_version"].queryset = TrainingVersion.objects.filter(
+        versions = TrainingVersion.objects.filter(
             status=TrainingVersion.Status.PUBLISHED,
         ).select_related("training")
         if require_active_training:
-            self.fields["training_version"].queryset = self.fields["training_version"].queryset.filter(training__is_active=True)
+            versions = versions.filter(training__is_active=True)
         self.fields["training_version"].empty_label = "Select a training version"
-        self.fields["training_version"].label_from_instance = lambda version: (
-            f"{version.training.catalog_title} — {version.title} "
-            f"(v{version.version_number}, {version.get_status_display()})"
+        configure_latest_version_field(
+            self.fields["training_version"],
+            versions,
+            set_default=not self.is_bound and not self.instance.pk and not self.initial.get("training_version"),
+            include_status=True,
         )
 
     def _post_clean(self):
@@ -266,11 +276,14 @@ class RoleTrainingRequirementCreateForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["job_role"].queryset = JobRole.objects.filter(is_active=True).order_by("name")
-        self.fields["training_version"].queryset = TrainingVersion.objects.filter(
+        versions = TrainingVersion.objects.filter(
             status=TrainingVersion.Status.PUBLISHED,
-        ).select_related("training").order_by("training__catalog_title", "version_number")
-        self.fields["training_version"].label_from_instance = lambda version: (
-            f"{version.training.catalog_title} — {version.title} (v{version.version_number})"
+        ).select_related("training")
+        configure_latest_version_field(
+            self.fields["training_version"],
+            versions,
+            set_default=not self.is_bound and not self.instance.pk and not self.initial.get("training_version"),
+            include_status=False,
         )
 
     def _post_clean(self):

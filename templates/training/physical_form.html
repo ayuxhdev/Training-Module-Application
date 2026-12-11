@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{{ title }} | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
@@ -15,7 +15,49 @@
     </div>
   </header>
   <section class="catalog-panel" aria-label="{{ title }}">
-    <form method="post" class="catalog-panel-body">
+    {% if participant is None and eligible_participant_count is not None %}
+      <div class="catalog-panel-body">
+        {% if eligible_participant_count %}
+          <p class="muted">{% blocktranslate with count=eligible_participant_count %}{{ count }} eligible employee assignments are available for this exact training version.{% endblocktranslate %}</p>
+        {% else %}
+          <p class="catalog-notice" role="status">{% translate "No eligible assigned employees are available. Assign training explicitly before adding a participant." %}</p>
+          {% if perms.training.add_trainingassignment %}
+            <a class="btn btn-secondary" href="{% url 'training:assignment-create' %}">{% translate "Create assignment" %}</a>
+          {% endif %}
+        {% endif %}
+      </div>
+    {% endif %}
+    {% if participant or selected_version %}
+      <div class="catalog-panel-body">
+        {% if participant %}
+          <dl class="detail-list">
+            <div><dt>{% translate "Participant" %}</dt><dd>{{ participant.assignment.employee.display_name }}</dd></div>
+            <div><dt>{% translate "Training" %}</dt><dd>{{ participant.session.training_version }}</dd></div>
+            {% if participant.session.training_version.requires_practical_evaluation %}
+              <div><dt>{% translate "Maximum and passing marks" %}</dt><dd>{{ participant.session.training_version.practical_maximum_marks }} / {{ participant.session.training_version.practical_passing_marks }}</dd></div>
+            {% endif %}
+          </dl>
+        {% endif %}
+        {% if not participant and selected_version %}
+          <dl class="detail-list">
+            <div><dt>{% translate "Training" %}</dt><dd>{{ selected_version }}</dd></div>
+            <div><dt>{% translate "Delivery" %}</dt><dd>{% if selected_version.delivery_type == 'HYBRID' %}{% translate "Hybrid training" %}{% else %}{% translate "Physical training" %}{% endif %}</dd></div>
+            <div><dt>{% translate "Attendance" %}</dt><dd>{% if attendance_required %}{% translate "Required" %}{% else %}{% translate "Not required" %}{% endif %}</dd></div>
+            {% if practical_required %}
+              <div><dt>{% translate "Practical evaluation" %}</dt><dd>{% translate "Required" %}</dd></div>
+              <div><dt>{% translate "Maximum and passing marks" %}</dt><dd>{{ practical_maximum }} / {{ practical_passing }}</dd></div>
+            {% endif %}
+          </dl>
+        {% endif %}
+      </div>
+    {% endif %}
+    <form method="post" class="catalog-panel-body"
+          data-trainer-options-url="{% url 'training:physical-trainer-options' %}"
+          data-trainer-loading="{% translate 'Loading eligible trainers…' %}"
+          data-trainer-placeholder="{% translate 'Select a trainer' %}"
+          data-trainer-empty="{% translate 'No active trainer has all required permissions for this version.' %}"
+          data-trainer-error="{% translate 'Eligible trainers could not be loaded. Change the version or reload the page.' %}"
+          data-trainer-unselected="{% translate 'Select a training version to see eligible trainers.' %}">
       {% csrf_token %}
       {{ form.non_field_errors }}
       <div class="catalog-fields">
@@ -23,7 +65,7 @@
           <div class="form-field">
             {{ field.label_tag }}
             {{ field }}
-            {% if field.help_text %}<p class="muted" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>{% endif %}
+            {% if field.help_text or field.name == "trainer" %}<p class="muted" id="{{ field.auto_id }}_helptext"{% if field.name == "trainer" %} role="status" aria-live="polite"{% endif %}>{{ field.help_text }}</p>{% endif %}
             {{ field.errors }}
           </div>
         {% endfor %}
@@ -39,4 +81,5 @@
     </form>
   </section>
 </div>
+<script src="{% static 'training/physical_session_form.js' %}" defer></script>
 {% endblock %}

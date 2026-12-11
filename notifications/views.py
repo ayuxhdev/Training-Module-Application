@@ -7,6 +7,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
@@ -17,6 +18,7 @@ from .queries import (
     owned_notifications,
     recipient_for_user,
 )
+from .localization import localized_notification_copy
 from .services import mark_notifications_read
 
 
@@ -110,6 +112,16 @@ def inbox(request):
         has_active_filters = bool(params)
     else:
         has_active_filters = True
+    localized_items = []
+    language = get_language()
+    for item in items:
+        title, message = localized_notification_copy(item, language)
+        localized_items.append({
+            "notification": item,
+            "title": title,
+            "message": message,
+            "can_open_assignment": item.assignment_id in link_ids,
+        })
     context = {
         "filter_form": filter_form,
         "page_obj": page,
@@ -120,10 +132,7 @@ def inbox(request):
             else params,
         ),
         "has_active_filters": has_active_filters,
-        "notification_items": [
-            {"notification": item, "can_open_assignment": item.assignment_id in link_ids}
-            for item in items
-        ],
+        "notification_items": localized_items,
     }
     return render(
         request,

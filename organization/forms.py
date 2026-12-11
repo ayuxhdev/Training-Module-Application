@@ -1,5 +1,6 @@
 from django import forms
 from django.forms import BaseInlineFormSet, inlineformset_factory
+from django.utils.translation import gettext_lazy as _
 
 from .models import Department, Employee, EmployeeExperience, EmployeeQualification, JobRole
 
@@ -29,6 +30,10 @@ class EmployeeForm(forms.ModelForm):
         for field in PRIVATE_EMPLOYEE_FIELDS:
             if not self.private_profile or (self.is_bound and self.add_prefix(field) not in self.data):
                 self.fields.pop(field)
+        if "user" in self.fields:
+            self.fields["user"].help_text = (
+                _("Optional login account. Linking does not activate an account or assign password or business privileges.")
+            )
 
     def clean_user(self):
         user = self.cleaned_data["user"]

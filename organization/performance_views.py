@@ -5,10 +5,14 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
 from training.permissions import assignable_employees
+from training.models import Training, TrainingVersion
+from organization.models import JobRole
+from .models import Employee
 
 from . import performance_services as services
 from .performance_forms import (
@@ -23,6 +27,10 @@ from .performance_forms import (
     TrainingNeedReviewForm,
 )
 from .performance_models import PerformanceEvaluation, TrainingNeed
+from .performance_models import (
+    Competency, JobRoleCompetencyTarget, RatingLevel, RatingScale,
+    TrainingCompetencyMapping,
+)
 
 
 CONFIG_SECTIONS = {
@@ -57,6 +65,60 @@ def _page(request, queryset):
     return Paginator(queryset, 30).get_page(request.GET.get("page"))
 
 
+def _configuration_readiness():
+    active_scales = RatingScale.objects.filter(is_active=True)
+    active_levels = RatingLevel.objects.filter(scale__is_active=True)
+    active_competencies = Competency.objects.filter(is_active=True)
+    active_targets = JobRoleCompetencyTarget.objects.filter(
+        is_active=True,
+        job_role__is_active=True,
+        competency__is_active=True,
+        expected_level__scale__is_active=True,
+    )
+    published_training = TrainingVersion.objects.filter(
+        status=TrainingVersion.Status.PUBLISHED,
+        training__is_active=True,
+    ).values("training_id").distinct()
+    active_mappings = TrainingCompetencyMapping.objects.filter(
+        is_active=True,
+        competency__is_active=True,
+        training__is_active=True,
+        training__versions__status=TrainingVersion.Status.PUBLISHED,
+    ).distinct()
+    return [
+        {
+            "key": "rating-scales",
+            "label": _("Rating scales"),
+            "complete": active_scales.exists(),
+            "count": active_scales.count(),
+        },
+        {
+            "key": "rating-levels",
+            "label": _("Rating levels"),
+            "complete": active_levels.exists(),
+            "count": active_levels.count(),
+        },
+        {
+            "key": "competencies",
+            "label": _("Competencies"),
+            "complete": active_competencies.exists(),
+            "count": active_competencies.count(),
+        },
+        {
+            "key": "role-targets",
+            "label": _("Job-role competency targets"),
+            "complete": active_targets.exists(),
+            "count": active_targets.count(),
+        },
+        {
+            "key": "training-mappings",
+            "label": _("Training mappings"),
+            "complete": published_training.exists() and active_mappings.exists(),
+            "count": active_mappings.count(),
+        },
+    ]
+
+
 @never_cache
 @login_required
 @require_safe
@@ -78,6 +140,14 @@ def evaluation_create(request):
     if employee_id.isascii() and employee_id.isdigit() and len(employee_id) <= 19:
         employee = services.evaluation_employees(request.user).filter(pk=int(employee_id)).first()
     form = EvaluationCreateForm(data, actor=request.user, employee=employee, initial={"employee": employee})
+    missing_targets = []
+    if employee is not None:
+        missing_targets = list(JobRoleCompetencyTarget.objects.filter(
+            job_role_id=employee.job_role_id,
+            is_active=True,
+            competency__is_active=True,
+            expected_level__scale__is_active=True,
+        ).values_list("pk", flat=True)[:1])
     if data is not None and form.is_valid():
         try:
             fields = form.cleaned_data
@@ -90,7 +160,12 @@ def evaluation_create(request):
             add_validation_error(form, error)
         else:
             return redirect("organization:performance-evaluation", pk=evaluation.pk)
-    return render(request, "organization/performance/evaluation_create.html", {"form": form})
+    return render(request, "organization/performance/evaluation_create.html", {
+        "form": form,
+        "selected_employee": employee,
+        "missing_targets": not missing_targets,
+        "readiness": _configuration_readiness(),
+    })
 
 
 @never_cache
@@ -142,6 +217,8 @@ def evaluation_detail(request, pk):
         "needs": services.visible_training_needs(request.user).filter(
             evaluation_item__evaluation=evaluation,
         ).select_related("training", "evaluation_item").order_by("pk"),
+        "can_edit": can_edit,
+        "readiness": _configuration_readiness(),
     })
 
 
@@ -158,11 +235,25 @@ def training_need_list(request):
         queryset = queryset.filter(status=status)
     else:
         status = ""
+    no_finalized = not PerformanceEvaluation.objects.filter(
+        pk__in=services.visible_evaluations(request.user).filter(
+            status=PerformanceEvaluation.Status.FINALIZED
+        ).values("pk"),
+    ).exists()
+    no_mappings = not TrainingCompetencyMapping.objects.filter(is_active=True).exists()
+    no_published_training = not TrainingVersion.objects.filter(
+        status=TrainingVersion.Status.PUBLISHED,
+        training__is_active=True,
+    ).exists()
     return render(request, "organization/performance/need_list.html", {
         "page_obj": _page(request, queryset),
         "statuses": TrainingNeed.Status.choices,
         "selected_status": status,
         "page_query": f"status={status}" if status else "",
+        "no_finalized_evaluations": no_finalized,
+        "no_active_mappings": no_mappings,
+        "no_published_training": no_published_training,
+        "readiness": _configuration_readiness(),
     })
 
 
@@ -212,6 +303,8 @@ def training_need_detail(request, pk):
         "need": need, "form": form if pending else None,
         "review_error": form.non_field_errors() if form is not None and not pending else None,
         "show_assignment_link": can_assign,
+        "evaluation_item": need.evaluation_item,
+        "may_review": may_review,
     })
 
 
@@ -229,6 +322,7 @@ def configuration_index(request, section="rating-scales"):
         "section": section,
         "title": title,
         "page_obj": _page(request, records),
+        "readiness": _configuration_readiness(),
     })
 
 

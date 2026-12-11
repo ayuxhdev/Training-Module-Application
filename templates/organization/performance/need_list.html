@@ -7,8 +7,33 @@
     <div class="page-header-main"><h1>{% translate "Training needs" %}</h1><p class="muted">Training recommendations from finalized evaluations.</p></div>
   </header>
   {% include "organization/performance/navigation.html" %}
+  {% if not page_obj.object_list %}
+    <section class="org-panel" aria-labelledby="training-needs-empty-heading">
+      <header class="org-panel-heading"><h2 id="training-needs-empty-heading">{% translate "Why are recommendations empty?" %}</h2></header>
+      <div class="org-panel-body">
+        {% if no_finalized_evaluations %}
+          <p>{% translate "No finalized employee evaluations are visible in this scope. Finalize an evaluation to generate applicable recommendations." %}</p>
+        {% endif %}
+        {% if no_active_mappings %}
+          <p>{% translate "No active competency-to-training mappings are configured. Add mappings after configuring competencies and relevant training." %}</p>
+        {% endif %}
+        {% if no_published_training %}
+          <p>{% translate "No active published training is available for a generated recommendation to use." %}</p>
+        {% endif %}
+        {% if not no_finalized_evaluations and not no_active_mappings and not no_published_training %}
+          <p>{% translate "No competency gaps or applicable training mappings produced recommendations in this scope." %}</p>
+        {% endif %}
+        {% if perms.organization.view_performanceevaluation %}
+          <a class="btn btn-secondary" href="{% url 'organization:performance-evaluations' %}">View evaluations</a>
+        {% endif %}
+        {% if perms.organization.configure_performance %}
+          <a class="btn btn-secondary" href="{% url 'organization:performance-configuration' %}">Review configuration</a>
+        {% endif %}
+      </div>
+    </section>
+  {% endif %}
   <section class="org-panel" aria-labelledby="training-needs-heading">
-    <header class="org-panel-heading"><h2 id="training-needs-heading">Recommendations in your scope</h2></header>
+    <header class="org-panel-heading"><h2 id="training-needs-heading">{% translate "Recommendations in your scope" %}</h2></header>
     <form method="get" class="form-stack org-form">
       <div class="org-fields management-fields">
         <div>

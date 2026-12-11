@@ -125,8 +125,9 @@ class _EmployeeProfileFormScreenState
     return null;
   }
 
-  String? _required(String? value) =>
-      value == null || value.trim().isEmpty ? 'Name is required.' : null;
+  String? _required(String? value) => value == null || value.trim().isEmpty
+      ? context.tr('Name is required.')
+      : null;
 
   Future<void> _chooseDate() async {
     final now = DateTime.now();
@@ -158,8 +159,8 @@ class _EmployeeProfileFormScreenState
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Discard changes?'),
-        content: const Text('Your unsaved changes will be lost.'),
+        title: const LocalizedText('Discard changes?'),
+        content: const LocalizedText('Your unsaved changes will be lost.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -186,14 +187,17 @@ class _EmployeeProfileFormScreenState
         managementAccount(auth) != _account ||
         !canEditEmployee(auth.identity)) {
       setState(() {
-        _serverError = 'Your account or permissions changed. Reopen this employee to continue.';
+        _serverError = context.tr(
+          'Your account or permissions changed. Reopen this employee to continue.',
+        );
       });
       return;
     }
     if (_dateJoined == null) {
       setState(() {
-        _serverError =
-            'The current join date is unavailable. Refresh and try again.';
+        _serverError = context.tr(
+          'The current join date is unavailable. Refresh and try again.',
+        );
       });
       return;
     }
@@ -227,9 +231,9 @@ class _EmployeeProfileFormScreenState
         return;
       }
       setState(() => _saveCompleted = true);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Employee profile saved.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: LocalizedText(context.tr('Employee profile saved.'))),
+      );
       context.pop(true);
     } catch (error) {
       if (!mounted || request.isCancelled) return;
@@ -240,8 +244,8 @@ class _EmployeeProfileFormScreenState
       }
       setState(() {
         _serverError = apiError.statusCode == 403
-            ? 'You are not authorized to edit this employee.'
-            : apiError.message;
+            ? context.tr('You are not authorized to edit this employee.')
+            : context.tr(apiError.message);
         _serverValidationError = apiError.statusCode == 403
             ? null
             : _nonFieldErrorFrom(apiError);
@@ -340,12 +344,14 @@ class _EmployeeProfileFormScreenState
         padding: const EdgeInsets.all(20),
         children: [
           Text(
-            'Update employee profile',
+            context.tr('Update employee profile'),
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 8),
           Text(
-            'Employee code, login access, groups and employment status are protected.',
+            context.tr(
+              'Employee code, login access, groups and employment status are protected.',
+            ),
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 20),
@@ -363,8 +369,10 @@ class _EmployeeProfileFormScreenState
             textInputAction: TextInputAction.next,
             maxLength: 150,
             decoration: InputDecoration(
-              labelText: 'Display name',
-              errorText: _fieldErrors['display_name'],
+              labelText: context.tr('Display name'),
+              errorText: _fieldErrors['display_name'] == null
+                  ? null
+                  : context.tr(_fieldErrors['display_name']!),
             ),
             validator: _required,
             onChanged: (_) => _clearErrorsWithRebuild(),
@@ -373,15 +381,21 @@ class _EmployeeProfileFormScreenState
           DropdownButtonFormField<int>(
             initialValue: currentDepartmentAvailable ? _departmentId : null,
             decoration: InputDecoration(
-              labelText: 'Department',
-              errorText: _fieldErrors['department'],
+              labelText: context.tr('Department'),
+              errorText: _fieldErrors['department'] == null
+                  ? null
+                  : context.tr(_fieldErrors['department']!),
             ),
             items: departments
                 .map(
                   (item) => DropdownMenuItem(
                     value: item.id,
                     child: Text(
-                      item.isActive ? item.name : '${item.name} (inactive)',
+                      item.isActive
+                          ? item.name
+                          : context.tr('{name} (inactive)', {
+                              'name': item.name,
+                            }),
                     ),
                   ),
                 )
@@ -401,15 +415,21 @@ class _EmployeeProfileFormScreenState
           DropdownButtonFormField<int>(
             initialValue: currentJobRoleAvailable ? _jobRoleId : null,
             decoration: InputDecoration(
-              labelText: 'Job role',
-              errorText: _fieldErrors['job_role'],
+              labelText: context.tr('Job role'),
+              errorText: _fieldErrors['job_role'] == null
+                  ? null
+                  : context.tr(_fieldErrors['job_role']!),
             ),
             items: jobRoles
                 .map(
                   (item) => DropdownMenuItem(
                     value: item.id,
                     child: Text(
-                      item.isActive ? item.name : '${item.name} (inactive)',
+                      item.isActive
+                          ? item.name
+                          : context.tr('{name} (inactive)', {
+                              'name': item.name,
+                            }),
                     ),
                   ),
                 )
@@ -428,20 +448,25 @@ class _EmployeeProfileFormScreenState
           const SizedBox(height: 16),
           InputDecorator(
             decoration: InputDecoration(
-              labelText: 'Date joined',
-              errorText: _fieldErrors['date_joined'],
+              labelText: context.tr('Date joined'),
+              errorText: _fieldErrors['date_joined'] == null
+                  ? null
+                  : context.tr(_fieldErrors['date_joined']!),
               border: const OutlineInputBorder(),
             ),
             child: Semantics(
               button: true,
-              label:
-                  'Date joined: ${_dateJoined == null ? 'Unavailable' : _formatDate(_dateJoined!)}',
+              label: context.tr('Date joined: {date}', {
+                'date': _dateJoined == null
+                    ? context.tr('Unavailable')
+                    : _formatDate(_dateJoined!),
+              }),
               child: TextButton.icon(
                 onPressed: _isSaving ? null : _chooseDate,
                 icon: const Icon(Icons.calendar_today_outlined),
                 label: Text(
                   _dateJoined == null
-                      ? 'Unavailable'
+                      ? context.tr('Unavailable')
                       : _formatDate(_dateJoined!),
                 ),
               ),
@@ -451,9 +476,13 @@ class _EmployeeProfileFormScreenState
           DropdownButtonFormField<int>(
             initialValue: _managerChoice,
             decoration: InputDecoration(
-              labelText: 'Reporting manager',
-              helperText: 'Choose an employee or clear the current manager.',
-              errorText: _fieldErrors['reporting_manager'],
+              labelText: context.tr('Reporting manager'),
+              helperText: context.tr(
+                'Choose an employee or clear the current manager.',
+              ),
+              errorText: _fieldErrors['reporting_manager'] == null
+                  ? null
+                  : context.tr(_fieldErrors['reporting_manager']!),
             ),
             items: [
               if (_original.reportingManagerId != null &&
@@ -461,7 +490,11 @@ class _EmployeeProfileFormScreenState
                 DropdownMenuItem(
                   value: _original.reportingManagerId,
                   child: Text(
-                    '${_original.reportingManager ?? 'Current manager'} (current)',
+                    context.tr('{name} (current)', {
+                      'name':
+                          _original.reportingManager ??
+                          context.tr('Current manager'),
+                    }),
                   ),
                 ),
               const DropdownMenuItem(
@@ -473,7 +506,7 @@ class _EmployeeProfileFormScreenState
                   value: employee.id,
                   child: Text(
                     '${employee.displayName} · ${employee.employeeCode}'
-                    '${employee.isActive ? '' : ' (inactive)'}',
+                    '${employee.isActive ? '' : context.tr('{name} (inactive)', {'name': ''})}',
                   ),
                 ),
               ),
@@ -503,7 +536,7 @@ class _EmployeeProfileFormScreenState
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.save_outlined),
-                label: Text(_isSaving ? 'Saving…' : 'Save'),
+                label: LocalizedText(_isSaving ? 'Saving…' : 'Save'),
               ),
               OutlinedButton(
                 onPressed: _isSaving ? null : _leave,
@@ -555,7 +588,7 @@ class _EmployeeFormNotice extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                message,
+                context.tr(message),
                 style: TextStyle(
                   color: isError ? colors.onErrorContainer : colors.onSurface,
                 ),

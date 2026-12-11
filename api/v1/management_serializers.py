@@ -63,6 +63,119 @@ class EmployeeDirectoryDetailSerializer(EmployeeDirectorySerializer):
         return "ACTIVE" if employee.user.is_active else "INACTIVE"
 
 
+class EmployeeDirectoryProfileSerializer(EmployeeDirectoryDetailSerializer):
+    initials = serializers.CharField(read_only=True)
+    profile = serializers.SerializerMethodField()
+
+    def get_profile(self, employee):
+        request = self.context.get("request")
+        if request is None:
+            return None
+
+        from organization.profile_history import employee_profile_data
+
+        data = employee_profile_data(request.user, employee)
+        learning = data["learning"]
+        private = data["private_profile"]
+        return {
+            "private_profile": (
+                {
+                    "date_of_birth": private["date_of_birth"].isoformat() if private["date_of_birth"] else None,
+                    "age": private["age"],
+                    "personal_email": private["personal_email"],
+                    "personal_phone": private["personal_phone"],
+                    "qualifications": [
+                        {
+                            "kind": item.kind,
+                            "title": item.title,
+                            "institution": item.institution,
+                            "year_awarded": item.year_awarded,
+                        }
+                        for item in private["qualifications"]
+                    ],
+                    "experiences": [
+                        {
+                            "employer": item.employer,
+                            "job_title": item.job_title,
+                            "started_on": item.started_on.isoformat(),
+                            "ended_on": item.ended_on.isoformat() if item.ended_on else None,
+                            "description": item.description,
+                        }
+                        for item in private["experiences"]
+                    ],
+                }
+                if private is not None else None
+            ),
+            "can_view_assignments": learning["can_view_assignments"],
+            "assignments": [
+                {
+                    "id": item.pk,
+                    "training": item.training_version.training.catalog_title,
+                    "version_title": item.training_version.title,
+                    "version_number": item.training_version.version_number,
+                    "status": item.status,
+                    "assigned_at": item.assigned_at.isoformat(),
+                    "due_at": item.due_at.isoformat() if item.due_at else None,
+                    "completed_at": item.completed_at.isoformat() if item.completed_at else None,
+                }
+                for item in learning["assignments"]
+            ],
+            "assessments": [
+                {
+                    "title": item.assessment.title,
+                    "status": item.status,
+                    "passed": item.passed,
+                    "score_points": str(item.score_points) if item.score_points is not None else None,
+                    "maximum_points": str(item.maximum_points),
+                    "submitted_at": item.submitted_at.isoformat(),
+                    "finalization_reason": item.finalization_reason,
+                }
+                for item in learning["attempts"]
+            ],
+            "practical_evaluations": [
+                {
+                    "training": item["training"],
+                    "training_version": item["training_version"],
+                    "scheduled_at": item["scheduled_at"].isoformat(),
+                    "status": item["status"],
+                    "passed": item["passed"],
+                    "attendance": item["attendance"],
+                }
+                for item in learning["practical_evaluations"]
+            ],
+            "can_view_certificates": learning["can_view_certificates"],
+            "certificates": [
+                {
+                    "id": item["pk"],
+                    "number": item["number"],
+                    "title": item["title"],
+                    "issued_at": item["issued_at"].isoformat(),
+                    "revoked_at": item["revoked_at"].isoformat() if item["revoked_at"] else None,
+                }
+                for item in learning["certificates"]
+            ],
+            "can_view_competencies": data["competencies_visible"],
+            "competencies": [
+                {
+                    "name": item["competency"],
+                    "expected_level": item["expected_level"],
+                    "observed_level": item["observed"]["observed_level"] if item["observed"] else None,
+                    "status": item["status"],
+                }
+                for item in data["competencies"]
+            ],
+            "can_view_performance": data["performance_visible"],
+            "performance": [
+                {
+                    "period_start": item.period_start.isoformat(),
+                    "period_end": item.period_end.isoformat(),
+                    "status": item.status,
+                }
+                for item in data["performance_history"]
+            ],
+        }
+
+
 class EmployeeDirectoryFilterSerializer(serializers.Serializer):
     search = serializers.CharField(
         required=False,

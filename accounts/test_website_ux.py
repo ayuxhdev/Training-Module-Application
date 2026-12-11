@@ -174,7 +174,7 @@ class WebsiteRecordActionsTests(SimpleTestCase):
 
     def test_tables_retain_keyboard_regions_and_matching_action_columns(self):
         cases = (
-            ("organization/employee_list.html", {"employees": [self.employee]}, 6),
+            ("organization/employee_list.html", {"employees": [self.employee]}, 7),
             ("training/training_list.html", {"trainings": [self.training]}, 5),
             ("training/components/version_table.html", {"versions": [self.version]}, 5),
             ("certifications/certificate_list.html", {"certificates": [self.certificate]}, 6),
@@ -189,7 +189,7 @@ class WebsiteRecordActionsTests(SimpleTestCase):
                 self.assertEqual(parsed.tables[0][0][-1]["scope"], "col")
 
     def test_empty_table_rows_span_all_columns(self):
-        for name, count in (("organization/employee_list.html", 6),
+        for name, count in (("organization/employee_list.html", 7),
                             ("training/training_list.html", 5),
                             ("training/components/version_table.html", 5),
                             ("certifications/certificate_list.html", 6),

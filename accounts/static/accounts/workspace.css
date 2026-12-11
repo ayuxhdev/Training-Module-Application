@@ -88,8 +88,21 @@ html:lang(hi), [lang="hi"] {
 }
 
 .primary-nav .nav-section-heading { margin-block-end: var(--space-2); }
+.primary-nav .nav-section-heading {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
 .primary-nav .nav-link { align-items: flex-start; line-height: 1.5; }
 .primary-nav .nav-link .shell-icon { margin-block-start: 0.12em; }
+.primary-nav .nav-link.is-active {
+  background: var(--color-accent-surface);
+  box-shadow: inset 3px 0 0 var(--color-brand-primary);
+  color: var(--color-brand-primary-dark);
+  font-weight: 800;
+}
 
 section:focus-visible,
 .table-scroll:focus-visible,

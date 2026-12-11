@@ -66,6 +66,40 @@ class DevelopmentWorkflowTests(CurriculumTestCase):
         cls.outside = users.create_user(username="p02-outside")
         cls.target, cls.target_version = physical_training("P02-TARGET", cls.owner)
 
+    def test_development_index_and_navigation_are_permission_aware(self):
+        self.client.force_login(self.employee_user)
+        response = self.client.get(reverse("development:index"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Development workspace")
+
+        self.client.force_login(self.outside)
+        response = self.client.get(reverse("development:index"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "No employee development actions")
+
+    def test_plan_detail_explains_missing_milestone_prerequisite(self):
+        plan = create_plan(
+            self.owner, employee_id=self.employee.pk, reviewer_id=self.reviewer.pk,
+            title="Connected development", objectives="Improve practical capability.",
+            period_start=date(2026, 1, 1), period_end=date(2027, 1, 1),
+        )
+        self.client.force_login(self.owner)
+        response = self.client.get(reverse("development:plan-detail", args=[plan.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Add at least one milestone before sending")
+
+    def test_request_detail_explains_waiting_without_assignment(self):
+        item = submit_request(
+            self.employee_user, employee_id=self.employee.pk,
+            requested_title="Future course", justification="Required for a future assignment.",
+        )
+        held = review_request(self.reviewer, item.pk, approve=True, reason="Find a suitable course.")
+        self.client.force_login(self.reviewer)
+        response = self.client.get(reverse("development:request-detail", args=[held.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "waiting for an available training course")
+        self.assertContains(response, "No assignment has been created")
+
     def test_learner_requests_are_private_and_retried_without_duplicate_rows(self):
         arguments = {
             "employee_id": self.employee.pk,

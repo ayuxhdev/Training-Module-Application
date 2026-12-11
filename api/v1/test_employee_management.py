@@ -12,7 +12,9 @@ from accounts.system_admin_services import update_system_user_groups
 from audit.models import AuditLog
 from config.model_test_utils import CurriculumTestCase
 from organization.forms import EmployeeForm
-from organization.models import Department, Employee, JobRole
+from organization.models import (
+    Department, Employee, EmployeeExperience, EmployeeQualification, JobRole,
+)
 
 from .management_serializers import EmployeeDirectoryDetailSerializer, EmployeeDirectorySerializer
 from .management_views import EmployeeDirectoryDetailView
@@ -132,12 +134,53 @@ class EmployeeProfileAPITests(CurriculumTestCase):
         self.authenticate(self.manager_user)
         response = self.client.get(self.url())
         self.assertEqual(response.status_code, 200, response.data)
+        self.assertIn("no-store", response.headers["Cache-Control"])
         for field in ("date_of_birth", "age", "personal_email", "personal_phone", "photo_key", "qualifications", "experiences"):
             with self.subTest(field=field):
                 self.assertNotIn(field, response.data)
                 self.assert_error(self.update({field: "unauthorized"}), 400, field)
+        self.assertIsNone(response.data["profile"]["private_profile"])
         self.employee.refresh_from_db()
         self.assertEqual(self.employee.personal_email, "private-a3@example.test")
+
+    def test_detail_api_reveals_private_profile_only_with_the_existing_permission(self):
+        self.employee.date_of_birth = self.now.date()
+        self.employee.personal_email = "private-profile@example.test"
+        self.employee.save()
+        EmployeeQualification.objects.create(
+            employee=self.employee,
+            kind=EmployeeQualification.Kind.EDUCATION,
+            title="Authorized qualification",
+        )
+        EmployeeExperience.objects.create(
+            employee=self.employee,
+            employer="Authorized employer",
+            job_title="Inspector",
+            started_on=self.now.date(),
+        )
+        self.authenticate(self.manager_user)
+        hidden = self.client.get(self.url())
+        self.assertEqual(hidden.status_code, 200, hidden.data)
+        self.assertIsNone(hidden.data["profile"]["private_profile"])
+
+        permission = Permission.objects.get(
+            content_type__app_label="organization",
+            codename="view_employee_private_profile",
+        )
+        self.manager_user.user_permissions.add(permission)
+        visible = self.client.get(self.url())
+        private_profile = visible.data["profile"]["private_profile"]
+        self.assertEqual(private_profile["personal_email"], "private-profile@example.test")
+        self.assertEqual(private_profile["age"], self.employee.age)
+        self.assertEqual(
+            private_profile["qualifications"][0]["title"],
+            "Authorized qualification",
+        )
+        self.assertEqual(
+            private_profile["experiences"][0]["employer"],
+            "Authorized employer",
+        )
+        self.assertIn("no-store", visible.headers["Cache-Control"])
 
     def test_coordinator_uses_existing_effective_edit_permission(self):
         response = self.update({"display_name": "Coordinator edit"}, user=self.user)
@@ -343,7 +386,15 @@ class EmployeeProfileAPITests(CurriculumTestCase):
         self.assertEqual(set(response.data), {
             "id", "employee_code", "display_name", "department", "job_role", "reporting_manager",
             "reporting_manager_id", "is_active", "date_joined", "login_status", "designation",
+            "initials", "profile",
         })
+        self.assertEqual(response.data["initials"], "D")
+        self.assertEqual(set(response.data["profile"]), {
+            "private_profile", "can_view_assignments", "assignments", "assessments",
+            "practical_evaluations", "can_view_certificates", "certificates",
+            "can_view_competencies", "competencies", "can_view_performance", "performance",
+        })
+        self.assertIsNone(response.data["profile"]["private_profile"])
         self.assert_error(self.client.get(self.url(self.foreign)), 404)
         self.authenticate(self.employee_user)
         own = self.client.get(self.url())
@@ -365,7 +416,9 @@ class EmployeeProfileAPITests(CurriculumTestCase):
                 self.authenticate(self.admin)
                 response = self.client.get(self.url(employee))
                 self.assertEqual(response.status_code, 200)
-                self.assertEqual(response.data, detail)
+                self.assertEqual({key: response.data[key] for key in detail}, detail)
+                self.assertEqual(response.data["initials"], employee.initials)
+                self.assertIsInstance(response.data["profile"], dict)
 
     def test_detail_relationship_ids_can_prepopulate_patch_for_populated_or_null_manager(self):
         self.authenticate(self.admin)
@@ -380,7 +433,12 @@ class EmployeeProfileAPITests(CurriculumTestCase):
                     "date_joined": loaded["date_joined"],
                 }, employee=employee)
                 self.assertEqual(response.status_code, 200, response.data)
-                self.assertEqual(response.data, {**loaded, "display_name": "Edited " + loaded["display_name"]})
+                self.assertEqual(
+                    response.data,
+                    EmployeeDirectoryDetailSerializer(Employee.objects.get(pk=employee.pk)).data,
+                )
+                refreshed = self.client.get(self.url(employee))
+                self.assertEqual(refreshed.data["display_name"], "Edited " + loaded["display_name"])
                 event = AuditLog.objects.get(entity_id=str(employee.pk), action="organization.employee.updated")
                 self.assertEqual(event.after_data["changed_fields"], ["display_name"])
 

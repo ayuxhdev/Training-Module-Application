@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import Http404, JsonResponse
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -13,15 +14,16 @@ from accounts.website_access import website_account_is_eligible
 from .delivery_forms import response_values
 from .delivery_services import session_conflicts
 from .models import TrainingAssignment
+from .physical_models import PhysicalTrainingParticipant, PracticalEvaluation
 from .physical_forms import (
     PhysicalAttendanceForm, PhysicalParticipantForm, PhysicalSessionForm,
-    PracticalEvaluationForm, SessionStatusForm,
+    PracticalEvaluationForm, SessionStatusForm, physical_session_version_queryset,
 )
 from .physical_services import (
     MANAGE_PHYSICAL_SESSIONS, RECORD_PHYSICAL_ATTENDANCE, RECORD_PRACTICAL_EVALUATION,
     add_physical_participant, create_physical_session, manageable_physical_sessions,
-    record_physical_attendance, save_practical_evaluation, set_physical_session_status,
-    update_physical_session,
+    eligible_physical_trainers, record_physical_attendance, save_practical_evaluation, set_physical_session_status,
+    update_physical_session, TrainerEligibilityError,
 )
 
 
@@ -50,14 +52,34 @@ def _participant(request, pk, participant_pk, permission):
 
 
 def _form_page(request, form, *, title, session=None, participant=None, status=200):
-    return render(request, "training/physical_form.html", {
+    version = getattr(session, "training_version", None)
+    if version is None:
+        version_id = form.data.get(form.add_prefix("version")) if form.is_bound else form.initial.get("version")
+        if hasattr(version_id, "pk"):
+            version = version_id
+        elif version_id:
+            version = physical_session_version_queryset().filter(pk=version_id).first()
+    context = {
         "form": form, "title": title, "session": session, "participant": participant,
-    }, status=status)
+        "selected_version": version,
+        "attendance_required": bool(version and version.attendance_required),
+        "practical_required": bool(version and version.requires_practical_evaluation),
+    }
+    if version and version.requires_practical_evaluation:
+        context["practical_maximum"] = version.practical_maximum_marks
+        context["practical_passing"] = version.practical_passing_marks
+    return render(request, "training/physical_form.html", context, status=status)
 
 
 def _invalid(request, form, error, **context):
     for message in error.messages:
         form.add_error(None, message)
+    return _form_page(request, form, status=400, **context)
+
+
+def _trainer_invalid(request, form, error, **context):
+    for message in error.messages:
+        form.add_error("trainer", message)
     return _form_page(request, form, status=400, **context)
 
 
@@ -67,8 +89,38 @@ def _invalid(request, form, error, **context):
 def session_list(request):
     _authorized(request, MANAGE_PHYSICAL_SESSIONS, RECORD_PHYSICAL_ATTENDANCE, RECORD_PRACTICAL_EVALUATION)
     sessions = manageable_physical_sessions(request.user).select_related("training_version__training", "trainer")
+    version_id = request.GET.get("version")
+    if version_id:
+        try:
+            version_id = int(version_id)
+        except (TypeError, ValueError):
+            raise Http404
+        version = get_object_or_404(physical_session_version_queryset(), pk=version_id)
+        sessions = sessions.filter(training_version=version)
+        session_filter_version = version
+    else:
+        session_filter_version = None
     return render(request, "training/physical_session_list.html", {
         "page": Paginator(sessions, 30).get_page(request.GET.get("page")),
+        "session_filter_version": session_filter_version,
+    })
+
+
+@login_required
+@never_cache
+@require_GET
+def trainer_options(request):
+    _authorized(request, MANAGE_PHYSICAL_SESSIONS)
+    try:
+        version_id = int(request.GET.get("version_id", ""))
+    except (TypeError, ValueError):
+        return JsonResponse({"detail": _("Choose a valid training version.")}, status=400)
+    version = physical_session_version_queryset().filter(pk=version_id).first()
+    if version is None:
+        return JsonResponse({"detail": _("Choose a published or retired physical training version.")}, status=400)
+    trainers = eligible_physical_trainers(version).values_list("pk", "username")
+    return JsonResponse({
+        "results": [{"id": user_id, "label": username} for user_id, username in trainers],
     })
 
 
@@ -80,6 +132,28 @@ def session_detail(request, pk):
     participants = session.participants.select_related(
         "assignment__employee", "practical_evaluation",
     ).order_by("assignment__employee__display_name", "pk")
+    attendance_outstanding = (
+        participants.filter(attendance=PhysicalTrainingParticipant.Attendance.NOT_RECORDED).count()
+        if session.training_version.attendance_required else 0
+    )
+    practical_outstanding = (
+        participants.exclude(practical_evaluation__status=PracticalEvaluation.Status.FINALIZED).count()
+        if session.training_version.requires_practical_evaluation else 0
+    )
+    completed_participant_count = sum(
+        1 for participant in participants
+        if (
+            (not session.training_version.attendance_required or participant.attendance == PhysicalTrainingParticipant.Attendance.PRESENT)
+            and (
+                not session.training_version.requires_practical_evaluation
+                or (
+                    hasattr(participant, "practical_evaluation")
+                    and participant.practical_evaluation.status == PracticalEvaluation.Status.FINALIZED
+                    and participant.practical_evaluation.passed
+                )
+            )
+        )
+    )
     return render(request, "training/physical_session_detail.html", {
         "session": session,
         "page": Paginator(participants, 30).get_page(request.GET.get("page")),
@@ -87,6 +161,10 @@ def session_detail(request, pk):
         "session_started": session.scheduled_at <= timezone.now(),
         "conflicts": session_conflicts(session) if request.user.has_perm(MANAGE_PHYSICAL_SESSIONS) else 0,
         "open_statuses": (TrainingAssignment.Status.ASSIGNED, TrainingAssignment.Status.IN_PROGRESS),
+        "participant_count": participants.count(),
+        "attendance_outstanding": attendance_outstanding,
+        "practical_outstanding": practical_outstanding,
+        "completed_participant_count": completed_participant_count,
     })
 
 
@@ -95,12 +173,26 @@ def session_detail(request, pk):
 @require_http_methods(["GET", "POST"])
 def session_create(request):
     _authorized(request, MANAGE_PHYSICAL_SESSIONS)
-    form = PhysicalSessionForm(request.POST if request.method == "POST" else None)
+    initial = None
+    version_id = request.GET.get("version")
+    if version_id:
+        try:
+            version_id = int(version_id)
+        except (TypeError, ValueError):
+            raise Http404
+        version = get_object_or_404(physical_session_version_queryset(), pk=version_id)
+        initial = {"version": version}
+    form = PhysicalSessionForm(
+        request.POST if request.method == "POST" else None,
+        initial=initial,
+    )
     context = {"title": _("Schedule physical training")}
     if request.method == "POST":
         if form.is_valid():
             try:
                 session = create_physical_session(request.user, form.cleaned_data["version"].pk, **form.session_values)
+            except TrainerEligibilityError as error:
+                return _trainer_invalid(request, form, error, **context)
             except ValidationError as error:
                 return _invalid(request, form, error, **context)
             messages.success(request, _("Physical session scheduled."))
@@ -121,6 +213,8 @@ def session_edit(request, pk):
         if form.is_valid():
             try:
                 update_physical_session(request.user, pk, **form.session_values)
+            except TrainerEligibilityError as error:
+                return _trainer_invalid(request, form, error, **context)
             except ValidationError as error:
                 return _invalid(request, form, error, **context)
             messages.success(request, _("Physical session updated."))
@@ -157,7 +251,12 @@ def participant_add(request, pk):
     form = PhysicalParticipantForm(
         request.POST if request.method == "POST" else None, session=session, actor=request.user,
     )
-    context = {"title": _("Add participant"), "session": session}
+    eligible_count = form.fields["assignment"].queryset.count()
+    context = {
+        "title": _("Add participant"),
+        "session": session,
+        "eligible_participant_count": eligible_count,
+    }
     if request.method == "POST":
         if form.is_valid():
             try:

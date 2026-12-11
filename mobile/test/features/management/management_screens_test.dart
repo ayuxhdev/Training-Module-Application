@@ -1881,7 +1881,7 @@ void main() {
   );
 
   testWidgets(
-    'Employee keeps three tabs and opens only its authorized reference lists',
+    'Employee keeps four personal tabs and opens only its authorized reference lists',
     (tester) async {
       final employee = managementIdentity(
         team: true,
@@ -1899,8 +1899,8 @@ void main() {
       final navigation = tester.widget<NavigationBar>(
         find.byType(NavigationBar),
       );
-      expect(navigation.destinations.length, 3);
-      expect(navigation.selectedIndex, 2);
+      expect(navigation.destinations.length, 4);
+      expect(navigation.selectedIndex, 3);
       router.go('/workspace/employees');
       await tester.pumpAndSettle();
       expect(router.routerDelegate.currentConfiguration.uri.path, '/dashboard');

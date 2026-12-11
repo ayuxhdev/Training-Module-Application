@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
 import 'package:training_app/core/presentation/components/content_skeleton.dart';
 
@@ -75,7 +76,7 @@ class InformationRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label,
+          context.tr(label),
           style: Theme.of(context).textTheme.labelLarge
               ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),

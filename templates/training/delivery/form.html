@@ -3,7 +3,9 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
-  <header class="page-header"><h1>{{ title }}</h1></header>
+  <header class="page-header"><h1>{{ title }}</h1>{% if configuration_version %}
+    <a class="btn btn-secondary" href="{% url 'delivery:configuration' configuration_mode %}?version={{ configuration_version.pk }}">{% translate "Back to configuration" %}</a>
+  {% endif %}</header>
   <section class="catalog-panel">
     <div class="catalog-panel-body">
       <form method="post" class="form-stack">

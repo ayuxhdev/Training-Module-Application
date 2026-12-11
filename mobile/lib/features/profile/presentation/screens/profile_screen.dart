@@ -116,10 +116,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             if (authState.identity.canLearn)
               Card(
                 child: ListTile(
-                  leading: const Icon(Icons.timeline),
-                  title: const LocalizedText('Development'),
+                  leading: const Icon(Icons.inbox_outlined),
+                  title: const LocalizedText('Inbox'),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/development'),
+                  onTap: () => context.push('/notifications'),
                 ),
               ),
             const SectionHeading(

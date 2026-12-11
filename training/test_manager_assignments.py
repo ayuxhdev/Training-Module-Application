@@ -701,3 +701,67 @@ class ManagerWebsiteAssignmentTests(CurriculumTestCase):
         version_index = next(i for i, sql in enumerate(queries) if 'FROM `training_trainingversion`' in sql)
         self.assertGreater(version_index, 0)
         self.assertGreater(user_index, version_index)
+
+
+class TrainingVersionSelectionUnitTests(SimpleTestCase):
+    """Database-free coverage for latest-published version resolution and labeling."""
+
+    def test_latest_published_version_for_versions_ignores_draft_and_retired(self):
+        from training.models import TrainingVersion, latest_published_version_for_versions
+
+        versions = [
+            TrainingVersion(pk=1, version_number=1, status=TrainingVersion.Status.PUBLISHED),
+            TrainingVersion(pk=2, version_number=2, status=TrainingVersion.Status.PUBLISHED),
+            TrainingVersion(pk=3, version_number=3, status=TrainingVersion.Status.DRAFT),
+            TrainingVersion(pk=4, version_number=4, status=TrainingVersion.Status.RETIRED),
+        ]
+        self.assertEqual(latest_published_version_for_versions(versions).pk, 2)
+        self.assertIsNone(latest_published_version_for_versions(versions[2:]))
+
+    def test_configure_latest_version_field_orders_labels_and_defaults_latest_only(self):
+        from django import forms
+        from training.models import (
+            Training,
+            TrainingVersion,
+            configure_latest_version_field,
+        )
+
+        safety = Training(pk=1, catalog_title="Safety")
+        v1 = TrainingVersion(
+            pk=11, training=safety, training_id=1, version_number=1,
+            title="Intro", status=TrainingVersion.Status.PUBLISHED,
+        )
+        v2 = TrainingVersion(
+            pk=12, training=safety, training_id=1, version_number=2,
+            title="Updated", status=TrainingVersion.Status.PUBLISHED,
+        )
+        ordered = MagicMock()
+        ordered.values_list.side_effect = lambda *fields, flat=False: (
+            [12, 11] if flat else [(12, 1, 2), (11, 1, 1)]
+        )
+        queryset = MagicMock()
+        queryset.order_by.return_value = ordered
+
+        field = forms.ChoiceField(choices=[(12, "v2"), (11, "v1")], required=True)
+        latest_ids = configure_latest_version_field(field, queryset, set_default=True, include_status=True)
+
+        queryset.order_by.assert_called_once_with("training__catalog_title", "training_id", "-version_number", "-pk")
+        self.assertEqual(latest_ids, {12})
+        self.assertEqual(field.initial, 12)
+        self.assertIn("Published · Latest", field.label_from_instance(v2))
+        self.assertIn("Published · Older published", field.label_from_instance(v1))
+
+        explicit_field = forms.ChoiceField(choices=[(12, "v2"), (11, "v1")], initial=11)
+        configure_latest_version_field(explicit_field, queryset, set_default=True, include_status=False)
+        self.assertEqual(explicit_field.initial, 11)
+        self.assertEqual(explicit_field.label_from_instance(v2), "Safety — Updated (v2, Latest)")
+        self.assertEqual(explicit_field.label_from_instance(v1), "Safety — Intro (v1, Older published)")
+
+        ordered.values_list.side_effect = None
+        ordered.values_list.return_value = [(12, 1, 2), (11, 1, 1), (21, 2, 1)]
+        for intended, enabled, expected in ((None, True, None), (2, True, 21), (1, True, 12),
+                                            (3, True, None), (2, False, None)):
+            with self.subTest(intended=intended, enabled=enabled):
+                selection = forms.ChoiceField()
+                configure_latest_version_field(selection, queryset, training_id=intended, set_default=enabled)
+                self.assertEqual(selection.initial, expected)

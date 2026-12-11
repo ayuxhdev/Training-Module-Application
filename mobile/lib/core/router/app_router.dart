@@ -266,8 +266,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       if (authState is AuthAuthenticated) {
         final identity = authState.identity;
+        final hasWorkspace = canOpenManagementWorkspace(identity);
+        final home = !identity.canLearn && hasWorkspace
+            ? '/workspace'
+            : identity.homePath;
         if (isLoggingIn || state.matchedLocation == '/') {
-          return identity.homePath;
+          return home;
         }
         final path = state.uri.path;
         final personal =
@@ -277,23 +281,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path == '/notifications' ||
             path == '/profile/certificates' ||
             path.startsWith('/profile/certificates/');
-        if (personal && !identity.canLearn) return identity.homePath;
+        if (personal && !identity.canLearn) return home;
         if ((path == '/development' || path.startsWith('/development/')) &&
             !identity.canLearn &&
             !identity.canManage &&
             !identity.canViewTeam) {
-          return identity.homePath;
+          return home;
         }
         if (path.startsWith('/workspace/')) {
           final allowed = _canAccessWorkspacePath(path, identity);
-          if (!allowed) return identity.homePath;
+          if (!allowed) return home;
         }
-        if (path == '/workspace' &&
-            !identity.canManage &&
-            !identity.canViewTeam &&
-            !identity.canManageTraining) {
-          return identity.homePath;
-        }
+        if (path == '/workspace' && !hasWorkspace) return home;
         return null;
       }
 

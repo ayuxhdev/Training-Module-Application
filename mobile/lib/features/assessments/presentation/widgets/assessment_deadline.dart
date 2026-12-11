@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/presentation/components/cinematic_notice.dart';
 import 'package:training_app/features/assessments/domain/models/assessment.dart';
 
@@ -129,13 +130,16 @@ class _AssessmentDeadlineState extends State<AssessmentDeadline>
             icon: _seconds <= 60 ? Icons.alarm_rounded : Icons.schedule_rounded,
             isError: _seconds <= 60,
             message: _seconds == 0
-                ? _deadlineMessage
-                : 'Time remaining: ${_seconds ~/ 60}:${(_seconds % 60).toString().padLeft(2, '0')}',
+                ? context.tr(_deadlineMessage)
+                : context.tr('Time remaining: {time}', {
+                    'time':
+                        '${_seconds ~/ 60}:${(_seconds % 60).toString().padLeft(2, '0')}',
+                  }),
           ),
           Semantics(
             container: true,
             liveRegion: true,
-            label: _announcement,
+            label: _announcement == null ? null : context.tr(_announcement!),
             // A nonzero bound keeps this status in the platform semantics tree.
             child: const SizedBox(height: 1),
           ),

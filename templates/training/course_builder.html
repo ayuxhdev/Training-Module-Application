@@ -25,13 +25,13 @@
       <p class="builder-hero-eyebrow">{% translate "Unified Course Builder" %}</p>
       <h1>
         {% if builder_mode == 'create' %}
-          {% translate "Create Training Course" %}
+          {% translate "Create Training" %}
         {% else %}
           {{ builder_state.training.catalog_title|default:training.catalog_title }}
         {% endif %}
       </h1>
       <p class="builder-hero-subtitle">
-        {% translate "Author catalog metadata, curriculum modules, lessons, and assessments in one place." %}
+        {% translate "Set up delivery, learning content and assessments in one place." %}
       </p>
       <div class="builder-hero-badges">
         {% if builder_state.version.status == 'PUBLISHED' %}
@@ -58,7 +58,9 @@
 
     <div class="builder-hero-actions">
       {% if version %}
-        <a class="btn btn-secondary" href="{% url 'training:builder-preview' version.pk %}">{% translate "Preview course" %}</a>
+        {% if is_read_only and perms.training.view_trainingversion and perms.training.change_trainingversion %}
+          <a class="btn btn-secondary" href="{% url 'training:builder-preview' version.pk %}">{% translate "Preview Training" %}</a>
+        {% endif %}
         {% if version.status == 'DRAFT' and perms.training.change_training_translation or version.status == 'DRAFT' and perms.training.approve_training_translation %}
           <a class="btn btn-secondary" href="{% url 'training:translation-edit' version.pk %}">{% translate "Hindi translation" %}</a>
         {% endif %}
@@ -76,6 +78,13 @@
           <li>{{ error }}</li>
         {% endfor %}
       </ul>
+      {% if not is_read_only %}
+        <div class="builder-toolbar">
+          {% if section_errors.training or section_errors.version %}<a href="#section-details">{% translate "Training details and delivery" %}</a>{% endif %}
+          {% if section_errors.modules %}<a href="#section-curriculum">{% translate "Learning content" %}</a>{% endif %}
+          {% if section_errors.final_assessment %}<a href="#section-assessments">{% translate "Assessments" %}</a>{% endif %}
+        </div>
+      {% endif %}
       {% if reselect_videos_notice %}
         <p><strong>Video selection notice:</strong> Your text inputs, selections, modules, and questions have been preserved, but browser security clears file pickers after a failed submission. Re-select any newly added video files before saving again (previously saved videos remain attached).</p>
       {% endif %}
@@ -87,7 +96,7 @@
       <div class="builder-banner builder-banner--warning" role="status">
         <p>
           <strong>Read-only {{ source_version.get_status_display|lower }} version (v{{ source_version.version_number }}):</strong>
-          Published and retired training versions are immutable. Existing learner assignments remain pinned to this snapshot.
+          {% translate "Existing assignments stay on this version. Changes in a new draft will only affect future assignments after publication." %}
           {% if can_clone_to_draft %}
             Start an editable draft to make changes without affecting active assignments.
           {% endif %}
@@ -108,7 +117,7 @@
             <form method="post" action="{% url 'training:builder-version-clone' source_version.pk %}">
               {% csrf_token %}
               <button class="btn btn-primary" type="submit">
-                {% if read_only_published_mode %}Start editable draft (v{{ next_version_number }}){% else %}Create new editable draft{% endif %}
+                {% translate "Create Revision" %}
               </button>
             </form>
           {% endif %}
@@ -148,12 +157,12 @@
       </div>
 
       <section class="builder-section" style="padding: var(--space-6);" aria-labelledby="empty-entry-heading">
-        <h2 id="empty-entry-heading" style="margin-top: 0;">Initialize Version 1 Draft</h2>
+        <h2 id="empty-entry-heading" style="margin-top: 0;">{% translate "Start a training draft" %}</h2>
         <p>{{ training.description|default:"No catalog description provided yet." }}</p>
         {% if can_clone_to_draft %}
           <form method="post" action="{% url 'training:builder-training' training.pk %}">
             {% csrf_token %}
-            <button class="btn btn-primary" type="submit">Start editable draft (v1)</button>
+            <button class="btn btn-primary" type="submit">{% translate "Start Draft" %}</button>
           </form>
         {% endif %}
       </section>
@@ -325,7 +334,7 @@
 
               <fieldset id="physical-delivery-settings" class="builder-fieldset" style="margin-top: var(--space-3);"
                         {% if builder_state.version.delivery_type == 'DIGITAL' %}hidden disabled{% endif %}>
-                <legend>{% translate "In-person requirements" %}</legend>
+                <legend>{% translate "Attendance and practical scoring" %}</legend>
                 <div class="builder-field">
                   <label for="id_physical_delivery_notes">{% translate "Physical training instructions" %}</label>
                   <textarea id="id_physical_delivery_notes" name="physical_delivery_notes" rows="3">{{ builder_state.version.physical_delivery_notes }}</textarea>
@@ -351,6 +360,15 @@
                   </div>
                 </div>
               </fieldset>
+              {% if perms.training.configure_practical_checklists %}
+                <div id="builder-checklist-link"{% if builder_state.version.delivery_type == 'DIGITAL' %} hidden{% endif %}>
+                  {% if version.requires_practical_evaluation %}
+                    <a class="btn btn-secondary" href="{% url 'delivery:configuration' 'checklists' %}?version={{ version.pk }}">{% translate "Practical checklists" %}</a>
+                  {% else %}
+                    <p class="builder-field-hint">{% translate "Save the draft with practical scoring to configure its checklist." %}</p>
+                  {% endif %}
+                </div>
+              {% endif %}
               <div id="discard-online-content" class="builder-banner builder-banner--warning" hidden>
                 <label for="id_discard_online_content">
                   <input id="id_discard_online_content" type="checkbox" disabled>
@@ -364,7 +382,7 @@
       </section>
 
       <!-- Step 2: Modules & Lessons -->
-      <section class="builder-section-group" id="section-curriculum">
+      <section class="builder-section-group" id="section-curriculum"{% if builder_state.version.delivery_type == 'PHYSICAL' %} hidden{% endif %}>
         <h2 id="heading-curriculum" class="visually-hidden">Step 2: Modules and Lessons</h2>
         <details class="builder-section" open data-step="curriculum">
           <summary class="builder-section-summary">
@@ -393,7 +411,7 @@
       </section>
 
       <!-- Step 3: Final Assessment & Questions -->
-      <section class="builder-section-group" id="section-assessments">
+      <section class="builder-section-group" id="section-assessments"{% if builder_state.version.delivery_type == 'PHYSICAL' %} hidden{% endif %}>
         <h2 id="heading-assessments" class="visually-hidden">Step 3: Final Assessment and Questions</h2>
         <details class="builder-section" open data-step="assessments">
           <summary class="builder-section-summary">
@@ -462,6 +480,15 @@
       </section>
 
       <!-- Step 4: Preview & Publish Readiness -->
+      {% if perms.training.configure_training_feedback %}
+        <details class="builder-section" open>
+          <summary class="builder-section-summary"><span class="builder-section-title">{% translate "Training feedback" %}</span></summary>
+          <div class="builder-section-body">
+            {% if version %}<a class="btn btn-secondary" href="{% url 'delivery:configuration' 'feedback' %}?version={{ version.pk }}">{% translate "Feedback questions" %}</a>
+            {% else %}<p>{% translate "Save the draft before adding feedback questions." %}</p>{% endif %}
+          </div>
+        </details>
+      {% endif %}
       <section class="builder-section-group" id="section-publish">
         <h2 id="heading-publish" class="visually-hidden">Step 4: Preview and Publish Readiness</h2>
         <details class="builder-section" open data-step="publish">
@@ -473,7 +500,7 @@
 
           <div class="builder-section-body">
             <div class="builder-banner builder-banner--info">
-              <p><strong>Publication lifecycle:</strong> Publishing creates an immutable <code>PUBLISHED</code> training snapshot, freezes draft objective questions automatically, and unlocks learner assignments.</p>
+              <p>{% translate "Save Draft keeps your work editable. Preview Training saves your draft and shows the learner view. Publish Training checks that the training is complete and makes it available for new assignments." %}</p>
             </div>
 
             <ul id="builder-readiness-list" style="margin: 0; padding-inline-start: var(--space-4); display: grid; gap: var(--space-2);">
@@ -489,8 +516,8 @@
           <span id="builder-dirty-status">{% translate "Draft editor ready" %}</span>
         </div>
         <div class="builder-action-buttons">
-          <button type="submit" class="btn btn-secondary" name="submit_action" value="save_draft">{% translate "Save draft" %}</button>
-          <button type="submit" class="btn btn-secondary" name="submit_action" value="preview">{% translate "Save & Preview" %}</button>
+          <button type="submit" class="btn btn-secondary" name="submit_action" value="save_draft" formnovalidate>{% translate "Save draft" %}</button>
+          <button type="submit" class="btn btn-secondary" name="submit_action" value="preview" formnovalidate>{% translate "Save & Preview Training" %}</button>
           {% if can_publish %}
             <button type="submit" class="btn btn-primary" name="submit_action" value="publish" id="builder-publish-btn">{% translate "Publish training" %}</button>
           {% endif %}

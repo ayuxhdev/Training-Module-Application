@@ -5,6 +5,26 @@
 <div class="org-workspace management-workspace">
   <header class="page-header"><div class="page-header-main"><h1>Performance configuration</h1></div></header>
   {% include "organization/performance/navigation.html" %}
+  <section class="org-panel" aria-labelledby="configuration-readiness-heading">
+    <header class="org-panel-heading"><h2 id="configuration-readiness-heading">{% translate "Setup readiness" %}</h2></header>
+    <div class="org-panel-body">
+      <ol class="management-step-list">
+        {% for item in readiness %}
+          <li>
+            <strong>{{ forloop.counter }}. {{ item.label }}</strong>
+            {% if item.complete %}
+              <span class="muted">{% blocktranslate with count=item.count %}Configured ({{ count }}){% endblocktranslate %}</span>
+            {% else %}
+              <span class="muted">{% translate "Missing prerequisite" %}</span>
+              {% if perms.organization.configure_performance %}
+                <a class="btn btn-secondary" href="{% url 'organization:performance-configuration-create' item.key %}">{% blocktranslate with label=item.label|lower %}Configure {{ label }}{% endblocktranslate %}</a>
+              {% endif %}
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    </div>
+  </section>
   <nav class="page-header-actions" aria-label="Configuration sections">
     {% for slug, label in tabs %}
       <a class="btn btn-secondary" href="{% url 'organization:performance-configuration-section' slug %}"{% if slug == section %} aria-current="page"{% endif %}>{{ label }}</a>

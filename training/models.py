@@ -35,6 +35,58 @@ class Training(TimestampedModel):
         return self.catalog_title
 
 
+def latest_published_version_for_versions(versions):
+    """Return the highest-numbered published TrainingVersion from an iterable."""
+    return max(
+        (version for version in versions if version.status == TrainingVersion.Status.PUBLISHED),
+        key=lambda version: (version.version_number, version.pk or 0),
+        default=None,
+    )
+
+
+def latest_published_version_ids(queryset):
+    """Return the latest published version PK per training from an eligible queryset."""
+    return set(_latest_published_versions_by_training(queryset).values())
+
+
+def _latest_published_versions_by_training(queryset):
+    latest_by_training = {}
+    for pk, training_id, version_number in queryset.values_list("pk", "training_id", "version_number"):
+        key = (version_number, pk)
+        current = latest_by_training.get(training_id)
+        if current is None or key > current[0]:
+            latest_by_training[training_id] = (key, pk)
+    return {training_id: entry[1] for training_id, entry in latest_by_training.items()}
+
+
+def format_selectable_version_label(version, *, latest_version_ids, include_status=False):
+    """Label an eligible published version, distinguishing the latest from older versions."""
+    freshness = _("Latest") if version.pk in latest_version_ids else _("Older published")
+    if include_status:
+        return (
+            f"{version.training.catalog_title} — {version.title} "
+            f"(v{version.version_number}, {version.get_status_display()} · {freshness})"
+        )
+    return f"{version.training.catalog_title} — {version.title} (v{version.version_number}, {freshness})"
+
+
+def configure_latest_version_field(field, queryset, *, set_default=True, include_status=False, training_id=None):
+    """Order eligible published versions newest-first, label latest vs older, and default new selections."""
+    ordered = queryset.order_by("training__catalog_title", "training_id", "-version_number", "-pk")
+    field.queryset = ordered
+    latest_by_training = _latest_published_versions_by_training(ordered)
+    latest_ids = set(latest_by_training.values())
+    field.label_from_instance = lambda version: format_selectable_version_label(
+        version, latest_version_ids=latest_ids, include_status=include_status,
+    )
+    if set_default and field.initial is None:
+        if training_id is not None:
+            field.initial = latest_by_training.get(training_id)
+        elif len(latest_by_training) == 1:
+            field.initial = next(iter(latest_by_training.values()))
+    return latest_ids
+
+
 class TrainingVersion(TimestampedModel):
     class Status(models.TextChoices):
         DRAFT = "DRAFT", "Draft"

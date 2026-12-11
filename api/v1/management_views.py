@@ -37,7 +37,7 @@ from reports.queries import (
 from .management_serializers import (
     DashboardPeriodQuerySerializer, DepartmentWriteSerializer, EmployeeCreateSerializer,
     EmployeeDeactivationSerializer, EmployeeDirectoryDetailSerializer,
-    EmployeeDirectoryFilterSerializer, EmployeeDirectorySerializer,
+    EmployeeDirectoryFilterSerializer, EmployeeDirectoryProfileSerializer, EmployeeDirectorySerializer,
     EmployeeProfileWriteSerializer, JobRoleWriteSerializer,
     ManagementDashboardSerializer, OrganizationChartQuerySerializer, OrganizationReferenceSerializer,
 )
@@ -161,12 +161,19 @@ class EmployeeDirectoryDetailView(EmployeeDirectoryMixin, generics.RetrieveUpdat
         return "organization.change_employee" if self.request.method == "PATCH" else "organization.view_employee"
 
     def get_serializer_class(self):
-        return EmployeeProfileWriteSerializer if self.request.method == "PATCH" else self.serializer_class
+        if self.request.method == "PATCH":
+            return EmployeeProfileWriteSerializer
+        return EmployeeDirectoryProfileSerializer
 
     def get_queryset(self):
         queryset = super().get_queryset()
         # Lock only the Employee, not the joined User or reference tables.
         return queryset.select_related(None).select_for_update() if self.request.method == "PATCH" else queryset
+
+    def retrieve(self, request, *args, **kwargs):
+        response = super().retrieve(request, *args, **kwargs)
+        response["Cache-Control"] = "no-store"
+        return response
 
     def partial_update(self, request, *args, **kwargs):
         data = request.data

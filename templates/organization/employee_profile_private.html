@@ -4,9 +4,9 @@
     <header class="org-panel-heading"><h2 id="employee-personal-heading">Personal information</h2></header>
     <dl class="org-profile">
       <div><dt>{% translate "Date of birth" %}</dt><dd>{{ employee.date_of_birth|date:"Y-m-d"|default:"Not provided" }}</dd></div>
-      <div><dt>{% translate "Age" %}</dt><dd>{{ employee.age|default_if_none:"Not available" }}</dd></div>
-      <div><dt>Personal email</dt><dd>{{ employee.personal_email|default:"Not provided" }}</dd></div>
-      <div><dt>Personal phone</dt><dd>{{ employee.personal_phone|default:"Not provided" }}</dd></div>
+      <div><dt>{% translate "Age" %}</dt><dd>{% if employee.age is not None %}{{ employee.age }}{% else %}{% translate "Not available" %}{% endif %}</dd></div>
+      <div><dt>{% translate "Personal email" %}</dt><dd>{% if employee.personal_email %}{{ employee.personal_email }}{% else %}{% translate "Not provided" %}{% endif %}</dd></div>
+      <div><dt>{% translate "Personal phone" %}</dt><dd>{% if employee.personal_phone %}{{ employee.personal_phone }}{% else %}{% translate "Not provided" %}{% endif %}</dd></div>
     </dl>
   </section>
   <section class="org-panel" aria-labelledby="employee-qualifications-heading">
@@ -15,21 +15,21 @@
       {% if qualifications %}
         <div class="table-scroll" role="region" aria-label="{% translate 'Education and qualifications' %}" tabindex="0">
           <table class="org-table">
-            <thead><tr><th scope="col">Qualification</th><th scope="col">Type</th><th scope="col">Institution</th><th scope="col">Year</th></tr></thead>
+            <thead><tr><th scope="col">{% translate "Qualification" %}</th><th scope="col">{% translate "Type" %}</th><th scope="col">{% translate "Institution" %}</th><th scope="col">{% translate "Year" %}</th></tr></thead>
             <tbody>
               {% for qualification in qualifications %}
                 <tr>
                   <th scope="row">{{ qualification.title }}</th>
                   <td>{{ qualification.get_kind_display }}</td>
-                  <td>{{ qualification.institution|default:"Not provided" }}</td>
-                  <td>{{ qualification.year_awarded|default_if_none:"Not provided" }}</td>
+                  <td>{% if qualification.institution %}{{ qualification.institution }}{% else %}{% translate "Not provided" %}{% endif %}</td>
+                  <td>{% if qualification.year_awarded %}{{ qualification.year_awarded }}{% else %}{% translate "Not provided" %}{% endif %}</td>
                 </tr>
               {% endfor %}
             </tbody>
           </table>
         </div>
       {% else %}
-        <p class="muted">No qualifications recorded.</p>
+        <p class="muted">{% translate "No qualifications recorded." %}</p>
       {% endif %}
     </div>
   </section>
@@ -39,7 +39,7 @@
       {% if experiences %}
         <div class="table-scroll" role="region" aria-label="Work experience" tabindex="0">
           <table class="org-table">
-            <thead><tr><th scope="col">Employer</th><th scope="col">Role</th><th scope="col">Period</th></tr></thead>
+            <thead><tr><th scope="col">{% translate "Employer" %}</th><th scope="col">{% translate "Role" %}</th><th scope="col">{% translate "Period" %}</th></tr></thead>
             <tbody>
               {% for record in experiences %}
                 <tr>
@@ -52,7 +52,7 @@
           </table>
         </div>
       {% else %}
-        <p class="muted">No previous employment recorded.</p>
+        <p class="muted">{% translate "No previous employment recorded." %}</p>
       {% endif %}
     </div>
   </section>

@@ -222,7 +222,7 @@ class _AssessmentCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: CinematicNotice(
-                message: item.eligibility.blockingReason!,
+                message: context.tr(item.eligibility.blockingReason!),
                 icon: item.eligibility.canResume
                     ? Icons.pause_circle_outline
                     : Icons.lock_outline,

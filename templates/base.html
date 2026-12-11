@@ -41,17 +41,11 @@
       <nav class="primary-nav" id="primary-navigation" aria-label="{% translate 'Primary navigation' %}">
         {% with current_route=request.resolver_match.url_name %}
           <section class="nav-section" aria-labelledby="nav-workspace-heading">
-            <h2 id="nav-workspace-heading" class="nav-section-heading">{% translate "Workspace" %}</h2>
+            <h2 id="nav-workspace-heading" class="nav-section-heading">{% translate "Dashboard" %}</h2>
             <ul>
               <li><a class="nav-link{% if current_route == 'dashboard' %} is-active{% endif %}" href="{% url 'reports:dashboard' %}"{% if current_route == 'dashboard' %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="dashboard" %}{% translate "Dashboard" %}</a></li>
               {% if shell_role and user.is_active and user.employee.is_active %}
                 <li><a class="nav-link{% if current_route == 'assignment-list' and personal_assignments or current_route == 'assignment-detail' and can_learn or current_route == 'learner-overview' or current_route == 'attempt-start' or current_route == 'attempt-detail' or current_route == 'attempt-submit' %} is-active{% endif %}" href="{% url 'training:assignment-list' %}{% if shell_role != 'employee' %}?scope=mine{% endif %}"{% if current_route == 'assignment-list' and personal_assignments or current_route == 'assignment-detail' and can_learn or current_route == 'learner-overview' or current_route == 'attempt-start' or current_route == 'attempt-detail' or current_route == 'attempt-submit' %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="assignment" %}{% translate "My training" %}</a></li>
-              {% endif %}
-              {% if user.is_active and user.employee.is_active or perms.organization.view_company_development or perms.organization.configure_learning_paths %}
-                <li><a class="nav-link{% if request.resolver_match.namespace == 'development' %} is-active{% endif %}" href="{% url 'development:index' %}">{% include "components/nav_icon.html" with icon="training" %}{% translate "Development" %}</a></li>
-              {% endif %}
-              {% if user.is_active and user.employee.is_active or perms.organization.view_competency_development %}
-                <li><a class="nav-link{% if request.resolver_match.namespace == 'competency' %} is-active{% endif %}" href="{% url 'competency:matrix' %}">{% include "components/nav_icon.html" with icon="report" %}{% translate "Competency matrix" %}</a></li>
               {% endif %}
               {% if user.is_active and user.employee.is_active or perms.training.view_company_training_calendar %}
                 <li><a class="nav-link{% if request.resolver_match.namespace == 'delivery' %} is-active{% endif %}" href="{% url 'delivery:calendar' %}">{% include "components/nav_icon.html" with icon="assignment" %}{% translate "Training calendar" %}</a></li>
@@ -64,7 +58,7 @@
 
           {% if perms.organization.view_employee or perms.organization.view_organization_chart or perms.organization.view_department or perms.organization.view_jobrole or perms.organization.view_performanceevaluation or perms.organization.configure_performance or shell_can_view_assignments or shell_can_view_assignments is None and shell_role and shell_role != 'employee' %}
             <section class="nav-section" aria-labelledby="nav-management-heading">
-              <h2 id="nav-management-heading" class="nav-section-heading">{% translate "Management" %}</h2>
+              <h2 id="nav-management-heading" class="nav-section-heading">{% translate "Employees" %}</h2>
               <ul>
                 {% if perms.organization.view_employee %}
                   <li><a class="nav-link{% if current_route == 'employee-list' or current_route == 'employee-create' or current_route == 'employee-detail' or current_route == 'employee-update' or current_route == 'employee-deactivate' %} is-active{% endif %}" href="{% url 'organization:employee-list' %}"{% if current_route == 'employee-list' or current_route == 'employee-create' or current_route == 'employee-detail' or current_route == 'employee-update' or current_route == 'employee-deactivate' %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="employees" %}{% translate "Employees" %}</a></li>
@@ -72,35 +66,19 @@
                 {% if shell_can_view_org_chart or shell_can_view_org_chart is None and perms.organization.view_organization_chart %}
                   <li><a class="nav-link{% if current_route == 'org-chart' %} is-active{% endif %}" href="{% url 'organization:org-chart' %}"{% if current_route == 'org-chart' %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="employees" %}{% translate "Organization chart" %}</a></li>
                 {% endif %}
-                {% if perms.organization.view_performanceevaluation or perms.organization.configure_performance %}
-                  {% with performance_route=current_route|slice:":12" %}
-                    {% if perms.organization.view_performanceevaluation %}
-                      {% url 'organization:performance-evaluations' as performance_url %}
-                    {% else %}
-                      {% url 'organization:performance-configuration' as performance_url %}
-                    {% endif %}
-                    <li><a class="nav-link{% if performance_route == 'performance-' %} is-active{% endif %}" href="{{ performance_url }}"{% if performance_route == 'performance-' %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="report" %}{% translate "Performance and TNI" %}</a></li>
-                  {% endwith %}
-                {% endif %}
-                {% if perms.organization.view_department %}
-                  <li><a class="nav-link{% if current_route == 'department-list' or current_route == 'department-create' or current_route == 'department-update' %} is-active{% endif %}" href="{% url 'organization:department-list' %}"{% if current_route == 'department-list' or current_route == 'department-create' or current_route == 'department-update' %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="departments" %}{% translate "Departments" %}</a></li>
-                {% endif %}
-                {% if perms.organization.view_jobrole %}
-                  <li><a class="nav-link{% if current_route == 'job-role-list' or current_route == 'job-role-create' or current_route == 'job-role-update' %} is-active{% endif %}" href="{% url 'organization:job-role-list' %}"{% if current_route == 'job-role-list' or current_route == 'job-role-create' or current_route == 'job-role-update' %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="roles" %}{% translate "Job roles" %}</a></li>
-                {% endif %}
-                {% if shell_can_view_assignments or shell_can_view_assignments is None and shell_role and shell_role != 'employee' %}
-                  <li><a class="nav-link{% if current_route == 'assignment-list' and not personal_assignments or current_route == 'assignment-create' or current_route == 'role-assignment-create' or current_route == 'role-requirement-list' or current_route == 'role-requirement-create' or current_route == 'role-requirement-update' or current_route == 'assignment-detail' and not can_learn %} is-active{% endif %}" href="{% url 'training:assignment-list' %}"{% if current_route == 'assignment-list' and not personal_assignments or current_route == 'assignment-create' or current_route == 'role-assignment-create' or current_route == 'role-requirement-list' or current_route == 'role-requirement-create' or current_route == 'role-requirement-update' or current_route == 'assignment-detail' and not can_learn %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="assignment" %}{% translate "Assignments" %}</a></li>
-                {% endif %}
               </ul>
             </section>
           {% endif %}
 
           {% if perms.training.view_training or perms.assessments.view_question or perms.assessments.evaluate_descriptive or perms.training.manage_physical_sessions or perms.training.record_physical_attendance or perms.training.record_practical_evaluation or perms.training.manage_trainer_directory or perms.training.view_company_trainer_directory or perms.training.configure_practical_checklists or perms.training.configure_training_feedback or perms.training.review_training_feedback %}
             <section class="nav-section" aria-labelledby="nav-curriculum-heading">
-              <h2 id="nav-curriculum-heading" class="nav-section-heading">{% translate "Curriculum" %}</h2>
+              <h2 id="nav-curriculum-heading" class="nav-section-heading">{% translate "Training" %}</h2>
               <ul>
                 {% if perms.training.view_training %}
                   <li><a class="nav-link{% if current_route == 'training-list' or current_route == 'training-create' or current_route == 'training-detail' or current_route == 'training-update' or current_route == 'version-list' or current_route == 'version-create' or current_route == 'version-detail' or current_route == 'version-update' or current_route == 'version-publish' or current_route == 'version-retire' or current_route == 'module-create' or current_route == 'module-update' or current_route == 'lesson-create' or current_route == 'lesson-update' or current_route == 'builder-create' or current_route == 'builder-training' or current_route == 'builder-version' or current_route == 'builder-preview' or current_route == 'translation-edit' %} is-active{% endif %}" href="{% url 'training:training-list' %}"{% if current_route == 'training-list' or current_route == 'training-create' or current_route == 'training-detail' or current_route == 'training-update' or current_route == 'version-list' or current_route == 'version-create' or current_route == 'version-detail' or current_route == 'version-update' or current_route == 'version-publish' or current_route == 'version-retire' or current_route == 'module-create' or current_route == 'module-update' or current_route == 'lesson-create' or current_route == 'lesson-update' or current_route == 'builder-create' or current_route == 'builder-training' or current_route == 'builder-version' or current_route == 'builder-preview' or current_route == 'translation-edit' %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="training" %}{% translate "Training" %}</a></li>
+                {% endif %}
+                {% if shell_can_view_assignments or shell_can_view_assignments is None and shell_role and shell_role != 'employee' %}
+                  <li><a class="nav-link{% if current_route == 'assignment-list' and not personal_assignments or current_route == 'assignment-create' or current_route == 'role-assignment-create' or current_route == 'role-requirement-list' or current_route == 'role-requirement-create' or current_route == 'role-requirement-update' or current_route == 'assignment-detail' and not can_learn %} is-active{% endif %}" href="{% url 'training:assignment-list' %}"{% if current_route == 'assignment-list' and not personal_assignments or current_route == 'assignment-create' or current_route == 'role-assignment-create' or current_route == 'role-requirement-list' or current_route == 'role-requirement-create' or current_route == 'role-requirement-update' or current_route == 'assignment-detail' and not can_learn %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="assignment" %}{% translate "Assignments" %}</a></li>
                 {% endif %}
                 {% if perms.training.manage_physical_sessions or perms.training.record_physical_attendance or perms.training.record_practical_evaluation %}
                   {% with prefix=current_route|slice:":9" %}
@@ -109,12 +87,6 @@
                 {% endif %}
                 {% if perms.training.manage_trainer_directory or perms.training.view_company_trainer_directory or perms.training.record_practical_evaluation %}
                   <li><a class="nav-link" href="{% url 'delivery:trainers' %}">{% include "components/nav_icon.html" with icon="employees" %}{% translate "Trainer directory" %}</a></li>
-                {% endif %}
-                {% if perms.training.configure_practical_checklists %}
-                  <li><a class="nav-link" href="{% url 'delivery:configuration' 'checklists' %}">{% include "components/nav_icon.html" with icon="assignment" %}{% translate "Practical checklists" %}</a></li>
-                {% endif %}
-                {% if perms.training.configure_training_feedback %}
-                  <li><a class="nav-link" href="{% url 'delivery:configuration' 'feedback' %}">{% include "components/nav_icon.html" with icon="question" %}{% translate "Feedback questions" %}</a></li>
                 {% endif %}
                 {% if perms.training.review_training_feedback %}
                   <li><a class="nav-link" href="{% url 'delivery:feedback-review' %}">{% include "components/nav_icon.html" with icon="report" %}{% translate "Review training feedback" %}</a></li>
@@ -129,9 +101,33 @@
             </section>
           {% endif %}
 
+          {% if perms.organization.view_performanceevaluation or perms.organization.configure_performance or user.is_active and user.employee.is_active or perms.organization.view_company_development or perms.organization.manage_development_plans or perms.organization.view_competency_development %}
+            <section class="nav-section" aria-labelledby="nav-development-heading">
+              <h2 id="nav-development-heading" class="nav-section-heading">{% translate "Performance and Development" %}</h2>
+              <ul>
+                {% if perms.organization.view_performanceevaluation or perms.organization.configure_performance %}
+                  {% with performance_route=current_route|slice:":12" %}
+                    {% if perms.organization.view_performanceevaluation %}
+                      {% url 'organization:performance-evaluations' as performance_url %}
+                    {% else %}
+                      {% url 'organization:performance-configuration' as performance_url %}
+                    {% endif %}
+                    <li><a class="nav-link{% if performance_route == 'performance-' %} is-active{% endif %}" href="{{ performance_url }}"{% if performance_route == 'performance-' %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="report" %}{% translate "Performance and TNI" %}</a></li>
+                  {% endwith %}
+                {% endif %}
+                {% if user.is_active and user.employee.is_active or perms.organization.view_company_development or perms.organization.manage_development_plans or perms.organization.configure_learning_paths %}
+                  <li><a class="nav-link{% if request.resolver_match.namespace == 'development' %} is-active{% endif %}" href="{% url 'development:index' %}">{% include "components/nav_icon.html" with icon="training" %}{% translate "Development" %}</a></li>
+                {% endif %}
+                {% if not shell_is_employee_only and user.is_active and user.employee.is_active or perms.organization.view_competency_development %}
+                  <li><a class="nav-link{% if request.resolver_match.namespace == 'competency' %} is-active{% endif %}" href="{% url 'competency:matrix' %}">{% include "components/nav_icon.html" with icon="report" %}{% translate "Competency matrix" %}</a></li>
+                {% endif %}
+              </ul>
+            </section>
+          {% endif %}
+
           {% if shell_can_view_assignment_report or shell_can_view_departmental_summary or shell_can_view_md_dashboard or shell_can_view_hr_dashboard or shell_role == 'company' or shell_role == 'manager' or perms.audit.view_auditlog or perms.certifications.manage_certificate_signatories %}
             <section class="nav-section" aria-labelledby="nav-reporting-heading">
-              <h2 id="nav-reporting-heading" class="nav-section-heading">{% translate "Reporting" %}</h2>
+              <h2 id="nav-reporting-heading" class="nav-section-heading">{% translate "Reports and Certificates" %}</h2>
               <ul>
                 {% if shell_can_view_md_dashboard %}
                   <li><a class="nav-link{% if current_route == 'md-dashboard' %} is-active{% endif %}" href="{% url 'reports:md-dashboard' %}"{% if current_route == 'md-dashboard' %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="dashboard" %}{% translate "Executive dashboard" %}</a></li>
@@ -154,11 +150,16 @@
               </ul>
             </section>
           {% endif %}
-          {% if user.is_active and user.is_superuser %}
+          {% if user.is_active and user.is_superuser or perms.organization.view_department or perms.organization.view_jobrole or perms.organization.configure_performance or perms.training.configure_practical_checklists or perms.training.configure_training_feedback %}
             <section class="nav-section" aria-labelledby="nav-system-heading">
-              <h2 id="nav-system-heading" class="nav-section-heading">{% translate "System" %}</h2>
+              <h2 id="nav-system-heading" class="nav-section-heading">{% translate "Configuration" %}</h2>
               <ul>
-                <li><a class="nav-link{% if current_route == 'system-dashboard' or current_route == 'system-user-list' or current_route == 'system-user-detail' or current_route == 'system-user-create' or current_route == 'system-user-groups' or current_route == 'system-user-link-employee' %} is-active{% endif %}" href="{% url 'accounts:system-dashboard' %}"{% if current_route == 'system-dashboard' or current_route == 'system-user-list' or current_route == 'system-user-detail' or current_route == 'system-user-create' or current_route == 'system-user-groups' or current_route == 'system-user-link-employee' %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="roles" %}{% translate "System Administration" %}</a></li>
+                {% if perms.organization.view_department %}<li><a class="nav-link" href="{% url 'organization:department-list' %}">{% include "components/nav_icon.html" with icon="departments" %}{% translate "Departments" %}</a></li>{% endif %}
+                {% if perms.organization.view_jobrole %}<li><a class="nav-link" href="{% url 'organization:job-role-list' %}">{% include "components/nav_icon.html" with icon="roles" %}{% translate "Job roles" %}</a></li>{% endif %}
+                {% if perms.organization.configure_performance %}<li><a class="nav-link" href="{% url 'organization:performance-configuration' %}">{% include "components/nav_icon.html" with icon="report" %}{% translate "Performance configuration" %}</a></li>{% endif %}
+                {% if perms.training.configure_practical_checklists %}<li><a class="nav-link" href="{% url 'delivery:configuration' 'checklists' %}">{% include "components/nav_icon.html" with icon="assignment" %}{% translate "Practical checklists" %}</a></li>{% endif %}
+                {% if perms.training.configure_training_feedback %}<li><a class="nav-link" href="{% url 'delivery:configuration' 'feedback' %}">{% include "components/nav_icon.html" with icon="question" %}{% translate "Feedback questions" %}</a></li>{% endif %}
+                {% if user.is_active and user.is_superuser %}<li><a class="nav-link{% if current_route == 'system-dashboard' or current_route == 'system-user-list' or current_route == 'system-user-detail' or current_route == 'system-user-create' or current_route == 'system-user-groups' or current_route == 'system-user-link-employee' %} is-active{% endif %}" href="{% url 'accounts:system-dashboard' %}"{% if current_route == 'system-dashboard' or current_route == 'system-user-list' or current_route == 'system-user-detail' or current_route == 'system-user-create' or current_route == 'system-user-groups' or current_route == 'system-user-link-employee' %} aria-current="page"{% endif %}>{% include "components/nav_icon.html" with icon="roles" %}{% translate "System Administration" %}</a></li>{% endif %}
               </ul>
             </section>
           {% endif %}

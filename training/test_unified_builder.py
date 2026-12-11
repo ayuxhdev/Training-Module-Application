@@ -1356,14 +1356,17 @@ class UnifiedBuilderUnitTests(unittest.TestCase):
 
             # Clone assessments from db.version to target_ver
             with transaction.atomic(using="default"):
-                cloned = clone_version_assessments(
+                assessment_ids, item_ids = clone_version_assessments(
                     actor,
                     db.version,
                     target_ver,
                     {db.module.pk: target_m1, m2.pk: target_m2},
                     using="default",
                 )
-            self.assertEqual(len(cloned), 3)
+            self.assertEqual(len(assessment_ids), 3)
+            self.assertEqual(len(item_ids), len(db.assessment_questions) // 2)
+            self.assertTrue(set(assessment_ids).isdisjoint(assessment_ids.values()))
+            self.assertTrue(set(item_ids).isdisjoint(item_ids.values()))
             cloned_serialized = serialize_version_assessments_for_builder(target_ver)
             self.assertEqual(cloned_serialized["final_assessment"]["title"], "Final")
             self.assertEqual(set(cloned_serialized["quizzes_by_module_id"].keys()), {target_m1.pk, target_m2.pk})
@@ -2025,6 +2028,35 @@ class UnifiedBuilderSecurityAndViewsDBTests(CurriculumTestCase):
     """Authorization, website eligibility, preview answer-key scrubbing, and HTTP view checks."""
 
     databases = set() if OFFLINE_ONLY else {"default"}
+
+    def test_catalog_routes_to_revision_or_existing_draft_by_state(self):
+        self.client.force_login(self.coordinator)
+        entry = reverse("training:builder-training", args=[self.training.pk])
+        editable = reverse("training:builder-version", args=[self.draft_version.pk])
+        catalog = self.client.get(reverse("training:training-list"))
+        self.assertContains(catalog, "Create Training")
+        self.assertContains(catalog, f'href="{entry}">Edit Training</a>')
+        self.assertContains(catalog, f'href="{editable}">Continue Draft</a>')
+        start = self.client.get(entry)
+        self.assertContains(start, "Create Revision")
+        self.assertContains(start, "Existing assignments stay on this version.")
+        self.assertRedirects(self.client.get(reverse("training:builder-training", args=[self.draft_version.training_id])),
+                             editable, fetch_redirect_response=False)
+
+    def test_feedback_configuration_stays_scoped_to_the_selected_draft(self):
+        author_url = reverse("training:builder-version", args=[self.draft_version.pk])
+        config_url = reverse("delivery:configuration", args=["feedback"])
+        query = {"version": self.draft_version.pk}
+        self.client.force_login(self.role_users["Employee"])
+        self.assertEqual(self.client.get(config_url, query).status_code, 403)
+        self.client.force_login(self.training_only_user)
+        self.assertContains(self.client.get(author_url), f'{config_url}?version={self.draft_version.pk}')
+        self.assertContains(self.client.get(config_url, query), self.draft_version.title)
+        self.assertEqual(self.client.get(config_url, {"version": self.version.pk}).status_code, 404)
+        create_url = reverse("delivery:question-create", args=["feedback"])
+        form = self.client.get(create_url, query).context["form"]
+        self.assertTrue(form.fields["training_version"].disabled)
+        self.assertEqual(form.initial["training_version"], self.draft_version.pk)
 
     @classmethod
     def setUpTestData(cls):

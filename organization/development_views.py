@@ -54,7 +54,13 @@ def _id(fields, name):
 @login_required
 @require_safe
 def index(request):
-    return render(request, TEMPLATES + "index.html")
+    return render(request, TEMPLATES + "index.html", {
+        "can_manage_plans": services.plan_subjects(request.user).exists(),
+        "can_submit_requests": services.request_subjects(request.user).exists(),
+        "can_configure_paths": request.user.has_perm(services.CONFIGURE),
+        "can_enroll_paths": services.enrollment_subjects(request.user).exists(),
+        "can_view_competencies": request.user.has_perms(("organization.view_competency_development",)),
+    })
 
 
 @never_cache

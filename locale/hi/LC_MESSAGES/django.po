@@ -1059,6 +1059,237 @@ msgstr "प्रशिक्षक या मूल्यांकन की �
 msgid "Choose an active trainer."
 msgstr "सक्रिय प्रशिक्षक चुनें।"
 
+msgid "Choose an active trainer authorized for all requirements of this training version."
+msgstr "इस प्रशिक्षण संस्करण की सभी आवश्यकताओं के लिए अधिकृत सक्रिय प्रशिक्षक चुनें।"
+
+msgid "Choose a trainer with all permissions required by this training version."
+msgstr "इस प्रशिक्षण संस्करण के लिए आवश्यक सभी अनुमतियों वाला प्रशिक्षक चुनें।"
+
+msgid "The training version has no attendance or practical evaluation requirement."
+msgstr "इस प्रशिक्षण संस्करण में उपस्थिति या व्यावहारिक मूल्यांकन की कोई आवश्यकता नहीं है।"
+
+msgid "Select a training version to load its eligible trainers. Without JavaScript, save once after selecting the version."
+msgstr "इस संस्करण के योग्य प्रशिक्षक देखने के लिए प्रशिक्षण संस्करण चुनें। जावास्क्रिप्ट के बिना, संस्करण चुनने के बाद एक बार सेव करें।"
+
+msgid "No active trainer has all required permissions for this version."
+msgstr "इस संस्करण के लिए आवश्यक सभी अनुमतियाँ किसी सक्रिय प्रशिक्षक के पास नहीं हैं।"
+
+msgid "Only trainers with all requirements for this training version are listed."
+msgstr "इस प्रशिक्षण संस्करण की सभी आवश्यकताओं वाले प्रशिक्षक ही सूचीबद्ध हैं।"
+
+msgid "Loading eligible trainers…"
+msgstr "योग्य प्रशिक्षक लोड हो रहे हैं…"
+
+msgid "Select a trainer"
+msgstr "प्रशिक्षक चुनें"
+
+msgid "Eligible trainers could not be loaded. Change the version or reload the page."
+msgstr "योग्य प्रशिक्षक लोड नहीं किए जा सके। संस्करण बदलें या पृष्ठ पुनः लोड करें।"
+
+msgid "Select a training version to see eligible trainers."
+msgstr "योग्य प्रशिक्षक देखने के लिए प्रशिक्षण संस्करण चुनें।"
+
+msgid "Choose a valid training version."
+msgstr "मान्य प्रशिक्षण संस्करण चुनें।"
+
+msgid "Choose a published or retired physical training version."
+msgstr "प्रकाशित या अवकाशित भौतिक प्रशिक्षण संस्करण चुनें।"
+
+msgid "Schedule Session"
+msgstr "सत्र निर्धारित करें"
+
+msgid "View Scheduled Sessions"
+msgstr "निर्धारित सत्र देखें"
+
+msgid "Clear version filter"
+msgstr "संस्करण फ़िल्टर हटाएँ"
+
+msgid "Filtered to"
+msgstr "इसके लिए फ़िल्टर किया गया"
+
+msgid "Physical training"
+msgstr "भौतिक प्रशिक्षण"
+
+msgid "Hybrid training"
+msgstr "संयोजित प्रशिक्षण"
+
+msgid "Maximum and passing marks"
+msgstr "अधिकतम और उत्तीर्ण अंक"
+
+msgid "Delivery"
+msgstr "प्रदान प्रकार"
+
+msgid "Participant"
+msgstr "प्रतिभागी"
+
+msgid "No eligible assigned employees are available for this exact training version."
+msgstr "इस सटीक प्रशिक्षण संस्करण के लिए कोई योग्य नियुक्त कर्मचारी उपलब्ध नहीं है।"
+
+msgid "Create assignment"
+msgstr "नियुक्ति बनाएँ"
+
+msgid "This session is active and ready for attendance or practical evaluation."
+msgstr "यह सत्र सक्रिय है और उपस्थिति या व्यावहारिक मूल्यांकन के लिए तैयार है।"
+
+msgid "This session is scheduled for a future start time."
+msgstr "यह सत्र भविष्य की प्रारंभ समय पर निर्धारित है।"
+
+msgid "This physical session is completed. Existing evidence remains available."
+msgstr "यह भौतिक सत्र पूरा हो गया है। मौजूदा प्रमाण उपलब्ध रहते हैं।"
+
+msgid "This physical session is cancelled. Evidence actions are unavailable."
+msgstr "यह भौतिक सत्र रद्द कर दिया गया है। प्रमाण संबंधी क्रियाएँ उपलब्ध नहीं हैं।"
+
+msgid "Draft evaluation"
+msgstr "मूल्यांकन ड्राफ़्ट"
+
+msgid "Practical evaluation pending"
+msgstr "व्यावहारिक मूल्यांकन लंबित"
+
+msgid "Completing or cancelling this session does not automatically replace the overall training assignment status."
+msgstr "इस सत्र को पूरा करना या रद्द करना समग्र प्रशिक्षण नियुक्ति की स्थिति को स्वतः बदलता नहीं है।"
+
+msgid "Draft evaluation — save for later or finalize when evidence is complete."
+msgstr "मूल्यांकन ड्राफ़्ट — बाद के लिए सहेजें या प्रमाण पूर्ण होने पर इसे अंतिम करें।"
+
+msgid "Finalized evaluation — this correction remains subject to passing marks and checklist rules."
+msgstr "अंतिम व्यावहारिक मूल्यांकन — यह सुधार उत्तीर्ण अंक और चेकलिस्ट नियमों के अधीन रहता है।"
+
+msgid "Search by name or employee code; filter by department, job role or employment status."
+msgstr "नाम या कर्मचारी कोड से खोजें; विभाग, कार्यभूमिका या रोजगार स्थिति से फ़िल्टर करें।"
+
+msgid "Login account"
+msgstr "लॉगिन खाता"
+
+msgid "Employment status"
+msgstr "रोजगार स्थिति"
+
+msgid "Manage account"
+msgstr "खाता प्रबंधित करें"
+
+msgid "Manage accounts"
+msgstr "खाते प्रबंधित करें"
+
+msgid "Assign training"
+msgstr "प्रशिक्षण नियुक्त करें"
+
+msgid "Employee profile sections"
+msgstr "कर्मचारी प्रोफ़ाइल अनुभाग"
+
+msgid "Employment"
+msgstr "रोजगार"
+
+msgid "Personal"
+msgstr "व्यक्तिगत"
+
+msgid "Training"
+msgstr "प्रशिक्षण"
+
+msgid "Development workspace"
+msgstr "कर्मचारी विकास कार्यक्षेत्र"
+
+msgid "Connect competency gaps, training requests, plans, learning paths and follow-up reviews."
+msgstr "दक्षता की कमियों, प्रशिक्षण अनुरोधों, योजनाओं, सीखने के पथों और फॉलो-अप समीक्षाओं को जोड़ें।"
+
+msgid "No employee development actions are available in your current scope."
+msgstr "आपके वर्तमान दायरे में कोई कर्मचारी विकास कार्य उपलब्ध नहीं है।"
+
+msgid "Add at least one milestone before sending this plan for review."
+msgstr "इस योजना को समीक्षा के लिए भेजने से पहले कम से कम एक मील का पत्थर जोड़ें।"
+
+msgid "Complete all milestones before completing this development plan."
+msgstr "इस विकास योजना को पूरा करने से पहले सभी मील के पत्थर पूरे करें।"
+
+msgid "This plan is awaiting an authorized reviewer decision."
+msgstr "यह योजना अधिकृत समीक्षक के निर्णय की प्रतीक्षा कर रही है।"
+
+msgid "This plan is approved and may be activated by its authorized owner."
+msgstr "यह योजना अनुमोदित है और अधिकृत मालिक इसे सक्रिय कर सकता है।"
+
+msgid "This request is awaiting an authorized review decision."
+msgstr "यह अनुरोध अधिकृत समीक्षा निर्णय की प्रतीक्षा कर रहा है।"
+
+msgid "This request is waiting for an available training course. No assignment has been created."
+msgstr "यह अनुरोध उपलब्ध प्रशिक्षण पाठ्यक्रम की प्रतीक्षा कर रहा है। कोई नियुक्ति नहीं बनाई गई है।"
+
+msgid "The request was approved and a pinned training assignment is shown below."
+msgstr "अनुरोध अनुमोदित हुआ और नीचे पिन की गई प्रशिक्षण नियुक्ति दिख रही है।"
+
+msgid "The request was rejected. Existing historical records are preserved."
+msgstr "अनुरोध अस्वीकृत किया गया। मौजूदा ऐतिहासिक रिकॉर्ड सुरक्षित हैं।"
+
+msgid "Eligible for all roles permitted to enroll."
+msgstr "नामांकन की अनुमति वाली सभी भूमिकाओं के लिए योग्य।"
+
+msgid "Training assignment"
+msgstr "प्रशिक्षण नियुक्ति"
+
+msgid "No direct reports are visible in the current reporting scope."
+msgstr "वर्तमान रिपोर्टिंग दायरे में कोई प्रत्यक्ष रिपोर्ट उपलब्ध नहीं है।"
+
+msgid "No employees match the current search and filters. Clear filters or broaden the search."
+msgstr "वर्तमान खोज और फ़िल्टर से कोई कर्मचारी मेल नहीं खाता। फ़िल्टर हटाएँ या खोज विस्तृत करें।"
+
+msgid "Setup readiness"
+msgstr "सेटअप तैयारी"
+
+msgid "Rating scales"
+msgstr "रेटिंग पैमाने"
+
+msgid "Rating levels"
+msgstr "रेटिंग स्तर"
+
+msgid "Competencies"
+msgstr "दक्षताएँ"
+
+msgid "Job-role competency targets"
+msgstr "कार्य-भूमिका दक्षता लक्ष्य"
+
+msgid "Training mappings"
+msgstr "प्रशिक्षण मैपिंग"
+
+msgid "Configured"
+msgstr "कॉन्फ़िगर किया गया"
+
+msgid "Missing prerequisite"
+msgstr "आवश्यक पूर्व-शर्त अनुपलब्ध"
+
+msgid "Configure"
+msgstr "कॉन्फ़िगर करें"
+
+msgid "Missing competency targets"
+msgstr "दक्षता लक्ष्य अनुपलब्ध"
+
+msgid "Configure job-role targets"
+msgstr "कार्य-भूमिका लक्ष्य कॉन्फ़िगर करें"
+
+msgid "Why are recommendations empty?"
+msgstr "सिफ़ारिशें खाली क्यों हैं?"
+
+msgid "No finalized employee evaluations"
+msgstr "कोई अंतिमीकृत कर्मचारी मूल्यांकन नहीं"
+
+msgid "No active competency-to-training mappings"
+msgstr "कोई सक्रिय दक्षता-से-प्रशिक्षण मैपिंग नहीं"
+
+msgid "No active published training is available"
+msgstr "कोई सक्रिय प्रकाशित प्रशिक्षण उपलब्ध नहीं है"
+
+msgid "View evaluations"
+msgstr "मूल्यांकन देखें"
+
+msgid "Review configuration"
+msgstr "कॉन्फ़िगरेशन समीक्षा करें"
+
+msgid "Expected level"
+msgstr "अपेक्षित स्तर"
+
+msgid "Observed level"
+msgstr "प्रेक्षित स्तर"
+
+msgid "Identified gap"
+msgstr "पहचानी गई कमी"
+
 msgid "Choose completed or not completed."
 msgstr "पूरा हुआ या पूरा नहीं हुआ चुनें।"
 
@@ -1855,6 +2086,15 @@ msgstr "कस्टम अवधि"
 msgid "Dashboard"
 msgstr "डैशबोर्ड"
 
+msgid "Performance and Development"
+msgstr "प्रदर्शन और विकास"
+
+msgid "Reports and Certificates"
+msgstr "रिपोर्ट और प्रमाणपत्र"
+
+msgid "Configuration"
+msgstr "कॉन्फ़िगरेशन"
+
 msgid "Date basis"
 msgstr "तिथि आधार"
 
@@ -2035,6 +2275,30 @@ msgstr "जारी नहीं हुआ"
 msgid "Notifications"
 msgstr "सूचनाएँ"
 
+msgid "New training assigned"
+msgstr "नया प्रशिक्षण निर्धारित"
+
+msgid "You have been assigned \"%(title)s\" (version %(version)s)."
+msgstr "आपको \"%(title)s\" (संस्करण %(version)s) निर्धारित किया गया है।"
+
+msgid "Training completed"
+msgstr "प्रशिक्षण पूरा हुआ"
+
+msgid "You have completed \"%(title)s\" (version %(version)s)."
+msgstr "आपने \"%(title)s\" (संस्करण %(version)s) पूरा किया है।"
+
+msgid "Training due soon"
+msgstr "प्रशिक्षण की समय सीमा निकट है"
+
+msgid "Training overdue"
+msgstr "प्रशिक्षण की समय सीमा बीत गई है"
+
+msgid "\"%(title)s\" (version %(version)s) is due at %(deadline)s."
+msgstr "\"%(title)s\" (संस्करण %(version)s) की समय सीमा %(deadline)s है।"
+
+msgid "Update the Android app to open this final assessment."
+msgstr "इस अंतिम आकलन को खोलने के लिए Android ऐप अपडेट करें।"
+
 msgid "Operational compliance oversight, departmental breakdown, incomplete employee queues, and recent assessment failures."
 msgstr "परिचालन अनुपालन निगरानी, विभागवार विवरण, अधूरे प्रशिक्षण वाले कर्मचारी और हालिया मूल्यांकन असफलताएँ।"
 
@@ -2214,3 +2478,391 @@ msgstr "कंपनी-व्यापी संगठन पदानुक्
 
 msgid "your authorized reporting hierarchy (superiors outside your scope are excluded)"
 msgstr "आपका अधिकृत रिपोर्टिंग पदानुक्रम (आपके दायरे से बाहर के वरिष्ठ शामिल नहीं हैं)"
+
+msgid "Create Training"
+msgstr "प्रशिक्षण बनाएँ"
+
+msgid "View Training"
+msgstr "प्रशिक्षण देखें"
+
+msgid "Edit Training"
+msgstr "प्रशिक्षण संपादित करें"
+
+msgid "Edit training details"
+msgstr "प्रशिक्षण का विवरण संपादित करें"
+
+msgid "Continue Draft"
+msgstr "मसौदे पर काम जारी रखें"
+
+msgid "Preview Training"
+msgstr "प्रशिक्षण का पूर्वावलोकन करें"
+
+msgid "Version history"
+msgstr "संस्करण इतिहास"
+
+msgid "Editable draft"
+msgstr "संपादन योग्य मसौदा"
+
+msgid "Current published version"
+msgstr "वर्तमान प्रकाशित संस्करण"
+
+msgid "Older published version"
+msgstr "पुराना प्रकाशित संस्करण"
+
+msgid "View version"
+msgstr "संस्करण देखें"
+
+msgid "Create Revision"
+msgstr "नया संशोधन बनाएँ"
+
+msgid "Start a training draft"
+msgstr "प्रशिक्षण का मसौदा शुरू करें"
+
+msgid "Start Draft"
+msgstr "मसौदा शुरू करें"
+
+msgid "Training details and delivery"
+msgstr "प्रशिक्षण विवरण और प्रशिक्षण विधि"
+
+msgid "Learning content"
+msgstr "सीखने की सामग्री"
+
+msgid "Attendance and practical scoring"
+msgstr "उपस्थिति और व्यावहारिक मूल्यांकन"
+
+msgid "Set up delivery, learning content and assessments in one place."
+msgstr "प्रशिक्षण विधि, सीखने की सामग्री और मूल्यांकन एक ही जगह तय करें।"
+
+msgid "Existing assignments stay on this version. Changes in a new draft will only affect future assignments after publication."
+msgstr "मौजूदा असाइनमेंट इसी संस्करण पर रहेंगे। नए मसौदे के बदलाव प्रकाशित होने के बाद केवल भविष्य के असाइनमेंट पर लागू होंगे।"
+
+msgid "Save the draft with practical scoring to configure its checklist."
+msgstr "चेकलिस्ट तय करने के लिए व्यावहारिक मूल्यांकन के अंकों के साथ मसौदा सहेजें।"
+
+msgid "Save the draft before adding feedback questions."
+msgstr "फ़ीडबैक के प्रश्न जोड़ने से पहले मसौदा सहेजें।"
+
+msgid "Save Draft keeps your work editable. Preview Training saves your draft and shows the learner view. Publish Training checks that the training is complete and makes it available for new assignments."
+msgstr "मसौदा सहेजने के बाद आप उसमें बदलाव कर सकते हैं। पूर्वावलोकन मसौदा सहेजकर दिखाता है कि शिक्षार्थी क्या देखेंगे। प्रकाशित करने पर पूर्णता की जाँच होती है और प्रशिक्षण नए असाइनमेंट के लिए उपलब्ध हो जाता है।"
+
+msgid "Save & Preview Training"
+msgstr "प्रशिक्षण सहेजें और पूर्वावलोकन करें"
+
+msgid "Back to configuration"
+msgstr "कॉन्फ़िगरेशन पर वापस जाएँ"
+
+msgid "Optional login account. Linking does not activate an account or assign password or business privileges."
+msgstr "वैकल्पिक लॉगिन खाता। लिंक करने से खाता सक्रिय नहीं होता और न ही पासवर्ड या व्यावसायिक विशेषाधिकार दिए जाते हैं।"
+
+msgid "Configured (%(count)s)"
+msgstr "कॉन्फ़िगर किया गया (%(count)s)"
+
+msgid "Configure %(label)s"
+msgstr "%(label)s कॉन्फ़िगर करें"
+
+msgid "%(employee_name)s has no active competency targets for the %(job_role_name)s job role."
+msgstr "%(job_role_name)s कार्यभूमिका के लिए %(employee_name)s का कोई सक्रिय दक्षता लक्ष्य नहीं है।"
+
+msgid "This evaluation snapshots the active targets for %(job_role_name)s and can only be authored in draft."
+msgstr "यह मूल्यांकन %(job_role_name)s के सक्रिय लक्ष्यों का स्नैपशॉट लेता है और केवल मसौदे के रूप में बनाया जा सकता है।"
+
+msgid "No competency targets were recorded for this evaluation. This draft cannot be finalized until active job-role targets are available."
+msgstr "इस मूल्यांकन के लिए कोई दक्षता लक्ष्य दर्ज नहीं किए गए। सक्रिय कार्यभूमिका लक्ष्य उपलब्ध होने तक इस मसौदे को अंतिम रूप नहीं दिया जा सकता।"
+
+msgid "No competency targets were recorded for this evaluation. Open Performance configuration to establish active job-role targets."
+msgstr "इस मूल्यांकन के लिए कोई दक्षता लक्ष्य दर्ज नहीं किए गए। सक्रिय कार्यभूमिका लक्ष्य स्थापित करने के लिए प्रदर्शन कॉन्फ़िगरेशन खोलें।"
+
+msgid "View originating evaluation"
+msgstr "मूल मूल्यांकन देखें"
+
+msgid "Recommendation review access"
+msgstr "सिफ़ारिश समीक्षा पहुँच"
+
+msgid "This recommendation is awaiting review. Only an authorized reviewer separate from the evaluator can record a decision."
+msgstr "यह सिफ़ारिश समीक्षा की प्रतीक्षा कर रही है। केवल मूल्यांकनकर्ता से अलग अधिकृत समीक्षक निर्णय दर्ज कर सकता है।"
+
+msgid "Review recommendation"
+msgstr "सिफ़ारिश की समीक्षा करें"
+
+msgid "No finalized employee evaluations are visible in this scope. Finalize an evaluation to generate applicable recommendations."
+msgstr "इस दायरे में कोई अंतिमीकृत कर्मचारी मूल्यांकन दिखाई नहीं देता। लागू सिफ़ारिशें बनाने के लिए मूल्यांकन अंतिम करें।"
+
+msgid "No active competency-to-training mappings are configured. Add mappings after configuring competencies and relevant training."
+msgstr "कोई सक्रिय दक्षता-से-प्रशिक्षण मैपिंग कॉन्फ़िगर नहीं है। दक्षताएँ और संबंधित प्रशिक्षण कॉन्फ़िगर करने के बाद मैपिंग जोड़ें।"
+
+msgid "No active published training is available for a generated recommendation to use."
+msgstr "बनाई गई सिफ़ारिश के लिए कोई सक्रिय प्रकाशित प्रशिक्षण उपलब्ध नहीं है।"
+
+msgid "No competency gaps or applicable training mappings produced recommendations in this scope."
+msgstr "इस दायरे में किसी दक्षता-अंतर या लागू प्रशिक्षण मैपिंग से सिफ़ारिशें नहीं बनीं।"
+
+msgid "Recommendations in your scope"
+msgstr "आपके दायरे की सिफ़ारिशें"
+
+msgid "%(count)s eligible employee assignments are available for this exact training version."
+msgstr "इस सटीक प्रशिक्षण संस्करण के लिए %(count)s योग्य कर्मचारी प्रशिक्षण नियुक्तियाँ उपलब्ध हैं।"
+
+msgid "No eligible assigned employees are available. Assign training explicitly before adding a participant."
+msgstr "कोई योग्य नियुक्त कर्मचारी उपलब्ध नहीं हैं। प्रतिभागी जोड़ने से पहले प्रशिक्षण नियुक्ति स्पष्ट रूप से करें।"
+
+msgid "%(total)s participant; %(complete)s meet this session's configured requirements."
+msgid_plural "%(total)s participants; %(complete)s meet this session's configured requirements."
+msgstr[0] "कुल %(total)s प्रतिभागी हैं; %(complete)s इस सत्र की निर्धारित आवश्यकताओं को पूरा करते हैं।"
+msgstr[1] "कुल %(total)s प्रतिभागी हैं; %(complete)s इस सत्र की निर्धारित आवश्यकताओं को पूरा करते हैं।"
+
+msgid "%(pending)s participant still needs attendance to be recorded."
+msgid_plural "%(pending)s participants still need attendance to be recorded."
+msgstr[0] "%(pending)s प्रतिभागी की उपस्थिति अभी दर्ज की जानी है।"
+msgstr[1] "%(pending)s प्रतिभागियों की उपस्थिति अभी दर्ज की जानी है।"
+
+msgid "%(pending)s participant still needs a practical evaluation to be finalized."
+msgid_plural "%(pending)s participants still need a practical evaluation to be finalized."
+msgstr[0] "%(pending)s प्रतिभागी का व्यावहारिक मूल्यांकन अभी अंतिम नहीं हुआ है।"
+msgstr[1] "%(pending)s प्रतिभागियों का व्यावहारिक मूल्यांकन अभी अंतिम नहीं हुआ है।"
+
+msgid "No versions have been created yet."
+msgstr "अभी तक कोई संस्करण नहीं बनाया गया है।"
+
+msgid "No versions have been created for this training."
+msgstr "इस प्रशिक्षण के लिए कोई संस्करण नहीं बनाया गया है।"
+
+msgid "View training: %(title)s"
+msgstr "प्रशिक्षण देखें: %(title)s"
+
+msgid "Manage curriculum for version %(version_number)s: %(title)s"
+msgstr "संस्करण %(version_number)s का पाठ्यक्रम प्रबंधित करें: %(title)s"
+
+msgid "Edit details for version %(version_number)s: %(title)s"
+msgstr "संस्करण %(version_number)s का विवरण संपादित करें: %(title)s"
+
+msgid "Edit training: %(title)s"
+msgstr "प्रशिक्षण संपादित करें: %(title)s"
+
+msgid "Assessment result"
+msgstr "आकलन का परिणाम"
+
+msgid "result"
+msgstr "परिणाम"
+
+msgid "Expired"
+msgstr "समय समाप्त"
+
+msgid "Expired · Not submitted"
+msgstr "समय समाप्त · जमा नहीं किया"
+
+msgid "Attempt expired · Not submitted"
+msgstr "प्रयास की समय सीमा समाप्त · जमा नहीं किया"
+
+msgid "Your Final Score"
+msgstr "आपके अंतिम अंक"
+
+msgid "Requirement satisfied"
+msgstr "आवश्यकता पूरी हुई"
+
+msgid "Below passing threshold (%(threshold)s% required)"
+msgstr "उत्तीर्ण सीमा से नीचे (%(threshold)s% आवश्यक)"
+
+msgid "Recorded Score"
+msgstr "दर्ज अंक"
+
+msgid "Assessment Status"
+msgstr "आकलन स्थिति"
+
+msgid "Not graded"
+msgstr "अंकित नहीं"
+
+msgid "Submission status"
+msgstr "जमा करने की स्थिति"
+
+msgid "Submitted at"
+msgstr "जमा करने का समय"
+
+msgid "Not submitted"
+msgstr "जमा नहीं किया"
+
+msgid "Attempt expired"
+msgstr "प्रयास की समय सीमा समाप्त"
+
+msgid "Submission recorded after deadline"
+msgstr "समय सीमा के बाद जमा करना दर्ज किया गया"
+
+msgid "This attempt reached the deadline before it was submitted."
+msgstr "जमा करने से पहले इस प्रयास की समय सीमा समाप्त हो गई।"
+
+msgid "This attempt reached the deadline before it was submitted in time."
+msgstr "इस प्रयास को समय सीमा के भीतर जमा नहीं किया गया।"
+
+msgid "Attempt abandoned"
+msgstr "प्रयास छोड़ दिया गया"
+
+msgid "This attempt was marked as abandoned."
+msgstr "इस प्रयास को छोड़ा हुआ चिह्नित किया गया।"
+
+msgid "Answers"
+msgstr "उत्तर"
+
+msgid "Recorded answers for this attempt."
+msgstr "इस प्रयास के दर्ज उत्तर।"
+
+msgid "Question responses for this attempt."
+msgstr "इस प्रयास के प्रश्नों के उत्तर।"
+
+msgid "Your answer"
+msgstr "आपका उत्तर"
+
+msgid "No answer"
+msgstr "कोई उत्तर नहीं"
+
+msgid "No answers were recorded."
+msgstr "कोई उत्तर दर्ज नहीं किया गया।"
+
+msgid "The deadline for this assessment has passed. Answers submitted now will be recorded as expired."
+msgstr "इस आकलन की समय सीमा समाप्त हो गई है। अब जमा किए गए उत्तर समय-सीमा-पार के रूप में दर्ज होंगे।"
+
+msgid "Less than 1 minute remaining. Prepare to submit your answers."
+msgstr "1 मिनट से कम शेष है। अपने उत्तर जमा करने के लिए तैयार रहें।"
+
+msgid "Less than 2 minutes remaining."
+msgstr "2 मिनट से कम शेष हैं।"
+
+msgid "Time remaining"
+msgstr "शेष समय"
+
+msgid "Calculating time"
+msgstr "समय की गणना हो रही है"
+
+msgid "Answers submitted after this time are recorded as expired."
+msgstr "इस समय के बाद जमा किए गए उत्तर समय-सीमा-पार के रूप में दर्ज होंगे।"
+
+msgid "Pass threshold is %(threshold)s%. Unanswered questions receive no points."
+msgstr "उत्तीर्ण होने की सीमा %(threshold)s% है। बिना उत्तर वाले प्रश्नों के अंक नहीं मिलेंगे।"
+
+msgid "%(count)s question"
+msgid_plural "%(count)s questions"
+msgstr[0] "%(count)s प्रश्न"
+msgstr[1] "%(count)s प्रश्न"
+
+msgid "Please check your submission"
+msgstr "कृपया अपने उत्तरों की जाँच करें"
+
+msgid "Review all answers before submitting. Answers are graded by the server upon submission and cannot be modified."
+msgstr "जमा करने से पहले सभी उत्तरों की समीक्षा करें। जमा होने पर सर्वर उत्तरों का मूल्यांकन करेगा और उन्हें बदला नहीं जा सकेगा।"
+
+msgid "This assignment no longer accepts answers."
+msgstr "यह असाइनमेंट अब उत्तर स्वीकार नहीं करता।"
+
+msgid "Practical evaluations"
+msgstr "व्यावहारिक मूल्यांकन"
+
+msgid "No practical evaluations recorded."
+msgstr "कोई व्यावहारिक मूल्यांकन दर्ज नहीं है।"
+
+msgid "Competency history"
+msgstr "दक्षता इतिहास"
+
+msgid "No competency records are available."
+msgstr "दक्षता के कोई रिकॉर्ड उपलब्ध नहीं हैं।"
+
+msgid "Present"
+msgstr "उपस्थित"
+
+msgid "Absent"
+msgstr "अनुपस्थित"
+
+msgid "Not recorded"
+msgstr "दर्ज नहीं"
+
+msgid "Below target"
+msgstr "लक्ष्य से कम"
+
+msgid "Target met"
+msgstr "लक्ष्य पूरा हुआ"
+
+msgid "No current target"
+msgstr "वर्तमान लक्ष्य नहीं है"
+
+msgid "No evaluation evidence"
+msgstr "मूल्यांकन का प्रमाण नहीं है"
+
+msgid "Rating scales cannot be compared"
+msgstr "रेटिंग मापनी की तुलना नहीं की जा सकती"
+
+msgid "Back to employees"
+msgstr "कर्मचारियों पर वापस जाएँ"
+
+msgid "Employment details"
+msgstr "रोज़गार विवरण"
+
+msgid "Reporting and team"
+msgstr "रिपोर्टिंग और टीम"
+
+msgid "Showing %(shown)s of %(total)s direct reports in scope."
+msgstr "दायरे में %(total)s में से %(shown)s सीधे अधीनस्थ दिखाए जा रहे हैं।"
+
+msgid "Disables the linked login and preserves employee history."
+msgstr "लिंक किया गया लॉगिन निष्क्रिय करता है और कर्मचारी इतिहास सुरक्षित रखता है।"
+
+msgid "Please correct the errors below."
+msgstr "कृपया नीचे दी गई त्रुटियाँ ठीक करें।"
+
+msgid "Reason"
+msgstr "कारण"
+
+msgid "Personal email"
+msgstr "व्यक्तिगत ईमेल"
+
+msgid "Personal phone"
+msgstr "व्यक्तिगत फ़ोन"
+
+msgid "Qualification"
+msgstr "योग्यता"
+
+msgid "Type"
+msgstr "प्रकार"
+
+msgid "Institution"
+msgstr "संस्थान"
+
+msgid "Year"
+msgstr "वर्ष"
+
+msgid "No qualifications recorded."
+msgstr "कोई योग्यता दर्ज नहीं है।"
+
+msgid "Employer"
+msgstr "नियोक्ता"
+
+msgid "Role"
+msgstr "भूमिका"
+
+msgid "No previous employment recorded."
+msgstr "पिछला रोजगार दर्ज नहीं है।"
+
+msgid "Most recent %(limit)s assignments"
+msgstr "हाल के %(limit)s असाइनमेंट"
+
+msgid "across %(count)s eligible assignment."
+msgid_plural "across %(count)s eligible assignments."
+msgstr[0] "%(count)s पात्र असाइनमेंट में।"
+msgstr[1] "%(count)s पात्र असाइनमेंट में।"
+
+msgid "complete"
+msgstr "पूर्ण"
+
+msgid "Most recent %(limit)s results"
+msgstr "हाल के %(limit)s परिणाम"
+
+msgid "Most recent %(limit)s certificates"
+msgstr "हाल के %(limit)s प्रमाणपत्र"
+
+msgid "Performance and training needs"
+msgstr "प्रदर्शन और प्रशिक्षण आवश्यकताएँ"
+
+msgid "Start evaluation"
+msgstr "मूल्यांकन शुरू करें"
+
+msgid "No evaluations are visible for this employee."
+msgstr "इस कर्मचारी के लिए कोई मूल्यांकन दिखाई नहीं देता।"
+
+msgid "Recent training needs"
+msgstr "हाल की प्रशिक्षण आवश्यकताएँ"

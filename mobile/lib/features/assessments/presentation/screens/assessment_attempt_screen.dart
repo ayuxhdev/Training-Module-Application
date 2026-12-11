@@ -99,8 +99,13 @@ class _AssessmentAttemptScreenState
         title: const LocalizedText('Submit assessment?'),
         content: Text(
           unanswered == 0
-              ? 'Your answers will be scored by the server. Submitted answers cannot be changed.'
-              : '$unanswered unanswered question${unanswered == 1 ? '' : 's'}. Unanswered questions receive no credit. Submit anyway?',
+              ? context.tr(
+                  'Your answers will be scored by the server. Submitted answers cannot be changed.',
+                )
+              : context.tr(
+                  '{count} unanswered questions. Unanswered questions receive no credit. Submit anyway?',
+                  {'count': context.number(unanswered)},
+                ),
         ),
         actions: [
           TextButton(
@@ -163,10 +168,10 @@ class _AssessmentAttemptScreenState
         body: busy
             ? LoadingView(
                 message: state.phase == AssessmentPhase.submitting
-                    ? 'Submitting your assessment…'
+                    ? context.tr('Submitting your assessment…')
                     : state.phase == AssessmentPhase.reconciling
-                    ? 'Checking submission with the server…'
-                    : 'Loading assessment…',
+                    ? context.tr('Checking submission with the server…')
+                    : context.tr('Loading assessment…'),
               )
             : state.error != null &&
                   [401, 403].contains(state.error!.statusCode)
@@ -174,8 +179,10 @@ class _AssessmentAttemptScreenState
             : attempt == null
             ? SingleChildScrollView(
                 child: ErrorView(
-                  title: 'Assessment unavailable',
-                  message: state.error?.message ?? 'Assessment unavailable. Return to training to check eligibility.',
+                  title: context.tr('Assessment unavailable'),
+                  message: context.tr(
+                    state.error?.message ?? 'Assessment unavailable. Return to training to check eligibility.',
+                  ),
                   onRetry: state.phase == AssessmentPhase.unavailable
                       ? null
                       : controller.retry,
@@ -189,7 +196,7 @@ class _AssessmentAttemptScreenState
                     Semantics(
                       liveRegion: true,
                       child: CinematicNotice(
-                        message: state.error!.message,
+                        message: context.tr(state.error!.message),
                         isError: true,
                         icon: Icons.error_outline_rounded,
                         child: Column(
@@ -220,8 +227,10 @@ class _AssessmentAttemptScreenState
                   if (attempt.summary.isClosed)
                     _result(context, attempt)
                   else if (attempt.questions.isEmpty)
-                    const CinematicNotice(
-                      message: 'No questions are available. Return to training and reload the assessment.',
+                    CinematicNotice(
+                      message: context.tr(
+                        'No questions are available. Return to training and reload the assessment.',
+                      ),
                     )
                   else
                     _questions(context, state),
@@ -348,7 +357,9 @@ class _AssessmentAttemptScreenState
                   ),
                   if (question.points.isNotEmpty)
                     Text(
-                      '${question.points} pts',
+                      context.tr('Points: {points}', {
+                        'points': question.points,
+                      }),
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
@@ -482,19 +493,24 @@ class _AssessmentAttemptScreenState
             liveRegion: true,
             child: CinematicNotice(
               message: switch (state.examSaveStatus) {
-                ExamSaveStatus.saved => 'Answers saved.',
+                ExamSaveStatus.saved => context.tr('Answers saved.'),
                 ExamSaveStatus.scheduled ||
-                ExamSaveStatus.saving => 'Saving answers...',
-                ExamSaveStatus.unsaved => 'Some changes are unsaved. Retry before leaving or submitting.',
-                ExamSaveStatus.conflict =>
+                ExamSaveStatus.saving => context.tr('Saving answers…'),
+                ExamSaveStatus.unsaved => context.tr(
+                  'Some changes are unsaved. Retry before leaving or submitting.',
+                ),
+                ExamSaveStatus.conflict => context.tr(
                   'Your unsaved edits cannot replace newer saved answers.',
+                ),
               },
               icon: Icons.cloud_outlined,
             ),
           )
         else
-          const CinematicNotice(
-            message: 'Answers are held on this screen only until submitted. Leaving may discard unsubmitted choices.',
+          CinematicNotice(
+            message: context.tr(
+              'Answers are held on this screen only until submitted. Leaving may discard unsubmitted choices.',
+            ),
             icon: Icons.edit_note_rounded,
           ),
         const SizedBox(height: 12),
@@ -685,7 +701,11 @@ class _AssessmentAttemptScreenState
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Your answer: ${answer.selectedOptionText ?? 'Unanswered'}',
+                            context.tr('Your answer: {answer}', {
+                              'answer':
+                                  answer.selectedOptionText ??
+                                  context.tr('Unanswered'),
+                            }),
                             style: theme.textTheme.bodyMedium,
                           ),
                         ),
@@ -694,7 +714,10 @@ class _AssessmentAttemptScreenState
                     if (answer.pointsAwarded != null) ...[
                       const SizedBox(height: 6),
                       Text(
-                        'Points: ${answer.pointsAwarded} / ${answer.pointsPossible}',
+                        context.tr('Points: {score} / {maximum}', {
+                          'score': answer.pointsAwarded!,
+                          'maximum': answer.pointsPossible,
+                        }),
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: colors.onSurfaceVariant,
                           fontWeight: FontWeight.w500,
