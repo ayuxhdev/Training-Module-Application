@@ -22,7 +22,7 @@ from django.db import IntegrityError, connection, models, transaction
 from django.test import Client, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 
-from assessments.models import Assessment
+from assessments.models import Assessment, AssessmentQuestion
 from audit.models import AuditLog
 from config.model_test_utils import CurriculumTestCase
 from notifications.models import Notification
@@ -156,12 +156,12 @@ class ContentManagementViewTests(CurriculumTestCase):
         self.assertEqual(training_list.status_code, 200)
         self.assertContains(training_list, "Safety")
         self.assertContains(training_list, f"/trainings/{self.training.pk}/builder/")
-        self.assertContains(training_list, "/trainings/new/")
+        self.assertContains(training_list, 'href="/trainings/builder/"')
 
         training_detail = client.get(f"/trainings/{self.training.pk}/")
         self.assertEqual(training_detail.status_code, 200)
         self.assertContains(training_detail, f"/trainings/{self.training.pk}/versions/")
-        self.assertContains(training_detail, f"/trainings/{self.training.pk}/versions/new/")
+        self.assertContains(training_detail, f'href="/trainings/{self.training.pk}/builder/"')
         self.assertContains(training_detail, f"/versions/{self.version.pk}/")
         self.assertContains(training_detail, "Published")
 
@@ -373,8 +373,13 @@ class ContentManagementViewTests(CurriculumTestCase):
         draft = self.new_version()
         page = client.get(f"/versions/{draft.pk}/")
         self.assertContains(page, f'href="/versions/{draft.pk}/builder/">')
-        self.assertContains(page, f'href="/versions/{draft.pk}/edit/"')
+        self.assertNotContains(page, f'href="/versions/{draft.pk}/edit/"')
         self.assertNotContains(page, 'name="title"')
+        self.assertEqual(client.post(
+            f"/versions/{draft.pk}/builder/", {"submit_action": "publish"},
+        ).status_code, 403)
+        self.assertEqual(client.post(f"/versions/{draft.pk}/builder/publish/").status_code, 403)
+        self.assertEqual(client.get(f"/versions/{draft.pk}/builder/publish/").status_code, 404)
         self.assertEqual(client.post(f"/versions/{draft.pk}/publish/").status_code, 403)
         self.assertEqual(client.get(f"/versions/{draft.pk}/publish/").status_code, 404)
         self.assertEqual(client.post(f"/versions/{self.version.pk}/retire/").status_code, 403)
@@ -2662,7 +2667,11 @@ class AssignmentVersionSelectionDBTests(CurriculumTestCase):
         cls.employee_user.groups.add(Group.objects.get(name="Employee"))
 
     def _publish_next(self, status=TrainingVersion.Status.PUBLISHED):
-        version = self.new_version()
+        version_number = self.training.versions.aggregate(latest=models.Max("version_number"))["latest"] + 1
+        version = TrainingVersion.objects.create(
+            training=self.training, version_number=version_number,
+            title=f"Safety v{version_number}", created_by=self.user,
+        )
         module = Module.objects.create(training_version=version, title="Module", position=1)
         Lesson.objects.create(
             module=module, title="Lesson", position=1,
@@ -2670,6 +2679,8 @@ class AssignmentVersionSelectionDBTests(CurriculumTestCase):
         )
         assessment = Assessment.objects.create(
             training_version=version, kind=Assessment.Kind.FINAL, title="Final Exam",
+            time_limit_minutes=10, pass_percentage=Decimal("100.00"),
+            shuffle_questions=True, shuffle_options=True,
         )
         AssessmentQuestion.objects.create(
             assessment=assessment, question_revision=self.revision, position=1,
