@@ -7,6 +7,7 @@ import 'package:training_app/features/auth/presentation/controllers/auth_control
 import 'package:training_app/features/auth/presentation/screens/login_screen.dart';
 import 'package:training_app/core/presentation/screens/app_shell.dart';
 import 'package:training_app/core/presentation/screens/workspace_screen.dart';
+import 'package:training_app/features/management/presentation/screens/exam_review_screen.dart';
 import 'package:training_app/features/management/presentation/screens/management_dashboard_screen.dart';
 import 'package:training_app/features/management/presentation/screens/organization_screens.dart';
 import 'package:training_app/features/management/presentation/screens/organization_reference_form_screen.dart';
@@ -59,6 +60,10 @@ import 'package:training_app/features/certificates/presentation/screens/certific
 import 'package:training_app/features/notifications/presentation/screens/notification_center_screen.dart';
 
 bool _canAccessWorkspacePath(String path, AuthenticatedIdentity identity) {
+  if (path == '/workspace/exam-reviews' ||
+      RegExp(r'^/workspace/exam-reviews/[1-9][0-9]*$').hasMatch(path)) {
+    return canReviewExaminations(identity);
+  }
   if (path == '/workspace/dashboard') {
     return canViewManagementDashboard(identity);
   }
@@ -363,6 +368,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/workspace',
             builder: (context, state) => const WorkspaceScreen(),
+          ),
+          GoRoute(
+            path: '/workspace/exam-reviews',
+            builder: (_, _) => const ExamReviewQueueScreen(),
+          ),
+          GoRoute(
+            path: '/workspace/exam-reviews/:id',
+            builder: (_, state) => ExamReviewScreen(
+              attemptId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+            ),
           ),
           GoRoute(
             path: '/workspace/dashboard',

@@ -1,5 +1,49 @@
 // Locale catalog. Source copy remains the English fallback.
 const hindiStrings = <String, String>{
+  'Examination reviews': 'परीक्षा समीक्षाएँ',
+  'Examination review': 'परीक्षा समीक्षा',
+  'Pending review': 'समीक्षा लंबित',
+  'Recorded reviews': 'दर्ज समीक्षाएँ',
+  'Recorded': 'दर्ज',
+  'Outcome pending': 'परिणाम लंबित',
+  'Loading examination reviews…': 'परीक्षा समीक्षाएँ लोड हो रही हैं…',
+  'No recorded reviews.': 'कोई समीक्षा दर्ज नहीं है।',
+  'No examinations are waiting for review.':
+      'समीक्षा के लिए कोई परीक्षा लंबित नहीं है।',
+  'Training version {number}': 'प्रशिक्षण संस्करण {number}',
+  'Final score: {marks} / {maximum}': 'अंतिम अंक: {marks} / {maximum}',
+  'Finalize examination review?': 'परीक्षा समीक्षा अंतिम करें?',
+  'Finalized marks and remarks cannot be edited.':
+      'अंतिम अंक और टिप्पणियाँ बदली नहीं जा सकतीं।',
+  'Confirm finalization': 'अंतिम करने की पुष्टि करें',
+  'Finalize review': 'समीक्षा अंतिम करें',
+  'Finalizing review…': 'समीक्षा अंतिम की जा रही है…',
+  'Descriptive response': 'वर्णनात्मक उत्तर',
+  'Behavioral response (not scored)': 'व्यवहारात्मक उत्तर (अंक नहीं दिए जाते)',
+  'Objective result': 'वस्तुनिष्ठ परिणाम',
+  'No response submitted.': 'कोई उत्तर जमा नहीं किया गया।',
+  'Evaluation criteria': 'मूल्यांकन के मानदंड',
+  'Maximum points: {maximum}': 'अधिकतम अंक: {maximum}',
+  'Minimum passing points: {minimum}':
+      'उत्तीर्ण होने के न्यूनतम अंक: {minimum}',
+  'Marks awarded: {marks}': 'दिए गए अंक: {marks}',
+  'Evaluator marks': 'मूल्यांकनकर्ता के अंक',
+  'Evaluator remarks (optional)': 'मूल्यांकनकर्ता की टिप्पणी (वैकल्पिक)',
+  'Enter marks from 0 to {maximum}, with up to two decimal places.':
+      '0 से {maximum} तक अंक दर्ज करें। अधिकतम दो दशमलव स्थान रखें।',
+  'Use zero marks for an unanswered response.':
+      'अनुत्तरित प्रश्न को शून्य अंक दें।',
+  'Remarks must be at most 4000 characters.':
+      'टिप्पणी अधिकतम 4000 वर्णों की हो सकती है।',
+  'The server rejected the grades. Check the marks and remarks, then try again.': 'सर्वर ने मूल्यांकन स्वीकार नहीं किया। अंक और टिप्पणी जाँचकर फिर प्रयास करें।',
+  'You no longer have permission to review this examination.':
+      'अब आपको इस परीक्षा की समीक्षा करने की अनुमति नहीं है।',
+  'This examination is no longer available to you.':
+      'यह परीक्षा अब आपके लिए उपलब्ध नहीं है।',
+  'This examination changed. Reload the recorded result before continuing.': 'इस परीक्षा में बदलाव हुआ है। आगे बढ़ने से पहले दर्ज परिणाम दोबारा लोड करें।',
+  'Could not load or save the examination review. Try again.':
+      'परीक्षा समीक्षा लोड या सहेजी नहीं जा सकी। फिर प्रयास करें।',
+  'Correct': 'सही',
   'Create question': 'प्रश्न बनाएँ',
   'Latest versions appear first for each course.':
       'हर पाठ्यक्रम के नवीनतम संस्करण पहले दिखते हैं।',

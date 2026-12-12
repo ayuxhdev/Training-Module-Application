@@ -70,6 +70,12 @@ class WorkspaceScreen extends ConsumerWidget {
       WorkspaceGroup(
         title: 'Training and assignments',
         links: [
+          if (canReviewExaminations(identity))
+            workspaceLink(
+              'Examination reviews',
+              Icons.fact_check_outlined,
+              '/workspace/exam-reviews',
+            ),
           if (canViewTraining(identity))
             workspaceLink(
               'Course catalog',

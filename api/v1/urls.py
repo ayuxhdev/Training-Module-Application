@@ -4,6 +4,9 @@ from .views import APINotFoundView, APIStatusView
 from .auth_views import EmployeeLoginView, EmployeeRefreshView, EmployeeLogoutView, EmployeeMeView
 from .password_views import PasswordChangeView
 from .dashboard_views import EmployeeDashboardView
+from .exam_review_views import (
+    ExaminationReviewDetailView, ExaminationReviewFinalizeView, ExaminationReviewListView,
+)
 from .assignment_management_views import AssignableTrainingVersionListView, ManualAssignmentCreateView
 from .assignment_monitoring_views import EmployeeAssignmentListView
 from .role_requirement_views import (
@@ -78,6 +81,9 @@ urlpatterns = [
     path("dashboard/", EmployeeDashboardView.as_view(), name="dashboard"),
     path("management/dashboard/", ManagementDashboardView.as_view(), name="management-dashboard"),
     path("management/org-chart/", OrganizationChartView.as_view(), name="management-org-chart"),
+    path("management/exam-reviews/", ExaminationReviewListView.as_view(), name="management-exam-reviews"),
+    path("management/exam-reviews/<int:pk>/", ExaminationReviewDetailView.as_view(), name="management-exam-review-detail"),
+    path("management/exam-reviews/<int:pk>/finalize/", ExaminationReviewFinalizeView.as_view(), name="management-exam-review-finalize"),
     path("management/trainings/", TrainingCatalogView.as_view(), name="management-trainings"),
     path("management/trainings/<int:pk>/", TrainingCatalogDetailView.as_view(), name="management-training-detail"),
     path("management/trainings/<int:pk>/versions/", TrainingVersionHistoryView.as_view(), name="management-training-history"),

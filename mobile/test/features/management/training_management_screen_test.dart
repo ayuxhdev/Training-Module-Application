@@ -195,20 +195,21 @@ void main() {
   }
 
   testWidgets(
-    'workspace opens a compact hub without developer-facing content',
+    'workspace opens authorized tools directly without developer-facing content',
     (tester) async {
       await launch(tester, identity: account(allTools));
-      await tapText(tester, 'Training management');
-
-      expect(router.state.matchedLocation, home);
-      expect(find.byType(TrainingNavigationCard), findsNWidgets(4));
-      for (final label in [
-        'Course catalog',
-        'Training versions',
-        'Question bank',
-        'Role requirements',
-      ]) {
-        expect(find.text(label), findsOneWidget);
+      expect(find.text('Training management'), findsNothing);
+      expect(find.text('Training versions'), findsNothing);
+      expect(find.text('Examination reviews'), findsNothing);
+      for (final entry in {
+        'Course catalog': '$home/catalog',
+        'Question bank': '$home/questions',
+        'Role requirements': '$home/role-requirements',
+      }.entries) {
+        await tapText(tester, entry.key);
+        expect(router.state.matchedLocation, entry.value);
+        router.pop();
+        await tester.pumpAndSettle();
       }
       for (final obsolete in [
         'Authoring capabilities',

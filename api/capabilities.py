@@ -17,6 +17,7 @@ from training.permissions import can_assign_team_training
 # Only workflows already served by the Android development API. Configuration,
 # physical scheduling and descriptive marking need their own future clients.
 WORKFLOW_PERMISSIONS = {
+    "exam_reviews": ("assessments.evaluate_descriptive",),
     "training_calendar": (
         "training.view_company_training_calendar",
         "training.record_physical_attendance",

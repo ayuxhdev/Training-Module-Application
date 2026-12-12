@@ -16,8 +16,12 @@ bool canViewManagementDashboard(AuthenticatedIdentity identity) =>
     identity.capabilities.contains('company_dashboard') ||
     identity.canViewTeam;
 
+bool canReviewExaminations(AuthenticatedIdentity identity) =>
+    identity.capabilities.contains('exam_reviews');
+
 bool canOpenManagementWorkspace(AuthenticatedIdentity identity) =>
     identity.canManage ||
+    canReviewExaminations(identity) ||
     (!identity.canLearn && identity.canUseDevelopment) ||
     canViewManagementDashboard(identity) ||
     canManageTraining(identity) ||
