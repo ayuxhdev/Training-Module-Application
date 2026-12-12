@@ -18,6 +18,7 @@ bool canViewManagementDashboard(AuthenticatedIdentity identity) =>
 
 bool canOpenManagementWorkspace(AuthenticatedIdentity identity) =>
     identity.canManage ||
+    (!identity.canLearn && identity.canUseDevelopment) ||
     canViewManagementDashboard(identity) ||
     canManageTraining(identity) ||
     canViewAssignmentReports(identity) ||

@@ -53,7 +53,8 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
   Map<String, String> _fieldErrors = const {};
   late final String? _account;
 
-  bool get _isDirty => _selectedVersion != null || _dueDate != null;
+  bool _versionEdited = false;
+  bool get _isDirty => _versionEdited || _dueDate != null;
 
   @override
   void initState() {
@@ -538,12 +539,18 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
       );
     }
 
+    // The API returns each course's published versions newest first. Default
+    // once; search and pagination must never replace an explicit selection.
+    if (_selectedVersion == null && _page == 1 && _searchQuery.isEmpty) {
+      _selectedVersion = page.items.first;
+    }
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const LocalizedText('Latest versions appear first for each course.'),
         ...page.items.map((version) {
           final isSelected = _selectedVersion?.id == version.id;
           return Padding(
@@ -554,6 +561,7 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
                   ? null
                   : () {
                       setState(() {
+                        _versionEdited = true;
                         _selectedVersion = version;
                         _clearServerErrors();
                       });

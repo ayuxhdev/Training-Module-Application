@@ -45,6 +45,30 @@ class AuthenticatedIdentity {
 
   bool get canLearn =>
       employee?.isActive == true && capabilities.contains('personal_learning');
+  static const developmentSections = {
+    'calendar': 'training_calendar',
+    'practical-participants': 'practical_evaluations',
+    'competencies': 'competency_development',
+    'observations': 'training_observations',
+    'plans': 'development_plans',
+    'requests': 'training_requests',
+    'request-new': 'training_requests',
+    'paths': 'learning_paths',
+    'follow-ups': 'development_followups',
+    'feedback-assignments': 'training_feedback',
+  };
+
+  bool canAccessDevelopmentSection(String section) {
+    final capability = developmentSections[section];
+    if (capability == null) return false;
+    // Retain the existing flat-employee server contract for personal workflows.
+    return capabilities.contains(capability) ||
+        (canLearn && section != 'practical-participants');
+  }
+
+  bool get canUseDevelopment =>
+      developmentSections.keys.any(canAccessDevelopmentSection);
+
   bool get canManage => capabilities.contains('management_workspace');
   bool get canViewTeam => capabilities.contains('team_workspace');
   bool get canManageTraining =>
@@ -63,7 +87,7 @@ class AuthenticatedIdentity {
 
   String get homePath => canLearn
       ? '/dashboard'
-      : canManage || canViewTeam || canManageTraining
+      : canManage || canViewTeam || canManageTraining || canUseDevelopment
       ? '/workspace'
       : '/profile';
   String? get personalAccount =>

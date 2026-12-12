@@ -5,6 +5,18 @@ import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/presentation/components/status_badge.dart';
 
 void main() {
+  test('My Learning and assignment default guidance are localized', () {
+    for (final message in [
+      'My Learning',
+      'Latest versions appear first for each course.',
+    ]) {
+      expect(
+        const AppLocalizations(Locale('hi')).text(message),
+        isNot(message),
+      );
+      expect(const AppLocalizations(Locale('en')).text(message), message);
+    }
+  });
   test(
     'Hindi chrome translates placeholders and safely falls back to English',
     () {

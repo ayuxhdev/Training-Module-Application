@@ -13,6 +13,31 @@ from organization.models import Department, Employee, JobRole
 
 
 class MobileIdentityTests(TestCase):
+    def test_workflow_permissions_admit_direct_and_group_granted_roleless_accounts(self):
+        cases = (
+            ("training", "record_practical_evaluation", "practical_evaluations"),
+            ("training", "view_company_training_calendar", "training_calendar"),
+            ("organization", "view_competency_development", "competency_development"),
+            ("organization", "review_training_requests", "training_requests"),
+            ("organization", "manage_development_plans", "development_plans"),
+            ("organization", "enroll_learning_paths", "learning_paths"),
+        )
+        for index, (app, codename, capability) in enumerate(cases):
+            permission = Permission.objects.get(content_type__app_label=app, codename=codename)
+            for grant in ("direct", "group"):
+                with self.subTest(permission=codename, grant=grant):
+                    self.client.credentials()
+                    user = self.account(f"workflow-{index}-{grant}", employee=False)
+                    if grant == "direct":
+                        user.user_permissions.add(permission)
+                    else:
+                        group = Group.objects.create(name=f"Workflow grant {index}")
+                        group.permissions.add(permission)
+                        user.groups.add(group)
+                    identity, _ = self.identity(user)
+                    self.assertIn(capability, identity["capabilities"])
+                    self.assertNotIn("personal_learning", identity["capabilities"])
+
     def setUp(self):
         self.client = APIClient()
         self.department = Department.objects.create(code="IDENTITY", name="Identity QA")

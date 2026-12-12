@@ -48,7 +48,7 @@ class AssignableTrainingVersionListView(AssignmentManagementMixin, generics.List
             versions = versions.filter(
                 Q(title__icontains=value) | Q(training__catalog_title__icontains=value) | Q(training__code__icontains=value)
             )
-        return versions.order_by("training__catalog_title", "training_id", "version_number", "pk")
+        return versions.order_by("training__catalog_title", "training_id", "-version_number", "-pk")
 
 
 def _form_error_fields(errors):

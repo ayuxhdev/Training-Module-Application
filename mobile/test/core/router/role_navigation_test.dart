@@ -96,6 +96,9 @@ void main() {
         languageControllerProvider.overrideWith(_TestLanguageController.new),
         dashboardDataProvider.overrideWith((_) async => emptyDashboard()),
         notificationUnreadCountProvider.overrideWith(() => ZeroUnread()),
+        developmentDataProvider(
+          developmentQuery('practical-participants', page: 1),
+        ).overrideWith((ref) async => {'results': []}),
         developmentDataProvider(developmentQuery('capabilities'))
             .overrideWith((ref) async => {}),
       ],
@@ -121,6 +124,40 @@ void main() {
     await tester.pumpAndSettle();
     return (auth, router);
   }
+
+  testWidgets(
+    'workflow-only admission guards deep links and uses a canonical Development stack',
+    (tester) async {
+      final identity = AuthenticatedIdentity(
+        userId: 81,
+        username: 'evaluator',
+        displayName: 'Evaluator',
+        capabilities: {'management_workspace', 'practical_evaluations'},
+      );
+      final (_, router) = await app(tester, identity);
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/workspace');
+      router.go('/development/calendar');
+      await tester.pumpAndSettle();
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/workspace');
+      router.go('/development/practical-participants');
+      await tester.pumpAndSettle();
+      expect(
+        router.routerDelegate.currentConfiguration.uri.path,
+        '/development/practical-participants',
+      );
+      expect(find.text('No records to show.'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(
+        router.routerDelegate.currentConfiguration.uri.path,
+        '/development',
+      );
+      expect(find.text('Training calendar'), findsNothing);
+      router.go('/development/requests');
+      await tester.pumpAndSettle();
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/workspace');
+    },
+  );
 
   testWidgets(
     'management-only startup and deep links never build learner destinations',
@@ -257,7 +294,15 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await app(
         tester,
-        management,
+        AuthenticatedIdentity(
+          username: 'management',
+          displayName: 'Management QA',
+          capabilities: {
+            'management_workspace',
+            'training_calendar',
+            'development_plans',
+          },
+        ),
         theme: brightness == Brightness.dark
             ? AppTheme.darkTheme
             : AppTheme.lightTheme,

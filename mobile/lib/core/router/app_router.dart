@@ -282,11 +282,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path == '/profile/certificates' ||
             path.startsWith('/profile/certificates/');
         if (personal && !identity.canLearn) return home;
-        if ((path == '/development' || path.startsWith('/development/')) &&
-            !identity.canLearn &&
-            !identity.canManage &&
-            !identity.canViewTeam) {
-          return home;
+        if (path == '/development' || path.startsWith('/development/')) {
+          final section = state.uri.pathSegments.length > 1
+              ? state.uri.pathSegments[1]
+              : null;
+          if (!identity.canUseDevelopment ||
+              (section != null &&
+                  !identity.canAccessDevelopmentSection(section))) {
+            return home;
+          }
         }
         if (path.startsWith('/workspace/')) {
           final allowed = _canAccessWorkspacePath(path, identity);

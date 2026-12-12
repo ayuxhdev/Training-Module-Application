@@ -7,7 +7,6 @@ import 'package:training_app/core/presentation/components/workspace_group.dart';
 import 'package:training_app/core/theme/app_spacing.dart';
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
-import 'package:training_app/features/development/data/development_repository.dart';
 import 'package:training_app/features/management/domain/models/management_models.dart';
 import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
 
@@ -19,14 +18,6 @@ class WorkspaceScreen extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     if (auth is! AuthAuthenticated) return const SizedBox.shrink();
     final identity = auth.identity;
-    final mayOpenDevelopment =
-        identity.canLearn || identity.canManage || identity.canViewTeam;
-    final workflow = mayOpenDevelopment
-        ? ref.watch(developmentDataProvider(developmentQuery('capabilities')))
-        : null;
-    final mayEvaluate =
-        workflow?.isLoading == false &&
-        workflow?.asData?.value['may_evaluate_practical'] == true;
     final capabilities = identity.capabilities;
     final groups = [
       WorkspaceGroup(
@@ -54,6 +45,12 @@ class WorkspaceScreen extends ConsumerWidget {
               'Employee directory',
               Icons.badge_outlined,
               '/workspace/employees',
+            )
+          else if (canCreateEmployee(identity))
+            workspaceLink(
+              'Create employee',
+              Icons.person_add_outlined,
+              '/workspace/employees/new',
             ),
           if (canViewOrganizationChart(identity))
             workspaceLink(
@@ -73,30 +70,54 @@ class WorkspaceScreen extends ConsumerWidget {
       WorkspaceGroup(
         title: 'Training and assignments',
         links: [
-          if (canManageTraining(identity))
+          if (canViewTraining(identity))
             workspaceLink(
-              'Training management',
+              'Course catalog',
               Icons.auto_stories_outlined,
-              '/workspace/training',
-            ),
-          if (canViewAssignmentReports(identity))
+              '/workspace/training/catalog',
+            )
+          else if (canCreateTraining(identity))
             workspaceLink(
-              'Assignment reports',
-              Icons.assignment_outlined,
-              '/workspace/reports/assignments',
+              'Create course',
+              Icons.add_circle_outline,
+              '/workspace/training/catalog/new',
+            ),
+          if (canViewVersions(identity) && !canViewTraining(identity))
+            workspaceLink(
+              'Training versions',
+              Icons.layers_outlined,
+              '/workspace/training/versions',
+            ),
+          if (canManageRoleRequirements(identity))
+            workspaceLink(
+              'Role requirements',
+              Icons.rule_outlined,
+              '/workspace/training/role-requirements',
+            ),
+          if (canViewQuestions(identity))
+            workspaceLink(
+              'Question bank',
+              Icons.quiz_outlined,
+              '/workspace/training/questions',
+            )
+          else if (canCreateQuestions(identity))
+            workspaceLink(
+              'Create question',
+              Icons.add_circle_outline,
+              '/workspace/training/questions/new',
             ),
         ],
       ),
       WorkspaceGroup(
         title: 'Training activities',
         links: [
-          if (mayOpenDevelopment)
+          if (identity.canAccessDevelopmentSection('calendar'))
             workspaceLink(
               'Training calendar',
               Icons.calendar_today_outlined,
               '/development/calendar',
             ),
-          if (mayEvaluate)
+          if (identity.canAccessDevelopmentSection('practical-participants'))
             workspaceLink(
               'Practical evaluations',
               Icons.fact_check_outlined,
@@ -107,13 +128,59 @@ class WorkspaceScreen extends ConsumerWidget {
       WorkspaceGroup(
         title: 'Performance and development',
         links: [
-          if (mayOpenDevelopment)
-            workspaceLink('Development', Icons.timeline, '/development'),
+          if (identity.canAccessDevelopmentSection('plans'))
+            workspaceLink(
+              'Development plans',
+              Icons.event_note_outlined,
+              '/development/plans',
+            ),
+          if (identity.canAccessDevelopmentSection('requests'))
+            workspaceLink(
+              'Training requests',
+              Icons.post_add_outlined,
+              '/development/requests',
+            ),
+          if (identity.canAccessDevelopmentSection('paths'))
+            workspaceLink(
+              'Learning paths',
+              Icons.route_outlined,
+              '/development/paths',
+            ),
+          if (identity.canAccessDevelopmentSection('competencies'))
+            workspaceLink(
+              'Competency matrix',
+              Icons.grid_view_outlined,
+              '/development/competencies',
+            ),
+          if (identity.canAccessDevelopmentSection('observations'))
+            workspaceLink(
+              'Training evaluations',
+              Icons.rate_review_outlined,
+              '/development/observations',
+            ),
+          if (identity.canAccessDevelopmentSection('follow-ups'))
+            workspaceLink(
+              'Development follow-ups',
+              Icons.event_repeat_outlined,
+              '/development/follow-ups',
+            ),
+          if (identity.canAccessDevelopmentSection('feedback-assignments'))
+            workspaceLink(
+              'Training feedback',
+              Icons.feedback_outlined,
+              '/development/feedback-assignments',
+            ),
         ],
       ),
       WorkspaceGroup(
         title: 'Reports and certificates',
         links: [
+          if (canViewAssignmentReports(identity))
+            workspaceLink(
+              'Assignment reports',
+              Icons.assignment_outlined,
+              '/workspace/reports/assignments',
+            ),
           if (capabilities.contains('departmental_summary') ||
               capabilities.contains('company_aggregate_dashboard'))
             workspaceLink(

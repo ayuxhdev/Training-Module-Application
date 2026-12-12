@@ -44,7 +44,13 @@ class WorkspaceGroup extends StatelessWidget {
                 leading: Icon(link.icon),
                 title: LocalizedText(link.label),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push(link.path),
+                onTap: () {
+                  if (link.path.startsWith('/development')) {
+                    context.go(link.path);
+                  } else {
+                    context.push(link.path);
+                  }
+                },
               ),
           ],
         ),

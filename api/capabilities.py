@@ -1,5 +1,6 @@
 """Mobile discovery only; business endpoints still enforce their own permissions/scope."""
 
+from config.model_utils import is_unsaved_model
 from organization.org_chart import can_view_organization_chart
 from reports.queries import (
     can_export_assignment_reports,
@@ -11,6 +12,31 @@ from reports.queries import (
     can_view_operational_reports,
 )
 from training.permissions import can_assign_team_training
+
+
+# Only workflows already served by the Android development API. Configuration,
+# physical scheduling and descriptive marking need their own future clients.
+WORKFLOW_PERMISSIONS = {
+    "training_calendar": (
+        "training.view_company_training_calendar",
+        "training.record_physical_attendance",
+        "training.record_practical_evaluation",
+    ),
+    "practical_evaluations": ("training.record_practical_evaluation",),
+    "competency_development": ("organization.view_competency_development",),
+    "training_observations": ("organization.view_competency_development",),
+    "development_plans": (
+        "organization.manage_development_plans", "organization.review_development_plans",
+    ),
+    "training_requests": (
+        "organization.nominate_training", "organization.review_training_requests",
+    ),
+    "learning_paths": ("organization.enroll_learning_paths",),
+    "development_followups": (
+        "organization.view_competency_development", "organization.manage_development_followups",
+        "organization.review_development_followups",
+    ),
+}
 
 
 # Deliberately exclude framework User/Group/token administration.
@@ -46,13 +72,16 @@ REFERENCE_PERMISSIONS = {
 
 
 def mobile_capabilities(user):
-    if not user or not user.is_authenticated or not user.is_active:
+    if not user or not user.is_authenticated or not user.is_active or is_unsaved_model(user):
         return []
     employee = getattr(user, "employee", None)
     # An inactive linked Employee must not regain access through management grants.
     if employee is not None and not employee.is_active:
         return []
     capabilities = {permission for permission in PORTAL_PERMISSIONS if user.has_perm(permission)}
+    for capability, permissions in WORKFLOW_PERMISSIONS.items():
+        if any(user.has_perm(permission) for permission in permissions):
+            capabilities.add(capability)
     if employee is None and not (
         user.has_perm("organization.change_employee")
         or user.has_perm("organization.view_company_employee_directory")
@@ -62,6 +91,11 @@ def mobile_capabilities(user):
         capabilities.add("management_workspace")
     if employee is not None:
         capabilities.add("personal_learning")
+        capabilities.update({
+            "training_calendar", "competency_development", "training_observations",
+            "development_plans", "training_requests", "learning_paths",
+            "development_followups", "training_feedback",
+        })
         # Match the existing portal hierarchy gate; this grants no management mutation.
         if user.groups.filter(name="Manager").exists():
             capabilities.add("team_workspace")

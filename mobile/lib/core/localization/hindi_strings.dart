@@ -1,5 +1,8 @@
 // Locale catalog. Source copy remains the English fallback.
 const hindiStrings = <String, String>{
+  'Create question': 'प्रश्न बनाएँ',
+  'Latest versions appear first for each course.':
+      'हर पाठ्यक्रम के नवीनतम संस्करण पहले दिखते हैं।',
   'Language': 'भाषा',
   'Changes the app language. Active exams keep their original language.':
       'ऐप की भाषा बदलें। चल रही परीक्षाओं की भाषा वही रहेगी।',

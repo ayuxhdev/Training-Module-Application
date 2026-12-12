@@ -41,6 +41,7 @@ void main() {
       final auth = WorkspaceTestAuthController(
         account({
           'management_workspace',
+          'training_calendar',
           'team_workspace',
           'hr_operational_dashboard',
           'organization.view_employee',
@@ -106,7 +107,9 @@ void main() {
       ProviderScope(
         overrides: [
           authControllerProvider.overrideWith(
-            () => WorkspaceTestAuthController(account({'team_workspace'})),
+            () => WorkspaceTestAuthController(
+              account({'management_workspace', 'practical_evaluations'}),
+            ),
           ),
           developmentDataProvider(developmentQuery('capabilities'))
               .overrideWith((ref) async => {'may_evaluate_practical': true}),
@@ -117,6 +120,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Practical evaluations'), findsOneWidget);
   });
+
+  testWidgets(
+    'supported workflows and authoring tools are direct without duplicate hubs',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(900, 1800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authControllerProvider.overrideWith(
+              () => WorkspaceTestAuthController(
+                account({
+                  'management_workspace',
+                  'training.view_training',
+                  'training.view_roletrainingrequirement',
+                  'assessments.view_question',
+                  'development_plans',
+                  'training_requests',
+                }),
+              ),
+            ),
+          ],
+          child: const MaterialApp(home: WorkspaceScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final label in [
+        'Course catalog',
+        'Role requirements',
+        'Question bank',
+        'Development plans',
+        'Training requests',
+      ]) {
+        expect(find.text(label), findsOneWidget);
+      }
+      expect(find.text('Training management'), findsNothing);
+      expect(find.text('Development'), findsNothing);
+      expect(find.text('Training calendar'), findsNothing);
+    },
+  );
 
   testWidgets('narrow Hindi workspace retains the brand and dark appearance', (
     tester,
