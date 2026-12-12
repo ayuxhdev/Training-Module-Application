@@ -1,5 +1,5 @@
 from datetime import timedelta
-from unittest.mock import patch
+from unittest.mock import Mock, patch, sentinel
 from uuid import uuid4
 
 from django.contrib.auth import get_user_model
@@ -7,7 +7,7 @@ from django.contrib.auth.models import Group, Permission
 from django.test import SimpleTestCase
 from django.urls import resolve, reverse
 from django.utils import timezone
-from rest_framework.test import APIClient
+from rest_framework.test import APIClient, APIRequestFactory, force_authenticate
 
 from audit.models import AuditLog
 from audit.services import AuditWriteError
@@ -15,6 +15,7 @@ from config.model_test_utils import CurriculumTestCase
 from training.models import PhysicalTrainingParticipant, PhysicalTrainingSession, TrainingAssignment, TrainingVersion
 from training.physical_models import PhysicalSessionCreationReceipt
 
+from . import physical_session_views as views
 from .physical_session_serializers import ScheduleSession, SessionFields
 from .physical_session_views import PhysicalSessionAPI
 
@@ -50,6 +51,39 @@ class PhysicalSessionContractTests(SimpleTestCase):
         invalid_date = SessionFields(data={**data, "ends_at": "0999-01-01T00:00:00Z"})
         self.assertFalse(invalid_date.is_valid())
         self.assertIn("ends_at", invalid_date.errors)
+
+    def test_ineligible_trainer_returns_field_error_before_session_creation(self):
+        url = session_url()
+        request = APIRequestFactory().post(url, {
+            "request_id": str(uuid4()), "training_version_id": 7, "trainer_id": 11,
+            "scheduled_at": "2026-12-15T12:00:00Z", "location": "Workshop",
+        }, format="json", HTTP_ACCEPT_LANGUAGE="en")
+        actor = Mock(is_authenticated=True, is_active=True)
+        actor.has_perm.side_effect = lambda permission: permission == views.MANAGE_PHYSICAL_SESSIONS
+        force_authenticate(request, actor)
+
+        # Run the real view and error handler with the storage and transaction boundaries isolated.
+        with (
+            patch("api.permissions.can_use_mobile", return_value=True),
+            patch.object(views, "website_account_is_eligible", return_value=True),
+            patch.object(views, "physical_session_version_queryset"),
+            patch.object(views, "get_object_or_404", return_value=sentinel.version),
+            patch.object(PhysicalSessionCreationReceipt.objects, "filter") as receipts,
+            patch.object(views, "eligible_physical_trainers") as trainers,
+            patch.object(views, "create_physical_session") as create_session,
+            patch.object(PhysicalSessionAPI, "persist_session", PhysicalSessionAPI.persist_session.__wrapped__),
+        ):
+            receipts.return_value.first.return_value = None
+            trainers.return_value.filter.return_value.exists.return_value = False
+            response = resolve(url).func(request)
+
+        trainers.assert_called_once_with(sentinel.version)
+        trainers.return_value.filter.assert_called_once_with(pk=11)
+        create_session.assert_not_called()
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data["error"]["fields"]["trainer_id"], [
+            "Choose an active trainer authorized for this version.",
+        ])
 
 
 class PhysicalSessionAPITests(CurriculumTestCase):

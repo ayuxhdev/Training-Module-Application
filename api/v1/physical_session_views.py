@@ -152,7 +152,7 @@ class PhysicalSessionAPI(DevelopmentAPIView):
             updated = update_physical_session(self.request.user, pk, **fields)
             return Response(self.detail(self.session(updated.pk)))
         created = create_physical_session(self.request.user, version_id, **fields)
-        _, inserted = PhysicalSessionCreationReceipt.objects.get_or_create(
+        creation_receipt, inserted = PhysicalSessionCreationReceipt.objects.get_or_create(
             actor=self.request.user, request_id=request_id,
             defaults={"fingerprint": fingerprint, "session": created},
         )
