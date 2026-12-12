@@ -244,10 +244,9 @@ class ManagementRepository {
     DashboardPeriodQuery? periodQuery,
     CancelToken? cancelToken,
   }) {
-    final params =
-        periodQuery != null && !periodQuery.isDefault
-            ? periodQuery.toQueryParameters()
-            : null;
+    final params = periodQuery != null && !periodQuery.isDefault
+        ? periodQuery.toQueryParameters()
+        : null;
     return _get(
       'dashboard/',
       ManagementDashboard.fromJson,
@@ -260,10 +259,9 @@ class ManagementRepository {
     DashboardPeriodQuery? periodQuery,
     CancelToken? cancelToken,
   }) {
-    final params =
-        periodQuery != null && !periodQuery.isDefault
-            ? periodQuery.toQueryParameters()
-            : null;
+    final params = periodQuery != null && !periodQuery.isDefault
+        ? periodQuery.toQueryParameters()
+        : null;
     return _get(
       'reports/departments/',
       DepartmentSummaryPage.fromJson,
@@ -1052,6 +1050,8 @@ class ManagementRepository {
     int? maxAttempts,
     int? timeLimitMinutes,
     bool? isRequired,
+    bool? shuffleQuestions,
+    bool? shuffleOptions,
     CancelToken? cancelToken,
   }) async {
     if (versionId <= 0) throw ArgumentError.value(versionId, 'versionId');
@@ -1073,6 +1073,8 @@ class ManagementRepository {
       'max_attempts': ?maxAttempts,
       'time_limit_minutes': ?timeLimitMinutes,
       'is_required': ?isRequired,
+      'shuffle_questions': ?shuffleQuestions,
+      'shuffle_options': ?shuffleOptions,
     };
     try {
       final response = await apiClient.dio.post(
@@ -1105,6 +1107,8 @@ class ManagementRepository {
     int? timeLimitMinutes,
     bool clearTimeLimit = false,
     bool? isRequired,
+    bool? shuffleQuestions,
+    bool? shuffleOptions,
     CancelToken? cancelToken,
   }) async {
     if (versionId <= 0) throw ArgumentError.value(versionId, 'versionId');
@@ -1143,6 +1147,12 @@ class ManagementRepository {
     }
     if (isRequired != null) {
       data['is_required'] = isRequired;
+    }
+    if (shuffleQuestions != null) {
+      data['shuffle_questions'] = shuffleQuestions;
+    }
+    if (shuffleOptions != null) {
+      data['shuffle_options'] = shuffleOptions;
     }
     if (data.isEmpty) {
       throw ArgumentError('At least one field must be provided for update.');
@@ -1210,6 +1220,8 @@ class ManagementRepository {
     required int questionRevisionId,
     required int position,
     double? points,
+    String? evaluationCriteria,
+    double? minimumPassingPoints,
     CancelToken? cancelToken,
   }) async {
     if (versionId <= 0) throw ArgumentError.value(versionId, 'versionId');
@@ -1224,6 +1236,10 @@ class ManagementRepository {
       'question_revision_id': questionRevisionId,
       'position': position,
       if (points != null) 'points': points.toStringAsFixed(2),
+      if (evaluationCriteria != null)
+        'evaluation_criteria': evaluationCriteria.trim(),
+      if (minimumPassingPoints != null)
+        'minimum_passing_points': minimumPassingPoints.toStringAsFixed(2),
     };
     try {
       final response = await apiClient.dio.post(
@@ -1252,6 +1268,9 @@ class ManagementRepository {
     int? questionRevisionId,
     int? position,
     double? points,
+    String? evaluationCriteria,
+    double? minimumPassingPoints,
+    bool clearMinimumPassingPoints = false,
     CancelToken? cancelToken,
   }) async {
     if (versionId <= 0) throw ArgumentError.value(versionId, 'versionId');
@@ -1272,6 +1291,14 @@ class ManagementRepository {
     }
     if (points != null) {
       data['points'] = points.toStringAsFixed(2);
+    }
+    if (evaluationCriteria != null) {
+      data['evaluation_criteria'] = evaluationCriteria.trim();
+    }
+    if (clearMinimumPassingPoints) {
+      data['minimum_passing_points'] = null;
+    } else if (minimumPassingPoints != null) {
+      data['minimum_passing_points'] = minimumPassingPoints.toStringAsFixed(2);
     }
     if (data.isEmpty) {
       throw ArgumentError('At least one field must be provided for update.');
@@ -2427,10 +2454,9 @@ class ManagementRepository {
     });
     try {
       if (cancelToken?.cancelError case final cancelled?) throw cancelled;
-      final params =
-          periodQuery != null && !periodQuery.isDefault
-              ? periodQuery.toQueryParameters()
-              : null;
+      final params = periodQuery != null && !periodQuery.isDefault
+          ? periodQuery.toQueryParameters()
+          : null;
       final response = await apiClient.dio
           .get<List<int>>(
             '/management/reports/departments/export/',

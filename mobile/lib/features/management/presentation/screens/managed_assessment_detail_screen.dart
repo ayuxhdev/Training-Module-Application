@@ -199,12 +199,32 @@ class _ManagedAssessmentDetailScreenState
                         const Divider(height: AppSpacing.md),
                         _specRow(
                           context,
-                          'Module ID',
-                          '${assessment.moduleId ?? 'None'}',
+                          context.tr('Module ID'),
+                          '${assessment.moduleId ?? context.tr('None')}',
                         ),
                         const Divider(height: AppSpacing.md),
-                        _specRow(context, 'Sequence', '${assessment.sequence}'),
+                        _specRow(
+                          context,
+                          context.tr('Sequence'),
+                          '${assessment.sequence}',
+                        ),
                       ],
+                      const Divider(height: AppSpacing.md),
+                      _specRow(
+                        context,
+                        context.tr('Shuffle questions'),
+                        assessment.isFinal || assessment.shuffleQuestions
+                            ? context.tr('Yes')
+                            : context.tr('No'),
+                      ),
+                      const Divider(height: AppSpacing.md),
+                      _specRow(
+                        context,
+                        context.tr('Shuffle options'),
+                        assessment.isFinal || assessment.shuffleOptions
+                            ? context.tr('Yes')
+                            : context.tr('No'),
+                      ),
                     ],
                   ),
                 ),
@@ -322,6 +342,49 @@ class _ManagedAssessmentDetailScreenState
                                                     .onSurfaceVariant,
                                               ),
                                         ),
+                                        if (q.minimumPassingPoints != null &&
+                                            q
+                                                .minimumPassingPoints!
+                                                .isNotEmpty) ...[
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            context.tr(
+                                              'Min passing points: {points}',
+                                              {
+                                                'points':
+                                                    q.minimumPassingPoints!,
+                                              },
+                                            ),
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.copyWith(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .primary,
+                                                ),
+                                          ),
+                                        ],
+                                        if (q
+                                            .evaluationCriteria
+                                            .isNotEmpty) ...[
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            context.tr('Criteria: {criteria}', {
+                                              'criteria': q.evaluationCriteria,
+                                            }),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.copyWith(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
+                                                ),
+                                          ),
+                                        ],
                                       ],
                                     ),
                                   ),

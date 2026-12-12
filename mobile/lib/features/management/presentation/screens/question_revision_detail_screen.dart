@@ -1,8 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:training_app/core/errors/api_error.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
 import 'package:training_app/core/presentation/components/cinematic_components.dart';
 import 'package:training_app/core/presentation/components/content_skeleton.dart';
@@ -132,14 +133,29 @@ class _QuestionRevisionDetailScreenState
     return false;
   }
 
+  bool _wasDirty = false;
+  int _questionTypeResetCounter = 0;
+
+  void _handleTextChanged() {
+    if (!_initialized || !mounted) return;
+    final dirtyNow = _isDirty;
+    if (dirtyNow != _wasDirty) {
+      setState(() {
+        _wasDirty = dirtyNow;
+      });
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     final auth = ref.read(authControllerProvider);
     _account = managementAccount(auth) ?? '';
 
-    _promptController = TextEditingController();
-    _explanationController = TextEditingController();
+    _promptController = TextEditingController()
+      ..addListener(_handleTextChanged);
+    _explanationController = TextEditingController()
+      ..addListener(_handleTextChanged);
     _questionType = 'SINGLE_CHOICE';
   }
 
@@ -176,6 +192,7 @@ class _QuestionRevisionDetailScreenState
       _initializeEmptyTrueFalseOptions();
     }
     _initialized = true;
+    _wasDirty = false;
   }
 
   @override
@@ -477,47 +494,301 @@ class _QuestionRevisionDetailScreenState
     }
   }
 
-  Future<void> _confirmFreeze() async {
+  Future<bool> _onWillPop() async {
+    if (!_isDirty || _isSubmitting) return true;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const LocalizedText('Discard revision changes?'),
+        content: const LocalizedText(
+          'You have unsaved draft changes. Leaving now will discard them.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const LocalizedText('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const LocalizedText('Discard'),
+          ),
+        ],
+      ),
+    );
+    return discard ?? false;
+  }
+
+  Future<void> _onQuestionTypeChanged(String? val) async {
+    if (val == null || val == _questionType) return;
+    if (isWrittenQuestionType(val)) {
+      final hasActiveOptions = _options.any((o) => !o.delete);
+      if (hasActiveOptions) {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const LocalizedText('Switch to written question type?'),
+            content: const LocalizedText(
+              'Written questions do not use answer options. Switching will remove the configured answer options when you save.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const LocalizedText('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const LocalizedText('Switch and remove options'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !mounted) {
+          if (mounted) {
+            setState(() {
+              _questionTypeResetCounter++;
+            });
+          }
+          return;
+        }
+        setState(() {
+          _questionType = val;
+          for (final opt in _options) {
+            opt.delete = true;
+          }
+          _options.removeWhere((o) => o.id == null && o.delete);
+        });
+        return;
+      }
+      setState(() {
+        _questionType = val;
+      });
+      return;
+    }
+    if (val == 'TRUE_FALSE') {
+      _setupTrueFalseOptions();
+      return;
+    }
+    setState(() {
+      _questionType = val;
+    });
+  }
+
+  void _showPreviewSheet(ManagedQuestionRevisionDetail detail) {
+    final visiblePrompt = _promptController.text.trim();
+    final previewPrompt = visiblePrompt.isNotEmpty
+        ? visiblePrompt
+        : (_isDraftWithPlaceholder
+              ? (_storedPrompt ?? _initialDraftPrompt)
+              : detail.prompt);
+    final previewExplanation = _explanationController.text.trim();
+    final activeOptions = _options.where((o) => !o.delete).toList()
+      ..sort((a, b) => a.position.compareTo(b.position));
+    final written = isWrittenQuestionType(_questionType);
+    final multi = isMultiSelectQuestionType(_questionType);
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              0,
+              AppSpacing.md,
+              AppSpacing.lg,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          sheetContext.tr('Learner preview'),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      StatusBadge(
+                        text: sheetContext.tr(
+                          questionTypeDisplayLabel(_questionType),
+                        ),
+                        status: BadgeStatus.neutral,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    sheetContext.tr(questionTypeDescription(_questionType)),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  CustomCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          previewPrompt,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        if (written)
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(AppSpacing.md),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: theme.colorScheme.outlineVariant,
+                              ),
+                            ),
+                            child: Text(
+                              _questionType == 'BEHAVIORAL'
+                                  ? sheetContext.tr(
+                                      'Learner enters a written reflection (non-scoring).',
+                                    )
+                                  : sheetContext.tr(
+                                      'Learner enters a written response (evaluated manually).',
+                                    ),
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          )
+                        else if (activeOptions.isEmpty)
+                          Text(
+                            sheetContext.tr(
+                              'No options configured for this revision.',
+                            ),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          )
+                        else
+                          ...activeOptions.map(
+                            (opt) => Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: AppSpacing.xs,
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    multi
+                                        ? Icons.check_box_outline_blank
+                                        : Icons.radio_button_unchecked,
+                                    size: 18,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Expanded(child: Text(opt.text)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        if (previewExplanation.isNotEmpty) ...[
+                          const Divider(height: AppSpacing.lg),
+                          Text(
+                            sheetContext.tr('Explanation shown after grading'),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            previewExplanation,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _confirmFreeze() {
+    _performFreeze();
+  }
+
+  Future<void> _performFreeze() async {
     if (_isSubmitting) return;
 
     final auth = ref.read(authControllerProvider);
     final currentAccount = managementAccount(auth) ?? '';
     if (currentAccount != _account) {
       _showValidationError(
-        'Account context changed. Please reload the revision.',
+        context.tr('Account context changed. Please reload the revision.'),
       );
       return;
     }
     if (!_validateVisiblePromptBeforeFreeze()) return;
 
+    final activeOptions = _options.where((o) => !o.delete).toList();
+    const writtenError =
+        'Written questions cannot contain answer options. Remove all options before freezing.';
+    const multipleChoiceError =
+        'A multiple-answer question needs at least two correct and one incorrect option.';
     const optionError =
         'A frozen question needs at least two options and exactly one correct option.';
-    final activeOptions = _options.where((o) => !o.delete).toList();
-    if (activeOptions.length < 2) {
-      _showValidationError(optionError);
-      return;
-    }
-    final correctCount = activeOptions.where((o) => o.isCorrect).length;
-    if (correctCount != 1) {
-      _showValidationError(optionError);
-      return;
-    }
     const trueFalseError =
         'True/false questions require exactly the True and False options.';
-    if (_questionType == 'TRUE_FALSE') {
-      final labels = activeOptions
-          .map((o) => o.text.trim().toLowerCase())
-          .toSet();
-      if (activeOptions.length != 2 ||
-          labels.length != 2 ||
-          !labels.contains('true') ||
-          !labels.contains('false')) {
-        _showValidationError(trueFalseError);
+
+    if (isWrittenQuestionType(_questionType)) {
+      if (activeOptions.isNotEmpty) {
+        _showValidationError(context.tr(writtenError));
         return;
+      }
+    } else if (_questionType == 'MULTIPLE_CHOICE') {
+      final correctCount = activeOptions.where((o) => o.isCorrect).length;
+      final incorrectCount = activeOptions.length - correctCount;
+      if (correctCount < 2 || incorrectCount < 1) {
+        _showValidationError(context.tr(multipleChoiceError));
+        return;
+      }
+    } else {
+      if (activeOptions.length < 2) {
+        _showValidationError(optionError);
+        return;
+      }
+      final correctCount = activeOptions.where((o) => o.isCorrect).length;
+      if (correctCount != 1) {
+        _showValidationError(optionError);
+        return;
+      }
+      if (_questionType == 'TRUE_FALSE') {
+        final labels = activeOptions
+            .map((o) => o.text.trim().toLowerCase())
+            .toSet();
+        if (activeOptions.length != 2 ||
+            labels.length != 2 ||
+            !labels.contains('true') ||
+            !labels.contains('false')) {
+          _showValidationError(trueFalseError);
+          return;
+        }
       }
     }
 
-    if (_serverError == optionError || _serverError == trueFalseError) {
+    if (_serverError == optionError ||
+        _serverError == trueFalseError ||
+        _serverError == context.tr(writtenError) ||
+        _serverError == context.tr(multipleChoiceError)) {
       setState(() {
         _serverError = null;
       });
@@ -527,8 +798,8 @@ class _QuestionRevisionDetailScreenState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Freeze revision?'),
-        content: const Text(
+        title: const LocalizedText('Freeze revision?'),
+        content: const LocalizedText(
           'Freezing permanently locks this revision so it can never be edited or deleted. It will be available to attach to assessments. This operation cannot be undone.',
         ),
         actions: [
@@ -538,7 +809,7 @@ class _QuestionRevisionDetailScreenState
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Freeze permanently'),
+            child: const LocalizedText('Freeze permanently'),
           ),
         ],
       ),
@@ -618,6 +889,7 @@ class _QuestionRevisionDetailScreenState
   }
 
   void _addOptionDialog([_DraftOptionItem? existing, int? index]) {
+    if (isWrittenQuestionType(_questionType)) return;
     if (_questionType == 'TRUE_FALSE' && _hasTrueFalseOptionStructure) return;
     final textCtrl = TextEditingController(text: existing?.text ?? '');
     final posCtrl = TextEditingController(
@@ -633,26 +905,39 @@ class _QuestionRevisionDetailScreenState
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: Text(existing != null ? 'Edit option' : 'Add option'),
+              title: Text(
+                existing != null
+                    ? context.tr('Edit option')
+                    : context.tr('Add option'),
+              ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextField(
                     controller: textCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Option text *',
+                    decoration: InputDecoration(
+                      labelText: context.tr('Option text *'),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   TextField(
                     controller: posCtrl,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Position *'),
+                    decoration: InputDecoration(
+                      labelText: context.tr('Position *'),
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Is correct answer'),
+                    title: Text(context.tr('Is correct answer')),
+                    subtitle: isMultiSelectQuestionType(_questionType)
+                        ? Text(
+                            context.tr(
+                              'Multiple answers may be marked correct.',
+                            ),
+                          )
+                        : null,
                     value: isCorrect,
                     onChanged: (val) {
                       setDialogState(() {
@@ -674,7 +959,8 @@ class _QuestionRevisionDetailScreenState
                     if (text.isEmpty) return;
 
                     setState(() {
-                      if (isCorrect) {
+                      if (isCorrect &&
+                          !isMultiSelectQuestionType(_questionType)) {
                         // For single choice / true-false, mark others false
                         for (final o in _options) {
                           o.isCorrect = false;
@@ -696,7 +982,7 @@ class _QuestionRevisionDetailScreenState
                     });
                     Navigator.of(context).pop();
                   },
-                  child: const Text('Save option'),
+                  child: Text(context.tr('Save option')),
                 ),
               ],
             );
@@ -762,14 +1048,50 @@ class _QuestionRevisionDetailScreenState
         ? 'Revision $loadedRevNumber'
         : 'Revision details';
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(titleText),
-        actions: [
-          IconButton(
-            tooltip: 'Refresh',
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
+    final loadedDetail = revisionAsync.asData?.value;
+    return PopScope(
+      canPop: !_isDirty || _isSubmitting,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final shouldPop = await _onWillPop();
+        if (shouldPop && context.mounted) {
+          context.pop();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(titleText),
+          actions: [
+            if (loadedDetail != null)
+              IconButton(
+                tooltip: context.tr('Preview question'),
+                icon: const Icon(Icons.visibility_outlined),
+                onPressed: () => _showPreviewSheet(loadedDetail),
+              ),
+            IconButton(
+              tooltip: context.tr('Refresh'),
+              icon: const Icon(Icons.refresh),
+              onPressed: () {
+                ref.invalidate(
+                  managedQuestionRevisionDetailProvider((
+                    questionId: widget.questionId,
+                    revisionId: widget.revisionId,
+                  )),
+                );
+              },
+            ),
+          ],
+        ),
+        body: revisionAsync.when(
+          loading: () => const Center(
+            child: CardListSkeleton(
+              message: 'Loading revision...',
+              compact: true,
+            ),
+          ),
+          error: (error, _) => ApiErrorView(
+            error: error,
+            onRetry: () {
               ref.invalidate(
                 managedQuestionRevisionDetailProvider((
                   questionId: widget.questionId,
@@ -778,233 +1100,230 @@ class _QuestionRevisionDetailScreenState
               );
             },
           ),
-        ],
-      ),
-      body: revisionAsync.when(
-        loading: () => const Center(
-          child: CardListSkeleton(
-            message: 'Loading revision...',
-            compact: true,
-          ),
-        ),
-        error: (error, _) => ApiErrorView(
-          error: error,
-          onRetry: () {
-            ref.invalidate(
-              managedQuestionRevisionDetailProvider((
-                questionId: widget.questionId,
-                revisionId: widget.revisionId,
-              )),
-            );
-          },
-        ),
-        data: (detail) {
-          if (!_initialized) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) {
-                setState(() {
-                  _populateFromDetail(detail);
-                });
-              }
-            });
-          }
+          data: (detail) {
+            if (!_initialized) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) {
+                  setState(() {
+                    _populateFromDetail(detail);
+                  });
+                }
+              });
+            }
 
-          final isFrozen = detail.isFrozen;
-          final canEdit = !isFrozen && canEditQuestionRevisions(identity);
-          final visibleOptions = _options.where((o) => !o.delete).toList();
+            final isFrozen = detail.isFrozen;
+            final canEdit = !isFrozen && canEditQuestionRevisions(identity);
+            final visibleOptions = _options.where((o) => !o.delete).toList();
 
-          return RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(
-                managedQuestionRevisionDetailProvider((
-                  questionId: widget.questionId,
-                  revisionId: widget.revisionId,
-                )),
-              );
-              await ref.read(
-                managedQuestionRevisionDetailProvider((
-                  questionId: widget.questionId,
-                  revisionId: widget.revisionId,
-                )).future,
-              );
-            },
-            child: Form(
-              key: _formKey,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(AppSpacing.md),
-                children: [
-                  CinematicHero(
-                    eyebrow: 'QUESTION REVISION',
-                    title: 'Revision ${detail.revisionNumber}',
-                    subtitle: isFrozen
-                        ? 'Frozen revision · Immutable and ready for assessments'
-                        : 'Draft revision · Edit prompt, explanation, and answer options',
-                    icon: isFrozen
-                        ? Icons.lock_outline
-                        : Icons.edit_note_outlined,
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        StatusBadge(
-                          text: detail.status,
-                          status: isFrozen
-                              ? BadgeStatus.info
-                              : BadgeStatus.warning,
-                        ),
-                        StatusBadge(
-                          text: detail.questionType,
-                          status: BadgeStatus.neutral,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-
-                  if (_serverError != null) ...[
-                    Container(
-                      key: const ValueKey('revision-error-banner'),
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.errorContainer,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.error_outline,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onErrorContainer,
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                            child: Text(
-                              _serverError!,
-                              style: TextStyle(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onErrorContainer,
-                                fontWeight: FontWeight.w500,
-                              ),
+            return RefreshIndicator(
+              onRefresh: () async {
+                ref.invalidate(
+                  managedQuestionRevisionDetailProvider((
+                    questionId: widget.questionId,
+                    revisionId: widget.revisionId,
+                  )),
+                );
+                await ref.read(
+                  managedQuestionRevisionDetailProvider((
+                    questionId: widget.questionId,
+                    revisionId: widget.revisionId,
+                  )).future,
+                );
+              },
+              child: Form(
+                key: _formKey,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  children: [
+                    CinematicHero(
+                      eyebrow: 'QUESTION REVISION',
+                      title: 'Revision ${detail.revisionNumber}',
+                      subtitle: isFrozen
+                          ? context.tr(
+                              'Frozen revision · Immutable and ready for assessments',
+                            )
+                          : isWrittenQuestionType(_questionType)
+                          ? context.tr(
+                              'Draft revision · Edit prompt, guidance, and freeze when ready',
+                            )
+                          : context.tr(
+                              'Draft revision · Edit prompt, explanation, and answer options',
                             ),
+                      icon: isFrozen
+                          ? Icons.lock_outline
+                          : Icons.edit_note_outlined,
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          StatusBadge(
+                            text: context.tr(isFrozen ? 'Frozen' : 'Draft'),
+                            status: isFrozen
+                                ? BadgeStatus.info
+                                : BadgeStatus.warning,
+                          ),
+                          StatusBadge(
+                            text: context.tr(
+                              questionTypeDisplayLabel(detail.questionType),
+                            ),
+                            status: BadgeStatus.neutral,
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
+                    const SizedBox(height: AppSpacing.lg),
 
-                  if (isFrozen)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                      child: CustomCard(
+                    if (_serverError != null) ...[
+                      Container(
+                        key: const ValueKey('revision-error-banner'),
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.errorContainer,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                         child: Row(
                           children: [
                             Icon(
-                              Icons.verified_outlined,
-                              color: Theme.of(context).colorScheme.primary,
+                              Icons.error_outline,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onErrorContainer,
                             ),
                             const SizedBox(width: AppSpacing.sm),
-                            const Expanded(
+                            Expanded(
                               child: Text(
-                                'This revision is FROZEN. Answers and options are permanently locked and cannot be edited.',
+                                _serverError!,
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onErrorContainer,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
 
-                  // Prompt & Explanation Card
-                  CustomCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Question content',
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        if (canEdit) ...[
-                          DropdownButtonFormField<String>(
-                            isExpanded: true,
-                            initialValue: _questionType,
-                            decoration: InputDecoration(
-                              labelText: 'Question type *',
-                              errorText: _fieldErrors['question_type'],
-                            ),
-                            items: const [
-                              DropdownMenuItem(
-                                value: 'SINGLE_CHOICE',
-                                child: Text('Single choice (Multiple choice)'),
+                    if (isFrozen)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                        child: CustomCard(
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.verified_outlined,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
-                              DropdownMenuItem(
-                                value: 'TRUE_FALSE',
-                                child: Text('True / False'),
+                              const SizedBox(width: AppSpacing.sm),
+                              const Expanded(
+                                child: Text(
+                                  'This revision is FROZEN. Answers and options are permanently locked and cannot be edited.',
+                                ),
                               ),
                             ],
-                            onChanged: (val) {
-                              if (val == null) return;
-                              if (val == 'TRUE_FALSE') {
-                                _setupTrueFalseOptions();
-                              } else {
-                                setState(() {
-                                  _questionType = val;
-                                });
-                              }
-                            },
                           ),
-                          const SizedBox(height: AppSpacing.md),
-                          TextFormField(
-                            controller: _promptController,
-                            maxLines: 4,
-                            decoration: InputDecoration(
-                              labelText: 'Prompt *',
-                              hintText: _initialDraftPrompt,
-                              errorText: _fieldErrors['prompt'],
-                            ),
-                            validator: (v) {
-                              final trimmed = v?.trim() ?? '';
-                              if (trimmed.isEmpty) {
-                                if (_isDraftWithPlaceholder) {
-                                  return null;
-                                }
-                                return 'Prompt is required.';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          TextFormField(
-                            controller: _explanationController,
-                            maxLines: 3,
-                            decoration: InputDecoration(
-                              labelText: 'Explanation (optional)',
-                              errorText: _fieldErrors['explanation'],
-                            ),
-                          ),
-                        ] else ...[
+                        ),
+                      ),
+
+                    // Prompt & Explanation Card
+                    CustomCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            'Prompt',
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
+                            context.tr('Question content'),
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          if (canEdit) ...[
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Expanded(
+                                  child: DropdownButtonFormField<String>(
+                                    key: ValueKey(
+                                      'question-type-$_questionType-$_questionTypeResetCounter',
+                                    ),
+                                    isExpanded: true,
+                                    initialValue:
+                                        allQuestionTypes.contains(_questionType)
+                                        ? _questionType
+                                        : 'SINGLE_CHOICE',
+                                    decoration: InputDecoration(
+                                      labelText: context.tr('Question type *'),
+                                      errorText: _fieldErrors['question_type'],
+                                    ),
+                                    items: allQuestionTypes
+                                        .map(
+                                          (type) => DropdownMenuItem(
+                                            value: type,
+                                            child: Text(
+                                              context.tr(
+                                                questionTypeDisplayLabel(type),
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                        .toList(),
+                                    onChanged: _onQuestionTypeChanged,
+                                  ),
                                 ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            detail.prompt,
-                            style: Theme.of(context).textTheme.bodyLarge,
-                          ),
-                          if (detail.explanation.isNotEmpty) ...[
+                                const SizedBox(width: AppSpacing.xs),
+                                Tooltip(
+                                  message: context.tr(
+                                    questionTypeDescription(_questionType),
+                                  ),
+                                  triggerMode: TooltipTriggerMode.tap,
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(6),
+                                    child: Icon(
+                                      Icons.info_outline,
+                                      size: 20,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                             const SizedBox(height: AppSpacing.md),
+                            TextFormField(
+                              controller: _promptController,
+                              maxLines: 4,
+                              decoration: InputDecoration(
+                                labelText: context.tr('Prompt *'),
+                                hintText: _initialDraftPrompt,
+                                errorText: _fieldErrors['prompt'],
+                              ),
+                              validator: (v) {
+                                final trimmed = v?.trim() ?? '';
+                                if (trimmed.isEmpty) {
+                                  if (_isDraftWithPlaceholder) {
+                                    return null;
+                                  }
+                                  return context.tr('Prompt is required.');
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            TextFormField(
+                              controller: _explanationController,
+                              maxLines: 3,
+                              decoration: InputDecoration(
+                                labelText: context.tr('Explanation (optional)'),
+                                errorText: _fieldErrors['explanation'],
+                              ),
+                            ),
+                          ] else ...[
                             Text(
-                              'Explanation',
+                              'Prompt',
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(
                                     color: Theme.of(context)
@@ -1014,197 +1333,328 @@ class _QuestionRevisionDetailScreenState
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              detail.explanation,
-                              style: Theme.of(context).textTheme.bodyMedium,
+                              detail.prompt,
+                              style: Theme.of(context).textTheme.bodyLarge,
                             ),
+                            if (detail.explanation.isNotEmpty) ...[
+                              const SizedBox(height: AppSpacing.md),
+                              Text(
+                                'Explanation',
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                detail.explanation,
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                            ],
                           ],
                         ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-
-                  // Options Section
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Expanded(
-                        child: SectionHeading(
-                          'Answer options',
-                          subtitle: 'Configure options and designate the authoritative correct answer.',
-                        ),
                       ),
-                      if (canEdit)
-                        Wrap(
-                          spacing: 4,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+
+                    if (isWrittenQuestionType(_questionType)) ...[
+                      CustomCard(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (_questionType != 'TRUE_FALSE' ||
-                                !_hasTrueFalseOptionStructure)
-                              FilledButton.icon(
-                                icon: const Icon(Icons.add, size: 18),
-                                label: const Text('Add option'),
-                                onPressed: () => _addOptionDialog(),
-                              ),
-                          ],
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-
-                  if (canEdit &&
-                      _questionType == 'TRUE_FALSE' &&
-                      !_hasTrueFalseOptionStructure)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: Text(
-                        'True/False needs exactly two options named True and False. '
-                        'Use Edit, Remove or Add option to repair this draft. '
-                        'Existing answers are kept until you change them and save.',
-                      ),
-                    ),
-                  if (visibleOptions.isEmpty)
-                    const EmptyView(
-                      message: 'No options configured for this revision.',
-                      icon: Icons.list_alt_outlined,
-                    )
-                  else
-                    ...visibleOptions.map((opt) {
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                        child: CustomCard(
-                          child: Row(
-                            children: [
-                              CircleAvatar(
-                                radius: 14,
-                                backgroundColor: opt.isCorrect
-                                    ? Colors.green.withAlpha(50)
-                                    : Theme.of(context)
-                                          .colorScheme
-                                          .surfaceContainerHighest,
-                                child: opt.isCorrect
-                                    ? const Icon(
-                                        Icons.check,
-                                        size: 16,
-                                        color: Colors.green,
-                                      )
-                                    : Text(
-                                        '${opt.position}',
-                                        style: const TextStyle(fontSize: 12),
-                                      ),
-                              ),
-                              const SizedBox(width: AppSpacing.md),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      opt.text,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodyMedium
-                                          ?.copyWith(
-                                            fontWeight: opt.isCorrect
-                                                ? FontWeight.bold
-                                                : FontWeight.normal,
+                            Icon(
+                              _questionType == 'BEHAVIORAL'
+                                  ? Icons.forum_outlined
+                                  : Icons.article_outlined,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _questionType == 'BEHAVIORAL'
+                                        ? context.tr(
+                                            'Written response — Non-scoring',
+                                          )
+                                        : context.tr(
+                                            'Written response — Manual evaluation',
                                           ),
-                                    ),
-                                    Text(
-                                      'Position ${opt.position} · ${opt.isCorrect ? "Correct answer" : "Incorrect"}',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall
-                                          ?.copyWith(
-                                            color: opt.isCorrect
-                                                ? Colors.green
-                                                : Theme.of(context)
-                                                      .colorScheme
-                                                      .onSurfaceVariant,
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (canEdit) ...[
-                                if (_questionType == 'TRUE_FALSE' &&
-                                    _hasTrueFalseOptionStructure)
-                                  Checkbox(
-                                    key: ValueKey(
-                                      'correct-option-${opt.text.toLowerCase()}',
-                                    ),
-                                    value: opt.isCorrect,
-                                    semanticLabel:
-                                        'Mark ${opt.text} as correct',
-                                    onChanged: (selected) {
-                                      if (selected == null) return;
-                                      setState(() {
-                                        if (selected) {
-                                          for (final option in _options) {
-                                            option.isCorrect = false;
-                                          }
-                                        }
-                                        opt.isCorrect = selected;
-                                      });
-                                    },
-                                  )
-                                else ...[
-                                  IconButton(
-                                    tooltip: 'Edit option',
-                                    icon: const Icon(
-                                      Icons.edit_outlined,
-                                      size: 20,
-                                    ),
-                                    onPressed: () => _addOptionDialog(
-                                      opt,
-                                      _options.indexOf(opt),
-                                    ),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall
+                                        ?.copyWith(fontWeight: FontWeight.bold),
                                   ),
-                                  IconButton(
-                                    tooltip: 'Remove option',
-                                    icon: const Icon(
-                                      Icons.delete_outline,
-                                      size: 20,
-                                      color: Colors.red,
-                                    ),
-                                    onPressed: () {
-                                      setState(() {
-                                        if (opt.id != null) {
-                                          opt.delete = true;
-                                        } else {
-                                          _options.remove(opt);
-                                        }
-                                      });
-                                    },
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _questionType == 'BEHAVIORAL'
+                                        ? context.tr(
+                                            'No answer options are used. Learners submit a written reflection in final exams without marks or correctness requirements.',
+                                          )
+                                        : context.tr(
+                                            'No answer options are used. Configure evaluation criteria and minimum passing points when attaching this question to a final exam.',
+                                          ),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
                                   ),
                                 ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
+
+                    if (!isWrittenQuestionType(_questionType) ||
+                        visibleOptions.isNotEmpty) ...[
+                      // Options Section
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: SectionHeading(
+                              context.tr('Answer options'),
+                              subtitle: isMultiSelectQuestionType(_questionType)
+                                  ? context.tr(
+                                      'Mark all correct answers (at least 2 correct and 1 incorrect option).',
+                                    )
+                                  : context.tr(
+                                      'Configure options and designate the authoritative correct answer.',
+                                    ),
+                            ),
+                          ),
+                          if (canEdit && !isWrittenQuestionType(_questionType))
+                            Wrap(
+                              spacing: 4,
+                              children: [
+                                if (_questionType != 'TRUE_FALSE' ||
+                                    !_hasTrueFalseOptionStructure)
+                                  FilledButton.icon(
+                                    icon: const Icon(Icons.add, size: 18),
+                                    label: Text(context.tr('Add option')),
+                                    onPressed: () => _addOptionDialog(),
+                                  ),
                               ],
-                            ],
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+
+                      if (canEdit &&
+                          _questionType == 'TRUE_FALSE' &&
+                          !_hasTrueFalseOptionStructure)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                          child: Text(
+                            context.tr(
+                              'True/False needs exactly two options named True and False. Use Edit, Remove or Add option to repair this draft. Existing answers are kept until you change them and save.',
+                            ),
                           ),
                         ),
-                      );
-                    }),
-                  const SizedBox(height: AppSpacing.lg),
+                      if (canEdit && isWrittenQuestionType(_questionType))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                          child: Text(
+                            context.tr(
+                              'Written questions cannot contain answer options. Remove existing options before freezing.',
+                            ),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                        ),
+                      if (visibleOptions.isEmpty)
+                        EmptyView(
+                          message: context.tr(
+                            'No options configured for this revision.',
+                          ),
+                          icon: Icons.list_alt_outlined,
+                        )
+                      else
+                        ...visibleOptions.map((opt) {
+                          return Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.sm,
+                            ),
+                            child: CustomCard(
+                              child: Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 14,
+                                    backgroundColor: opt.isCorrect
+                                        ? Colors.green.withAlpha(50)
+                                        : Theme.of(context)
+                                              .colorScheme
+                                              .surfaceContainerHighest,
+                                    child: opt.isCorrect
+                                        ? const Icon(
+                                            Icons.check,
+                                            size: 16,
+                                            color: Colors.green,
+                                          )
+                                        : Text(
+                                            '${opt.position}',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.md),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          opt.text,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium
+                                              ?.copyWith(
+                                                fontWeight: opt.isCorrect
+                                                    ? FontWeight.bold
+                                                    : FontWeight.normal,
+                                              ),
+                                        ),
+                                        Text(
+                                          'Position ${opt.position} · ${opt.isCorrect ? context.tr("Correct answer") : context.tr("Incorrect")}',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                color: opt.isCorrect
+                                                    ? Colors.green
+                                                    : Theme.of(context)
+                                                          .colorScheme
+                                                          .onSurfaceVariant,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (canEdit) ...[
+                                    if (isWrittenQuestionType(_questionType))
+                                      IconButton(
+                                        tooltip: context.tr('Remove option'),
+                                        icon: const Icon(
+                                          Icons.delete_outline,
+                                          size: 20,
+                                          color: Colors.red,
+                                        ),
+                                        onPressed: () {
+                                          setState(() {
+                                            if (opt.id != null) {
+                                              opt.delete = true;
+                                            } else {
+                                              _options.remove(opt);
+                                            }
+                                          });
+                                        },
+                                      )
+                                    else if (_questionType == 'TRUE_FALSE' &&
+                                        _hasTrueFalseOptionStructure)
+                                      Checkbox(
+                                        key: ValueKey(
+                                          'correct-option-${opt.text.toLowerCase()}',
+                                        ),
+                                        value: opt.isCorrect,
+                                        semanticLabel:
+                                            'Mark ${opt.text} as correct',
+                                        onChanged: (selected) {
+                                          if (selected == null) return;
+                                          setState(() {
+                                            if (selected) {
+                                              for (final option in _options) {
+                                                option.isCorrect = false;
+                                              }
+                                            }
+                                            opt.isCorrect = selected;
+                                          });
+                                        },
+                                      )
+                                    else ...[
+                                      if (isMultiSelectQuestionType(
+                                        _questionType,
+                                      ))
+                                        Checkbox(
+                                          key: ValueKey(
+                                            'multi-correct-option-${opt.id ?? opt.position}',
+                                          ),
+                                          value: opt.isCorrect,
+                                          semanticLabel:
+                                              'Mark ${opt.text} as correct',
+                                          onChanged: (selected) {
+                                            if (selected == null) return;
+                                            setState(() {
+                                              opt.isCorrect = selected;
+                                            });
+                                          },
+                                        ),
+                                      IconButton(
+                                        tooltip: context.tr('Edit option'),
+                                        icon: const Icon(
+                                          Icons.edit_outlined,
+                                          size: 20,
+                                        ),
+                                        onPressed: () => _addOptionDialog(
+                                          opt,
+                                          _options.indexOf(opt),
+                                        ),
+                                      ),
+                                      IconButton(
+                                        tooltip: context.tr('Remove option'),
+                                        icon: const Icon(
+                                          Icons.delete_outline,
+                                          size: 20,
+                                          color: Colors.red,
+                                        ),
+                                        onPressed: () {
+                                          setState(() {
+                                            if (opt.id != null) {
+                                              opt.delete = true;
+                                            } else {
+                                              _options.remove(opt);
+                                            }
+                                          });
+                                        },
+                                      ),
+                                    ],
+                                  ],
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                    ],
+                    const SizedBox(height: AppSpacing.lg),
 
-                  if (canEdit) ...[
-                    FilledButton.icon(
-                      onPressed: _isSubmitting ? null : () => _saveChanges(),
-                      icon: const Icon(Icons.save),
-                      label: const Text('Save draft changes'),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.blue.shade700,
+                    if (canEdit) ...[
+                      FilledButton.icon(
+                        onPressed: _isSubmitting ? null : () => _saveChanges(),
+                        icon: const Icon(Icons.save),
+                        label: Text(context.tr('Save draft changes')),
                       ),
-                      onPressed: _isSubmitting ? null : _confirmFreeze,
-                      icon: const Icon(Icons.lock_outline),
-                      label: const Text('Freeze revision permanently'),
-                    ),
+                      const SizedBox(height: AppSpacing.sm),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.blue.shade700,
+                        ),
+                        onPressed: _isSubmitting ? null : _confirmFreeze,
+                        icon: const Icon(Icons.lock_outline),
+                        label: Text(context.tr('Freeze revision permanently')),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

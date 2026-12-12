@@ -716,4 +716,178 @@ const hindiStrings = <String, String>{
       'समय सीमा पूरी हुई। सर्वर पर सहेजे उत्तरों की जाँच हो रही है।',
   'Your answers will be scored by the server. Submitted answers cannot be changed.': 'आपके उत्तरों का मूल्यांकन सर्वर करेगा। जमा किए गए उत्तर बदले नहीं जा सकते।',
   'No records are available.': 'कोई रिकॉर्ड उपलब्ध नहीं है।',
+  'Single choice': 'एकल विकल्प',
+  'Multiple choice (multiple answers)': 'बहुविकल्पीय (एक से अधिक सही उत्तर)',
+  'True / False': 'सही / गलत',
+  'Behavioral (non-scoring)': 'व्यवहारिक (बिना अंक)',
+  'Descriptive (written)': 'वर्णनात्मक (लिखित)',
+  'Objective question with at least two options and one correct answer.':
+      'वस्तुनिष्ठ प्रश्न जिसमें कम से कम दो विकल्प और ठीक एक सही उत्तर हो।',
+  'Objective question with at least two correct options and one incorrect option.':
+      'वस्तुनिष्ठ प्रश्न जिसमें कम से कम दो सही और कम से कम एक गलत विकल्प हो।',
+  'Objective question with True and False options and one correct answer.':
+      'सही और गलत विकल्पों वाला वस्तुनिष्ठ प्रश्न जिसमें एक सही उत्तर हो।',
+  'Non-scoring written reflection for final exams. Excluded from objective marks and pass/fail criteria.': 'अंतिम परीक्षा के लिए बिना अंक वाला लिखित उत्तर। इसे वस्तुनिष्ठ अंकों और उत्तीर्ण/अनुत्तीर्ण मानदंड से बाहर रखा जाता है।',
+  'Written response for final exams, evaluated manually using your assessment criteria.': 'अंतिम परीक्षा के लिए लिखित उत्तर, जिसका मूल्यांकन आपके निर्धारित मानदंडों के अनुसार परीक्षक द्वारा किया जाता है।',
+  'Frozen': 'लॉक किया गया',
+  'Frozen on:': 'लॉक तिथि:',
+  'New revision': 'नया संशोधन',
+  'You do not have permission to create question revisions.':
+      'आपको प्रश्न संशोधन बनाने की अनुमति नहीं है।',
+  'Revision settings': 'संशोधन सेटिंग्स',
+  'Question type *': 'प्रश्न प्रकार *',
+  'Question prompt *': 'प्रश्न पाठ *',
+  'Enter the question text...': 'प्रश्न का पाठ दर्ज करें…',
+  'Question prompt is required.': 'प्रश्न का पाठ आवश्यक है।',
+  'Explanation (optional)': 'स्पष्टीकरण (वैकल्पिक)',
+  'Explanation shown after assessment completion...':
+      'मूल्यांकन पूरा होने के बाद दिखाया जाने वाला स्पष्टीकरण…',
+  'Revision {number} created. Review and freeze when ready.':
+      'संशोधन {number} बनाया गया। तैयार होने पर समीक्षा करें और लॉक करें।',
+  'Revision {number} created. You can now configure options.':
+      'संशोधन {number} बनाया गया। अब आप विकल्प सेट कर सकते हैं।',
+  'Create written revision': 'लिखित संशोधन बनाएँ',
+  'Create revision and configure options': 'संशोधन बनाएँ और विकल्प जोड़ें',
+  'Discard revision changes?': 'संशोधन के बदलाव छोड़ें?',
+  'You have unsaved draft changes. Leaving now will discard them.':
+      'आपके मसौदे में असहेजे बदलाव हैं। अभी बाहर जाने पर वे खो जाएँगे।',
+  'Switch to written question type?': 'लिखित प्रश्न प्रकार पर बदलें?',
+  'Written questions do not use answer options. Switching will remove the configured answer options when you save.': 'लिखित प्रश्नों में उत्तर विकल्प नहीं होते। प्रकार बदलने और सहेजने पर वर्तमान उत्तर विकल्प हट जाएँगे।',
+  'Switch and remove options': 'बदलें और विकल्प हटाएँ',
+  'Learner preview': 'शिक्षार्थी पूर्वावलोकन',
+  'Learner enters a written reflection (non-scoring).':
+      'शिक्षार्थी एक लिखित विचार दर्ज करेगा (बिना अंक)।',
+  'Learner enters a written response (evaluated manually).':
+      'शिक्षार्थी एक लिखित उत्तर दर्ज करेगा (मानवीय मूल्यांकन)।',
+  'No options configured for this revision.':
+      'इस संशोधन के लिए कोई विकल्प सेट नहीं किया गया है।',
+  'Explanation shown after grading': 'मूल्यांकन के बाद दिखाया गया स्पष्टीकरण',
+  'Account context changed. Please reload the revision.':
+      'खाता संदर्भ बदल गया है। कृपया संशोधन फिर से लोड करें।',
+  'Written questions cannot contain answer options. Remove all options before freezing.': 'लिखित प्रश्नों में उत्तर विकल्प नहीं हो सकते। लॉक करने से पहले सभी विकल्प हटाएँ।',
+  'A multiple-answer question needs at least two correct and one incorrect option.': 'बहु-सही उत्तर वाले प्रश्न में कम से कम दो सही और एक गलत विकल्प आवश्यक हैं।',
+  'Freeze revision?': 'संशोधन लॉक करें?',
+  'Freezing permanently locks this revision so it can never be edited or deleted. It will be available to attach to assessments. This operation cannot be undone.': 'लॉक करने पर यह संशोधन स्थायी रूप से बंद हो जाएगा और बदला या हटाया नहीं जा सकेगा। इसे मूल्यांकनों में जोड़ा जा सकेगा। यह क्रिया वापस नहीं की जा सकती।',
+  'Freeze permanently': 'स्थायी रूप से लॉक करें',
+  'Edit option': 'विकल्प संपादित करें',
+  'Add option': 'विकल्प जोड़ें',
+  'Option text *': 'विकल्प पाठ *',
+  'Position *': 'क्रम *',
+  'Is correct answer': 'सही उत्तर है',
+  'Multiple answers may be marked correct.':
+      'एक से अधिक उत्तर सही के रूप में चुने जा सकते हैं।',
+  'Save option': 'विकल्प सहेजें',
+  'Preview question': 'प्रश्न पूर्वावलोकन',
+  'Frozen revision · Immutable and ready for assessments':
+      'लॉक संशोधन · अपरिवर्तनीय और मूल्यांकन के लिए तैयार',
+  'Draft revision · Edit prompt, guidance, and freeze when ready':
+      'मसौदा संशोधन · प्रश्न व निर्देश संपादित करें और तैयार होने पर लॉक करें',
+  'Draft revision · Edit prompt, explanation, and answer options':
+      'मसौदा संशोधन · प्रश्न, स्पष्टीकरण और उत्तर विकल्प संपादित करें',
+  'Question content': 'प्रश्न सामग्री',
+  'Prompt *': 'प्रश्न *',
+  'Prompt is required.': 'प्रश्न आवश्यक है।',
+  'Written response — Non-scoring': 'लिखित उत्तर — बिना अंक',
+  'Written response — Manual evaluation': 'लिखित उत्तर — मानवीय मूल्यांकन',
+  'No answer options are used. Learners submit a written reflection in final exams without marks or correctness requirements.': 'इसमें उत्तर विकल्प नहीं होते। शिक्षार्थी अंतिम परीक्षा में बिना अंक या सही/गलत जाँच के लिखित विचार जमा करते हैं।',
+  'No answer options are used. Configure evaluation criteria and minimum passing points when attaching this question to a final exam.': 'इसमें उत्तर विकल्प नहीं होते। इस प्रश्न को अंतिम परीक्षा में जोड़ते समय मूल्यांकन मानदंड और न्यूनतम उत्तीर्ण अंक सेट करें।',
+  'Answer options': 'उत्तर विकल्प',
+  'Mark all correct answers (at least 2 correct and 1 incorrect option).':
+      'सभी सही उत्तर चुनें (कम से कम 2 सही और 1 गलत विकल्प)।',
+  'Configure options and designate the authoritative correct answer.':
+      'विकल्प सेट करें और आधिकारिक सही उत्तर चुनें।',
+  'True/False needs exactly two options named True and False. Use Edit, Remove or Add option to repair this draft. Existing answers are kept until you change them and save.': 'सही/गलत प्रश्न के लिए केवल True और False नाम के दो विकल्प आवश्यक हैं। इस मसौदे को सुधारने के लिए संपादित करें, हटाएँ या विकल्प जोड़ें का उपयोग करें। बदलने और सहेजने तक वर्तमान उत्तर सुरक्षित रहेंगे।',
+  'Written questions cannot contain answer options. Remove existing options before freezing.': 'लिखित प्रश्नों में उत्तर विकल्प नहीं हो सकते। लॉक करने से पहले वर्तमान विकल्प हटाएँ।',
+  'Correct answer': 'सही उत्तर',
+  'Incorrect': 'गलत',
+  'Remove option': 'विकल्प हटाएँ',
+  'Save draft changes': 'मसौदा बदलाव सहेजें',
+  'Freeze revision permanently': 'संशोधन स्थायी रूप से लॉक करें',
+  'Assessment type *': 'मूल्यांकन प्रकार *',
+  'Module quiz (QUIZ)': 'मॉड्यूल क्विज़ (QUIZ)',
+  'Final assessment (FINAL)': 'अंतिम परीक्षा (FINAL)',
+  'Final exam rules: 100% pass requirement on objective questions, maximum 3 attempts, and required question/option shuffling. Descriptive questions use per-question evaluation criteria; behavioral questions are non-scoring.': 'अंतिम परीक्षा नियम: वस्तुनिष्ठ प्रश्नों में 100% उत्तीर्ण आवश्यकता, अधिकतम 3 प्रयास, और प्रश्न/विकल्प क्रम बदलना अनिवार्य है। वर्णनात्मक प्रश्नों में प्रति-प्रश्न मूल्यांकन मानदंड लागू होते हैं; व्यवहारिक प्रश्न बिना अंक के होते हैं।',
+  'Title *': 'शीर्षक *',
+  'e.g. Module 1 Knowledge Check': 'जैसे: मॉड्यूल 1 ज्ञान जाँच',
+  'Title is required.': 'शीर्षक आवश्यक है।',
+  'Title cannot exceed 200 characters.':
+      'शीर्षक 200 अक्षरों से अधिक नहीं हो सकता।',
+  'Module *': 'मॉड्यूल *',
+  'Please select a module.': 'कृपया एक मॉड्यूल चुनें।',
+  'Sequence *': 'क्रम *',
+  'Sequence must be an integer >= 1.':
+      'क्रम 1 या उससे अधिक पूर्णांक होना चाहिए।',
+  'Objective pass percentage (100%)': 'वस्तुनिष्ठ उत्तीर्ण प्रतिशत (100%)',
+  'Pass percentage (0 - 100) *': 'उत्तीर्ण प्रतिशत (0 - 100) *',
+  'Server-enforced at 100.00% for all objective questions in a final exam.': 'अंतिम परीक्षा के सभी वस्तुनिष्ठ प्रश्नों के लिए सर्वर द्वारा 100.00% अनिवार्य है।',
+  'Enter a valid percentage between 0 and 100.':
+      '0 से 100 के बीच वैध प्रतिशत दर्ज करें।',
+  'Max attempts (1 - 3) *': 'अधिकतम प्रयास (1 - 3) *',
+  'Max attempts *': 'अधिकतम प्रयास *',
+  'Final examinations allow between 1 and 3 attempts.':
+      'अंतिम परीक्षाओं में 1 से 3 प्रयास की अनुमति है।',
+  'Max attempts must be >= 1.': 'अधिकतम प्रयास >= 1 होने चाहिए।',
+  'Final examinations allow at most 3 attempts.':
+      'अंतिम परीक्षाओं में अधिकतम 3 प्रयासों की अनुमति है।',
+  'Time limit in minutes (optional)': 'समय सीमा मिनटों में (वैकल्पिक)',
+  'Leave empty for no limit': 'बिना सीमा के लिए खाली छोड़ें',
+  'Optional while drafting; required before publishing the course.':
+      'मसौदे के समय वैकल्पिक; पाठ्यक्रम प्रकाशित करने से पहले आवश्यक।',
+  'Time limit must be >= 1 minute.': 'समय सीमा >= 1 मिनट होनी चाहिए।',
+  'Required to pass training': 'प्रशिक्षण उत्तीर्ण करने के लिए आवश्यक',
+  'Final assessments are always required.':
+      'अंतिम मूल्यांकन हमेशा आवश्यक होते हैं।',
+  'Must be completed to satisfy module requirements.':
+      'मॉड्यूल की आवश्यकताओं को पूरा करने के लिए इसे पूरा करना आवश्यक है।',
+  'Shuffle question order': 'प्रश्नों का क्रम बदलें',
+  'Required for final examinations.': 'अंतिम परीक्षाओं के लिए अनिवार्य।',
+  'Randomize question order for each attempt.':
+      'प्रत्येक प्रयास में प्रश्नों का क्रम बदलें।',
+  'Shuffle answer options': 'उत्तर विकल्पों का क्रम बदलें',
+  'Randomize option order on objective questions.':
+      'वस्तुनिष्ठ प्रश्नों के विकल्पों का क्रम बदलें।',
+  'Module ID': 'मॉड्यूल आईडी',
+  'Sequence': 'क्रम',
+  'Shuffle questions': 'प्रश्न क्रम बदलना',
+  'Shuffle options': 'विकल्प क्रम बदलना',
+  'Yes': 'हाँ',
+  'No': 'नहीं',
+  'Min passing points: {points}': 'न्यूनतम उत्तीर्ण अंक: {points}',
+  'Criteria: {criteria}': 'मानदंड: {criteria}',
+  'Question attachment settings': 'प्रश्न संलग्नक सेटिंग्स',
+  'Only frozen Single choice and True / False revisions of active questions can be attached to module quizzes.': 'मॉड्यूल क्विज़ में केवल सक्रिय प्रश्नों के लॉक किए गए एकल विकल्प और सही/गलत संशोधन जोड़े जा सकते हैं।',
+  'Only frozen revisions of active questions can be attached.':
+      'केवल सक्रिय प्रश्नों के लॉक किए गए संशोधन जोड़े जा सकते हैं।',
+  'Question revision ID *': 'प्रश्न संशोधन आईडी *',
+  'Enter a valid question revision ID >= 1.':
+      '1 या उससे अधिक वैध प्रश्न संशोधन आईडी दर्ज करें।',
+  'Browse question bank': 'प्रश्न बैंक ब्राउज़ करें',
+  'Position in assessment *': 'मूल्यांकन में स्थान *',
+  'Position must be an integer >= 1.': 'स्थान >= 1 पूर्णांक होना चाहिए।',
+  'Points (schema value, non-scoring) *': 'अंक (रिकॉर्ड मान, बिना अंक) *',
+  'Points *': 'अंक *',
+  'Behavioral responses are saved without scoring and excluded from pass/fail calculations.': 'व्यवहारिक उत्तर बिना अंक के सहेजे जाते हैं और उत्तीर्ण/अनुत्तीर्ण गणना से बाहर रहते हैं।',
+  'Points must be a positive decimal >= 0.01.':
+      'अंक >= 0.01 का धनात्मक दशमलव होना चाहिए।',
+  'Configure descriptive evaluation rubric':
+      'वर्णनात्मक मूल्यांकन मानदंड सेट करें',
+  'Enable when attaching a Descriptive (written) question to a final exam.':
+      'अंतिम परीक्षा में वर्णनात्मक (लिखित) प्रश्न जोड़ते समय चालू करें।',
+  'Evaluation criteria (descriptive rubric)':
+      'मूल्यांकन मानदंड (वर्णनात्मक रूब्रिक)',
+  'Describe what an evaluator checks to award passing marks...':
+      'वर्णन करें कि उत्तीर्ण अंक देने के लिए परीक्षक क्या जाँचेगा…',
+  'Optional on draft; required before publishing a final exam.':
+      'मसौदे में वैकल्पिक; अंतिम परीक्षा प्रकाशित करने से पहले आवश्यक।',
+  'Minimum passing points': 'न्यूनतम उत्तीर्ण अंक',
+  'Must be greater than 0 and <= total points for this question.':
+      '0 से अधिक और इस प्रश्न के कुल अंकों से कम या बराबर होना चाहिए।',
+  'Minimum passing points must be greater than 0.':
+      'न्यूनतम उत्तीर्ण अंक 0 से अधिक होने चाहिए।',
+  'Minimum passing points cannot exceed total points.':
+      'न्यूनतम उत्तीर्ण अंक कुल अंकों से अधिक नहीं हो सकते।',
+  'No eligible frozen revisions (module quizzes support Single choice and True / False only)': 'कोई पात्र लॉक संशोधन नहीं (मॉड्यूल क्विज़ केवल एकल विकल्प और सही/गलत स्वीकार करते हैं)',
+  'No frozen revisions available (drafts cannot be attached)':
+      'कोई लॉक संशोधन उपलब्ध नहीं है (मसौदे नहीं जोड़े जा सकते)',
+  'Some frozen revisions use Final-only question types and are hidden for module quizzes.': 'कुछ लॉक संशोधनों में केवल-अंतिम-परीक्षा वाले प्रश्न प्रकार हैं और वे मॉड्यूल क्विज़ के लिए छिपे हैं।',
 };

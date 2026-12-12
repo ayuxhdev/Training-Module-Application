@@ -923,6 +923,47 @@ class ManagedVideoLessonDetail {
       );
 }
 
+const List<String> allQuestionTypes = [
+  'SINGLE_CHOICE',
+  'MULTIPLE_CHOICE',
+  'TRUE_FALSE',
+  'BEHAVIORAL',
+  'DESCRIPTIVE',
+];
+
+const Set<String> quizAllowedQuestionTypes = {'SINGLE_CHOICE', 'TRUE_FALSE'};
+
+bool isWrittenQuestionType(String questionType) {
+  final normalized = questionType.trim().toUpperCase();
+  return normalized == 'BEHAVIORAL' || normalized == 'DESCRIPTIVE';
+}
+
+bool isMultiSelectQuestionType(String questionType) =>
+    questionType.trim().toUpperCase() == 'MULTIPLE_CHOICE';
+
+String questionTypeDisplayLabel(String questionType) =>
+    switch (questionType.trim().toUpperCase()) {
+      'SINGLE_CHOICE' => 'Single choice',
+      'MULTIPLE_CHOICE' => 'Multiple choice (multiple answers)',
+      'TRUE_FALSE' => 'True / False',
+      'BEHAVIORAL' => 'Behavioral (non-scoring)',
+      'DESCRIPTIVE' => 'Descriptive (written)',
+      _ => questionType,
+    };
+
+String questionTypeDescription(String questionType) => switch (questionType
+    .trim()
+    .toUpperCase()) {
+  'SINGLE_CHOICE' =>
+    'Objective question with at least two options and one correct answer.',
+  'MULTIPLE_CHOICE' => 'Objective question with at least two correct options and one incorrect option.',
+  'TRUE_FALSE' =>
+    'Objective question with True and False options and one correct answer.',
+  'BEHAVIORAL' => 'Non-scoring written reflection for final exams. Excluded from objective marks and pass/fail criteria.',
+  'DESCRIPTIVE' => 'Written response for final exams, evaluated manually using your assessment criteria.',
+  _ => '',
+};
+
 class ManagedAssessment {
   final int id;
   final int trainingVersionId;
@@ -934,6 +975,8 @@ class ManagedAssessment {
   final int maxAttempts;
   final int? timeLimitMinutes;
   final bool isRequired;
+  final bool shuffleQuestions;
+  final bool shuffleOptions;
 
   const ManagedAssessment({
     required this.id,
@@ -946,6 +989,8 @@ class ManagedAssessment {
     this.maxAttempts = 3,
     this.timeLimitMinutes,
     this.isRequired = true,
+    this.shuffleQuestions = false,
+    this.shuffleOptions = false,
   });
 
   bool get isFinal => kind.toUpperCase() == 'FINAL';
@@ -964,6 +1009,8 @@ class ManagedAssessment {
         maxAttempts: (json['max_attempts'] as num?)?.toInt() ?? 3,
         timeLimitMinutes: (json['time_limit_minutes'] as num?)?.toInt(),
         isRequired: (json['is_required'] ?? true) as bool,
+        shuffleQuestions: (json['shuffle_questions'] ?? false) as bool,
+        shuffleOptions: (json['shuffle_options'] ?? false) as bool,
       );
 }
 
@@ -973,6 +1020,8 @@ class ManagedAssessmentQuestion {
   final int questionRevisionId;
   final int position;
   final String points;
+  final String evaluationCriteria;
+  final String? minimumPassingPoints;
 
   const ManagedAssessmentQuestion({
     required this.id,
@@ -980,6 +1029,8 @@ class ManagedAssessmentQuestion {
     required this.questionRevisionId,
     required this.position,
     this.points = '1.00',
+    this.evaluationCriteria = '',
+    this.minimumPassingPoints,
   });
 
   factory ManagedAssessmentQuestion.fromJson(Map<String, dynamic> json) =>
@@ -990,6 +1041,8 @@ class ManagedAssessmentQuestion {
             (json['question_revision_id'] ?? json['question_revision']) as int,
         position: (json['position'] as num?)?.toInt() ?? 1,
         points: json['points']?.toString() ?? '1.00',
+        evaluationCriteria: (json['evaluation_criteria'] ?? '').toString(),
+        minimumPassingPoints: json['minimum_passing_points']?.toString(),
       );
 }
 

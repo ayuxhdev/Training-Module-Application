@@ -19,6 +19,7 @@ class AssessmentQuestionFormScreen extends ConsumerStatefulWidget {
   final int? itemId;
   final ManagedAssessmentQuestion? initialItem;
   final int? suggestedPosition;
+  final String? initialAssessmentKind;
 
   const AssessmentQuestionFormScreen({
     super.key,
@@ -27,6 +28,7 @@ class AssessmentQuestionFormScreen extends ConsumerStatefulWidget {
     this.itemId,
     this.initialItem,
     this.suggestedPosition,
+    this.initialAssessmentKind,
   });
 
   @override
@@ -41,6 +43,8 @@ class _AssessmentQuestionFormScreenState
   late TextEditingController _revisionIdController;
   late TextEditingController _positionController;
   late TextEditingController _pointsController;
+  late TextEditingController _evaluationCriteriaController;
+  late TextEditingController _minimumPassingPointsController;
 
   bool _isSubmitting = false;
   CancelToken? _activeRequest;
@@ -51,26 +55,40 @@ class _AssessmentQuestionFormScreenState
   int? _initialRevisionId;
   int? _initialPosition;
   String? _initialPoints;
+  String _initialEvaluationCriteria = '';
+  String? _initialMinimumPassingPoints;
+
+  String? _selectedQuestionType;
+  bool _isDescriptiveOverride = false;
 
   late String _account;
 
   bool get _isEditing => widget.itemId != null;
+
+  bool get _isDescriptiveActive =>
+      _selectedQuestionType == 'DESCRIPTIVE' || _isDescriptiveOverride;
 
   bool get _isDirty {
     if (!_initialLoaded) return false;
     final revId = int.tryParse(_revisionIdController.text.trim());
     final pos = int.tryParse(_positionController.text.trim());
     final pts = _pointsController.text.trim();
+    final criteria = _evaluationCriteriaController.text.trim();
+    final minPass = _minimumPassingPointsController.text.trim();
 
     if (!_isEditing) {
       return revId != null ||
           (pos != null && pos != (widget.suggestedPosition ?? 1)) ||
-          pts != '1.00';
+          pts != '1.00' ||
+          criteria.isNotEmpty ||
+          minPass.isNotEmpty;
     }
 
     return revId != _initialRevisionId ||
         pos != _initialPosition ||
-        pts != (_initialPoints ?? '1.00');
+        pts != (_initialPoints ?? '1.00') ||
+        criteria != _initialEvaluationCriteria ||
+        minPass != (_initialMinimumPassingPoints ?? '');
   }
 
   @override
@@ -84,6 +102,8 @@ class _AssessmentQuestionFormScreenState
       text: (widget.suggestedPosition ?? 1).toString(),
     );
     _pointsController = TextEditingController(text: '1.00');
+    _evaluationCriteriaController = TextEditingController();
+    _minimumPassingPointsController = TextEditingController();
 
     final initial = widget.initialItem;
     if (initial != null) {
@@ -97,10 +117,19 @@ class _AssessmentQuestionFormScreenState
     _initialRevisionId = item.questionRevisionId;
     _initialPosition = item.position;
     _initialPoints = item.points;
+    _initialEvaluationCriteria = item.evaluationCriteria;
+    _initialMinimumPassingPoints = item.minimumPassingPoints;
 
     _revisionIdController.text = item.questionRevisionId.toString();
     _positionController.text = item.position.toString();
     _pointsController.text = item.points;
+    _evaluationCriteriaController.text = item.evaluationCriteria;
+    _minimumPassingPointsController.text = item.minimumPassingPoints ?? '';
+    if (item.evaluationCriteria.isNotEmpty ||
+        (item.minimumPassingPoints?.isNotEmpty ?? false)) {
+      _selectedQuestionType = 'DESCRIPTIVE';
+      _isDescriptiveOverride = true;
+    }
     _initialLoaded = true;
   }
 
@@ -110,6 +139,8 @@ class _AssessmentQuestionFormScreenState
     _revisionIdController.dispose();
     _positionController.dispose();
     _pointsController.dispose();
+    _evaluationCriteriaController.dispose();
+    _minimumPassingPointsController.dispose();
     super.dispose();
   }
 
@@ -193,6 +224,28 @@ class _AssessmentQuestionFormScreenState
     final revId = int.parse(_revisionIdController.text.trim());
     final position = int.parse(_positionController.text.trim());
     final points = double.tryParse(_pointsController.text.trim()) ?? 1.00;
+    final evalCriteria = _evaluationCriteriaController.text.trim();
+    final minPassStr = _minimumPassingPointsController.text.trim();
+    final minPassingPoints = minPassStr.isEmpty
+        ? null
+        : double.tryParse(minPassStr);
+    final hadDescriptiveData =
+        _initialEvaluationCriteria.isNotEmpty ||
+        (_initialMinimumPassingPoints?.isNotEmpty ?? false);
+    final includeDescriptive = _isDescriptiveActive;
+    final String? criteriaToSend = includeDescriptive
+        ? (evalCriteria.isNotEmpty ||
+                  (_isEditing && _initialEvaluationCriteria.isNotEmpty)
+              ? evalCriteria
+              : null)
+        : (_isEditing && hadDescriptiveData ? '' : null);
+    final double? minPassingToSend = includeDescriptive
+        ? minPassingPoints
+        : null;
+    final bool clearMinPassing =
+        _isEditing &&
+        (_initialMinimumPassingPoints?.isNotEmpty ?? false) &&
+        (!includeDescriptive || minPassingPoints == null);
 
     try {
       if (_isEditing) {
@@ -205,6 +258,9 @@ class _AssessmentQuestionFormScreenState
               questionRevisionId: revId,
               position: position,
               points: points,
+              evaluationCriteria: criteriaToSend,
+              minimumPassingPoints: minPassingToSend,
+              clearMinimumPassingPoints: clearMinPassing,
               cancelToken: cancelToken,
             );
         ref.invalidate(
@@ -223,6 +279,8 @@ class _AssessmentQuestionFormScreenState
               questionRevisionId: revId,
               position: position,
               points: points,
+              evaluationCriteria: criteriaToSend,
+              minimumPassingPoints: minPassingToSend,
               cancelToken: cancelToken,
             );
       }
@@ -265,7 +323,7 @@ class _AssessmentQuestionFormScreenState
     }
   }
 
-  void _showRevisionPicker() {
+  void _showRevisionPicker(String? assessmentKind) {
     final auth = ref.read(authControllerProvider);
     final identity = auth is AuthAuthenticated ? auth.identity : null;
     if (identity == null ||
@@ -286,9 +344,17 @@ class _AssessmentQuestionFormScreenState
           builder: (context, scrollController) {
             return _RevisionPickerSheet(
               scrollController: scrollController,
-              onRevisionSelected: (revId) {
+              assessmentKind: assessmentKind,
+              onRevisionSelected: (rev) {
                 setState(() {
-                  _revisionIdController.text = revId.toString();
+                  _revisionIdController.text = rev.id.toString();
+                  final qType = rev.questionType.toUpperCase();
+                  _selectedQuestionType = qType;
+                  _isDescriptiveOverride = qType == 'DESCRIPTIVE';
+                  if (!_isDescriptiveActive) {
+                    _evaluationCriteriaController.clear();
+                    _minimumPassingPointsController.clear();
+                  }
                 });
               },
             );
@@ -310,6 +376,17 @@ class _AssessmentQuestionFormScreenState
         identity != null &&
         canViewQuestions(identity) &&
         canViewQuestionRevisions(identity);
+    final assessmentAsync = (permitted && canViewAssessments(identity))
+        ? ref.watch(
+            managedAssessmentDetailProvider((
+              versionId: widget.versionId,
+              assessmentId: widget.assessmentId,
+            )),
+          )
+        : null;
+    final effectiveAssessmentKind =
+        (assessmentAsync?.asData?.value.kind ?? widget.initialAssessmentKind)
+            ?.toUpperCase();
 
     if (!permitted) {
       return Scaffold(
@@ -430,13 +507,19 @@ class _AssessmentQuestionFormScreenState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Question attachment settings',
+                        context.tr('Question attachment settings'),
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        'Only frozen revisions of active questions can be attached.',
+                        effectiveAssessmentKind == 'QUIZ'
+                            ? context.tr(
+                                'Only frozen Single choice and True / False revisions of active questions can be attached to module quizzes.',
+                              )
+                            : context.tr(
+                                'Only frozen revisions of active questions can be attached.',
+                              ),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
@@ -452,7 +535,7 @@ class _AssessmentQuestionFormScreenState
                               controller: _revisionIdController,
                               keyboardType: TextInputType.number,
                               decoration: InputDecoration(
-                                labelText: 'Question revision ID *',
+                                labelText: context.tr('Question revision ID *'),
                                 hintText: 'e.g. 42',
                                 errorText:
                                     _fieldErrors['question_revision_id'] ??
@@ -461,7 +544,9 @@ class _AssessmentQuestionFormScreenState
                               validator: (value) {
                                 final v = int.tryParse(value?.trim() ?? '');
                                 if (v == null || v < 1) {
-                                  return 'Enter a valid question revision ID >= 1.';
+                                  return context.tr(
+                                    'Enter a valid question revision ID >= 1.',
+                                  );
                                 }
                                 return null;
                               },
@@ -472,14 +557,41 @@ class _AssessmentQuestionFormScreenState
                             Padding(
                               padding: const EdgeInsets.only(top: 8),
                               child: IconButton.outlined(
-                                tooltip: 'Browse question bank',
-                                onPressed: _showRevisionPicker,
+                                tooltip: context.tr('Browse question bank'),
+                                onPressed: () => _showRevisionPicker(
+                                  effectiveAssessmentKind,
+                                ),
                                 icon: const Icon(Icons.search),
                               ),
                             ),
                           ],
                         ],
                       ),
+                      if (_selectedQuestionType != null) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        Container(
+                          padding: const EdgeInsets.all(AppSpacing.sm),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest
+                                .withAlpha(110),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.info_outline, size: 18),
+                              const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: Text(
+                                  '${context.tr(questionTypeDisplayLabel(_selectedQuestionType!))} — ${context.tr(questionTypeDescription(_selectedQuestionType!))}',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: AppSpacing.md),
 
                       // Position
@@ -487,14 +599,16 @@ class _AssessmentQuestionFormScreenState
                         controller: _positionController,
                         keyboardType: TextInputType.number,
                         decoration: InputDecoration(
-                          labelText: 'Position in assessment *',
+                          labelText: context.tr('Position in assessment *'),
                           hintText: 'e.g. 1',
                           errorText: _fieldErrors['position'],
                         ),
                         validator: (value) {
                           final v = int.tryParse(value?.trim() ?? '');
                           if (v == null || v < 1) {
-                            return 'Position must be an integer >= 1.';
+                            return context.tr(
+                              'Position must be an integer >= 1.',
+                            );
                           }
                           return null;
                         },
@@ -508,18 +622,117 @@ class _AssessmentQuestionFormScreenState
                           decimal: true,
                         ),
                         decoration: InputDecoration(
-                          labelText: 'Points *',
+                          labelText: _selectedQuestionType == 'BEHAVIORAL'
+                              ? context.tr(
+                                  'Points (schema value, non-scoring) *',
+                                )
+                              : context.tr('Points *'),
                           hintText: '1.00',
+                          helperText: _selectedQuestionType == 'BEHAVIORAL'
+                              ? context.tr(
+                                  'Behavioral responses are saved without scoring and excluded from pass/fail calculations.',
+                                )
+                              : null,
+                          helperMaxLines: 2,
                           errorText: _fieldErrors['points'],
                         ),
                         validator: (value) {
                           final v = double.tryParse(value?.trim() ?? '');
                           if (v == null || v < 0.01) {
-                            return 'Points must be a positive decimal >= 0.01.';
+                            return context.tr(
+                              'Points must be a positive decimal >= 0.01.',
+                            );
                           }
                           return null;
                         },
                       ),
+                      if (effectiveAssessmentKind != 'QUIZ' &&
+                          _selectedQuestionType != 'BEHAVIORAL') ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        if (_selectedQuestionType == null)
+                          SwitchListTile(
+                            key: const ValueKey('descriptive-config-switch'),
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              context.tr(
+                                'Configure descriptive evaluation rubric',
+                              ),
+                            ),
+                            subtitle: Text(
+                              context.tr(
+                                'Enable when attaching a Descriptive (written) question to a final exam.',
+                              ),
+                            ),
+                            value: _isDescriptiveOverride,
+                            onChanged: (val) {
+                              setState(() {
+                                _isDescriptiveOverride = val;
+                                if (!val) {
+                                  _evaluationCriteriaController.clear();
+                                  _minimumPassingPointsController.clear();
+                                }
+                              });
+                            },
+                          ),
+                        if (_isDescriptiveActive) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          TextFormField(
+                            key: const ValueKey('evaluation-criteria-field'),
+                            controller: _evaluationCriteriaController,
+                            maxLines: 3,
+                            maxLength: 4000,
+                            decoration: InputDecoration(
+                              labelText: context.tr(
+                                'Evaluation criteria (descriptive rubric)',
+                              ),
+                              hintText: context.tr(
+                                'Describe what an evaluator checks to award passing marks...',
+                              ),
+                              helperText: context.tr(
+                                'Optional on draft; required before publishing a final exam.',
+                              ),
+                              helperMaxLines: 2,
+                              errorText: _fieldErrors['evaluation_criteria'],
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          TextFormField(
+                            key: const ValueKey('minimum-passing-points-field'),
+                            controller: _minimumPassingPointsController,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration: InputDecoration(
+                              labelText: context.tr('Minimum passing points'),
+                              hintText: 'e.g. 2.00',
+                              helperText: context.tr(
+                                'Must be greater than 0 and <= total points for this question.',
+                              ),
+                              helperMaxLines: 2,
+                              errorText: _fieldErrors['minimum_passing_points'],
+                            ),
+                            validator: (value) {
+                              final raw = value?.trim() ?? '';
+                              if (raw.isEmpty) return null;
+                              final minPts = double.tryParse(raw);
+                              if (minPts == null || minPts <= 0) {
+                                return context.tr(
+                                  'Minimum passing points must be greater than 0.',
+                                );
+                              }
+                              final totalPts = double.tryParse(
+                                _pointsController.text.trim(),
+                              );
+                              if (totalPts != null && minPts > totalPts) {
+                                return context.tr(
+                                  'Minimum passing points cannot exceed total points.',
+                                );
+                              }
+                              return null;
+                            },
+                          ),
+                        ],
+                      ],
                     ],
                   ),
                 ),
@@ -549,10 +762,12 @@ class _AssessmentQuestionFormScreenState
 
 class _RevisionPickerSheet extends ConsumerStatefulWidget {
   final ScrollController scrollController;
-  final ValueChanged<int> onRevisionSelected;
+  final String? assessmentKind;
+  final ValueChanged<ManagedQuestionRevisionSummary> onRevisionSelected;
 
   const _RevisionPickerSheet({
     required this.scrollController,
+    this.assessmentKind,
     required this.onRevisionSelected,
   });
 
@@ -727,23 +942,42 @@ class _RevisionPickerSheetState extends ConsumerState<_RevisionPickerSheet> {
                                 ),
                               ),
                               data: (revPage) {
+                                final isQuiz = widget.assessmentKind == 'QUIZ';
                                 final frozen = revPage.items
                                     .where((r) => r.isFrozen)
                                     .toList();
+                                final eligible = isQuiz
+                                    ? frozen
+                                          .where(
+                                            (r) => quizAllowedQuestionTypes
+                                                .contains(
+                                                  r.questionType.toUpperCase(),
+                                                ),
+                                          )
+                                          .toList()
+                                    : frozen;
+                                final excludedForQuiz =
+                                    frozen.length - eligible.length;
                                 return Column(
                                   children: [
-                                    if (frozen.isEmpty)
-                                      const ListTile(
+                                    if (eligible.isEmpty)
+                                      ListTile(
                                         dense: true,
                                         title: Text(
-                                          'No frozen revisions available (drafts cannot be attached)',
-                                          style: TextStyle(
+                                          excludedForQuiz > 0
+                                              ? context.tr(
+                                                  'No eligible frozen revisions (module quizzes support Single choice and True / False only)',
+                                                )
+                                              : context.tr(
+                                                  'No frozen revisions available (drafts cannot be attached)',
+                                                ),
+                                          style: const TextStyle(
                                             fontStyle: FontStyle.italic,
                                           ),
                                         ),
                                       )
-                                    else
-                                      ...frozen.map((rev) {
+                                    else ...[
+                                      ...eligible.map((rev) {
                                         return ListTile(
                                           dense: true,
                                           leading: const Icon(
@@ -752,13 +986,36 @@ class _RevisionPickerSheetState extends ConsumerState<_RevisionPickerSheet> {
                                           title: Text(
                                             'Revision ${rev.revisionNumber} (${rev.questionType})',
                                           ),
+                                          subtitle: Text(
+                                            context.tr(
+                                              questionTypeDisplayLabel(
+                                                rev.questionType,
+                                              ),
+                                            ),
+                                          ),
                                           trailing: const Icon(Icons.check),
                                           onTap: () {
-                                            widget.onRevisionSelected(rev.id);
+                                            widget.onRevisionSelected(rev);
                                             Navigator.of(context).pop();
                                           },
                                         );
                                       }),
+                                      if (excludedForQuiz > 0)
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: AppSpacing.md,
+                                            vertical: AppSpacing.xs,
+                                          ),
+                                          child: Text(
+                                            context.tr(
+                                              'Some frozen revisions use Final-only question types and are hidden for module quizzes.',
+                                            ),
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall,
+                                          ),
+                                        ),
+                                    ],
                                     if (revPage.hasMore || revPageNum > 1)
                                       Padding(
                                         padding: const EdgeInsets.symmetric(

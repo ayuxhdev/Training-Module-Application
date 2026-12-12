@@ -1128,6 +1128,8 @@ class AssessmentMutationController {
     int? maxAttempts,
     int? timeLimitMinutes,
     bool? isRequired,
+    bool? shuffleQuestions,
+    bool? shuffleOptions,
     CancelToken? cancelToken,
   }) async {
     final initialAuth = readAuth();
@@ -1149,6 +1151,8 @@ class AssessmentMutationController {
       maxAttempts: maxAttempts,
       timeLimitMinutes: timeLimitMinutes,
       isRequired: isRequired,
+      shuffleQuestions: shuffleQuestions,
+      shuffleOptions: shuffleOptions,
       cancelToken: cancelToken,
     );
     final currentAuth = readAuth();
@@ -1176,6 +1180,8 @@ class AssessmentMutationController {
     int? timeLimitMinutes,
     bool clearTimeLimit = false,
     bool? isRequired,
+    bool? shuffleQuestions,
+    bool? shuffleOptions,
     CancelToken? cancelToken,
   }) async {
     final initialAuth = readAuth();
@@ -1200,6 +1206,8 @@ class AssessmentMutationController {
       timeLimitMinutes: timeLimitMinutes,
       clearTimeLimit: clearTimeLimit,
       isRequired: isRequired,
+      shuffleQuestions: shuffleQuestions,
+      shuffleOptions: shuffleOptions,
       cancelToken: cancelToken,
     );
     final currentAuth = readAuth();
@@ -1237,6 +1245,8 @@ class AssessmentQuestionMutationController {
     required int questionRevisionId,
     required int position,
     double? points,
+    String? evaluationCriteria,
+    double? minimumPassingPoints,
     CancelToken? cancelToken,
   }) async {
     final initialAuth = readAuth();
@@ -1254,6 +1264,8 @@ class AssessmentQuestionMutationController {
       questionRevisionId: questionRevisionId,
       position: position,
       points: points,
+      evaluationCriteria: evaluationCriteria,
+      minimumPassingPoints: minimumPassingPoints,
       cancelToken: cancelToken,
     );
     final currentAuth = readAuth();
@@ -1275,6 +1287,9 @@ class AssessmentQuestionMutationController {
     int? questionRevisionId,
     int? position,
     double? points,
+    String? evaluationCriteria,
+    double? minimumPassingPoints,
+    bool clearMinimumPassingPoints = false,
     CancelToken? cancelToken,
   }) async {
     final initialAuth = readAuth();
@@ -1293,6 +1308,9 @@ class AssessmentQuestionMutationController {
       questionRevisionId: questionRevisionId,
       position: position,
       points: points,
+      evaluationCriteria: evaluationCriteria,
+      minimumPassingPoints: minimumPassingPoints,
+      clearMinimumPassingPoints: clearMinimumPassingPoints,
       cancelToken: cancelToken,
     );
     final currentAuth = readAuth();

@@ -1,13 +1,14 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/errors/api_error.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/presentation/components/custom_card.dart';
 import 'package:training_app/core/theme/app_spacing.dart';
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:training_app/features/management/domain/models/management_models.dart';
 import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
 
 class QuestionRevisionFormScreen extends ConsumerStatefulWidget {
@@ -154,10 +155,19 @@ class _QuestionRevisionFormScreenState
       ref.invalidate(managedQuestionRevisionsProvider);
 
       if (mounted) {
+        final written = isWrittenQuestionType(_questionType);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Revision ${revision.revisionNumber} created. You can now configure options.',
+              written
+                  ? context.tr(
+                      'Revision {number} created. Review and freeze when ready.',
+                      {'number': revision.revisionNumber},
+                    )
+                  : context.tr(
+                      'Revision {number} created. You can now configure options.',
+                      {'number': revision.revisionNumber},
+                    ),
             ),
           ),
         );
@@ -196,9 +206,9 @@ class _QuestionRevisionFormScreenState
 
     if (identity == null || !canCreateQuestionRevisions(identity)) {
       return Scaffold(
-        appBar: AppBar(title: const Text('New revision')),
+        appBar: AppBar(title: const LocalizedText('New revision')),
         body: const Center(
-          child: Text(
+          child: LocalizedText(
             'You do not have permission to create question revisions.',
           ),
         ),
@@ -215,7 +225,7 @@ class _QuestionRevisionFormScreenState
         }
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('New revision')),
+        appBar: AppBar(title: const LocalizedText('New revision')),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Form(
@@ -257,7 +267,7 @@ class _QuestionRevisionFormScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      LocalizedText(
                         'Revision settings',
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.bold),
@@ -266,27 +276,35 @@ class _QuestionRevisionFormScreenState
 
                       // Question Type
                       DropdownButtonFormField<String>(
+                        isExpanded: true,
                         initialValue: _questionType,
                         decoration: InputDecoration(
-                          labelText: 'Question type *',
+                          labelText: context.tr('Question type *'),
                           errorText: _fieldErrors['question_type'],
                         ),
-                        items: const [
-                          DropdownMenuItem(
-                            value: 'SINGLE_CHOICE',
-                            child: Text('Single choice (Multiple choice)'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'TRUE_FALSE',
-                            child: Text('True / False'),
-                          ),
-                        ],
+                        items: allQuestionTypes
+                            .map(
+                              (type) => DropdownMenuItem(
+                                value: type,
+                                child: Text(
+                                  context.tr(questionTypeDisplayLabel(type)),
+                                ),
+                              ),
+                            )
+                            .toList(),
                         onChanged: (val) {
                           if (val == null) return;
                           setState(() {
                             _questionType = val;
                           });
                         },
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        context.tr(questionTypeDescription(_questionType)),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.md),
 
@@ -295,14 +313,14 @@ class _QuestionRevisionFormScreenState
                         controller: _promptController,
                         maxLines: 4,
                         decoration: InputDecoration(
-                          labelText: 'Question prompt *',
-                          hintText: 'Enter the question text...',
+                          labelText: context.tr('Question prompt *'),
+                          hintText: context.tr('Enter the question text...'),
                           errorText: _fieldErrors['prompt'],
                         ),
                         validator: (value) {
                           final v = value?.trim() ?? '';
                           if (v.isEmpty) {
-                            return 'Question prompt is required.';
+                            return context.tr('Question prompt is required.');
                           }
                           return null;
                         },
@@ -314,8 +332,10 @@ class _QuestionRevisionFormScreenState
                         controller: _explanationController,
                         maxLines: 3,
                         decoration: InputDecoration(
-                          labelText: 'Explanation (optional)',
-                          hintText: 'Explanation shown after assessment completion...',
+                          labelText: context.tr('Explanation (optional)'),
+                          hintText: context.tr(
+                            'Explanation shown after assessment completion...',
+                          ),
                           errorText: _fieldErrors['explanation'],
                         ),
                       ),
@@ -335,7 +355,11 @@ class _QuestionRevisionFormScreenState
                           ),
                         )
                       : const Icon(Icons.arrow_forward),
-                  label: const Text('Create revision and configure options'),
+                  label: Text(
+                    isWrittenQuestionType(_questionType)
+                        ? context.tr('Create written revision')
+                        : context.tr('Create revision and configure options'),
+                  ),
                 ),
               ],
             ),

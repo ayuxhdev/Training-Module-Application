@@ -43,6 +43,9 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
   late TextEditingController _maxAttemptsController;
   late TextEditingController _timeLimitMinutesController;
   late bool _isRequired;
+  late bool _shuffleQuestions;
+  late bool _shuffleOptions;
+  String _lastQuizPassPercentage = '80.00';
 
   bool _isSubmitting = false;
   CancelToken? _activeRequest;
@@ -58,6 +61,8 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
   int? _initialMaxAttempts;
   int? _initialTimeLimit;
   bool? _initialIsRequired;
+  bool? _initialShuffleQuestions;
+  bool? _initialShuffleOptions;
 
   late String _account;
 
@@ -79,7 +84,9 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
           currentPass != '80.00' ||
           (currentAttempts != null && currentAttempts != 3) ||
           currentTime != null ||
-          !_isRequired;
+          !_isRequired ||
+          _shuffleQuestions ||
+          _shuffleOptions;
     }
 
     return _kind != _initialKind ||
@@ -89,7 +96,9 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
         currentPass != (_initialPassPercentage ?? '80.00') ||
         currentAttempts != _initialMaxAttempts ||
         currentTime != _initialTimeLimit ||
-        _isRequired != _initialIsRequired;
+        _isRequired != _initialIsRequired ||
+        _shuffleQuestions != (_initialShuffleQuestions ?? false) ||
+        _shuffleOptions != (_initialShuffleOptions ?? false);
   }
 
   @override
@@ -105,6 +114,8 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
     _maxAttemptsController = TextEditingController(text: '3');
     _timeLimitMinutesController = TextEditingController();
     _isRequired = true;
+    _shuffleQuestions = false;
+    _shuffleOptions = false;
 
     final initial = widget.initialAssessment;
     if (initial != null) {
@@ -116,23 +127,41 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
 
   void _populateFromAssessment(ManagedAssessment assessment) {
     _kind = assessment.kind.toUpperCase();
+    final effectivePass = _kind == 'FINAL'
+        ? '100.00'
+        : assessment.passPercentage;
+    final effectiveShuffleQ = _kind == 'FINAL'
+        ? true
+        : assessment.shuffleQuestions;
+    final effectiveShuffleO = _kind == 'FINAL'
+        ? true
+        : assessment.shuffleOptions;
+
     _initialKind = _kind;
     _initialTitle = assessment.title;
     _initialModuleId = assessment.moduleId;
     _initialSequence = assessment.sequence;
-    _initialPassPercentage = assessment.passPercentage;
+    _initialPassPercentage = effectivePass;
     _initialMaxAttempts = assessment.maxAttempts;
     _initialTimeLimit = assessment.timeLimitMinutes;
-    _initialIsRequired = assessment.isRequired;
+    _initialIsRequired = _kind == 'FINAL' ? true : assessment.isRequired;
+    _initialShuffleQuestions = effectiveShuffleQ;
+    _initialShuffleOptions = effectiveShuffleO;
+
+    if (_kind == 'QUIZ') {
+      _lastQuizPassPercentage = effectivePass;
+    }
 
     _titleController.text = assessment.title;
     _selectedModuleId = assessment.moduleId;
     _sequenceController.text = assessment.sequence.toString();
-    _passPercentageController.text = assessment.passPercentage;
+    _passPercentageController.text = effectivePass;
     _maxAttemptsController.text = assessment.maxAttempts.toString();
     _timeLimitMinutesController.text =
         assessment.timeLimitMinutes?.toString() ?? '';
-    _isRequired = assessment.isRequired;
+    _isRequired = _kind == 'FINAL' ? true : assessment.isRequired;
+    _shuffleQuestions = effectiveShuffleQ;
+    _shuffleOptions = effectiveShuffleO;
     _initialLoaded = true;
   }
 
@@ -234,16 +263,18 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
     final cancelToken = CancelToken();
     _activeRequest = cancelToken;
 
+    final isFinal = _kind == 'FINAL';
     final title = _titleController.text.trim();
-    final sequence = _kind == 'FINAL'
-        ? 1
-        : int.parse(_sequenceController.text.trim());
-    final passPercentage =
-        double.tryParse(_passPercentageController.text.trim()) ?? 80.00;
+    final sequence = isFinal ? 1 : int.parse(_sequenceController.text.trim());
+    final passPercentage = isFinal
+        ? 100.00
+        : (double.tryParse(_passPercentageController.text.trim()) ?? 80.00);
     final maxAttempts = int.tryParse(_maxAttemptsController.text.trim()) ?? 3;
     final timeLimitStr = _timeLimitMinutesController.text.trim();
     final timeLimit = timeLimitStr.isEmpty ? null : int.tryParse(timeLimitStr);
-    final isRequired = _kind == 'FINAL' ? true : _isRequired;
+    final isRequired = isFinal ? true : _isRequired;
+    final shuffleQuestions = isFinal ? true : _shuffleQuestions;
+    final shuffleOptions = isFinal ? true : _shuffleOptions;
 
     try {
       if (_isEditing) {
@@ -254,14 +285,16 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
               assessmentId: widget.assessmentId!,
               kind: _kind,
               title: title,
-              moduleId: _kind == 'FINAL' ? null : _selectedModuleId,
-              clearModuleId: _kind == 'FINAL',
+              moduleId: isFinal ? null : _selectedModuleId,
+              clearModuleId: isFinal,
               sequence: sequence,
               passPercentage: passPercentage,
               maxAttempts: maxAttempts,
               timeLimitMinutes: timeLimit,
               clearTimeLimit: timeLimit == null,
               isRequired: isRequired,
+              shuffleQuestions: shuffleQuestions,
+              shuffleOptions: shuffleOptions,
               cancelToken: cancelToken,
             );
         ref.invalidate(
@@ -277,12 +310,14 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
               versionId: widget.versionId,
               kind: _kind,
               title: title,
-              moduleId: _kind == 'FINAL' ? null : _selectedModuleId,
+              moduleId: isFinal ? null : _selectedModuleId,
               sequence: sequence,
               passPercentage: passPercentage,
               maxAttempts: maxAttempts,
               timeLimitMinutes: timeLimit,
               isRequired: isRequired,
+              shuffleQuestions: shuffleQuestions,
+              shuffleOptions: shuffleOptions,
               cancelToken: cancelToken,
             );
       }
@@ -467,49 +502,117 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
 
                       // Kind
                       DropdownButtonFormField<String>(
+                        isExpanded: true,
                         initialValue: _kind,
                         decoration: InputDecoration(
-                          labelText: 'Assessment type *',
+                          labelText: context.tr('Assessment type *'),
                           errorText: _fieldErrors['kind'],
                         ),
-                        items: const [
+                        items: [
                           DropdownMenuItem(
                             value: 'QUIZ',
-                            child: Text('Module quiz (QUIZ)'),
+                            child: Text(context.tr('Module quiz (QUIZ)')),
                           ),
                           DropdownMenuItem(
                             value: 'FINAL',
-                            child: Text('Final assessment (FINAL)'),
+                            child: Text(context.tr('Final assessment (FINAL)')),
                           ),
                         ],
                         onChanged: (value) {
-                          if (value == null) return;
+                          if (value == null || value == _kind) return;
                           setState(() {
-                            _kind = value;
-                            if (_kind == 'FINAL') {
+                            if (value == 'FINAL') {
+                              final prevPass = _passPercentageController.text
+                                  .trim();
+                              if (prevPass.isNotEmpty) {
+                                _lastQuizPassPercentage = prevPass;
+                              }
+                              _kind = 'FINAL';
                               _selectedModuleId = null;
                               _sequenceController.text = '1';
+                              _passPercentageController.text = '100.00';
                               _isRequired = true;
+                              _shuffleQuestions = true;
+                              _shuffleOptions = true;
+                              final curAttempts = int.tryParse(
+                                _maxAttemptsController.text.trim(),
+                              );
+                              if (curAttempts == null ||
+                                  curAttempts < 1 ||
+                                  curAttempts > 3) {
+                                _maxAttemptsController.text = '3';
+                              }
+                            } else {
+                              _kind = 'QUIZ';
+                              _passPercentageController.text =
+                                  _lastQuizPassPercentage;
+                              if (_initialLoaded && _isEditing) {
+                                _shuffleQuestions =
+                                    _initialShuffleQuestions ?? false;
+                                _shuffleOptions =
+                                    _initialShuffleOptions ?? false;
+                              } else {
+                                _shuffleQuestions = false;
+                                _shuffleOptions = false;
+                              }
                             }
                           });
                         },
                       ),
                       const SizedBox(height: AppSpacing.md),
 
+                      if (_kind == 'FINAL') ...[
+                        Container(
+                          key: const ValueKey('final-rules-banner'),
+                          padding: const EdgeInsets.all(AppSpacing.sm),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .primaryContainer
+                                .withAlpha(90),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.rule_folder_outlined,
+                                size: 20,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: Text(
+                                  context.tr(
+                                    'Final exam rules: 100% pass requirement on objective questions, maximum 3 attempts, and required question/option shuffling. Descriptive questions use per-question evaluation criteria; behavioral questions are non-scoring.',
+                                  ),
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
+
                       // Title
                       TextFormField(
                         controller: _titleController,
                         maxLength: 200,
                         decoration: InputDecoration(
-                          labelText: 'Title *',
-                          hintText: 'e.g. Module 1 Knowledge Check',
+                          labelText: context.tr('Title *'),
+                          hintText: context.tr('e.g. Module 1 Knowledge Check'),
                           errorText: _fieldErrors['title'],
                         ),
                         validator: (value) {
                           final v = value?.trim() ?? '';
-                          if (v.isEmpty) return 'Title is required.';
+                          if (v.isEmpty) {
+                            return context.tr('Title is required.');
+                          }
                           if (v.length > 200) {
-                            return 'Title cannot exceed 200 characters.';
+                            return context.tr(
+                              'Title cannot exceed 200 characters.',
+                            );
                           }
                           return null;
                         },
@@ -521,7 +624,7 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
                         DropdownButtonFormField<int>(
                           initialValue: _selectedModuleId,
                           decoration: InputDecoration(
-                            labelText: 'Module *',
+                            labelText: context.tr('Module *'),
                             errorText:
                                 _fieldErrors['module_id'] ??
                                 _fieldErrors['module'],
@@ -541,7 +644,7 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
                           },
                           validator: (val) {
                             if (_kind == 'QUIZ' && val == null) {
-                              return 'Please select a module.';
+                              return context.tr('Please select a module.');
                             }
                             return null;
                           },
@@ -551,7 +654,7 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
                           controller: _sequenceController,
                           keyboardType: TextInputType.number,
                           decoration: InputDecoration(
-                            labelText: 'Sequence *',
+                            labelText: context.tr('Sequence *'),
                             hintText: 'e.g. 1',
                             errorText: _fieldErrors['sequence'],
                           ),
@@ -559,7 +662,9 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
                             if (_kind == 'FINAL') return null;
                             final v = int.tryParse(value?.trim() ?? '');
                             if (v == null || v < 1) {
-                              return 'Sequence must be an integer >= 1.';
+                              return context.tr(
+                                'Sequence must be an integer >= 1.',
+                              );
                             }
                             return null;
                           },
@@ -570,18 +675,30 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
                       // Pass Percentage
                       TextFormField(
                         controller: _passPercentageController,
+                        enabled: _kind != 'FINAL',
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
                         decoration: InputDecoration(
-                          labelText: 'Pass percentage (0 - 100) *',
-                          hintText: 'e.g. 80.00',
+                          labelText: _kind == 'FINAL'
+                              ? context.tr('Objective pass percentage (100%)')
+                              : context.tr('Pass percentage (0 - 100) *'),
+                          hintText: _kind == 'FINAL' ? null : 'e.g. 80.00',
+                          helperText: _kind == 'FINAL'
+                              ? context.tr(
+                                  'Server-enforced at 100.00% for all objective questions in a final exam.',
+                                )
+                              : null,
+                          helperMaxLines: 2,
                           errorText: _fieldErrors['pass_percentage'],
                         ),
                         validator: (value) {
+                          if (_kind == 'FINAL') return null;
                           final v = double.tryParse(value?.trim() ?? '');
                           if (v == null || v < 0 || v > 100) {
-                            return 'Enter a valid percentage between 0 and 100.';
+                            return context.tr(
+                              'Enter a valid percentage between 0 and 100.',
+                            );
                           }
                           return null;
                         },
@@ -593,14 +710,26 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
                         controller: _maxAttemptsController,
                         keyboardType: TextInputType.number,
                         decoration: InputDecoration(
-                          labelText: 'Max attempts *',
+                          labelText: _kind == 'FINAL'
+                              ? context.tr('Max attempts (1 - 3) *')
+                              : context.tr('Max attempts *'),
                           hintText: 'e.g. 3',
+                          helperText: _kind == 'FINAL'
+                              ? context.tr(
+                                  'Final examinations allow between 1 and 3 attempts.',
+                                )
+                              : null,
                           errorText: _fieldErrors['max_attempts'],
                         ),
                         validator: (value) {
                           final v = int.tryParse(value?.trim() ?? '');
                           if (v == null || v < 1) {
-                            return 'Max attempts must be >= 1.';
+                            return context.tr('Max attempts must be >= 1.');
+                          }
+                          if (_kind == 'FINAL' && v > 3) {
+                            return context.tr(
+                              'Final examinations allow at most 3 attempts.',
+                            );
                           }
                           return null;
                         },
@@ -612,8 +741,16 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
                         controller: _timeLimitMinutesController,
                         keyboardType: TextInputType.number,
                         decoration: InputDecoration(
-                          labelText: 'Time limit in minutes (optional)',
-                          hintText: 'Leave empty for no limit',
+                          labelText: context.tr(
+                            'Time limit in minutes (optional)',
+                          ),
+                          hintText: context.tr('Leave empty for no limit'),
+                          helperText: _kind == 'FINAL'
+                              ? context.tr(
+                                  'Optional while drafting; required before publishing the course.',
+                                )
+                              : null,
+                          helperMaxLines: 2,
                           errorText: _fieldErrors['time_limit_minutes'],
                         ),
                         validator: (value) {
@@ -621,7 +758,9 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
                           if (str.isEmpty) return null;
                           final v = int.tryParse(str);
                           if (v == null || v < 1) {
-                            return 'Time limit must be >= 1 minute.';
+                            return context.tr(
+                              'Time limit must be >= 1 minute.',
+                            );
                           }
                           return null;
                         },
@@ -631,11 +770,15 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
                       // Is Required
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Required to pass training'),
+                        title: Text(context.tr('Required to pass training')),
                         subtitle: Text(
                           _kind == 'FINAL'
-                              ? 'Final assessments are always required.'
-                              : 'Must be completed to satisfy module requirements.',
+                              ? context.tr(
+                                  'Final assessments are always required.',
+                                )
+                              : context.tr(
+                                  'Must be completed to satisfy module requirements.',
+                                ),
                         ),
                         value: _kind == 'FINAL' ? true : _isRequired,
                         onChanged: _kind == 'FINAL'
@@ -643,6 +786,46 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
                             : (val) {
                                 setState(() {
                                   _isRequired = val;
+                                });
+                              },
+                      ),
+                      SwitchListTile(
+                        key: const ValueKey('shuffle-questions-switch'),
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(context.tr('Shuffle question order')),
+                        subtitle: Text(
+                          _kind == 'FINAL'
+                              ? context.tr('Required for final examinations.')
+                              : context.tr(
+                                  'Randomize question order for each attempt.',
+                                ),
+                        ),
+                        value: _kind == 'FINAL' ? true : _shuffleQuestions,
+                        onChanged: _kind == 'FINAL'
+                            ? null
+                            : (val) {
+                                setState(() {
+                                  _shuffleQuestions = val;
+                                });
+                              },
+                      ),
+                      SwitchListTile(
+                        key: const ValueKey('shuffle-options-switch'),
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(context.tr('Shuffle answer options')),
+                        subtitle: Text(
+                          _kind == 'FINAL'
+                              ? context.tr('Required for final examinations.')
+                              : context.tr(
+                                  'Randomize option order on objective questions.',
+                                ),
+                        ),
+                        value: _kind == 'FINAL' ? true : _shuffleOptions,
+                        onChanged: _kind == 'FINAL'
+                            ? null
+                            : (val) {
+                                setState(() {
+                                  _shuffleOptions = val;
                                 });
                               },
                       ),

@@ -1461,4 +1461,239 @@ void main() {
       );
     });
   });
+
+  group('F16.4 assessment and question authoring contracts', () {
+    test(
+      'createAssessment and updateAssessment send and parse shuffle fields',
+      () async {
+        when(
+          () => dio.post(
+            '/management/versions/20/assessments/',
+            data: any(named: 'data'),
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            requestOptions: RequestOptions(
+              path: '/management/versions/20/assessments/',
+            ),
+            statusCode: 201,
+            data: {
+              'id': 9,
+              'training_version_id': 20,
+              'module_id': null,
+              'kind': 'FINAL',
+              'title': 'Annual Exam',
+              'sequence': 1,
+              'pass_percentage': '100.00',
+              'max_attempts': 3,
+              'time_limit_minutes': 45,
+              'is_required': true,
+              'shuffle_questions': true,
+              'shuffle_options': true,
+            },
+          ),
+        );
+
+        final created = await repository.createAssessment(
+          20,
+          kind: 'FINAL',
+          title: 'Annual Exam',
+          passPercentage: 100.0,
+          maxAttempts: 3,
+          timeLimitMinutes: 45,
+          isRequired: true,
+          shuffleQuestions: true,
+          shuffleOptions: true,
+        );
+
+        expect(created.passPercentage, '100.00');
+        expect(created.shuffleQuestions, isTrue);
+        expect(created.shuffleOptions, isTrue);
+        verify(
+          () => dio.post(
+            '/management/versions/20/assessments/',
+            data: {
+              'kind': 'FINAL',
+              'title': 'Annual Exam',
+              'pass_percentage': '100.00',
+              'max_attempts': 3,
+              'time_limit_minutes': 45,
+              'is_required': true,
+              'shuffle_questions': true,
+              'shuffle_options': true,
+            },
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).called(1);
+      },
+    );
+
+    test('createAssessmentQuestion and updateAssessmentQuestion serialize and parse descriptive fields', () async {
+      when(
+        () => dio.post(
+          '/management/versions/20/assessments/9/questions/',
+          data: any(named: 'data'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => Response(
+          requestOptions: RequestOptions(
+            path: '/management/versions/20/assessments/9/questions/',
+          ),
+          statusCode: 201,
+          data: {
+            'id': 31,
+            'assessment_id': 9,
+            'question_revision_id': 701,
+            'position': 2,
+            'points': '5.00',
+            'evaluation_criteria': 'Cover containment and PPE steps',
+            'minimum_passing_points': '3.50',
+          },
+        ),
+      );
+      when(
+        () => dio.patch(
+          '/management/versions/20/assessments/9/questions/31/',
+          data: any(named: 'data'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => Response(
+          requestOptions: RequestOptions(
+            path: '/management/versions/20/assessments/9/questions/31/',
+          ),
+          statusCode: 200,
+          data: {
+            'id': 31,
+            'assessment_id': 9,
+            'question_revision_id': 701,
+            'position': 2,
+            'points': '5.00',
+            'evaluation_criteria': '',
+            'minimum_passing_points': null,
+          },
+        ),
+      );
+
+      final created = await repository.createAssessmentQuestion(
+        20,
+        9,
+        questionRevisionId: 701,
+        position: 2,
+        points: 5.0,
+        evaluationCriteria: 'Cover containment and PPE steps',
+        minimumPassingPoints: 3.5,
+      );
+      expect(created.evaluationCriteria, 'Cover containment and PPE steps');
+      expect(created.minimumPassingPoints, '3.50');
+
+      final updated = await repository.updateAssessmentQuestion(
+        20,
+        9,
+        31,
+        evaluationCriteria: '',
+        clearMinimumPassingPoints: true,
+      );
+      expect(updated.evaluationCriteria, '');
+      expect(updated.minimumPassingPoints, isNull);
+      verify(
+        () => dio.patch(
+          '/management/versions/20/assessments/9/questions/31/',
+          data: {'evaluation_criteria': '', 'minimum_passing_points': null},
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).called(1);
+    });
+
+    test('createQuestionRevision and updateQuestionRevision handle MULTIPLE_CHOICE and written types', () async {
+      when(
+        () => dio.post(
+          '/management/questions/5/revisions/',
+          data: any(named: 'data'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => Response(
+          requestOptions: RequestOptions(
+            path: '/management/questions/5/revisions/',
+          ),
+          statusCode: 201,
+          data: {
+            'id': 80,
+            'question_id': 5,
+            'revision_number': 2,
+            'question_type': 'BEHAVIORAL',
+            'status': 'DRAFT',
+            'frozen_at': null,
+          },
+        ),
+      );
+      when(
+        () => dio.patch(
+          '/management/questions/5/revisions/81/',
+          data: any(named: 'data'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => Response(
+          requestOptions: RequestOptions(
+            path: '/management/questions/5/revisions/81/',
+          ),
+          statusCode: 200,
+          data: {
+            'id': 81,
+            'question_id': 5,
+            'revision_number': 3,
+            'question_type': 'MULTIPLE_CHOICE',
+            'prompt': 'Pick two safe actions',
+            'explanation': '',
+            'status': 'DRAFT',
+            'frozen_at': null,
+            'options': [
+              {
+                'id': 1,
+                'text': 'Wear gloves',
+                'position': 1,
+                'is_correct': true,
+              },
+              {
+                'id': 2,
+                'text': 'Wear goggles',
+                'position': 2,
+                'is_correct': true,
+              },
+              {
+                'id': 3,
+                'text': 'Ignore spill',
+                'position': 3,
+                'is_correct': false,
+              },
+            ],
+          },
+        ),
+      );
+
+      final summary = await repository.createQuestionRevision(
+        5,
+        questionType: 'BEHAVIORAL',
+        prompt: 'Reflect on a near miss.',
+      );
+      expect(summary.questionType, 'BEHAVIORAL');
+
+      final detail = await repository.updateQuestionRevision(
+        5,
+        81,
+        questionType: 'MULTIPLE_CHOICE',
+        options: [
+          {'text': 'Wear gloves', 'position': 1, 'is_correct': true},
+          {'text': 'Wear goggles', 'position': 2, 'is_correct': true},
+          {'text': 'Ignore spill', 'position': 3, 'is_correct': false},
+        ],
+      );
+      expect(detail.questionType, 'MULTIPLE_CHOICE');
+      expect(detail.options.where((o) => o.isCorrect).length, 2);
+    });
+  });
 }
