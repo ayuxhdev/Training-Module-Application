@@ -17,7 +17,7 @@
   <header class="page-header">
     <div class="page-header-main">
       <h1>{{ workspace_title }}</h1>
-      <p class="muted">{{ version_title }} · Version {{ assignment.training_version.version_number }}</p>
+      <p class="muted">{{ version_title }}{% if not can_learn %} · {% translate "Version" %} {{ assignment.training_version.version_number }}{% endif %}</p>
     </div>
     <div aria-label="{% translate 'Assignment status' %}">
       <span class="status-badge status-{{ assignment.status|lower }}">{{ assignment.get_status_display }}</span>
@@ -60,7 +60,7 @@
         <section aria-labelledby="assignment-training-heading">
           <h3 id="assignment-training-heading">{% translate "Assigned training" %}</h3>
           <p><strong>{{ workspace_title }}</strong></p>
-          <p>{{ version_title }} · Version {{ assignment.training_version.version_number }}</p>
+          <p>{{ version_title }}{% if not can_learn %} · {% translate "Version" %} {{ assignment.training_version.version_number }}{% endif %}</p>
           {% if assignment.training_version.uses_physical_delivery %}
             <p>Delivery: {{ assignment.training_version.get_delivery_type_display }}</p>
           {% endif %}

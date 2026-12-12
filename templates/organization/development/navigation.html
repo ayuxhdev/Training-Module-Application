@@ -1,8 +1,8 @@
 {% load i18n %}
 <nav class="record-actions" aria-label="{% translate 'Employee development' %}">
-  <a class="btn btn-secondary" href="{% url 'development:plan-list' %}">{% translate "Development plans" %}</a>
-  <a class="btn btn-secondary" href="{% url 'development:request-list' %}">{% translate "Training requests" %}</a>
-  <a class="btn btn-secondary" href="{% url 'development:path-list' %}">{% translate "Learning paths" %}</a>
+  {% if shell_has_active_employee or perms.organization.view_company_development or perms.organization.manage_development_plans or perms.organization.review_development_plans %}<a class="btn btn-secondary" href="{% url 'development:plan-list' %}">{% translate "Development plans" %}</a>{% endif %}
+  {% if shell_has_active_employee or perms.organization.view_company_development or perms.organization.nominate_training or perms.organization.review_training_requests %}<a class="btn btn-secondary" href="{% url 'development:request-list' %}">{% translate "Training requests" %}</a>{% endif %}
+  {% if shell_has_active_employee or perms.organization.configure_learning_paths or perms.organization.enroll_learning_paths %}<a class="btn btn-secondary" href="{% url 'development:path-list' %}">{% translate "Learning paths" %}</a>{% endif %}
   {% if perms.organization.view_competency_development %}<a class="btn btn-secondary" href="{% url 'competency:matrix' %}">{% translate "Competency matrix" %}</a>{% endif %}
   {% if perms.organization.view_competency_development %}<a class="btn btn-secondary" href="{% url 'competency:observations' %}">{% translate "Training evaluations" %}</a>{% endif %}
   {% if perms.organization.manage_development_followups or perms.organization.review_development_followups %}<a class="btn btn-secondary" href="{% url 'competency:followups' %}">{% translate "Development follow-ups" %}</a>{% endif %}

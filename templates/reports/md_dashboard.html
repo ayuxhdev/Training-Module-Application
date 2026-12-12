@@ -16,6 +16,8 @@
     <strong>{% translate "Reporting scope:" %}</strong> {% translate "company-wide aggregate summaries only." %}
   </p>
 
+  {% include "reports/components/personal_learning_summary.html" %}
+
   <nav class="dashboard-quick-actions" aria-label="{% translate 'Executive quick actions' %}">
     <a class="btn btn-secondary" href="{% url 'reports:department-summary' %}{% if period_query %}?{{ period_query }}{% endif %}">{% translate "Department summary" %}</a>
     {% if can_export_summary %}

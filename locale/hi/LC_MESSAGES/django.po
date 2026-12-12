@@ -1,6 +1,166 @@
 msgid ""
 msgstr "Project-Id-Version: Garden's Need Training\nLanguage: hi\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n > 1);\n"
 
+# F16.2 website navigation, personal learning and assignment guidance.
+msgid "Home and Learning"
+msgstr "मुख्य पृष्ठ और सीखना"
+
+msgid "People and Organization"
+msgstr "कर्मचारी और संगठन"
+
+msgid "Training and Delivery"
+msgstr "प्रशिक्षण और संचालन"
+
+msgid "Performance configuration"
+msgstr "प्रदर्शन विन्यास"
+
+msgid "My learning"
+msgstr "मेरा अध्ययन"
+
+msgid "A private summary of your own training."
+msgstr "केवल आपके प्रशिक्षण का निजी सारांश।"
+
+msgid "Next due:"
+msgstr "अगली अंतिम तिथि:"
+
+msgid "View my training"
+msgstr "मेरा प्रशिक्षण देखें"
+
+msgid "My assignments"
+msgstr "मेरे प्रशिक्षण कार्य"
+
+msgid "Training assignments"
+msgstr "प्रशिक्षण कार्य"
+
+msgid "Assign to one employee"
+msgstr "एक कर्मचारी को प्रशिक्षण सौंपें"
+
+msgid "Assign training to one employee"
+msgstr "एक कर्मचारी को प्रशिक्षण सौंपें"
+
+msgid "Assignment management"
+msgstr "प्रशिक्षण कार्य प्रबंधन"
+
+msgid "Assignment register"
+msgstr "प्रशिक्षण कार्य सूची"
+
+msgid "Assignments are shown within your current access scope."
+msgstr "आपको केवल अपने अधिकृत दायरे के प्रशिक्षण कार्य दिखाई देते हैं।"
+
+msgid "Choose a published training version for the employee."
+msgstr "कर्मचारी के लिए प्रशिक्षण का प्रकाशित संस्करण चुनें।"
+
+msgid "Choose a published training version."
+msgstr "प्रशिक्षण का प्रकाशित संस्करण चुनें।"
+
+msgid "Choose an active employee in your authorized scope."
+msgstr "अपने अधिकृत दायरे में सक्रिय कर्मचारी चुनें।"
+
+msgid "Choose an employee with a valid job role."
+msgstr "मान्य कार्य भूमिका वाला कर्मचारी चुनें।"
+
+msgid "Choose published training from an active catalog entry."
+msgstr "सक्रिय प्रशिक्षण सूची से प्रकाशित प्रशिक्षण चुनें।"
+
+msgid "Create an individual assignment for an active employee."
+msgstr "सक्रिय कर्मचारी को व्यक्तिगत प्रशिक्षण सौंपें।"
+
+msgid "Details"
+msgstr "विवरण"
+
+msgid "Edit draft"
+msgstr "प्रारूप संपादित करें"
+
+msgid "Job-role requirements"
+msgstr "कार्य भूमिका की आवश्यकताएँ"
+
+msgid "No completion date"
+msgstr "पूर्ण होने की तिथि उपलब्ध नहीं है"
+
+msgid "No development plans match your current access and filters."
+msgstr "आपके वर्तमान अधिकृत दायरे और फ़िल्टर में कोई विकास योजना नहीं है।"
+
+msgid "No learning paths match your current access and filters."
+msgstr "आपके वर्तमान अधिकृत दायरे और फ़िल्टर में कोई अध्ययन पथ नहीं है।"
+
+msgid "No training requests match your current access and filters."
+msgstr "आपके वर्तमान अधिकृत दायरे और फ़िल्टर में कोई प्रशिक्षण अनुरोध नहीं है।"
+
+msgid "No training assignments have been created yet."
+msgstr "अभी तक कोई प्रशिक्षण कार्य नहीं बनाया गया है।"
+
+msgid "Only active employees in your authorized reporting scope can be assigned training."
+msgstr "केवल आपके अधिकृत रिपोर्टिंग दायरे के सक्रिय कर्मचारियों को प्रशिक्षण सौंपा जा सकता है।"
+
+msgid "Optional. The assignment is due by the end of the selected day."
+msgstr "वैकल्पिक। प्रशिक्षण कार्य चुने गए दिन के अंत तक पूरा करना है।"
+
+msgid "Please review the information below and correct the highlighted errors."
+msgstr "नीचे दी गई जानकारी जाँचें और चिह्नित त्रुटियाँ सुधारें।"
+
+msgid "Scroll horizontally to view all columns"
+msgstr "सभी स्तंभ देखने के लिए क्षैतिज रूप से स्क्रॉल करें"
+
+msgid "Select a published training version"
+msgstr "प्रकाशित प्रशिक्षण संस्करण चुनें"
+
+msgid "Select an employee"
+msgstr "कर्मचारी चुनें"
+
+msgid "Team training"
+msgstr "टीम का प्रशिक्षण"
+
+msgid "Team training assignments"
+msgstr "टीम के प्रशिक्षण कार्य"
+
+msgid "The assigning account must match the authenticated user."
+msgstr "प्रशिक्षण सौंपने वाला खाता प्रमाणित उपयोगकर्ता का होना चाहिए।"
+
+msgid "The due date cannot be in the past."
+msgstr "अंतिम तिथि बीती हुई नहीं हो सकती।"
+
+msgid "The latest published version is marked for each training. Older published versions remain available when authorized."
+msgstr "प्रत्येक प्रशिक्षण का नवीनतम प्रकाशित संस्करण चिह्नित है। अधिकृत होने पर पुराने प्रकाशित संस्करण भी उपलब्ध हैं।"
+
+msgid "There are no training assignments in your authorized team scope."
+msgstr "आपकी अधिकृत टीम के दायरे में कोई प्रशिक्षण कार्य नहीं है।"
+
+msgid "This assigns one published training version to one employee. An employee cannot receive the same version more than once."
+msgstr "इससे प्रशिक्षण का एक प्रकाशित संस्करण एक कर्मचारी को सौंपा जाता है। एक कर्मचारी को वही संस्करण दोबारा नहीं सौंपा जा सकता।"
+
+msgid "This employee already has an assignment for that training version."
+msgstr "इस कर्मचारी को प्रशिक्षण का यह संस्करण पहले ही सौंपा जा चुका है।"
+
+msgid "Training assigned to employees, with current status and deadlines."
+msgstr "कर्मचारियों को सौंपा गया प्रशिक्षण, वर्तमान स्थिति और अंतिम तिथियों सहित।"
+
+msgid "Training assigned within your authorized team scope."
+msgstr "आपकी अधिकृत टीम के दायरे में सौंपा गया प्रशिक्षण।"
+
+msgid "View %(title)s assignment for %(name)s"
+msgstr "%(name)s के लिए %(title)s प्रशिक्षण कार्य देखें"
+
+msgid "View %(title)s assignment"
+msgstr "%(title)s प्रशिक्षण कार्य देखें"
+
+msgid "You can no longer assign training to this employee. Reload the page and try again."
+msgstr "अब आप इस कर्मचारी को प्रशिक्षण नहीं सौंप सकते। पृष्ठ दोबारा लोड करके फिर प्रयास करें।"
+
+msgid "You do not have any training assignments yet."
+msgstr "आपको अभी कोई प्रशिक्षण कार्य नहीं सौंपा गया है।"
+
+msgid "Your assigned training, deadlines and completion dates."
+msgstr "आपको सौंपा गया प्रशिक्षण, अंतिम तिथियाँ और पूर्ण होने की तिथियाँ।"
+
+msgid "Your assignment permissions changed. Reload the page and try again."
+msgstr "प्रशिक्षण सौंपने की आपकी अनुमतियाँ बदल गई हैं। पृष्ठ दोबारा लोड करके फिर प्रयास करें।"
+
+msgid "Your training"
+msgstr "आपका प्रशिक्षण"
+
+msgid "Your training assignments"
+msgstr "आपके प्रशिक्षण कार्य"
+
 msgid "%(count)s attempt remaining."
 msgid_plural "%(count)s attempts remaining."
 msgstr[0] "%(count)s प्रयास शेष है।"

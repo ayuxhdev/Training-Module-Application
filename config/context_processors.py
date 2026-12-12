@@ -42,6 +42,8 @@ def shell_navigation(request):
             "shell_can_view_hr_dashboard": False,
             "shell_can_view_org_chart": False,
             "shell_is_employee_only": False,
+            "shell_has_active_employee": False,
+            "shell_can_view_personal_training": False,
         }
     role = dashboard_role(user)
     management_permissions = (
@@ -87,7 +89,13 @@ def shell_navigation(request):
             "shell_can_view_hr_dashboard": False,
             "shell_can_view_org_chart": False,
             "shell_is_employee_only": is_employee_only,
+            "shell_has_active_employee": has_active_employee,
+            "shell_can_view_personal_training": False,
         }
+    can_view_personal_training = has_active_employee and (
+        can_assign_company_training(user)
+        or user.groups.filter(name__in=["Manager", "Employee", "Trainer", "Supervisor"]).exists()
+    )
     return {
         "shell_role": role,
         "shell_dashboard_mode": dashboard_mode(user),
@@ -102,4 +110,6 @@ def shell_navigation(request):
         "shell_can_view_hr_dashboard": can_view_hr_dashboard(user),
         "shell_can_view_org_chart": can_view_organization_chart(user),
         "shell_is_employee_only": is_employee_only,
+        "shell_has_active_employee": has_active_employee,
+        "shell_can_view_personal_training": can_view_personal_training,
     }

@@ -1,12 +1,12 @@
 {% load i18n %}
-{% if perms.training.view_trainingversion and perms.training.change_trainingversion and item.draft_version_id %}
+{% if perms.training.view_training and perms.training.view_trainingversion and perms.training.change_trainingversion and item.draft_version_id %}
   <a class="btn btn-secondary" href="{% url 'training:builder-version' item.draft_version_id %}">{% translate "Continue Draft" %}</a>
-{% elif perms.training.view_trainingversion and perms.training.change_trainingversion and perms.training.add_trainingversion %}
+{% elif perms.training.view_training and perms.training.view_trainingversion and perms.training.change_trainingversion and perms.training.add_trainingversion %}
   <a class="btn btn-secondary" href="{% url 'training:builder-training' item.pk %}">{% translate "Edit Training" %}</a>
 {% elif perms.training.change_training %}
   <a class="btn btn-secondary" href="{% url 'training:training-update' item.pk %}" aria-label="{% blocktranslate with title=item.catalog_title %}Edit training: {{ title }}{% endblocktranslate %}">{% translate "Edit training details" %}</a>
 {% endif %}
-{% if perms.training.view_trainingversion and perms.training.change_trainingversion and item.published_version_id %}
+{% if perms.training.view_training and perms.training.view_trainingversion and perms.training.change_trainingversion and item.published_version_id %}
   <a class="btn btn-secondary" href="{% url 'training:builder-preview' item.published_version_id %}">{% translate "Preview Training" %}</a>
 {% endif %}
 {% if perms.training.view_trainingversion %}

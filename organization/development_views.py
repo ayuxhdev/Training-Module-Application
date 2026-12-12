@@ -54,13 +54,29 @@ def _id(fields, name):
 @login_required
 @require_safe
 def index(request):
-    return render(request, TEMPLATES + "index.html", {
-        "can_manage_plans": services.plan_subjects(request.user).exists(),
-        "can_submit_requests": services.request_subjects(request.user).exists(),
-        "can_configure_paths": request.user.has_perm(services.CONFIGURE),
-        "can_enroll_paths": services.enrollment_subjects(request.user).exists(),
-        "can_view_competencies": request.user.has_perms(("organization.view_competency_development",)),
-    })
+    if (
+        request.user.has_perm(services.MANAGE) or request.user.has_perm(services.REVIEW_PLAN)
+        or request.user.has_perm(services.COMPANY) or services.visible_plans(request.user).exists()
+    ):
+        return redirect("development:plan-list")
+    if (
+        services.request_subjects(request.user).exists() or request.user.has_perm(services.NOMINATE)
+        or request.user.has_perm(services.REVIEW_REQUEST) or services.visible_requests(request.user).exists()
+    ):
+        return redirect("development:request-list")
+    if (
+        request.user.has_perm(services.CONFIGURE) or request.user.has_perm(services.ENROLL)
+        or services.visible_paths(request.user).exists()
+    ):
+        return redirect("development:path-list")
+    if request.user.has_perms(("organization.view_competency_development",)):
+        return redirect("competency:matrix")
+    if (
+        request.user.has_perm("organization.manage_development_followups")
+        or request.user.has_perm("organization.review_development_followups")
+    ):
+        return redirect("competency:followups")
+    raise PermissionDenied
 
 
 @never_cache

@@ -6,6 +6,7 @@ from django.core.exceptions import NON_FIELD_ERRORS
 from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from accounts.lifecycle_authorization import share_locked_first
 
@@ -145,7 +146,8 @@ class TrainingAssignmentForm(forms.ModelForm):
     due_date = forms.DateField(
         required=False,
         widget=forms.DateInput(attrs={"type": "date"}),
-        help_text="Optional. Due at the end of the selected day.",
+        label=_("Due date"),
+        help_text=_("Optional. The assignment is due by the end of the selected day."),
     )
 
     class Meta:
@@ -157,15 +159,20 @@ class TrainingAssignmentForm(forms.ModelForm):
         self.user = user
         self.require_active_training = require_active_training
         self.fields["employee"].queryset = assignable_employees(user).select_related("department", "job_role")
+        self.fields["employee"].label = _("Employee")
+        self.fields["training_version"].label = _("Published training version")
+        self.fields["training_version"].help_text = _(
+            "The latest published version is marked for each training. Older published versions remain available when authorized."
+        )
         if not can_assign_company_training(user):
-            self.fields["employee"].help_text = "Only active employees in your reporting hierarchy can be assigned training."
-        self.fields["employee"].empty_label = "Select an employee"
+            self.fields["employee"].help_text = _("Only active employees in your authorized reporting scope can be assigned training.")
+        self.fields["employee"].empty_label = _("Select an employee")
         versions = TrainingVersion.objects.filter(
             status=TrainingVersion.Status.PUBLISHED,
         ).select_related("training")
         if require_active_training:
             versions = versions.filter(training__is_active=True)
-        self.fields["training_version"].empty_label = "Select a training version"
+        self.fields["training_version"].empty_label = _("Select a published training version")
         configure_latest_version_field(
             self.fields["training_version"],
             versions,
@@ -183,16 +190,16 @@ class TrainingAssignmentForm(forms.ModelForm):
         employee = cleaned.get("employee")
         version = cleaned.get("training_version")
         if employee and not assignable_employees(self.user).filter(pk=employee.pk).exists():
-            self.add_error("employee", "Choose an active employee you are authorized to assign training to.")
+            self.add_error("employee", _("Choose an active employee in your authorized scope."))
         if version and version.status != TrainingVersion.Status.PUBLISHED:
-            self.add_error("training_version", "Assignments require a published training version.")
+            self.add_error("training_version", _("Choose a published training version."))
         if employee and version and TrainingAssignment.objects.filter(employee=employee, training_version=version).exists():
-            raise forms.ValidationError("This employee already has an assignment for that training version.")
+            raise forms.ValidationError(_("This employee already has an assignment for that training version."))
         due_date = cleaned.get("due_date")
         if due_date:
             due_at = timezone.make_aware(datetime.combine(due_date, time.max))
             if due_at < timezone.now():
-                self.add_error("due_date", "The due date cannot be in the past.")
+                self.add_error("due_date", _("The due date cannot be in the past."))
         if employee:
             self.instance.department_at_assignment = employee.department
             self.instance.job_role_at_assignment = employee.job_role
@@ -200,7 +207,7 @@ class TrainingAssignmentForm(forms.ModelForm):
 
     def save(self, commit=True, *, assigned_by):
         if not self.user or assigned_by.pk != self.user.pk:
-            raise forms.ValidationError("The assigning account must match the authenticated user.")
+            raise forms.ValidationError(_("The assigning account must match the authenticated user."))
         assignment = super().save(commit=False)
         assignment.source = TrainingAssignment.Source.MANUAL
         assignment.assigned_by = assigned_by
@@ -223,19 +230,19 @@ class TrainingAssignmentForm(forms.ModelForm):
                 version = TrainingVersion.objects.select_for_update().get(pk=assignment.training_version_id)
                 lock_prerequisite_catalog(version.training_id, using=version._state.db)
                 if self.require_active_training and not Training.objects.filter(pk=version.training_id, is_active=True).exists():
-                    raise forms.ValidationError({"training_version": "Choose published training from an active catalog entry."})
+                    raise forms.ValidationError({"training_version": _("Choose published training from an active catalog entry.")})
                 # Batch assignment locks JobRole before User. Take the role FK
                 # lock in the same order, even if the batch has other employees.
                 job_role = share_locked_first(JobRole.objects.using(employee._state.db).filter(pk=employee.job_role_id))
                 if job_role is None:
-                    raise forms.ValidationError({"employee": "Choose an employee with a valid job role."})
+                    raise forms.ValidationError({"employee": _("Choose an employee with a valid job role.")})
                 actor = get_user_model().objects.select_for_update().filter(pk=self.user.pk).first()
                 if company_scope and not can_assign_company_training(actor):
                     # Switching to team scope now would require earlier hierarchy locks.
-                    raise forms.ValidationError("Your assignment permissions changed. Reload the page and try again.")
+                    raise forms.ValidationError(_("Your assignment permissions changed. Reload the page and try again."))
                 if not assignable_employees(actor).filter(pk=employee.pk).exists():
                     raise forms.ValidationError({
-                        "employee": "You can no longer assign training to this employee. Reload the page and try again.",
+                        "employee": _("You can no longer assign training to this employee. Reload the page and try again."),
                     })
                 assignment.employee = employee
                 assignment.assigned_by = actor

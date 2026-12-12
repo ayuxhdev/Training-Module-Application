@@ -1148,9 +1148,9 @@ class AssignmentViewTests(CurriculumTestCase):
         client = self.client_for(self.admin)
         manual = client.get("/assignments/new/")
         self.assertContains(manual, "Select an employee")
-        self.assertContains(manual, "Select a training version")
+        self.assertContains(manual, "Select a published training version")
         self.assertContains(manual, self.training.catalog_title)
-        self.assertContains(manual, "Due at the end of the selected day")
+        self.assertContains(manual, "The assignment is due by the end of the selected day.")
 
         requirement = RoleTrainingRequirement.objects.create(
             job_role=self.role, training_version=self.version,

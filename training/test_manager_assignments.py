@@ -414,7 +414,7 @@ class ManagerWebsiteAssignmentTests(CurriculumTestCase):
         self.assertEqual(set(form.fields["employee"].queryset), {self.direct, self.indirect})
         self.assertEqual(list(form.fields["training_version"].queryset), [self.version])
         self.assertNotContains(response, draft.title)
-        self.assertContains(response, "reporting hierarchy")
+        self.assertContains(response, "authorized reporting scope")
         self.assertContains(self.client.get("/assignments/"), 'href="/assignments/new/"')
         self.assert_no_writes()
 

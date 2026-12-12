@@ -17,7 +17,7 @@
         <td>{% if version.published_at %}<time datetime="{{ version.published_at|date:'Y-m-d' }}">{{ version.published_at|date:"Y-m-d" }}</time>{% else %}<span class="muted">Not published</span>{% endif %}</td>
         <td class="catalog-table-actions"><div class="record-actions">
           {% if perms.training.view_trainingversion %}<a class="btn btn-secondary" href="{% url 'training:version-detail' version.pk %}" aria-label="{% blocktranslate with version_number=version.version_number title=version.title %}Manage curriculum for version {{ version_number }}: {{ title }}{% endblocktranslate %}">{% translate "View version" %}</a>{% endif %}
-          {% if version.status == 'DRAFT' and perms.training.change_trainingversion %}<a class="btn btn-secondary" href="{% url 'training:version-update' version.pk %}" aria-label="{% blocktranslate with version_number=version.version_number title=version.title %}Edit details for version {{ version_number }}: {{ title }}{% endblocktranslate %}">{% translate "Edit draft" %}</a>{% endif %}
+          {% if version.status == 'DRAFT' and perms.training.change_trainingversion and not perms.training.view_training %}<a class="btn btn-secondary" href="{% url 'training:version-update' version.pk %}" aria-label="{% blocktranslate with version_number=version.version_number title=version.title %}Edit details for version {{ version_number }}: {{ title }}{% endblocktranslate %}">{% translate "Edit draft" %}</a>{% endif %}
           {% if version.status == 'DRAFT' and perms.training.view_training and perms.training.change_trainingversion %}<a class="btn btn-secondary" href="{% url 'training:builder-version' version.pk %}">{% translate "Continue Draft" %}</a>{% endif %}
         </div></td>
       </tr>

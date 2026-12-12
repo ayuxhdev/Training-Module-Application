@@ -1,0 +1,18 @@
+{% load i18n %}
+{% if personal_learning_summary %}
+  <section class="dashboard-section" aria-labelledby="personal-learning-heading">
+    <div class="management-section-copy">
+      <h2 id="personal-learning-heading">{% translate "My learning" %}</h2>
+      <p class="muted">{% translate "A private summary of your own training." %}</p>
+    </div>
+    <div class="dashboard-summary dashboard-summary--team">
+      {% include "components/kpi_card.html" with label="My assignments" value=personal_learning_summary.total %}
+      {% include "components/kpi_card.html" with label="Completed" value=personal_learning_summary.completed %}
+      {% include "components/kpi_card.html" with label="In progress" value=personal_learning_summary.in_progress %}
+    </div>
+    {% if personal_learning_summary.next_due %}
+      <p class="muted">{% translate "Next due:" %} <time datetime="{{ personal_learning_summary.next_due|date:'c' }}">{{ personal_learning_summary.next_due|date:"M j, Y" }}</time></p>
+    {% endif %}
+    {% if shell_can_view_personal_training %}<a class="btn btn-secondary" href="{% url 'training:assignment-list' %}?scope=mine">{% translate "View my training" %}</a>{% endif %}
+  </section>
+{% endif %}
