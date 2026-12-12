@@ -29,7 +29,7 @@ class MobileWorkflowCapabilityTests(SimpleTestCase):
 
     def test_unrelated_and_not_yet_supported_permissions_do_not_admit(self):
         for permission in ("auth.change_user", "organization.configure_learning_paths",
-                           "assessments.evaluate_company_exams", "training.manage_physical_sessions"):
+                           "assessments.evaluate_company_exams", "training.configure_practical_checklists"):
             with self.subTest(permission=permission):
                 self.assertFalse(can_use_mobile(self.actor({permission})))
 

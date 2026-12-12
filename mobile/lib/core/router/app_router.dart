@@ -8,6 +8,7 @@ import 'package:training_app/features/auth/presentation/screens/login_screen.dar
 import 'package:training_app/core/presentation/screens/app_shell.dart';
 import 'package:training_app/core/presentation/screens/workspace_screen.dart';
 import 'package:training_app/features/management/presentation/screens/exam_review_screen.dart';
+import 'package:training_app/features/management/presentation/screens/physical_sessions_screen.dart';
 import 'package:training_app/features/management/presentation/screens/management_dashboard_screen.dart';
 import 'package:training_app/features/management/presentation/screens/organization_screens.dart';
 import 'package:training_app/features/management/presentation/screens/organization_reference_form_screen.dart';
@@ -60,6 +61,16 @@ import 'package:training_app/features/certificates/presentation/screens/certific
 import 'package:training_app/features/notifications/presentation/screens/notification_center_screen.dart';
 
 bool _canAccessWorkspacePath(String path, AuthenticatedIdentity identity) {
+  if (path == '/workspace/physical-sessions/new' ||
+      RegExp(r'^/workspace/physical-sessions/[1-9][0-9]*/edit$')
+          .hasMatch(path)) {
+    return canViewPhysicalSessions(identity) &&
+        canSchedulePhysicalSessions(identity);
+  }
+  if (path == '/workspace/physical-sessions' ||
+      RegExp(r'^/workspace/physical-sessions/[1-9][0-9]*$').hasMatch(path)) {
+    return canViewPhysicalSessions(identity);
+  }
   if (path == '/workspace/exam-reviews' ||
       RegExp(r'^/workspace/exam-reviews/[1-9][0-9]*$').hasMatch(path)) {
     return canReviewExaminations(identity);
@@ -368,6 +379,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/workspace',
             builder: (context, state) => const WorkspaceScreen(),
+          ),
+          GoRoute(
+            path: '/workspace/physical-sessions',
+            builder: (_, _) => const PhysicalSessionsScreen(),
+          ),
+          GoRoute(
+            path: '/workspace/physical-sessions/new',
+            builder: (_, _) => const PhysicalSessionEditorScreen(),
+          ),
+          GoRoute(
+            path: '/workspace/physical-sessions/:id/edit',
+            builder: (_, state) => PhysicalSessionEditorScreen(
+              sessionId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+            ),
+          ),
+          GoRoute(
+            path: '/workspace/physical-sessions/:id',
+            builder: (_, state) => PhysicalSessionDetailScreen(
+              sessionId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+            ),
           ),
           GoRoute(
             path: '/workspace/exam-reviews',

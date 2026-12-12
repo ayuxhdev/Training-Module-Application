@@ -4,6 +4,11 @@ from .views import APINotFoundView, APIStatusView
 from .auth_views import EmployeeLoginView, EmployeeRefreshView, EmployeeLogoutView, EmployeeMeView
 from .password_views import PasswordChangeView
 from .dashboard_views import EmployeeDashboardView
+from .physical_session_views import (
+    PhysicalSessionAttendanceView, PhysicalSessionDetailView, PhysicalSessionEligibleAssignmentsView,
+    PhysicalSessionListView, PhysicalSessionParticipantsView, PhysicalSessionStatusView,
+    PhysicalSessionTrainersView, PhysicalSessionVersionsView,
+)
 from .exam_review_views import (
     ExaminationReviewDetailView, ExaminationReviewFinalizeView, ExaminationReviewListView,
 )
@@ -81,6 +86,14 @@ urlpatterns = [
     path("dashboard/", EmployeeDashboardView.as_view(), name="dashboard"),
     path("management/dashboard/", ManagementDashboardView.as_view(), name="management-dashboard"),
     path("management/org-chart/", OrganizationChartView.as_view(), name="management-org-chart"),
+    path("management/physical-sessions/", PhysicalSessionListView.as_view(), name="management-physical-sessions"),
+    path("management/physical-sessions/versions/", PhysicalSessionVersionsView.as_view(), name="management-physical-sessions-versions"),
+    path("management/physical-sessions/trainers/", PhysicalSessionTrainersView.as_view(), name="management-physical-sessions-trainers"),
+    path("management/physical-sessions/<int:pk>/", PhysicalSessionDetailView.as_view(), name="management-physical-sessions-detail"),
+    path("management/physical-sessions/<int:pk>/status/", PhysicalSessionStatusView.as_view(), name="management-physical-sessions-status"),
+    path("management/physical-sessions/<int:pk>/participants/", PhysicalSessionParticipantsView.as_view(), name="management-physical-sessions-participants"),
+    path("management/physical-sessions/<int:pk>/eligible-assignments/", PhysicalSessionEligibleAssignmentsView.as_view(), name="management-physical-sessions-eligible-assignments"),
+    path("management/physical-sessions/<int:pk>/participants/<int:participant_pk>/attendance/", PhysicalSessionAttendanceView.as_view(), name="management-physical-sessions-attendance"),
     path("management/exam-reviews/", ExaminationReviewListView.as_view(), name="management-exam-reviews"),
     path("management/exam-reviews/<int:pk>/", ExaminationReviewDetailView.as_view(), name="management-exam-review-detail"),
     path("management/exam-reviews/<int:pk>/finalize/", ExaminationReviewFinalizeView.as_view(), name="management-exam-review-finalize"),

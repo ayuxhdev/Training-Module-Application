@@ -117,6 +117,12 @@ class WorkspaceScreen extends ConsumerWidget {
       WorkspaceGroup(
         title: 'Training activities',
         links: [
+          if (canViewPhysicalSessions(identity))
+            workspaceLink(
+              'Physical training sessions',
+              Icons.groups_outlined,
+              '/workspace/physical-sessions',
+            ),
           if (identity.canAccessDevelopmentSection('calendar'))
             workspaceLink(
               'Training calendar',

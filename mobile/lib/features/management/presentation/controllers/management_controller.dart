@@ -19,9 +19,16 @@ bool canViewManagementDashboard(AuthenticatedIdentity identity) =>
 bool canReviewExaminations(AuthenticatedIdentity identity) =>
     identity.capabilities.contains('exam_reviews');
 
+bool canViewPhysicalSessions(AuthenticatedIdentity identity) =>
+    identity.capabilities.contains('physical_sessions');
+
+bool canSchedulePhysicalSessions(AuthenticatedIdentity identity) =>
+    identity.capabilities.contains('schedule_physical_sessions');
+
 bool canOpenManagementWorkspace(AuthenticatedIdentity identity) =>
     identity.canManage ||
     canReviewExaminations(identity) ||
+    canViewPhysicalSessions(identity) ||
     (!identity.canLearn && identity.canUseDevelopment) ||
     canViewManagementDashboard(identity) ||
     canManageTraining(identity) ||

@@ -14,9 +14,13 @@ from reports.queries import (
 from training.permissions import can_assign_team_training
 
 
-# Only workflows already served by the Android development API. Configuration,
-# physical scheduling and descriptive marking need their own future clients.
+# Workflows with native Android UI and scoped API support.
 WORKFLOW_PERMISSIONS = {
+    "physical_sessions": (
+        "training.manage_physical_sessions", "training.record_physical_attendance", "training.record_practical_evaluation",
+    ),
+    "schedule_physical_sessions": ("training.manage_physical_sessions",),
+    "record_physical_attendance": ("training.record_physical_attendance",),
     "exam_reviews": ("assessments.evaluate_descriptive",),
     "training_calendar": (
         "training.view_company_training_calendar",
