@@ -1,8 +1,9 @@
 from unittest.mock import patch
+from uuid import uuid4
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
-from django.core.cache import cache
+from django.core.cache.backends.locmem import LocMemCache
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -25,7 +26,12 @@ class MobileIdentityTests(TestCase):
         for index, (app, codename, capability) in enumerate(cases):
             permission = Permission.objects.get(content_type__app_label=app, codename=codename)
             for grant in ("direct", "group"):
-                with self.subTest(permission=codename, grant=grant):
+                # Subtests share a test method, but each is an independent login
+                # scenario. Keep the real 5/min throttle with a fresh private bucket.
+                with self.subTest(permission=codename, grant=grant), patch(
+                    "api.v1.auth_views.LoginThrottle.cache",
+                    LocMemCache(f"identity-workflow-{uuid4().hex}", {}),
+                ):
                     self.client.credentials()
                     user = self.account(f"workflow-{index}-{grant}", employee=False)
                     if grant == "direct":
@@ -35,16 +41,19 @@ class MobileIdentityTests(TestCase):
                         group.permissions.add(permission)
                         user.groups.add(group)
                     identity, _ = self.identity(user)
+                    self.assertEqual(identity["user"]["id"], user.pk)
+                    self.assertIsNone(identity["employee"])
                     self.assertIn(capability, identity["capabilities"])
                     self.assertNotIn("personal_learning", identity["capabilities"])
 
     def setUp(self):
+        # Neither touch the shared cache nor change authentication settings/rates.
+        throttle_cache = LocMemCache(f"mobile-identity-{uuid4().hex}", {})
+        self.enterContext(patch("api.v1.auth_views.LoginThrottle.cache", throttle_cache))
+        self.enterContext(patch("api.v1.auth_views.RefreshThrottle.cache", throttle_cache))
         self.client = APIClient()
         self.department = Department.objects.create(code="IDENTITY", name="Identity QA")
         self.job_role = JobRole.objects.create(code="IDENTITY", name="Employment classification")
-
-    def tearDown(self):
-        cache.clear()
 
     def account(self, username, groups=(), employee=True):
         user = get_user_model().objects.create_user(username=username, password="test-password")
@@ -67,7 +76,9 @@ class MobileIdentityTests(TestCase):
         response = self.login(user)
         self.assertEqual(response.status_code, 200)
         self.client.credentials(HTTP_AUTHORIZATION="Bearer " + response.data["access"])
-        return self.client.get("/api/v1/auth/me/").data, response.data
+        identity_response = self.client.get("/api/v1/auth/me/")
+        self.assertEqual(identity_response.status_code, 200)
+        return identity_response.data, response.data
 
     def test_employee_identity_is_additive_and_contains_no_management_or_framework_grants(self):
         user = self.account("employee", ("Employee",))
@@ -209,10 +220,21 @@ class MobileIdentityTests(TestCase):
 
     def test_employee_capability_loss_keeps_personal_context_only(self):
         user = self.account("combined", ("Administrator", "Manager"))
-        self.identity(user)
+        before, _ = self.identity(user)
+        expected_personal = sorted({
+            "personal_learning", "competency_development", "development_followups",
+            "development_plans", "learning_paths", "training_calendar", "training_feedback",
+            "training_observations", "training_requests",
+        })
+        management_capabilities = set(before["capabilities"]) - set(expected_personal)
+        self.assertIn("management_workspace", management_capabilities)
+        self.assertIn("team_workspace", management_capabilities)
         user.groups.clear()
-        identity = self.client.get("/api/v1/auth/me/").data
-        self.assertEqual(identity["capabilities"], ["personal_learning"])
+        response = self.client.get("/api/v1/auth/me/")
+        self.assertEqual(response.status_code, 200)
+        identity = response.data
+        self.assertEqual(identity["capabilities"], expected_personal)
+        self.assertFalse(management_capabilities.intersection(identity["capabilities"]))
 
     def test_management_logout_cannot_blacklist_another_users_refresh(self):
         first = self.account("first", ("Administrator",), employee=False)
