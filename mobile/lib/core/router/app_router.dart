@@ -9,6 +9,7 @@ import 'package:training_app/core/presentation/screens/app_shell.dart';
 import 'package:training_app/core/presentation/screens/workspace_screen.dart';
 import 'package:training_app/features/management/presentation/screens/exam_review_screen.dart';
 import 'package:training_app/features/management/presentation/screens/physical_sessions_screen.dart';
+import 'package:training_app/features/management/presentation/screens/training_builder_screen.dart';
 import 'package:training_app/features/management/presentation/screens/management_dashboard_screen.dart';
 import 'package:training_app/features/management/presentation/screens/organization_screens.dart';
 import 'package:training_app/features/management/presentation/screens/organization_reference_form_screen.dart';
@@ -98,6 +99,12 @@ bool _canAccessWorkspacePath(String path, AuthenticatedIdentity identity) {
   }
   if (path == '/workspace/training') {
     return canManageTraining(identity);
+  }
+  if (path == trainingBuilderRoute ||
+      RegExp(
+        r'^/workspace/training/builder/[1-9][0-9]*(?:/(?:settings|translation|checklists|feedback|preview|readiness))?$',
+      ).hasMatch(path)) {
+    return canUseTrainingBuilder(identity);
   }
   if (path == '/workspace/training/role-requirements') {
     return canViewRoleRequirements(identity) ||
@@ -421,6 +428,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/workspace/training/role-requirements',
             builder: (_, _) => const RoleRequirementsScreen(),
+          ),
+          GoRoute(
+            path: trainingBuilderRoute,
+            builder: (_, _) => const BuilderVersionDirectoryScreen(),
+          ),
+          GoRoute(
+            path: '$trainingBuilderRoute/:id',
+            builder: (_, state) => TrainingBuilderSectionScreen(
+              versionId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+              section: '',
+            ),
+          ),
+          GoRoute(
+            path: '$trainingBuilderRoute/:id/:section',
+            builder: (_, state) => TrainingBuilderSectionScreen(
+              versionId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+              section: state.pathParameters['section'] ?? '',
+            ),
           ),
           GoRoute(
             path: '/workspace/training/catalog',

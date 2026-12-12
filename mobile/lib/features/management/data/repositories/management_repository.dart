@@ -447,6 +447,41 @@ class ManagementRepository {
     );
   }
 
+  Future<Map<String, dynamic>> builderRequest(
+    String path, {
+    String method = 'GET',
+    Map<String, Object?>? data,
+    int? page,
+    String? language,
+    CancelToken? cancelToken,
+  }) async {
+    final generation = apiClient.session.generation;
+    try {
+      final response = await apiClient.dio.request<Map<String, dynamic>>(
+        '/management/$path',
+        data: data,
+        queryParameters: {'page': ?page},
+        cancelToken: cancelToken,
+        options: Options(
+          method: method,
+          headers: {'Accept-Language': ?language},
+        ),
+      );
+      if (cancelToken?.cancelError case final error?) throw error;
+      if (generation != apiClient.session.generation ||
+          !apiClient.session.canAuthorize) {
+        throw ApiError(
+          message: 'Your session has ended. Sign in again to continue.',
+          statusCode: 401,
+        );
+      }
+      return response.data ??
+          (throw const FormatException('Missing builder response.'));
+    } catch (error) {
+      throw apiClient.mapExceptionToApiError(error);
+    }
+  }
+
   Future<ManagedTraining> createTraining({
     required String code,
     required String catalogTitle,

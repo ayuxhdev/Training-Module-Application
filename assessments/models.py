@@ -187,7 +187,7 @@ class Assessment(VersionContent):
     def attempt_limit(self):
         return min(self.max_attempts, 3) if self.is_revised_final else self.max_attempts
 
-    def validate_for_publication(self, *, advanced=False):
+    def validate_for_publication(self, *, advanced=False, before_freeze=False):
         self.full_clean()
         if advanced and self.kind == self.Kind.QUIZ:
             require(not self.is_required, "Module quizzes are optional in revised training.")
@@ -206,7 +206,11 @@ class Assessment(VersionContent):
             item.full_clean()
             revision = item.question_revision
             require(revision.question_type in permitted, "This assessment cannot use that question type.")
-            require(revision.status == QuestionRevision.Status.FROZEN, "Published assessments require frozen question revisions.")
+            if before_freeze and revision.status == QuestionRevision.Status.DRAFT:
+                validate_freezable_prompt(revision.prompt)
+                validate_freezable_options(revision.question_type, revision.options.all())
+            else:
+                require(revision.status == QuestionRevision.Status.FROZEN, "Published assessments require frozen question revisions.")
             require(revision.question.is_active, "New publications cannot use inactive questions.")
             if advanced:
                 validate_freezable_options(revision.question_type, revision.options.all())

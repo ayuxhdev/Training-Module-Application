@@ -25,9 +25,13 @@ bool canViewPhysicalSessions(AuthenticatedIdentity identity) =>
 bool canSchedulePhysicalSessions(AuthenticatedIdentity identity) =>
     identity.capabilities.contains('schedule_physical_sessions');
 
+bool canUseTrainingBuilder(AuthenticatedIdentity identity) =>
+    identity.capabilities.contains('training_builder');
+
 bool canOpenManagementWorkspace(AuthenticatedIdentity identity) =>
     identity.canManage ||
     canReviewExaminations(identity) ||
+    canUseTrainingBuilder(identity) ||
     canViewPhysicalSessions(identity) ||
     (!identity.canLearn && identity.canUseDevelopment) ||
     canViewManagementDashboard(identity) ||

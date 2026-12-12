@@ -1912,12 +1912,12 @@ def _sync_modules_and_lessons(
 
 
 def _publish_existing_draft_locked(actor, version, existing_modules, existing_lessons, *, using):
-    sections = _empty_section_errors()
     if not version.uses_digital_delivery:
         # The version validates the persisted physical rules and lack of digital content.
         _freeze_and_publish_locked(actor, version, using=using)
         return
 
+    sections = _empty_section_errors()
     if not existing_modules:
         sections["non_field_errors"].append("Publication requires at least one module.")
     else:
@@ -1928,6 +1928,21 @@ def _publish_existing_draft_locked(actor, version, existing_modules, existing_le
         if any(count == 0 for count in lesson_counts.values()):
             sections["non_field_errors"].append("Every published module must contain at least one lesson.")
 
+    validate_saved_builder_assessments(version, sections)
+
+    if _has_section_errors(sections):
+        raise BuilderValidationError(sections)
+
+    _freeze_and_publish_locked(
+        actor,
+        version,
+        using=using,
+        module_id_to_key={mid: str(mid) for mid in existing_modules},
+    )
+
+
+def validate_saved_builder_assessments(version, sections=None):
+    sections = sections if sections is not None else _empty_section_errors()
     serialized = serialize_version_assessments_for_builder(version)
     quizzes = {
         str(k): v
@@ -1947,13 +1962,6 @@ def _publish_existing_draft_locked(actor, version, existing_modules, existing_le
 
     if _has_section_errors(sections):
         raise BuilderValidationError(sections)
-
-    _freeze_and_publish_locked(
-        actor,
-        version,
-        using=using,
-        module_id_to_key={mid: str(mid) for mid in existing_modules},
-    )
 
 
 def _freeze_and_publish_locked(actor, version, *, using, module_id_to_key=None):

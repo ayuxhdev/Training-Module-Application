@@ -16,6 +16,10 @@ from training.permissions import can_assign_team_training
 
 # Workflows with native Android UI and scoped API support.
 WORKFLOW_PERMISSIONS = {
+    "training_builder": (
+        "training.view_trainingversion", "training.configure_practical_checklists", "training.configure_training_feedback",
+        "training.change_training_translation", "training.approve_training_translation",
+    ),
     "physical_sessions": (
         "training.manage_physical_sessions", "training.record_physical_attendance", "training.record_practical_evaluation",
     ),

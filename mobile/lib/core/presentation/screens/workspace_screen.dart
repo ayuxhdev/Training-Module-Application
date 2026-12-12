@@ -94,6 +94,12 @@ class WorkspaceScreen extends ConsumerWidget {
               Icons.layers_outlined,
               '/workspace/training/versions',
             ),
+          if (canUseTrainingBuilder(identity) && !canViewVersions(identity))
+            workspaceLink(
+              'Training builder',
+              Icons.edit_note_outlined,
+              '/workspace/training/builder',
+            ),
           if (canManageRoleRequirements(identity))
             workspaceLink(
               'Role requirements',

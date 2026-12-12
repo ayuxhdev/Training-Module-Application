@@ -32,6 +32,11 @@ from .training_management_views import (
     TrainingVersionDetailView, TrainingVersionHistoryView, TrainingVersionDiscoveryView,
     TrainingVersionPublishView, TrainingVersionRetireView,
 )
+from .training_builder_views import (
+    BuilderClone, BuilderDeliveryQuestionDetail, BuilderDeliveryQuestions, BuilderOverview, BuilderPreview,
+    BuilderPublish, BuilderReadiness, BuilderRemoveOnlineContent, BuilderTranslation, BuilderTranslationApproval,
+    BuilderVersionDirectory,
+)
 from .management_views import (
     DepartmentReferenceUpdateView, DepartmentReferenceView, EmployeeDeactivationView,
     EmployeeDirectoryDetailView, EmployeeDirectoryView,
@@ -102,6 +107,17 @@ urlpatterns = [
     path("management/trainings/<int:pk>/versions/", TrainingVersionHistoryView.as_view(), name="management-training-history"),
     path("management/versions/", TrainingVersionDiscoveryView.as_view(), name="management-versions"),
     path("management/versions/<int:pk>/", TrainingVersionDetailView.as_view(), name="management-version-detail"),
+    path("management/builder-versions/", BuilderVersionDirectory.as_view(), name="management-builder-versions"),
+    path("management/versions/<int:pk>/builder/", BuilderOverview.as_view(), name="management-builder"),
+    path("management/versions/<int:pk>/builder/readiness/", BuilderReadiness.as_view(), name="management-builder-readiness"),
+    path("management/versions/<int:pk>/builder/preview/", BuilderPreview.as_view(), name="management-builder-preview"),
+    path("management/versions/<int:pk>/builder/clone/", BuilderClone.as_view(), name="management-builder-clone"),
+    path("management/versions/<int:pk>/builder/remove-online-content/", BuilderRemoveOnlineContent.as_view(), name="management-builder-remove-online-content"),
+    path("management/versions/<int:pk>/builder/publish/", BuilderPublish.as_view(), name="management-builder-publish"),
+    path("management/versions/<int:pk>/builder/translation/", BuilderTranslation.as_view(), name="management-builder-translation"),
+    path("management/versions/<int:pk>/builder/translation/approve/", BuilderTranslationApproval.as_view(), name="management-builder-translation-approve"),
+    path("management/versions/<int:pk>/builder/config/<str:mode>/", BuilderDeliveryQuestions.as_view(), name="management-builder-config"),
+    path("management/versions/<int:pk>/builder/config/<str:mode>/<int:question_pk>/", BuilderDeliveryQuestionDetail.as_view(), name="management-builder-config-detail"),
     path("management/versions/<int:pk>/publish/", TrainingVersionPublishView.as_view(), name="management-version-publish"),
     path("management/versions/<int:pk>/retire/", TrainingVersionRetireView.as_view(), name="management-version-retire"),
     path("management/versions/<int:version_pk>/modules/", ModuleCreateView.as_view(), name="management-module-create"),

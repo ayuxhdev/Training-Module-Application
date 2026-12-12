@@ -34,6 +34,7 @@ class ManagedTrainingDetailScreen extends ConsumerWidget {
     final identity = auth.identity;
     final canVersions = canViewVersions(identity);
     final canCreateVersion = canCreateVersions(identity);
+    final useBuilder = canUseTrainingBuilder(identity);
 
     return Scaffold(
       appBar: AppBar(
@@ -152,6 +153,42 @@ class ManagedTrainingDetailScreen extends ConsumerWidget {
               if (canVersions || canCreateVersion) ...[
                 const SizedBox(height: AppSpacing.lg),
                 const SectionHeading('Version history'),
+                if (useBuilder &&
+                    canVersions &&
+                    course.latestVersionStatus == 'DRAFT')
+                  Consumer(
+                    builder: (context, ref, _) {
+                      final versions = ref.watch(
+                        managedTrainingVersionsProvider((
+                          trainingId: trainingId,
+                          page: 1,
+                        )),
+                      );
+                      final draft = versions.asData?.value.items
+                          .where((version) => version.status == 'DRAFT')
+                          .firstOrNull;
+                      if (draft == null) return const SizedBox.shrink();
+                      return ListTile(
+                        leading: const Icon(Icons.edit_note_outlined),
+                        title: const LocalizedText('Continue draft'),
+                        onTap: () => context.push(
+                          '/workspace/training/versions/${draft.id}',
+                        ),
+                      );
+                    },
+                  ),
+                if (useBuilder &&
+                    canVersions &&
+                    canCreateVersion &&
+                    course.latestVersionStatus != 'DRAFT')
+                  ListTile(
+                    leading: const Icon(Icons.add),
+                    title: const LocalizedText('Create draft version'),
+                    onTap: () => context.push(
+                      '/workspace/training/catalog/$trainingId/versions/new',
+                      extra: course,
+                    ),
+                  ),
                 if (canVersions)
                   TrainingNavigationCard(
                     title: 'View version history',

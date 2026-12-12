@@ -15,6 +15,7 @@ import 'package:training_app/features/auth/domain/models/auth_state.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:training_app/features/management/presentation/components/curriculum_components.dart';
 import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
+import 'package:training_app/features/management/presentation/screens/training_builder_screen.dart';
 
 class ManagedVersionDetailScreen extends ConsumerStatefulWidget {
   final int versionId;
@@ -156,6 +157,7 @@ class _ManagedVersionDetailScreenState
     final asyncVersion = ref.watch(managedVersionDetailProvider(versionId));
     final theme = Theme.of(context);
     final identity = auth.identity;
+    final useBuilder = canUseTrainingBuilder(identity);
 
     return Scaffold(
       appBar: AppBar(
@@ -184,6 +186,7 @@ class _ManagedVersionDetailScreenState
             (sum, m) => sum + m.lessons.length,
           );
           final status = version.status.toUpperCase();
+          final showCurriculum = version.deliveryType != 'PHYSICAL';
           final canViewAss = canViewAssessments(identity);
           final canCreateAss =
               status == 'DRAFT' && canCreateAssessments(identity);
@@ -273,7 +276,9 @@ class _ManagedVersionDetailScreenState
                           ),
                         ),
                       if (canEditVersions(identity) &&
-                          (status == 'DRAFT' || status == 'PUBLISHED'))
+                          (status == 'PUBLISHED' ||
+                              (status == 'DRAFT' &&
+                                  !(useBuilder && canViewTraining(identity)))))
                         Padding(
                           padding: const EdgeInsets.only(top: AppSpacing.md),
                           child: FilledButton.icon(
@@ -300,31 +305,36 @@ class _ManagedVersionDetailScreenState
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
+                if (useBuilder) TrainingBuilderSections(versionId: versionId),
 
                 // Modules and lessons curriculum section
-                const SectionHeading(
-                  'Curriculum structure',
-                  subtitle:
-                      'Ordered modules and lesson summaries for this version.',
-                ),
-                if (status == 'DRAFT' && canCreateModules(identity))
+                if (showCurriculum)
+                  const SectionHeading(
+                    'Curriculum structure',
+                    subtitle: 'Ordered modules and lesson summaries for this version.',
+                  ),
+                if (showCurriculum &&
+                    status == 'DRAFT' &&
+                    canCreateModules(identity))
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                     child: OutlinedButton.icon(
                       icon: const Icon(Icons.add),
-                      label: const Text('Create module'),
+                      label: LocalizedText(
+                        useBuilder ? 'Add module' : 'Create module',
+                      ),
                       onPressed: () => context.push(
                         '/workspace/training/versions/$versionId/modules/new',
                         extra: version,
                       ),
                     ),
                   ),
-                if (version.modules.isEmpty)
+                if (showCurriculum && version.modules.isEmpty)
                   const EmptyView(
                     message: 'No modules defined in this version.',
                     icon: Icons.view_module_outlined,
                   )
-                else
+                else if (showCurriculum)
                   ...version.modules.map(
                     (module) => Padding(
                       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -405,7 +415,7 @@ class _ManagedVersionDetailScreenState
                       ),
                     ),
                   ),
-                if (canViewAss || canCreateAss) ...[
+                if (showCurriculum && (canViewAss || canCreateAss)) ...[
                   const SizedBox(height: AppSpacing.lg),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -419,7 +429,11 @@ class _ManagedVersionDetailScreenState
                       if (canCreateAss)
                         OutlinedButton.icon(
                           icon: const Icon(Icons.add),
-                          label: const Text('Create assessment'),
+                          label: LocalizedText(
+                            useBuilder
+                                ? 'Configure assessment'
+                                : 'Create assessment',
+                          ),
                           onPressed: () => context.push(
                             '/workspace/training/versions/$versionId/assessments/new',
                             extra: version,

@@ -179,30 +179,33 @@ class TrainingVersion(TimestampedModel):
             require(not self.uses_premium_certificate, "Certificate policy is set during publication.")
         else:
             require(self.status == self.Status.PUBLISHED and self.pk, "Create a draft before publishing.")
-            self.validate_physical_configuration()
-            require(
-                self.requires_practical_evaluation or not self.practical_checklist.exists(),
-                _("Remove the draft checklist or enable practical evaluation before publishing."),
-            )
-            if self.uses_digital_delivery:
-                require(self.assessments.filter(kind="FINAL").count() == 1,
-                        "Publication requires exactly one final assessment.")
-                require(self.modules.exists(), "Publication requires at least one module.")
-                for module in self.modules.all():
-                    require(module.lessons.exists(), "Every published module must contain a lesson.")
-                    for lesson in module.lessons.all():
-                        lesson.full_clean()
-                for assessment in self.assessments.all():
-                    assessment.validate_for_publication(advanced=True)
-                self.revised_final = True
-            else:
-                require(not self.modules.exists() and not self.assessments.exists(),
-                        "Physical-only training cannot include online lessons or assessments. Choose Hybrid to keep them.")
-                self.revised_final = False
-            from .localization import validate_hindi_publication
-
-            validate_hindi_publication(self)
+            self.validate_publication_configuration()
+            self.revised_final = self.uses_digital_delivery
             self.uses_premium_certificate = True
+
+    def validate_publication_configuration(self, *, before_freeze=False):
+        """Check the saved curriculum without changing its lifecycle or issuing writes."""
+        from .localization import validate_hindi_publication
+
+        self.validate_physical_configuration()
+        require(
+            self.requires_practical_evaluation or not self.practical_checklist.exists(),
+            _("Remove the draft checklist or enable practical evaluation before publishing."),
+        )
+        if self.uses_digital_delivery:
+            require(self.assessments.filter(kind="FINAL").count() == 1,
+                    "Publication requires exactly one final assessment.")
+            require(self.modules.exists(), "Publication requires at least one module.")
+            for module in self.modules.all():
+                require(module.lessons.exists(), "Every published module must contain a lesson.")
+                for lesson in module.lessons.all():
+                    lesson.full_clean()
+            for assessment in self.assessments.all():
+                assessment.validate_for_publication(advanced=True, before_freeze=before_freeze)
+        else:
+            require(not self.modules.exists() and not self.assessments.exists(),
+                    "Physical-only training cannot include online lessons or assessments. Choose Hybrid to keep them.")
+        validate_hindi_publication(self)
 
     def validate_delete(self):
         require(self.original().status == self.Status.DRAFT, "Published training versions cannot be deleted.")

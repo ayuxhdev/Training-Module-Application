@@ -775,6 +775,7 @@ class ManagedVersionDetail {
   final int versionNumber;
   final String title;
   final String status;
+  final String deliveryType;
   final String description;
   final String learningObjectives;
   final String changeSummary;
@@ -788,6 +789,7 @@ class ManagedVersionDetail {
     required this.versionNumber,
     required this.title,
     required this.status,
+    this.deliveryType = 'DIGITAL',
     this.description = '',
     this.learningObjectives = '',
     this.changeSummary = '',
@@ -811,6 +813,7 @@ class ManagedVersionDetail {
           (json['version_number'] ?? json['versionNumber'] ?? 1) as int,
       title: (json['title'] ?? '') as String,
       status: (json['status'] ?? 'DRAFT') as String,
+      deliveryType: (json['delivery_type'] ?? 'DIGITAL') as String,
       description: (json['description'] ?? '') as String,
       learningObjectives: (json['learning_objectives'] ?? '') as String,
       changeSummary: (json['change_summary'] ?? '') as String,

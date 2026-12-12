@@ -1,5 +1,110 @@
 // Locale catalog. Source copy remains the English fallback.
 const hindiStrings = <String, String>{
+  'This physical draft still contains online curriculum. Choose Hybrid to keep it.': 'इस प्रत्यक्ष मसौदे में अभी भी ऑनलाइन पाठ्यक्रम है। उसे रखने के लिए मिश्रित पद्धति चुनें।',
+  'Remove online curriculum': 'ऑनलाइन पाठ्यक्रम हटाएँ',
+  'Remove online curriculum from this draft?':
+      'क्या इस मसौदे से ऑनलाइन पाठ्यक्रम हटाना है?',
+  'This removes the draft modules, lessons, quizzes and final examination.':
+      'इससे मसौदे के मॉड्यूल, पाठ, क्विज़ और अंतिम परीक्षा हट जाएँगे।',
+  'Training builder': 'प्रशिक्षण निर्माण',
+  'No training versions available.': 'कोई प्रशिक्षण संस्करण उपलब्ध नहीं है।',
+  'Course and delivery settings': 'पाठ्यक्रम और प्रशिक्षण पद्धति की सेटिंग',
+  'Configure practical checklist': 'व्यावहारिक जाँच सूची तय करें',
+  'Configure feedback': 'प्रतिक्रिया के प्रश्न तय करें',
+  '{count} saved items': '{count} सहेजी गई प्रविष्टियाँ',
+  'Hindi translation': 'हिन्दी अनुवाद',
+  'Preview training': 'प्रशिक्षण का पूर्वावलोकन',
+  'Review publication readiness': 'प्रकाशन से पहले जाँचें',
+  'Clone to a draft': 'मसौदे में प्रतिलिपि बनाएँ',
+  'Clone this training version?':
+      'क्या इस प्रशिक्षण संस्करण की प्रतिलिपि बनानी है?',
+  'If this course already has a draft, that draft will open.':
+      'अगर इस पाठ्यक्रम का मसौदा पहले से है, तो वही खुलेगा।',
+  'This version is read-only.': 'इस संस्करण को केवल देखा जा सकता है।',
+  'Saved draft is ready for publication.':
+      'सहेजा गया मसौदा प्रकाशन के लिए तैयार है।',
+  'Complete these checks before publishing.':
+      'प्रकाशित करने से पहले इन जाँचों को पूरा करें।',
+  'Assessment checks': 'मूल्यांकन की जाँच',
+  'Publishing requires permission to freeze the attached question revisions.':
+      'प्रकाशित करने के लिए जुड़े प्रश्न संशोधनों को लॉक करने की अनुमति चाहिए।',
+  'Curriculum and delivery checks': 'पाठ्यक्रम और प्रशिक्षण पद्धति की जाँच',
+  'Publish training': 'प्रशिक्षण प्रकाशित करें',
+  'Publish this version?': 'क्या इस संस्करण को प्रकाशित करना है?',
+  'Publishing locks the version. Existing assignments keep their original version.': 'प्रकाशन के बाद यह संस्करण लॉक हो जाएगा। मौजूदा असाइनमेंट अपने मूल संस्करण से जुड़े रहेंगे।',
+  'Physical training instructions': 'प्रत्यक्ष प्रशिक्षण के निर्देश',
+  'Attendance required': 'उपस्थिति अनिवार्य',
+  'Practical evaluation criteria': 'व्यावहारिक मूल्यांकन के मानदंड',
+  'Protected video attached': 'सुरक्षित वीडियो संलग्न है',
+  'No video attached': 'कोई वीडियो संलग्न नहीं है',
+  'No modules saved yet.': 'अभी कोई मॉड्यूल सहेजा नहीं गया है।',
+  'Your unsaved builder changes will be lost.':
+      'आपके सहेजे नहीं गए बदलाव मिट जाएँगे।',
+  'Enter a value.': 'कोई मान दर्ज करें।',
+  'Enter a number with up to two decimal places.':
+      'अधिकतम दो दशमलव स्थानों वाली संख्या दर्ज करें।',
+  'Training description': 'प्रशिक्षण का विवरण',
+  'Learning objectives': 'सीखने के उद्देश्य',
+  'Change summary': 'बदलावों का सार',
+  'Delivery mode': 'प्रशिक्षण पद्धति',
+  'Practical maximum marks': 'व्यावहारिक मूल्यांकन के अधिकतम अंक',
+  'Practical passing marks': 'व्यावहारिक मूल्यांकन के उत्तीर्ण अंक',
+  'Target job roles': 'लक्षित कार्य भूमिकाएँ',
+  'Translation approved': 'अनुवाद स्वीकृत है',
+  'English content changed': 'अंग्रेज़ी सामग्री बदल गई है',
+  'Translation draft': 'अनुवाद का मसौदा',
+  'Translation not started': 'अनुवाद शुरू नहीं हुआ है',
+  'Approve Hindi translation': 'हिन्दी अनुवाद स्वीकृत करें',
+  'Approve this Hindi translation?':
+      'क्या इस हिन्दी अनुवाद को स्वीकृत करना है?',
+  'Confirm that the Hindi text matches the saved English content.':
+      'पुष्टि करें कि हिन्दी पाठ सहेजी गई अंग्रेज़ी सामग्री से मेल खाता है।',
+  'Some Hindi fields are incomplete.': 'हिन्दी के कुछ फ़ील्ड अधूरे हैं।',
+  'Checklist criterion': 'जाँच सूची का मानदंड',
+  'Feedback question': 'प्रतिक्रिया का प्रश्न',
+  'English prompt': 'अंग्रेज़ी में प्रश्न',
+  'Hindi prompt': 'हिन्दी में प्रश्न',
+  'Response type': 'उत्तर का प्रकार',
+  'Completed or not completed': 'पूरा या अधूरा',
+  'Evaluator observation': 'मूल्यांकनकर्ता की टिप्पणी',
+  'Written response': 'लिखित उत्तर',
+  'Maximum rating': 'अधिकतम रेटिंग',
+  'Minimum qualifying rating': 'योग्यता की न्यूनतम रेटिंग',
+  'Required response': 'उत्तर अनिवार्य',
+  'Add criterion': 'मानदंड जोड़ें',
+  'Add feedback question': 'प्रतिक्रिया का प्रश्न जोड़ें',
+  'No items configured.': 'अभी कोई प्रविष्टि तय नहीं की गई है।',
+  'Check the entered values and try again.':
+      'दर्ज किए गए मान जाँचकर दोबारा कोशिश करें।',
+  'You do not have permission for this builder action.':
+      'आपको प्रशिक्षण के निर्माण में यह कार्रवाई करने की अनुमति नहीं है।',
+  'This builder section is no longer available.':
+      'प्रशिक्षण निर्माण का यह भाग अब उपलब्ध नहीं है।',
+  'The draft or translation changed. Refresh before trying again.':
+      'मसौदा या अनुवाद बदल गया है। दोबारा कोशिश करने से पहले पृष्ठ ताज़ा करें।',
+  'Could not load or save training. Try again.':
+      'प्रशिक्षण लोड या सहेजा नहीं जा सका। दोबारा कोशिश करें।',
+  'Continue draft': 'मसौदे पर काम जारी रखें',
+  'Create draft version': 'मसौदा संस्करण बनाएँ',
+  'Add module': 'मॉड्यूल जोड़ें',
+  'Configure assessment': 'मूल्यांकन तय करें',
+  'Publication requires at least one module.':
+      'प्रकाशन के लिए कम से कम एक मॉड्यूल चाहिए।',
+  'Publication requires exactly one final assessment.':
+      'प्रकाशन के लिए ठीक एक अंतिम मूल्यांकन चाहिए।',
+  'Every published module must contain a lesson.':
+      'हर प्रकाशित मॉड्यूल में एक पाठ होना चाहिए।',
+  'Every published module must contain at least one lesson.':
+      'हर प्रकाशित मॉड्यूल में कम से कम एक पाठ होना चाहिए।',
+  'Enter physical training instructions.':
+      'प्रत्यक्ष प्रशिक्षण के निर्देश दर्ज करें।',
+  'Set practical evaluation criteria, maximum marks, and passing marks.':
+      'व्यावहारिक मूल्यांकन के मानदंड, अधिकतम अंक और उत्तीर्ण अंक तय करें।',
+  'Require attendance, practical evaluation, or both.':
+      'उपस्थिति, व्यावहारिक मूल्यांकन या दोनों को अनिवार्य करें।',
+  'Practical passing marks must be positive and cannot exceed maximum marks.': 'व्यावहारिक उत्तीर्ण अंक शून्य से अधिक और अधिकतम अंकों से अधिक नहीं होने चाहिए।',
+  'Remove the draft checklist or enable practical evaluation before publishing.': 'प्रकाशित करने से पहले मसौदे की जाँच सूची हटाएँ या व्यावहारिक मूल्यांकन चालू करें।',
+  'Physical-only training cannot include online lessons or assessments. Choose Hybrid to keep them.': 'केवल प्रत्यक्ष प्रशिक्षण में ऑनलाइन पाठ या मूल्यांकन नहीं हो सकते। उन्हें रखने के लिए मिश्रित पद्धति चुनें।',
   'Physical training sessions': 'प्रत्यक्ष प्रशिक्षण सत्र',
   'Physical training session': 'प्रत्यक्ष प्रशिक्षण सत्र',
   'Schedule a session': 'सत्र निर्धारित करें',
