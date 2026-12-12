@@ -1049,24 +1049,37 @@ class AssignmentViewTests(CurriculumTestCase):
         self.assertFalse(RoleTrainingRequirement.objects.exists())
 
     def test_employee_and_manager_assignment_scopes_are_enforced(self):
+        report_assignment = TrainingAssignment.objects.create(
+            employee=self.report, training_version=self.version,
+            department_at_assignment=self.department, job_role_at_assignment=self.role,
+            assigned_by=self.coordinator,
+        )
         employee_client = self.client_for(self.employee_user)
         response = employee_client.get("/assignments/")
+        self.assertEqual({assignment.pk for assignment in response.context["assignments"]},
+                         {self.assignment.pk})
         self.assertContains(response, f'href="/assignments/{self.assignment.pk}/"')
         self.assertContains(response, self.training.catalog_title)
         self.assertContains(response, self.version.title)
-        self.assertNotContains(response, self.report.display_name)
+        self.assertNotContains(response, f'href="/assignments/{report_assignment.pk}/"')
         self.assertNotContains(response, self.report.employee_code)
-        self.assertEqual(employee_client.get(f"/assignments/{self.report.pk}/").status_code, 404)
+        self.assertEqual(employee_client.get(f"/assignments/{report_assignment.pk}/").status_code, 404)
 
         manager_client = self.client_for(self.manager_user)
         manager_response = manager_client.get("/assignments/")
+        self.assertEqual({assignment.pk for assignment in manager_response.context["assignments"]},
+                         {self.assignment.pk, report_assignment.pk})
+        self.assertContains(manager_response, f'href="/assignments/{self.assignment.pk}/"')
+        self.assertContains(manager_response, f'href="/assignments/{report_assignment.pk}/"')
         self.assertContains(manager_response, self.employee.display_name)
         self.assertContains(manager_response, self.employee.employee_code)
         outside = TrainingAssignment.objects.create(employee=self.other, training_version=self.version,
             department_at_assignment=self.other.department, job_role_at_assignment=self.other.job_role,
             assigned_by=self.coordinator)
         manager_response = manager_client.get("/assignments/")
-        self.assertNotContains(manager_response, self.other.display_name)
+        self.assertEqual({assignment.pk for assignment in manager_response.context["assignments"]},
+                         {self.assignment.pk, report_assignment.pk})
+        self.assertNotContains(manager_response, f'href="/assignments/{outside.pk}/"')
         self.assertNotContains(manager_response, self.other.employee_code)
         self.assertEqual(manager_client.get(f"/assignments/{outside.pk}/").status_code, 404)
 
