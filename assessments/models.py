@@ -155,6 +155,10 @@ class Assessment(VersionContent):
     question_revisions = models.ManyToManyField(QuestionRevision, through="AssessmentQuestion", related_name="assessments")
 
     class Meta:
+        permissions = [
+            ("evaluate_descriptive", "Can evaluate descriptive examination responses"),
+            ("evaluate_company_exams", "Can evaluate examinations across the company"),
+        ]
         constraints = [
             models.UniqueConstraint(fields=["training_version", "kind", "sequence"], name="unique_version_assessment_seq"),
             models.CheckConstraint(condition=(Q(kind="FINAL", sequence=1, module__isnull=True, is_required=True) |

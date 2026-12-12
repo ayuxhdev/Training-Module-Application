@@ -26,6 +26,12 @@ from .exam_review_views import (
 
 
 class ExaminationReviewContractTests(SimpleTestCase):
+    def test_permissions_are_declared_for_django_initialization(self):
+        from assessments.models import Assessment
+
+        declared = {f"assessments.{codename}" for codename, _ in Assessment._meta.permissions}
+        self.assertEqual(declared, {exam_services.EVALUATE_DESCRIPTIVE, exam_services.EVALUATE_COMPANY_EXAMS})
+
     def test_registered_urls_resolve_to_the_review_views(self):
         for name, suffix, view, kwargs in (
             ("management-exam-reviews", "", ExaminationReviewListView, {}),
@@ -68,9 +74,11 @@ class ExaminationReviewAPITests(ExamFixtures, TestCase):
 
     def evaluator(self, name, *, group=False, company=True):
         user = get_user_model().objects.create_user(username=name)
-        permissions = [Permission.objects.get(content_type__app_label="assessments", codename="evaluate_descriptive")]
+        codenames = [exam_services.EVALUATE_DESCRIPTIVE.split(".")[1]]
         if company:
-            permissions.append(Permission.objects.get(content_type__app_label="assessments", codename="evaluate_company_exams"))
+            codenames.append(exam_services.EVALUATE_COMPANY_EXAMS.split(".")[1])
+        permissions = [Permission.objects.get(content_type__app_label="assessments",
+                       content_type__model="assessment", codename=codename) for codename in codenames]
         if group:
             grant = Group.objects.create(name=f"Review grant {name}")
             grant.permissions.add(*permissions)
