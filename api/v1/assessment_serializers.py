@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError as ModelValidationError
+from django.utils.translation import gettext, override
 from rest_framework import serializers
 
 from assessments import exam_services
@@ -88,6 +89,9 @@ class AssessmentOverviewSerializer(serializers.Serializer):
 					can_start=False, can_resume=False, ongoing_attempt_id=None,
 					blocking_reason="Update the Android app to open this final assessment.",
 				)
+		if data.get("blocking_reason"):
+			with override(self.context.get("language", "en")):
+				data["blocking_reason"] = gettext(data["blocking_reason"])
 		return data
 
 	def get_attempts(self, obj):

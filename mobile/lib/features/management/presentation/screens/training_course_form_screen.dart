@@ -196,6 +196,7 @@ class _TrainingCourseFormScreenState
 
     try {
       final mutationController = ref.read(trainingCourseMutationProvider);
+      int? createdId;
       if (_isEditing) {
         await mutationController.update(
           widget.trainingId!,
@@ -207,13 +208,14 @@ class _TrainingCourseFormScreenState
         );
         ref.invalidate(managedTrainingDetailProvider(widget.trainingId!));
       } else {
-        await mutationController.create(
+        final course = await mutationController.create(
           code: _codeController.text.trim(),
           catalogTitle: _catalogTitleController.text.trim(),
           description: _descriptionController.text.trim(),
           isActive: _isActive,
           cancelToken: request,
         );
+        createdId = course.id;
       }
       ref.invalidate(managedTrainingsProvider);
 
@@ -232,7 +234,13 @@ class _TrainingCourseFormScreenState
           ),
         ),
       );
-      context.pop(true);
+      if (createdId != null &&
+          canUseTrainingBuilder(auth.identity) &&
+          canViewTraining(auth.identity)) {
+        context.replace('/workspace/training/catalog/$createdId');
+      } else {
+        context.pop(true);
+      }
     } catch (error) {
       if (!mounted || request.isCancelled) return;
       final apiError = error is ApiError ? error : ApiError.unexpected();

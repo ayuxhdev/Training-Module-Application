@@ -576,6 +576,41 @@ class DirectoryEmployeeScreen extends ConsumerWidget {
   final int employeeId;
   const DirectoryEmployeeScreen({super.key, required this.employeeId});
 
+  Widget _historySection(
+    BuildContext context, {
+    required String title,
+    required List<EmployeeHistoryEntry> entries,
+  }) => CustomCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LocalizedText(title, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        if (entries.isEmpty)
+          const LocalizedText('No records to show.')
+        else
+          for (final entry in entries)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(entry.title),
+              subtitle: Text(
+                [
+                  if (entry.date?.isNotEmpty == true)
+                    entry.date!.split('T').first,
+                  if (entry.detail?.isNotEmpty == true) entry.detail!,
+                  if (entry.status.isNotEmpty)
+                    entry.passed == true
+                        ? context.tr('Passed')
+                        : entry.passed == false
+                        ? context.tr('Not passed')
+                        : context.statusLabel(entry.status),
+                ].join(' · '),
+              ),
+            ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authControllerProvider);
@@ -646,7 +681,18 @@ class DirectoryEmployeeScreen extends ConsumerWidget {
           title: employee.displayName,
           subtitle: 'Employee profile',
           icon: Icons.person_outline,
-          child: _status(employee.isActive),
+          child: Row(
+            children: [
+              CircleAvatar(
+                child: Text(
+                  employee.initials,
+                  semanticsLabel: context.tr('Employee initials'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              _status(employee.isActive),
+            ],
+          ),
         ),
         const SizedBox(height: 24),
         CustomCard(
@@ -654,6 +700,8 @@ class DirectoryEmployeeScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               InformationRow('Department', employee.department.name),
+              if (employee.designation?.isNotEmpty == true)
+                InformationRow('Designation', employee.designation!),
               InformationRow('Job role', employee.jobRole.name),
               InformationRow(
                 'Reporting manager',
@@ -675,6 +723,98 @@ class DirectoryEmployeeScreen extends ConsumerWidget {
             ],
           ),
         ),
+        if (employee.profile?.privateProfile case final privateProfile?) ...[
+          const SizedBox(height: 16),
+          CustomCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const LocalizedText(
+                  'Personal information',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                InformationRow(
+                  'Date of birth',
+                  privateProfile.dateOfBirth ?? context.tr('Not provided'),
+                ),
+                InformationRow(
+                  'Age',
+                  privateProfile.age?.toString() ?? context.tr('Not available'),
+                ),
+                InformationRow(
+                  'Personal email',
+                  privateProfile.personalEmail?.isNotEmpty == true
+                      ? privateProfile.personalEmail!
+                      : context.tr('Not provided'),
+                ),
+                InformationRow(
+                  'Personal phone',
+                  privateProfile.personalPhone?.isNotEmpty == true
+                      ? privateProfile.personalPhone!
+                      : context.tr('Not provided'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          _historySection(
+            context,
+            title: 'Education and qualifications',
+            entries: privateProfile.qualifications,
+          ),
+          const SizedBox(height: 12),
+          _historySection(
+            context,
+            title: 'Work experience',
+            entries: privateProfile.experiences,
+          ),
+        ],
+        if (employee.profile case final profile?) ...[
+          if (profile.canViewAssignments) ...[
+            const SizedBox(height: 16),
+            _historySection(
+              context,
+              title: 'Training history',
+              entries: profile.assignments,
+            ),
+            const SizedBox(height: 12),
+            _historySection(
+              context,
+              title: 'Assessment history',
+              entries: profile.assessments,
+            ),
+            const SizedBox(height: 12),
+            _historySection(
+              context,
+              title: 'Practical evaluations',
+              entries: profile.practicalEvaluations,
+            ),
+          ],
+          if (profile.canViewCompetencies) ...[
+            const SizedBox(height: 12),
+            _historySection(
+              context,
+              title: 'Competency history',
+              entries: profile.competencies,
+            ),
+          ],
+          if (profile.canViewPerformance) ...[
+            const SizedBox(height: 12),
+            _historySection(
+              context,
+              title: 'Performance history',
+              entries: profile.performance,
+            ),
+          ],
+          if (profile.canViewCertificates) ...[
+            const SizedBox(height: 12),
+            _historySection(
+              context,
+              title: 'Certificate history',
+              entries: profile.certificates,
+            ),
+          ],
+        ],
         if (canAssignTrainingToEmployee(
           identity: auth.identity,
           employee: employee,

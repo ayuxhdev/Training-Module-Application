@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:training_app/core/errors/api_error.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
 import 'package:training_app/core/router/app_router.dart';
 import 'package:training_app/core/theme/app_theme.dart';
@@ -119,6 +121,7 @@ void main() {
     AuthenticatedIdentity? identity,
     String path = '/workspace/training/questions',
     ThemeMode themeMode = ThemeMode.light,
+    Locale? locale,
     Size size = const Size(800, 2400),
     Object? extra,
   }) async {
@@ -161,6 +164,14 @@ void main() {
         container: container,
         child: MaterialApp.router(
           routerConfig: router,
+          locale: locale,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: themeMode,
@@ -2145,7 +2156,7 @@ void main() {
         );
         final before = find.byType(TextFormField).first;
         await tester.enterText(before, 'Keep this unsaved prompt');
-        await tester.tap(find.text('Single choice (Multiple choice)').last);
+        await tester.tap(find.text('Single choice').last);
         await tester.pumpAndSettle();
         await tester.tap(find.text('True / False').last);
         await tester.pumpAndSettle();
@@ -2160,7 +2171,7 @@ void main() {
         );
         await tester.tap(find.text('True / False').last);
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Single choice (Multiple choice)').last);
+        await tester.tap(find.text('Single choice').last);
         await tester.pumpAndSettle();
         expect(find.text('No PPE required'), findsOneWidget);
         expect(find.text('Keep this unsaved prompt'), findsOneWidget);
@@ -2360,7 +2371,7 @@ void main() {
         );
 
         // Change dropdown to TRUE_FALSE
-        await tester.tap(find.text('Single choice (Multiple choice)').last);
+        await tester.tap(find.text('Single choice').last);
         await tester.pumpAndSettle();
         await tester.tap(find.text('True / False').last);
         await tester.pumpAndSettle();
@@ -3000,6 +3011,465 @@ void main() {
           ),
           findsOneWidget,
         );
+      },
+    );
+
+    for (final entry in [
+      (
+        type: 'BEHAVIORAL',
+        label: 'Behavioral (non-scoring)',
+        cta: 'Create written revision',
+      ),
+      (
+        type: 'DESCRIPTIVE',
+        label: 'Descriptive (written)',
+        cta: 'Create written revision',
+      ),
+      (
+        type: 'MULTIPLE_CHOICE',
+        label: 'Multiple choice (multiple answers)',
+        cta: 'Create revision and configure options',
+      ),
+    ]) {
+      testWidgets('QuestionRevisionFormScreen creates ${entry.type} revision', (
+        tester,
+      ) async {
+        when(
+          () => repository.createQuestionRevision(
+            any(),
+            questionType: any(named: 'questionType'),
+            prompt: any(named: 'prompt'),
+            explanation: any(named: 'explanation'),
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer(
+          (_) async => ManagedQuestionRevisionSummary.fromJson(
+            managedQuestionRevisionSummaryJson(
+              id: 55,
+              questionId: 5,
+              revisionNumber: 2,
+              questionType: entry.type,
+            ),
+          ),
+        );
+        when(
+          () => repository.questionRevisionDetail(
+            5,
+            55,
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer(
+          (_) async => ManagedQuestionRevisionDetail.fromJson(
+            managedQuestionRevisionDetailJson(
+              id: 55,
+              questionId: 5,
+              revisionNumber: 2,
+              questionType: entry.type,
+              prompt: 'Authored ${entry.type} prompt',
+              options: const [],
+            ),
+          ),
+        );
+
+        await launch(
+          tester,
+          path: '/workspace/training/questions/5/revisions/new',
+        );
+
+        await tester.tap(find.text('Single choice').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(entry.label).last);
+        await tester.pumpAndSettle();
+
+        expect(find.text(entry.cta), findsOneWidget);
+
+        await tester.enterText(
+          find.byType(TextFormField).first,
+          'Authored ${entry.type} prompt',
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(entry.cta));
+        await tester.pumpAndSettle();
+
+        verify(
+          () => repository.createQuestionRevision(
+            5,
+            questionType: entry.type,
+            prompt: 'Authored ${entry.type} prompt',
+            explanation: '',
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).called(1);
+      });
+    }
+
+    testWidgets(
+      'MULTIPLE_CHOICE preserves multiple correct answers and enforces 2+ correct and 1+ incorrect on freeze',
+      (tester) async {
+        when(
+          () => repository.questionRevisionDetail(
+            5,
+            10,
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer(
+          (_) async => ManagedQuestionRevisionDetail.fromJson(
+            managedQuestionRevisionDetailJson(
+              id: 10,
+              questionId: 5,
+              questionType: 'MULTIPLE_CHOICE',
+              prompt: 'Select all required PPE.',
+              options: [
+                managedQuestionOptionJson(
+                  id: 301,
+                  text: 'Helmet',
+                  position: 1,
+                  isCorrect: true,
+                ),
+                managedQuestionOptionJson(
+                  id: 302,
+                  text: 'Gloves',
+                  position: 2,
+                  isCorrect: false,
+                ),
+                managedQuestionOptionJson(
+                  id: 303,
+                  text: 'Flip-flops',
+                  position: 3,
+                  isCorrect: false,
+                ),
+              ],
+            ),
+          ),
+        );
+        when(
+          () => repository.updateQuestionRevision(
+            5,
+            10,
+            questionType: any(named: 'questionType'),
+            prompt: any(named: 'prompt'),
+            explanation: any(named: 'explanation'),
+            options: any(named: 'options'),
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer(
+          (_) async => ManagedQuestionRevisionDetail.fromJson(
+            managedQuestionRevisionDetailJson(
+              id: 10,
+              questionId: 5,
+              questionType: 'MULTIPLE_CHOICE',
+              prompt: 'Select all required PPE.',
+              options: [
+                managedQuestionOptionJson(
+                  id: 301,
+                  text: 'Helmet',
+                  position: 1,
+                  isCorrect: true,
+                ),
+                managedQuestionOptionJson(
+                  id: 302,
+                  text: 'Gloves',
+                  position: 2,
+                  isCorrect: true,
+                ),
+                managedQuestionOptionJson(
+                  id: 303,
+                  text: 'Flip-flops',
+                  position: 3,
+                  isCorrect: false,
+                ),
+              ],
+            ),
+          ),
+        );
+        when(
+          () => repository.freezeQuestionRevision(
+            5,
+            10,
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer(
+          (_) async => ManagedQuestionRevisionDetail.fromJson(
+            managedQuestionRevisionDetailJson(
+              id: 10,
+              questionId: 5,
+              questionType: 'MULTIPLE_CHOICE',
+              status: 'FROZEN',
+              frozenAt: '2026-12-01T10:00:00Z',
+            ),
+          ),
+        );
+
+        await launch(
+          tester,
+          path: '/workspace/training/questions/5/revisions/10',
+        );
+
+        // Only 1 correct initially -> Freeze blocked with multiple-choice rule.
+        await tester.scrollUntilVisible(
+          find.text('Freeze revision permanently'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.text('Freeze revision permanently'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(
+            'A multiple-answer question needs at least two correct and one incorrect option.',
+          ),
+          findsWidgets,
+        );
+        verifyNever(
+          () => repository.freezeQuestionRevision(
+            any(),
+            any(),
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        );
+
+        // Mark Gloves correct too; Helmet remains checked!
+        final glovesCheckbox = find.byKey(
+          const ValueKey('multi-correct-option-302'),
+        );
+        await tester.scrollUntilVisible(
+          glovesCheckbox,
+          -200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(glovesCheckbox);
+        await tester.pumpAndSettle();
+
+        expect(
+          tester
+              .widget<Checkbox>(
+                find.byKey(const ValueKey('multi-correct-option-301')),
+              )
+              .value,
+          isTrue,
+        );
+        expect(tester.widget<Checkbox>(glovesCheckbox).value, isTrue);
+
+        // Now freeze saves dirty options and freezes cleanly.
+        await tester.scrollUntilVisible(
+          find.text('Freeze revision permanently'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.text('Freeze revision permanently'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Freeze permanently'));
+        await tester.pumpAndSettle();
+
+        verify(
+          () => repository.updateQuestionRevision(
+            5,
+            10,
+            questionType: 'MULTIPLE_CHOICE',
+            prompt: 'Select all required PPE.',
+            explanation: 'Gloves and safety goggles are strictly mandatory.',
+            options: [
+              {'id': 301, 'text': 'Helmet', 'position': 1, 'is_correct': true},
+              {'id': 302, 'text': 'Gloves', 'position': 2, 'is_correct': true},
+              {
+                'id': 303,
+                'text': 'Flip-flops',
+                'position': 3,
+                'is_correct': false,
+              },
+            ],
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).called(1);
+        verify(
+          () => repository.freezeQuestionRevision(
+            5,
+            10,
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).called(1);
+      },
+    );
+
+    for (final item in [
+      (
+        type: 'BEHAVIORAL',
+        heading: 'Written response — Non-scoring',
+        previewNote: 'Learner enters a written reflection (non-scoring).',
+      ),
+      (
+        type: 'DESCRIPTIVE',
+        heading: 'Written response — Manual evaluation',
+        previewNote: 'Learner enters a written response (evaluated manually).',
+      ),
+    ]) {
+      testWidgets(
+        '${item.type} revision freezes without options and previews cleanly',
+        (tester) async {
+          when(
+            () => repository.questionRevisionDetail(
+              5,
+              10,
+              cancelToken: any(named: 'cancelToken'),
+            ),
+          ).thenAnswer(
+            (_) async => ManagedQuestionRevisionDetail.fromJson(
+              managedQuestionRevisionDetailJson(
+                id: 10,
+                questionId: 5,
+                questionType: item.type,
+                prompt: 'Describe safe escalation steps.',
+                options: const [],
+              ),
+            ),
+          );
+          when(
+            () => repository.freezeQuestionRevision(
+              5,
+              10,
+              cancelToken: any(named: 'cancelToken'),
+            ),
+          ).thenAnswer(
+            (_) async => ManagedQuestionRevisionDetail.fromJson(
+              managedQuestionRevisionDetailJson(
+                id: 10,
+                questionId: 5,
+                questionType: item.type,
+                status: 'FROZEN',
+                frozenAt: '2026-12-01T10:00:00Z',
+              ),
+            ),
+          );
+
+          await launch(
+            tester,
+            path: '/workspace/training/questions/5/revisions/10',
+          );
+
+          expect(find.text(item.heading), findsOneWidget);
+          expect(find.text('Add option'), findsNothing);
+
+          // Learner preview opens cleanly for written questions.
+          await tester.tap(find.byTooltip('Preview question'));
+          await tester.pumpAndSettle();
+          expect(find.text('Learner preview'), findsOneWidget);
+          expect(find.text(item.previewNote), findsOneWidget);
+          Navigator.of(tester.element(find.text('Learner preview'))).pop();
+          await tester.pumpAndSettle();
+
+          await tester.scrollUntilVisible(
+            find.text('Freeze revision permanently'),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.tap(find.text('Freeze revision permanently'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Freeze permanently'));
+          await tester.pumpAndSettle();
+
+          verify(
+            () => repository.freezeQuestionRevision(
+              5,
+              10,
+              cancelToken: any(named: 'cancelToken'),
+            ),
+          ).called(1);
+        },
+      );
+    }
+
+    testWidgets(
+      'switching optioned question to written warns and deletes options when confirmed',
+      (tester) async {
+        when(
+          () => repository.updateQuestionRevision(
+            5,
+            10,
+            questionType: any(named: 'questionType'),
+            prompt: any(named: 'prompt'),
+            explanation: any(named: 'explanation'),
+            options: any(named: 'options'),
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer(
+          (_) async => ManagedQuestionRevisionDetail.fromJson(
+            managedQuestionRevisionDetailJson(
+              id: 10,
+              questionId: 5,
+              questionType: 'DESCRIPTIVE',
+              prompt: 'What PPE is required when handling chemicals?',
+              options: const [],
+            ),
+          ),
+        );
+
+        await launch(
+          tester,
+          path: '/workspace/training/questions/5/revisions/10',
+        );
+
+        await tester.tap(find.text('Single choice').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Descriptive (written)').last);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Switch to written question type?'), findsOneWidget);
+
+        // Cancel preserves options and original type.
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(find.text('No PPE required'), findsOneWidget);
+
+        // Confirm removes options cleanly on save.
+        await tester.tap(find.text('Single choice').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Descriptive (written)').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Switch and remove options'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Written response — Manual evaluation'),
+          findsOneWidget,
+        );
+
+        await tester.scrollUntilVisible(
+          find.text('Save draft changes'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.text('Save draft changes'));
+        await tester.pumpAndSettle();
+
+        verify(
+          () => repository.updateQuestionRevision(
+            5,
+            10,
+            questionType: 'DESCRIPTIVE',
+            prompt: 'What PPE is required when handling chemicals?',
+            explanation: 'Gloves and safety goggles are strictly mandatory.',
+            options: [
+              {'id': 101, 'delete': true},
+              {'id': 102, 'delete': true},
+            ],
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).called(1);
+      },
+    );
+
+    testWidgets(
+      'question revision form renders localized Hindi labels when Locale(hi) is active',
+      (tester) async {
+        await launch(
+          tester,
+          path: '/workspace/training/questions/5/revisions/new',
+          locale: const Locale('hi'),
+        );
+
+        expect(find.text('नया संशोधन'), findsOneWidget);
+        expect(find.text('एकल विकल्प'), findsOneWidget);
+        expect(find.text('संशोधन बनाएँ और विकल्प जोड़ें'), findsOneWidget);
       },
     );
   });

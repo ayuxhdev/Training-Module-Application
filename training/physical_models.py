@@ -75,6 +75,19 @@ class PhysicalTrainingSession(TimestampedModel):
         protect_delete("Cancel a physical training session instead of deleting its history.")
 
 
+class PhysicalSessionCreationReceipt(models.Model):
+    """A successful native scheduling request, committed with its session and audit."""
+
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    request_id = models.UUIDField()
+    fingerprint = models.CharField(max_length=64)
+    session = models.OneToOneField(PhysicalTrainingSession, on_delete=models.PROTECT)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [models.UniqueConstraint(fields=("actor", "request_id"), name="physical_create_actor_request")]
+
+
 def lock_physical_assignment(assignment_id, using):
     ref = TrainingAssignment.objects.using(using).values("employee_id", "training_version_id").get(pk=assignment_id)
     employee = Employee.objects.using(using).select_for_update().get(pk=ref["employee_id"])

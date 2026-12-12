@@ -12,14 +12,15 @@
   </nav>
   <header class="page-header">
     <div class="page-header-main">
+      <span class="org-profile-initials" aria-hidden="true">{{ employee.initials }}</span>
       <h1>{{ employee.display_name }}</h1>
       <p class="muted">
         {% if employee.designation %}{{ employee.designation }} &middot; {% endif %}
-        Employee code: <span class="org-code">{{ employee.employee_code }}</span>
+        {% translate "Employee code" %}: <span class="org-code">{{ employee.employee_code }}</span>
       </p>
     </div>
     <div class="page-header-actions">
-      <a class="btn btn-secondary" href="{% url 'organization:employee-list' %}">Back to employees</a>
+      <a class="btn btn-secondary" href="{% url 'organization:employee-list' %}">{% translate "Back to employees" %}</a>
       {% if shell_can_view_org_chart or shell_can_view_org_chart is None and perms.organization.view_organization_chart %}
         <a class="btn btn-secondary" href="{% url 'organization:org-chart' %}">{% translate "Organization chart" %}</a>
       {% endif %}
@@ -27,11 +28,22 @@
         <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">{% translate "Team assignments" %}</a>
       {% endif %}
       {% if perms.organization.change_employee %}<a class="btn btn-primary" href="{% url 'organization:employee-update' employee.pk %}">{% translate "Edit employee" %}</a>{% endif %}
+      {% if can_create_assignment %}
+        <a class="btn btn-primary" href="{% url 'training:assignment-create' %}?employee={{ employee.pk }}">{% translate "Assign training" %}</a>
+      {% endif %}
     </div>
   </header>
+  <nav class="page-header-actions" aria-label="{% translate 'Employee profile sections' %}">
+    <a class="btn btn-secondary" href="#employee-profile-heading">{% translate "Employment" %}</a>
+    <a class="btn btn-secondary" href="#employee-team-heading">{% translate "Reporting" %}</a>
+    {% if show_private_profile %}<a class="btn btn-secondary" href="#employee-personal-heading">{% translate "Personal" %}</a>{% endif %}
+    <a class="btn btn-secondary" href="#employee-training-nav-heading">{% translate "Training" %}</a>
+    {% if can_view_competencies %}<a class="btn btn-secondary" href="#employee-development-heading">{% translate "Development" %}</a>{% endif %}
+    {% if performance_history %}<a class="btn btn-secondary" href="#employee-performance-heading">{% translate "Performance" %}</a>{% endif %}
+  </nav>
   <section class="org-panel" aria-labelledby="employee-profile-heading">
     <header class="org-panel-heading">
-      <h2 id="employee-profile-heading">Employment details</h2>
+      <h2 id="employee-profile-heading">{% translate "Employment details" %}</h2>
       {% if employee.is_active %}
         {% include "components/status_badge.html" with status="ACTIVE" label="Active" only %}
       {% else %}
@@ -43,11 +55,23 @@
       <div><dt>{% translate "Designation" %}</dt><dd>{{ employee.designation|default:"Not provided" }}</dd></div>
       <div><dt>{% translate "Job role" %}</dt><dd>{{ employee.job_role.name }}</dd></div>
       <div><dt>{% translate "Date joined" %}</dt><dd><time datetime="{{ employee.date_joined|date:'Y-m-d' }}">{{ employee.date_joined|date:"Y-m-d" }}</time></dd></div>
-      <div><dt>Login account</dt><dd>{% if employee.user %}{% if employee.user.is_active %}{% translate "Active" %}{% else %}{% translate "Inactive" %}{% endif %}{% else %}Not linked{% endif %}</dd></div>
+      <div><dt>{% translate "Login account" %}</dt><dd>
+        {% if employee.user %}
+          {% if employee.user.is_active %}{% translate "Active" %}{% else %}{% translate "Inactive" %}{% endif %}
+          {% if can_manage_account %}
+            <a class="org-record-code" href="{% url 'accounts:system-user-detail' employee.user_id %}">{% translate "Manage account" %}</a>
+          {% endif %}
+        {% else %}
+          {% translate "Not linked" %}
+          {% if can_manage_account %}
+            <a class="org-record-code" href="{% url 'accounts:system-user-list' %}">{% translate "Manage accounts" %}</a>
+          {% endif %}
+        {% endif %}
+      </dd></div>
     </dl>
   </section>
   <section class="org-panel" aria-labelledby="employee-team-heading">
-    <header class="org-panel-heading"><h2 id="employee-team-heading">Reporting and team</h2></header>
+    <header class="org-panel-heading"><h2 id="employee-team-heading">{% translate "Reporting and team" %}</h2></header>
     <dl class="org-profile">
       <div><dt>{% translate "Reporting manager" %}</dt><dd>
         {% if manager_in_scope %}
@@ -55,7 +79,7 @@
         {% elif employee.reporting_manager %}
           {{ employee.reporting_manager.display_name }}
         {% else %}
-          Not assigned
+          {% translate "Not assigned" %}
         {% endif %}
       </dd></div>
       {% if team.members %}
@@ -82,8 +106,10 @@
             </tbody>
           </table>
         </div>
-        {% if team.count > team.members|length %}<p class="muted">Showing {{ team.members|length }} of {{ team.count }} direct reports in scope.</p>{% endif %}
+        {% if team.count > team.members|length %}<p class="muted">{% blocktranslate with shown=team.members|length total=team.count %}Showing {{ shown }} of {{ total }} direct reports in scope.{% endblocktranslate %}</p>{% endif %}
       </div>
+    {% else %}
+      <div class="org-panel-body"><p class="muted">{% translate "No direct reports are visible in the current reporting scope." %}</p></div>
     {% endif %}
   </section>
   {% include "organization/employee_profile_private.html" %}
@@ -92,14 +118,14 @@
   {% include "organization/employee_development_summary.html" %}
   {% if perms.organization.change_employee and employee.is_active and employee.user_id != user.id %}
     <section class="org-panel org-deactivation" aria-labelledby="employee-deactivation-heading">
-      <header class="org-panel-heading"><h2 id="employee-deactivation-heading">{% translate "Deactivate employee" %}</h2><p>Disables the linked login and preserves employee history.</p></header>
+      <header class="org-panel-heading"><h2 id="employee-deactivation-heading">{% translate "Deactivate employee" %}</h2><p>{% translate "Disables the linked login and preserves employee history." %}</p></header>
       <form method="post" action="{% url 'organization:employee-deactivate' employee.pk %}" class="form-stack org-form">
         {% csrf_token %}
         {% if form %}
-          {% if form.errors %}<p class="org-validation" role="alert">Please correct the errors below.</p>{% endif %}
+          {% if form.errors %}<p class="org-validation" role="alert">{% translate "Please correct the errors below." %}</p>{% endif %}
           <div class="org-fields org-fields--single">{{ form.as_div }}</div>
         {% else %}
-          <div class="org-fields org-fields--single"><div><label for="id_reason">Reason</label><textarea id="id_reason" name="reason" maxlength="1000" required></textarea></div></div>
+          <div class="org-fields org-fields--single"><div><label for="id_reason">{% translate "Reason" %}</label><textarea id="id_reason" name="reason" maxlength="1000" required></textarea></div></div>
         {% endif %}
         <div class="org-form-actions"><button class="btn btn-danger" type="submit">{% translate "Deactivate employee" %}</button></div>
       </form>

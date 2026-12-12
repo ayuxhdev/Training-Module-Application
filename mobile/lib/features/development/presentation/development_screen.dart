@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:training_app/core/localization/app_localizations.dart';
+import 'package:training_app/core/presentation/components/workspace_group.dart';
 import 'package:training_app/core/theme/app_spacing.dart';
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
@@ -23,6 +24,9 @@ const _sectionLabels = {
   'practical-participants': 'Practical evaluations',
 };
 
+WorkspaceLink _developmentLink(String section, IconData icon) =>
+    workspaceLink(_sectionLabels[section]!, icon, '/development/$section');
+
 class DevelopmentScreen extends ConsumerWidget {
   const DevelopmentScreen({this.section, this.recordId, super.key});
 
@@ -34,6 +38,13 @@ class DevelopmentScreen extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     if (auth is! AuthAuthenticated) return const SizedBox.shrink();
     final current = section;
+    if (!auth.identity.canUseDevelopment ||
+        (current != null &&
+            !auth.identity.canAccessDevelopmentSection(current))) {
+      return const Scaffold(
+        body: Center(child: LocalizedText('Development page unavailable.')),
+      );
+    }
     Widget content;
     if (current == null) {
       content = const _DevelopmentHome();
@@ -66,6 +77,9 @@ class DevelopmentScreen extends ConsumerWidget {
     }
     return Scaffold(
       appBar: AppBar(
+        leading: current == null && !auth.identity.canLearn
+            ? BackButton(onPressed: () => context.go('/workspace'))
+            : null,
         title: LocalizedText(
           current == 'request-new'
               ? 'Training request'
@@ -85,34 +99,50 @@ class _DevelopmentHome extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final provider = developmentDataProvider(developmentQuery('capabilities'));
-    return ref
-        .watch(provider)
-        .when(
-          loading: developmentLoading,
-          error: (error, _) => developmentError(
-            context,
-            error,
-            onRetry: () => ref.invalidate(provider),
-          ),
-          data: (capabilities) => ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            children: [
-              for (final entry in _sectionLabels.entries)
-                if ((entry.key != 'feedback-assignments' ||
-                        capabilities['may_submit_feedback'] == true) &&
-                    (entry.key != 'practical-participants' ||
-                        capabilities['may_evaluate_practical'] == true))
-                  Card(
-                    child: ListTile(
-                      title: LocalizedText(entry.value),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push('/development/${entry.key}'),
-                    ),
-                  ),
-            ],
-          ),
-        );
+    final auth = ref.watch(authControllerProvider);
+    if (auth is! AuthAuthenticated) return const SizedBox.shrink();
+    final identity = auth.identity;
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      children: [
+        WorkspaceGroup(
+          title: 'Plans and requests',
+          links: [
+            if (identity.canAccessDevelopmentSection('requests'))
+              _developmentLink('requests', Icons.post_add_outlined),
+            if (identity.canAccessDevelopmentSection('plans'))
+              _developmentLink('plans', Icons.event_note_outlined),
+            if (identity.canAccessDevelopmentSection('paths'))
+              _developmentLink('paths', Icons.route_outlined),
+          ],
+        ),
+        WorkspaceGroup(
+          title: 'Training activities',
+          links: [
+            if (identity.canAccessDevelopmentSection('calendar'))
+              _developmentLink('calendar', Icons.calendar_today_outlined),
+            if (identity.canAccessDevelopmentSection('practical-participants'))
+              _developmentLink(
+                'practical-participants',
+                Icons.fact_check_outlined,
+              ),
+            if (identity.canAccessDevelopmentSection('feedback-assignments'))
+              _developmentLink('feedback-assignments', Icons.feedback_outlined),
+          ],
+        ),
+        WorkspaceGroup(
+          title: 'Performance and development',
+          links: [
+            if (identity.canAccessDevelopmentSection('competencies'))
+              _developmentLink('competencies', Icons.grid_view_outlined),
+            if (identity.canAccessDevelopmentSection('observations'))
+              _developmentLink('observations', Icons.rate_review_outlined),
+            if (identity.canAccessDevelopmentSection('follow-ups'))
+              _developmentLink('follow-ups', Icons.event_repeat_outlined),
+          ],
+        ),
+      ],
+    );
   }
 }
 

@@ -587,11 +587,8 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        expect(find.text('Reports and certificates'), findsOneWidget);
         expect(find.text('Certificates'), findsOneWidget);
-        expect(
-          find.text('Company-wide issued and revoked certificates.'),
-          findsOneWidget,
-        );
       },
     );
 
@@ -774,7 +771,7 @@ void main() {
 
       // Redirected to /workspace since user has management_workspace
       expect(find.text('Certificate management'), findsNothing);
-      expect(find.text('Account access'), findsOneWidget);
+      expect(find.text('Management workspace'), findsOneWidget);
     });
 
     testWidgets(

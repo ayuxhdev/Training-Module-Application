@@ -1,5 +1,220 @@
 // Locale catalog. Source copy remains the English fallback.
 const hindiStrings = <String, String>{
+  'This physical draft still contains online curriculum. Choose Hybrid to keep it.': 'इस प्रत्यक्ष मसौदे में अभी भी ऑनलाइन पाठ्यक्रम है। उसे रखने के लिए मिश्रित पद्धति चुनें।',
+  'Remove online curriculum': 'ऑनलाइन पाठ्यक्रम हटाएँ',
+  'Remove online curriculum from this draft?':
+      'क्या इस मसौदे से ऑनलाइन पाठ्यक्रम हटाना है?',
+  'This removes the draft modules, lessons, quizzes and final examination.':
+      'इससे मसौदे के मॉड्यूल, पाठ, क्विज़ और अंतिम परीक्षा हट जाएँगे।',
+  'Training builder': 'प्रशिक्षण निर्माण',
+  'No training versions available.': 'कोई प्रशिक्षण संस्करण उपलब्ध नहीं है।',
+  'Course and delivery settings': 'पाठ्यक्रम और प्रशिक्षण पद्धति की सेटिंग',
+  'Configure practical checklist': 'व्यावहारिक जाँच सूची तय करें',
+  'Configure feedback': 'प्रतिक्रिया के प्रश्न तय करें',
+  '{count} saved items': '{count} सहेजी गई प्रविष्टियाँ',
+  'Hindi translation': 'हिन्दी अनुवाद',
+  'Preview training': 'प्रशिक्षण का पूर्वावलोकन',
+  'Review publication readiness': 'प्रकाशन से पहले जाँचें',
+  'Clone to a draft': 'मसौदे में प्रतिलिपि बनाएँ',
+  'Clone this training version?':
+      'क्या इस प्रशिक्षण संस्करण की प्रतिलिपि बनानी है?',
+  'If this course already has a draft, that draft will open.':
+      'अगर इस पाठ्यक्रम का मसौदा पहले से है, तो वही खुलेगा।',
+  'This version is read-only.': 'इस संस्करण को केवल देखा जा सकता है।',
+  'Saved draft is ready for publication.':
+      'सहेजा गया मसौदा प्रकाशन के लिए तैयार है।',
+  'Complete these checks before publishing.':
+      'प्रकाशित करने से पहले इन जाँचों को पूरा करें।',
+  'Assessment checks': 'मूल्यांकन की जाँच',
+  'Publishing requires permission to freeze the attached question revisions.':
+      'प्रकाशित करने के लिए जुड़े प्रश्न संशोधनों को लॉक करने की अनुमति चाहिए।',
+  'Curriculum and delivery checks': 'पाठ्यक्रम और प्रशिक्षण पद्धति की जाँच',
+  'Publish training': 'प्रशिक्षण प्रकाशित करें',
+  'Publish this version?': 'क्या इस संस्करण को प्रकाशित करना है?',
+  'Publishing locks the version. Existing assignments keep their original version.': 'प्रकाशन के बाद यह संस्करण लॉक हो जाएगा। मौजूदा असाइनमेंट अपने मूल संस्करण से जुड़े रहेंगे।',
+  'Physical training instructions': 'प्रत्यक्ष प्रशिक्षण के निर्देश',
+  'Attendance required': 'उपस्थिति अनिवार्य',
+  'Practical evaluation criteria': 'व्यावहारिक मूल्यांकन के मानदंड',
+  'Protected video attached': 'सुरक्षित वीडियो संलग्न है',
+  'No video attached': 'कोई वीडियो संलग्न नहीं है',
+  'No modules saved yet.': 'अभी कोई मॉड्यूल सहेजा नहीं गया है।',
+  'Your unsaved builder changes will be lost.':
+      'आपके सहेजे नहीं गए बदलाव मिट जाएँगे।',
+  'Enter a value.': 'कोई मान दर्ज करें।',
+  'Enter a number with up to two decimal places.':
+      'अधिकतम दो दशमलव स्थानों वाली संख्या दर्ज करें।',
+  'Training description': 'प्रशिक्षण का विवरण',
+  'Learning objectives': 'सीखने के उद्देश्य',
+  'Change summary': 'बदलावों का सार',
+  'Delivery mode': 'प्रशिक्षण पद्धति',
+  'Practical maximum marks': 'व्यावहारिक मूल्यांकन के अधिकतम अंक',
+  'Practical passing marks': 'व्यावहारिक मूल्यांकन के उत्तीर्ण अंक',
+  'Target job roles': 'लक्षित कार्य भूमिकाएँ',
+  'Translation approved': 'अनुवाद स्वीकृत है',
+  'English content changed': 'अंग्रेज़ी सामग्री बदल गई है',
+  'Translation draft': 'अनुवाद का मसौदा',
+  'Translation not started': 'अनुवाद शुरू नहीं हुआ है',
+  'Approve Hindi translation': 'हिन्दी अनुवाद स्वीकृत करें',
+  'Approve this Hindi translation?':
+      'क्या इस हिन्दी अनुवाद को स्वीकृत करना है?',
+  'Confirm that the Hindi text matches the saved English content.':
+      'पुष्टि करें कि हिन्दी पाठ सहेजी गई अंग्रेज़ी सामग्री से मेल खाता है।',
+  'Some Hindi fields are incomplete.': 'हिन्दी के कुछ फ़ील्ड अधूरे हैं।',
+  'Checklist criterion': 'जाँच सूची का मानदंड',
+  'Feedback question': 'प्रतिक्रिया का प्रश्न',
+  'English prompt': 'अंग्रेज़ी में प्रश्न',
+  'Hindi prompt': 'हिन्दी में प्रश्न',
+  'Response type': 'उत्तर का प्रकार',
+  'Completed or not completed': 'पूरा या अधूरा',
+  'Evaluator observation': 'मूल्यांकनकर्ता की टिप्पणी',
+  'Written response': 'लिखित उत्तर',
+  'Maximum rating': 'अधिकतम रेटिंग',
+  'Minimum qualifying rating': 'योग्यता की न्यूनतम रेटिंग',
+  'Required response': 'उत्तर अनिवार्य',
+  'Add criterion': 'मानदंड जोड़ें',
+  'Add feedback question': 'प्रतिक्रिया का प्रश्न जोड़ें',
+  'No items configured.': 'अभी कोई प्रविष्टि तय नहीं की गई है।',
+  'Check the entered values and try again.':
+      'दर्ज किए गए मान जाँचकर दोबारा कोशिश करें।',
+  'You do not have permission for this builder action.':
+      'आपको प्रशिक्षण के निर्माण में यह कार्रवाई करने की अनुमति नहीं है।',
+  'This builder section is no longer available.':
+      'प्रशिक्षण निर्माण का यह भाग अब उपलब्ध नहीं है।',
+  'The draft or translation changed. Refresh before trying again.':
+      'मसौदा या अनुवाद बदल गया है। दोबारा कोशिश करने से पहले पृष्ठ ताज़ा करें।',
+  'Could not load or save training. Try again.':
+      'प्रशिक्षण लोड या सहेजा नहीं जा सका। दोबारा कोशिश करें।',
+  'Continue draft': 'मसौदे पर काम जारी रखें',
+  'Create draft version': 'मसौदा संस्करण बनाएँ',
+  'Add module': 'मॉड्यूल जोड़ें',
+  'Configure assessment': 'मूल्यांकन तय करें',
+  'Publication requires at least one module.':
+      'प्रकाशन के लिए कम से कम एक मॉड्यूल चाहिए।',
+  'Publication requires exactly one final assessment.':
+      'प्रकाशन के लिए ठीक एक अंतिम मूल्यांकन चाहिए।',
+  'Every published module must contain a lesson.':
+      'हर प्रकाशित मॉड्यूल में एक पाठ होना चाहिए।',
+  'Every published module must contain at least one lesson.':
+      'हर प्रकाशित मॉड्यूल में कम से कम एक पाठ होना चाहिए।',
+  'Enter physical training instructions.':
+      'प्रत्यक्ष प्रशिक्षण के निर्देश दर्ज करें।',
+  'Set practical evaluation criteria, maximum marks, and passing marks.':
+      'व्यावहारिक मूल्यांकन के मानदंड, अधिकतम अंक और उत्तीर्ण अंक तय करें।',
+  'Require attendance, practical evaluation, or both.':
+      'उपस्थिति, व्यावहारिक मूल्यांकन या दोनों को अनिवार्य करें।',
+  'Practical passing marks must be positive and cannot exceed maximum marks.': 'व्यावहारिक उत्तीर्ण अंक शून्य से अधिक और अधिकतम अंकों से अधिक नहीं होने चाहिए।',
+  'Remove the draft checklist or enable practical evaluation before publishing.': 'प्रकाशित करने से पहले मसौदे की जाँच सूची हटाएँ या व्यावहारिक मूल्यांकन चालू करें।',
+  'Physical-only training cannot include online lessons or assessments. Choose Hybrid to keep them.': 'केवल प्रत्यक्ष प्रशिक्षण में ऑनलाइन पाठ या मूल्यांकन नहीं हो सकते। उन्हें रखने के लिए मिश्रित पद्धति चुनें।',
+  'Physical training sessions': 'प्रत्यक्ष प्रशिक्षण सत्र',
+  'Physical training session': 'प्रत्यक्ष प्रशिक्षण सत्र',
+  'Schedule a session': 'सत्र निर्धारित करें',
+  'Upcoming and open': 'आगामी और खुले सत्र',
+  'Session history': 'सत्रों का इतिहास',
+  'No upcoming or open sessions.': 'कोई आगामी या खुला सत्र नहीं है।',
+  'No completed or cancelled sessions.': 'कोई पूरा या रद्द सत्र नहीं है।',
+  '{title} · Version {number} · {delivery}':
+      '{title} · संस्करण {number} · {delivery}',
+  'Starts: {time}': 'शुरू: {time}',
+  'Ends: {time}': 'समाप्ति: {time}',
+  'Location: {location}': 'स्थान: {location}',
+  'Trainer: {name}': 'प्रशिक्षक: {name}',
+  'Location': 'स्थान',
+  'Trainer': 'प्रशिक्षक',
+  'Instructions': 'निर्देश',
+  'Remarks': 'टिप्पणियाँ',
+  'Attendance pending: {count}': 'लंबित उपस्थिति: {count}',
+  'Practical evaluations pending: {count}':
+      'लंबित व्यावहारिक मूल्यांकन: {count}',
+  'Overlapping sessions: {count}': 'एक ही समय में होने वाले सत्र: {count}',
+  'Edit or reschedule': 'बदलें या नया समय तय करें',
+  'Edit remarks': 'टिप्पणियाँ बदलें',
+  'Complete session': 'सत्र पूरा करें',
+  'Cancel session': 'सत्र रद्द करें',
+  'Participant roster ({count})': 'प्रतिभागियों की सूची ({count})',
+  'Add participant': 'प्रतिभागी जोड़ें',
+  'No participants in this session.': 'इस सत्र में कोई प्रतिभागी नहीं है।',
+  'Attendance: {status}': 'उपस्थिति: {status}',
+  'Practical evaluation: {status}': 'व्यावहारिक मूल्यांकन: {status}',
+  'Practical evaluation': 'व्यावहारिक मूल्यांकन',
+  'Mark present': 'उपस्थित दर्ज करें',
+  'Mark absent': 'अनुपस्थित दर्ज करें',
+  'Complete this session?': 'क्या यह सत्र पूरा करना है?',
+  'Cancel this session?': 'क्या यह सत्र रद्द करना है?',
+  'This closes scheduling and preserves the participant history.': 'सत्र का समय तय करने की प्रक्रिया बंद हो जाएगी। प्रतिभागियों का रिकॉर्ड सुरक्षित रहेगा।',
+  'This closes the session and keeps it in session history.':
+      'सत्र बंद हो जाएगा और उसका रिकॉर्ड इतिहास में रहेगा।',
+  'Save this attendance for the selected participant?':
+      'क्या चुने गए प्रतिभागी की उपस्थिति सहेजनी है?',
+  'Save attendance': 'उपस्थिति सहेजें',
+  'Search by employee name or code': 'कर्मचारी के नाम या कोड से खोजें',
+  'No eligible options found.': 'कोई पात्र विकल्प नहीं मिला।',
+  'Edit session': 'सत्र में बदलाव करें',
+  'This session is read-only.': 'इस सत्र को केवल देखा जा सकता है।',
+  'Select a training version, trainer and start time.':
+      'प्रशिक्षण संस्करण, प्रशिक्षक और शुरू होने का समय चुनें।',
+  'End time must be after start time.':
+      'समाप्ति का समय शुरू होने के समय के बाद होना चाहिए।',
+  'Choose training version': 'प्रशिक्षण संस्करण चुनें',
+  'Choose trainer': 'प्रशिक्षक चुनें',
+  'Start date and time': 'शुरू होने की तारीख और समय',
+  'End date and time (optional)': 'समाप्ति की तारीख और समय (वैकल्पिक)',
+  'Clear end time': 'समाप्ति का समय हटाएँ',
+  'Enter a location.': 'स्थान दर्ज करें।',
+  'Check the session details or attendance selection and try again.':
+      'सत्र का विवरण या चुनी गई उपस्थिति जाँचकर दोबारा कोशिश करें।',
+  'You do not have permission for this session action.':
+      'आपको इस सत्र में यह कार्रवाई करने की अनुमति नहीं है।',
+  'This session or selection is no longer available to you.':
+      'यह सत्र या विकल्प अब आपके लिए उपलब्ध नहीं है।',
+  'The session could not be saved. Refresh the sessions and check for an existing entry before retrying.': 'सत्र सहेजा नहीं जा सका। दोबारा कोशिश करने से पहले सूची ताज़ा करें और देखें कि सत्र पहले से दर्ज है या नहीं।',
+  'Could not load or save physical training. Try again.': 'प्रत्यक्ष प्रशिक्षण की जानकारी लोड या सहेजी नहीं जा सकी। दोबारा कोशिश करें।',
+  'Examination reviews': 'परीक्षा समीक्षाएँ',
+  'Examination review': 'परीक्षा समीक्षा',
+  'Pending review': 'समीक्षा लंबित',
+  'Recorded reviews': 'दर्ज समीक्षाएँ',
+  'Recorded': 'दर्ज',
+  'Outcome pending': 'परिणाम लंबित',
+  'Loading examination reviews…': 'परीक्षा समीक्षाएँ लोड हो रही हैं…',
+  'No recorded reviews.': 'कोई समीक्षा दर्ज नहीं है।',
+  'No examinations are waiting for review.':
+      'समीक्षा के लिए कोई परीक्षा लंबित नहीं है।',
+  'Training version {number}': 'प्रशिक्षण संस्करण {number}',
+  'Final score: {marks} / {maximum}': 'अंतिम अंक: {marks} / {maximum}',
+  'Finalize examination review?': 'परीक्षा समीक्षा अंतिम करें?',
+  'Finalized marks and remarks cannot be edited.':
+      'अंतिम अंक और टिप्पणियाँ बदली नहीं जा सकतीं।',
+  'Confirm finalization': 'अंतिम करने की पुष्टि करें',
+  'Finalize review': 'समीक्षा अंतिम करें',
+  'Finalizing review…': 'समीक्षा अंतिम की जा रही है…',
+  'Descriptive response': 'वर्णनात्मक उत्तर',
+  'Behavioral response (not scored)': 'व्यवहारात्मक उत्तर (अंक नहीं दिए जाते)',
+  'Objective result': 'वस्तुनिष्ठ परिणाम',
+  'No response submitted.': 'कोई उत्तर जमा नहीं किया गया।',
+  'Evaluation criteria': 'मूल्यांकन के मानदंड',
+  'Maximum points: {maximum}': 'अधिकतम अंक: {maximum}',
+  'Minimum passing points: {minimum}':
+      'उत्तीर्ण होने के न्यूनतम अंक: {minimum}',
+  'Marks awarded: {marks}': 'दिए गए अंक: {marks}',
+  'Evaluator marks': 'मूल्यांकनकर्ता के अंक',
+  'Evaluator remarks (optional)': 'मूल्यांकनकर्ता की टिप्पणी (वैकल्पिक)',
+  'Enter marks from 0 to {maximum}, with up to two decimal places.':
+      '0 से {maximum} तक अंक दर्ज करें। अधिकतम दो दशमलव स्थान रखें।',
+  'Use zero marks for an unanswered response.':
+      'अनुत्तरित प्रश्न को शून्य अंक दें।',
+  'Remarks must be at most 4000 characters.':
+      'टिप्पणी अधिकतम 4000 वर्णों की हो सकती है।',
+  'The server rejected the grades. Check the marks and remarks, then try again.': 'सर्वर ने मूल्यांकन स्वीकार नहीं किया। अंक और टिप्पणी जाँचकर फिर प्रयास करें।',
+  'You no longer have permission to review this examination.':
+      'अब आपको इस परीक्षा की समीक्षा करने की अनुमति नहीं है।',
+  'This examination is no longer available to you.':
+      'यह परीक्षा अब आपके लिए उपलब्ध नहीं है।',
+  'This examination changed. Reload the recorded result before continuing.': 'इस परीक्षा में बदलाव हुआ है। आगे बढ़ने से पहले दर्ज परिणाम दोबारा लोड करें।',
+  'Could not load or save the examination review. Try again.':
+      'परीक्षा समीक्षा लोड या सहेजी नहीं जा सकी। फिर प्रयास करें।',
+  'Correct': 'सही',
+  'Create question': 'प्रश्न बनाएँ',
+  'Latest versions appear first for each course.':
+      'हर पाठ्यक्रम के नवीनतम संस्करण पहले दिखते हैं।',
   'Language': 'भाषा',
   'Changes the app language. Active exams keep their original language.':
       'ऐप की भाषा बदलें। चल रही परीक्षाओं की भाषा वही रहेगी।',
@@ -70,6 +285,7 @@ const hindiStrings = <String, String>{
   'Employee code': 'कर्मचारी कोड',
   'Employee Code': 'कर्मचारी कोड',
   'Employee name': 'कर्मचारी का नाम',
+  'Display name': 'प्रदर्शित नाम',
   'Department': 'विभाग',
   'Departments': 'विभाग',
   'Job role': 'पद',
@@ -78,6 +294,7 @@ const hindiStrings = <String, String>{
   'Organization': 'संगठन',
   'Reporting team': 'प्रबंधक की टीम',
   'Reporting manager': 'रिपोर्टिंग प्रबंधक',
+  'Reporting manager (optional)': 'रिपोर्टिंग प्रबंधक (वैकल्पिक)',
   'No reporting manager': 'कोई रिपोर्टिंग प्रबंधक नहीं',
   'Search employees': 'कर्मचारी खोजें',
   'Loading employees': 'कर्मचारियों की सूची लोड हो रही है',
@@ -267,6 +484,8 @@ const hindiStrings = <String, String>{
   'Assessment center': 'आकलन केंद्र',
   'Assessment result': 'आकलन का परिणाम',
   'Assessment unavailable': 'आकलन अनुपलब्ध',
+  'Update the Android app to open this final assessment.':
+      'इस अंतिम आकलन को खोलने के लिए Android ऐप अपडेट करें।',
   'Loading your assessments...': 'आपके आकलन लोड हो रहे हैं…',
   'No assessments available here.': 'यहाँ कोई आकलन उपलब्ध नहीं है।',
   'No questions are available. Return to training and reload the assessment.':
@@ -603,4 +822,284 @@ const hindiStrings = <String, String>{
       'आपको विभागवार सारांश रिपोर्ट देखने की अनुमति नहीं है।',
   'You do not have permission to view the organization chart.':
       'आपको संगठन चार्ट देखने की अनुमति नहीं है।',
+  'My Learning': 'मेरा प्रशिक्षण',
+  'Inbox': 'इनबॉक्स',
+  'HR dashboard': 'एचआर डैशबोर्ड',
+  'Team and organization': 'टीम और संगठन',
+  'Training and assignments': 'प्रशिक्षण और असाइनमेंट',
+  'Training activities': 'प्रशिक्षण गतिविधियाँ',
+  'Performance and development': 'प्रदर्शन और विकास',
+  'Reports and certificates': 'रिपोर्ट और प्रमाणपत्र',
+  'No workspace actions are available.':
+      'इस कार्यक्षेत्र में कोई कार्रवाई उपलब्ध नहीं है।',
+  'Plans and requests': 'योजनाएँ और अनुरोध',
+  'Team workspace': 'टीम कार्यक्षेत्र',
+  'Management workspace': 'प्रबंधन कार्यक्षेत्र',
+  'New employee profile': 'नई कर्मचारी प्रोफ़ाइल',
+  'Employees created here will not have login access. Account linking and credentials are not part of this workflow.': 'यहाँ बनाए गए कर्मचारियों को लॉगिन पहुँच नहीं मिलेगी। इस प्रक्रिया में खाता लिंक करना और प्रमाण-पत्र शामिल नहीं हैं।',
+  'You are not authorized to create employees.':
+      'आपको कर्मचारी बनाने की अनुमति नहीं है।',
+  'Assessment unavailable. Return to training to check eligibility.':
+      'आकलन उपलब्ध नहीं है। पात्रता जाँचने के लिए प्रशिक्षण पर लौटें।',
+  'This account cannot create employees. Reopen the directory with an authorized account.':
+      'यह खाता कर्मचारी नहीं बना सकता। अधिकृत खाते से निर्देशिका फिर खोलें।',
+  'You are not authorized to edit this employee.':
+      'आपको इस कर्मचारी का विवरण संपादित करने की अनुमति नहीं है।',
+  'This account cannot edit employee profiles.':
+      'यह खाता कर्मचारी प्रोफ़ाइल संपादित नहीं कर सकता।',
+  'Employee details are unavailable. Return to the directory and open the record again.':
+      'कर्मचारी विवरण उपलब्ध नहीं हैं। निर्देशिका पर लौटकर रिकॉर्ड फिर खोलें।',
+  'Employee edit choices could not be loaded.':
+      'कर्मचारी संपादन विकल्प लोड नहीं हो सके।',
+  'Employee choices could not be loaded.': 'कर्मचारी विकल्प लोड नहीं हो सके।',
+  'Choose an employee or clear the current manager.':
+      'कर्मचारी चुनें या वर्तमान प्रबंधक हटाएँ।',
+  'Date joined: {date}': 'कार्यग्रहण तिथि: {date}',
+  '{name} (inactive)': '{name} (निष्क्रिय)',
+  '{name} (current)': '{name} (वर्तमान)',
+  'Current manager': 'वर्तमान प्रबंधक',
+  'Education': 'शिक्षा',
+  'Professional qualification': 'व्यावसायिक योग्यता',
+  'Time remaining: {time}': 'शेष समय: {time}',
+  'Answers saved.': 'उत्तर सहेजे गए।',
+  'Some changes are unsaved. Retry before leaving or submitting.': 'कुछ बदलाव सहेजे नहीं गए हैं। छोड़ने या जमा करने से पहले फिर प्रयास करें।',
+  'Your unsaved edits cannot replace newer saved answers.':
+      'आपके सहेजे नहीं गए बदलाव नए सहेजे गए उत्तरों को बदल नहीं सकते।',
+  'Answers are held on this screen only until submitted. Leaving may discard unsubmitted choices.': 'जमा करने तक उत्तर केवल इस स्क्रीन पर रखे जाते हैं। बाहर जाने पर जमा न किए गए विकल्प हट सकते हैं।',
+  'Points: {points}': 'अंक: {points}',
+  'Points: {score} / {maximum}': 'अंक: {score} / {maximum}',
+  'Your answer: {answer}': 'आपका उत्तर: {answer}',
+  'Unanswered': 'उत्तर नहीं दिया',
+  '{count} unanswered questions. Unanswered questions receive no credit. Submit anyway?': '{count} प्रश्नों के उत्तर नहीं दिए गए। ऐसे प्रश्नों के अंक नहीं मिलेंगे। फिर भी जमा करें?',
+  'Designation': 'पदनाम',
+  'Employee initials': 'कर्मचारी के नाम के प्रथम अक्षर',
+  'Personal information': 'व्यक्तिगत जानकारी',
+  'Date of birth': 'जन्म तिथि',
+  'Age': 'आयु',
+  'Personal email': 'व्यक्तिगत ईमेल',
+  'Personal phone': 'व्यक्तिगत फ़ोन',
+  'Education and qualifications': 'शिक्षा और योग्यताएँ',
+  'Work experience': 'कार्य अनुभव',
+  'Training history': 'प्रशिक्षण इतिहास',
+  'Assessment history': 'आकलन इतिहास',
+  'Performance history': 'प्रदर्शन इतिहास',
+  'Certificate history': 'प्रमाणपत्र इतिहास',
+  'Competency history': 'दक्षता इतिहास',
+  'Not provided': 'उपलब्ध नहीं कराया गया',
+  'Not available': 'उपलब्ध नहीं',
+  'Present': 'उपस्थित',
+  'Absent': 'अनुपस्थित',
+  'Not recorded': 'दर्ज नहीं',
+  'EDUCATION': 'शिक्षा',
+  'PROFESSIONAL': 'व्यावसायिक योग्यता',
+  'FINALIZED': 'अंतिम रूप दिया गया',
+  'Employee code, login access, groups and employment status are protected.':
+      'कर्मचारी कोड, लॉगिन पहुँच, समूह और रोजगार स्थिति सुरक्षित हैं।',
+  'Update employee profile': 'कर्मचारी प्रोफ़ाइल अपडेट करें',
+  'Name is required.': 'नाम आवश्यक है।',
+  'Your account or permissions changed. Reopen this employee to continue.': 'आपका खाता या अनुमतियाँ बदल गई हैं। जारी रखने के लिए कर्मचारी विवरण फिर खोलें।',
+  'The current join date is unavailable. Refresh and try again.':
+      'वर्तमान कार्यग्रहण तिथि उपलब्ध नहीं है। रीफ़्रेश करके फिर प्रयास करें।',
+  'Your account or permissions changed. Reopen the form to continue.':
+      'आपका खाता या अनुमतियाँ बदल गई हैं। जारी रखने के लिए फ़ॉर्म फिर खोलें।',
+  'This field is required.': 'यह फ़ील्ड आवश्यक है।',
+  'Select a department.': 'विभाग चुनें।',
+  'Select a job role.': 'पद चुनें।',
+  'Select a date joined.': 'कार्यग्रहण तिथि चुनें।',
+  'Manager choices follow your permitted employee directory.':
+      'प्रबंधक के विकल्प आपकी अनुमत कर्मचारी निर्देशिका के अनुसार हैं।',
+  'Choose date': 'तिथि चुनें',
+  'Not selected': 'चयनित नहीं',
+  'Unavailable': 'उपलब्ध नहीं',
+  'Creating…': 'बनाया जा रहा है…',
+  'Employee created. No login account was linked.':
+      'कर्मचारी बनाया गया। कोई लॉगिन खाता लिंक नहीं किया गया।',
+  'Employee profile saved.': 'कर्मचारी प्रोफ़ाइल सहेजी गई।',
+  'Your unsaved changes will be lost.': 'आपके सहेजे नहीं गए बदलाव खो जाएँगे।',
+  'Your unsaved details will be lost.': 'आपके सहेजे नहीं गए विवरण खो जाएँगे।',
+  'Discard changes?': 'बदलाव छोड़ें?',
+  'Discard employee details?': 'कर्मचारी विवरण छोड़ें?',
+  'Select a date joined': 'कार्यग्रहण तिथि चुनें',
+  '2 minutes or less remaining.': '2 मिनट या उससे कम शेष हैं।',
+  '1 minute or less remaining.': '1 मिनट या उससे कम शेष है।',
+  'Deadline reached. Submit to confirm the result with the server.':
+      'समय सीमा पूरी हुई। सर्वर से परिणाम की पुष्टि के लिए जमा करें।',
+  'Deadline reached. Checking the saved answers with the server.':
+      'समय सीमा पूरी हुई। सर्वर पर सहेजे उत्तरों की जाँच हो रही है।',
+  'Your answers will be scored by the server. Submitted answers cannot be changed.': 'आपके उत्तरों का मूल्यांकन सर्वर करेगा। जमा किए गए उत्तर बदले नहीं जा सकते।',
+  'No records are available.': 'कोई रिकॉर्ड उपलब्ध नहीं है।',
+  'Single choice': 'एकल विकल्प',
+  'Multiple choice (multiple answers)': 'बहुविकल्पीय (एक से अधिक सही उत्तर)',
+  'True / False': 'सही / गलत',
+  'Behavioral (non-scoring)': 'व्यवहारिक (बिना अंक)',
+  'Descriptive (written)': 'वर्णनात्मक (लिखित)',
+  'Objective question with at least two options and one correct answer.':
+      'वस्तुनिष्ठ प्रश्न जिसमें कम से कम दो विकल्प और ठीक एक सही उत्तर हो।',
+  'Objective question with at least two correct options and one incorrect option.':
+      'वस्तुनिष्ठ प्रश्न जिसमें कम से कम दो सही और कम से कम एक गलत विकल्प हो।',
+  'Objective question with True and False options and one correct answer.':
+      'सही और गलत विकल्पों वाला वस्तुनिष्ठ प्रश्न जिसमें एक सही उत्तर हो।',
+  'Non-scoring written reflection for final exams. Excluded from objective marks and pass/fail criteria.': 'अंतिम परीक्षा के लिए बिना अंक वाला लिखित उत्तर। इसे वस्तुनिष्ठ अंकों और उत्तीर्ण/अनुत्तीर्ण मानदंड से बाहर रखा जाता है।',
+  'Written response for final exams, evaluated manually using your assessment criteria.': 'अंतिम परीक्षा के लिए लिखित उत्तर, जिसका मूल्यांकन आपके निर्धारित मानदंडों के अनुसार परीक्षक द्वारा किया जाता है।',
+  'Frozen': 'लॉक किया गया',
+  'Frozen on:': 'लॉक तिथि:',
+  'New revision': 'नया संशोधन',
+  'You do not have permission to create question revisions.':
+      'आपको प्रश्न संशोधन बनाने की अनुमति नहीं है।',
+  'Revision settings': 'संशोधन सेटिंग्स',
+  'Question type *': 'प्रश्न प्रकार *',
+  'Question prompt *': 'प्रश्न पाठ *',
+  'Enter the question text...': 'प्रश्न का पाठ दर्ज करें…',
+  'Question prompt is required.': 'प्रश्न का पाठ आवश्यक है।',
+  'Explanation (optional)': 'स्पष्टीकरण (वैकल्पिक)',
+  'Explanation shown after assessment completion...':
+      'मूल्यांकन पूरा होने के बाद दिखाया जाने वाला स्पष्टीकरण…',
+  'Revision {number} created. Review and freeze when ready.':
+      'संशोधन {number} बनाया गया। तैयार होने पर समीक्षा करें और लॉक करें।',
+  'Revision {number} created. You can now configure options.':
+      'संशोधन {number} बनाया गया। अब आप विकल्प सेट कर सकते हैं।',
+  'Create written revision': 'लिखित संशोधन बनाएँ',
+  'Create revision and configure options': 'संशोधन बनाएँ और विकल्प जोड़ें',
+  'Discard revision changes?': 'संशोधन के बदलाव छोड़ें?',
+  'You have unsaved draft changes. Leaving now will discard them.':
+      'आपके मसौदे में असहेजे बदलाव हैं। अभी बाहर जाने पर वे खो जाएँगे।',
+  'Switch to written question type?': 'लिखित प्रश्न प्रकार पर बदलें?',
+  'Written questions do not use answer options. Switching will remove the configured answer options when you save.': 'लिखित प्रश्नों में उत्तर विकल्प नहीं होते। प्रकार बदलने और सहेजने पर वर्तमान उत्तर विकल्प हट जाएँगे।',
+  'Switch and remove options': 'बदलें और विकल्प हटाएँ',
+  'Learner preview': 'शिक्षार्थी पूर्वावलोकन',
+  'Learner enters a written reflection (non-scoring).':
+      'शिक्षार्थी एक लिखित विचार दर्ज करेगा (बिना अंक)।',
+  'Learner enters a written response (evaluated manually).':
+      'शिक्षार्थी एक लिखित उत्तर दर्ज करेगा (मानवीय मूल्यांकन)।',
+  'No options configured for this revision.':
+      'इस संशोधन के लिए कोई विकल्प सेट नहीं किया गया है।',
+  'Explanation shown after grading': 'मूल्यांकन के बाद दिखाया गया स्पष्टीकरण',
+  'Account context changed. Please reload the revision.':
+      'खाता संदर्भ बदल गया है। कृपया संशोधन फिर से लोड करें।',
+  'Written questions cannot contain answer options. Remove all options before freezing.': 'लिखित प्रश्नों में उत्तर विकल्प नहीं हो सकते। लॉक करने से पहले सभी विकल्प हटाएँ।',
+  'A multiple-answer question needs at least two correct and one incorrect option.': 'बहु-सही उत्तर वाले प्रश्न में कम से कम दो सही और एक गलत विकल्प आवश्यक हैं।',
+  'Freeze revision?': 'संशोधन लॉक करें?',
+  'Freezing permanently locks this revision so it can never be edited or deleted. It will be available to attach to assessments. This operation cannot be undone.': 'लॉक करने पर यह संशोधन स्थायी रूप से बंद हो जाएगा और बदला या हटाया नहीं जा सकेगा। इसे मूल्यांकनों में जोड़ा जा सकेगा। यह क्रिया वापस नहीं की जा सकती।',
+  'Freeze permanently': 'स्थायी रूप से लॉक करें',
+  'Edit option': 'विकल्प संपादित करें',
+  'Add option': 'विकल्प जोड़ें',
+  'Option text *': 'विकल्प पाठ *',
+  'Position *': 'क्रम *',
+  'Is correct answer': 'सही उत्तर है',
+  'Multiple answers may be marked correct.':
+      'एक से अधिक उत्तर सही के रूप में चुने जा सकते हैं।',
+  'Save option': 'विकल्प सहेजें',
+  'Preview question': 'प्रश्न पूर्वावलोकन',
+  'Frozen revision · Immutable and ready for assessments':
+      'लॉक संशोधन · अपरिवर्तनीय और मूल्यांकन के लिए तैयार',
+  'Draft revision · Edit prompt, guidance, and freeze when ready':
+      'मसौदा संशोधन · प्रश्न व निर्देश संपादित करें और तैयार होने पर लॉक करें',
+  'Draft revision · Edit prompt, explanation, and answer options':
+      'मसौदा संशोधन · प्रश्न, स्पष्टीकरण और उत्तर विकल्प संपादित करें',
+  'Question content': 'प्रश्न सामग्री',
+  'Prompt *': 'प्रश्न *',
+  'Prompt is required.': 'प्रश्न आवश्यक है।',
+  'Written response — Non-scoring': 'लिखित उत्तर — बिना अंक',
+  'Written response — Manual evaluation': 'लिखित उत्तर — मानवीय मूल्यांकन',
+  'No answer options are used. Learners submit a written reflection in final exams without marks or correctness requirements.': 'इसमें उत्तर विकल्प नहीं होते। शिक्षार्थी अंतिम परीक्षा में बिना अंक या सही/गलत जाँच के लिखित विचार जमा करते हैं।',
+  'No answer options are used. Configure evaluation criteria and minimum passing points when attaching this question to a final exam.': 'इसमें उत्तर विकल्प नहीं होते। इस प्रश्न को अंतिम परीक्षा में जोड़ते समय मूल्यांकन मानदंड और न्यूनतम उत्तीर्ण अंक सेट करें।',
+  'Answer options': 'उत्तर विकल्प',
+  'Mark all correct answers (at least 2 correct and 1 incorrect option).':
+      'सभी सही उत्तर चुनें (कम से कम 2 सही और 1 गलत विकल्प)।',
+  'Configure options and designate the authoritative correct answer.':
+      'विकल्प सेट करें और आधिकारिक सही उत्तर चुनें।',
+  'True/False needs exactly two options named True and False. Use Edit, Remove or Add option to repair this draft. Existing answers are kept until you change them and save.': 'सही/गलत प्रश्न के लिए केवल True और False नाम के दो विकल्प आवश्यक हैं। इस मसौदे को सुधारने के लिए संपादित करें, हटाएँ या विकल्प जोड़ें का उपयोग करें। बदलने और सहेजने तक वर्तमान उत्तर सुरक्षित रहेंगे।',
+  'Written questions cannot contain answer options. Remove existing options before freezing.': 'लिखित प्रश्नों में उत्तर विकल्प नहीं हो सकते। लॉक करने से पहले वर्तमान विकल्प हटाएँ।',
+  'Correct answer': 'सही उत्तर',
+  'Incorrect': 'गलत',
+  'Remove option': 'विकल्प हटाएँ',
+  'Save draft changes': 'मसौदा बदलाव सहेजें',
+  'Freeze revision permanently': 'संशोधन स्थायी रूप से लॉक करें',
+  'Assessment type *': 'मूल्यांकन प्रकार *',
+  'Module quiz (QUIZ)': 'मॉड्यूल क्विज़ (QUIZ)',
+  'Final assessment (FINAL)': 'अंतिम परीक्षा (FINAL)',
+  'Final exam rules: 100% pass requirement on objective questions, maximum 3 attempts, and required question/option shuffling. Descriptive questions use per-question evaluation criteria; behavioral questions are non-scoring.': 'अंतिम परीक्षा नियम: वस्तुनिष्ठ प्रश्नों में 100% उत्तीर्ण आवश्यकता, अधिकतम 3 प्रयास, और प्रश्न/विकल्प क्रम बदलना अनिवार्य है। वर्णनात्मक प्रश्नों में प्रति-प्रश्न मूल्यांकन मानदंड लागू होते हैं; व्यवहारिक प्रश्न बिना अंक के होते हैं।',
+  'Title *': 'शीर्षक *',
+  'e.g. Module 1 Knowledge Check': 'जैसे: मॉड्यूल 1 ज्ञान जाँच',
+  'Title is required.': 'शीर्षक आवश्यक है।',
+  'Title cannot exceed 200 characters.':
+      'शीर्षक 200 अक्षरों से अधिक नहीं हो सकता।',
+  'Module *': 'मॉड्यूल *',
+  'Please select a module.': 'कृपया एक मॉड्यूल चुनें।',
+  'Sequence *': 'क्रम *',
+  'Sequence must be an integer >= 1.':
+      'क्रम 1 या उससे अधिक पूर्णांक होना चाहिए।',
+  'Objective pass percentage (100%)': 'वस्तुनिष्ठ उत्तीर्ण प्रतिशत (100%)',
+  'Pass percentage (0 - 100) *': 'उत्तीर्ण प्रतिशत (0 - 100) *',
+  'Server-enforced at 100.00% for all objective questions in a final exam.': 'अंतिम परीक्षा के सभी वस्तुनिष्ठ प्रश्नों के लिए सर्वर द्वारा 100.00% अनिवार्य है।',
+  'Enter a valid percentage between 0 and 100.':
+      '0 से 100 के बीच वैध प्रतिशत दर्ज करें।',
+  'Max attempts (1 - 3) *': 'अधिकतम प्रयास (1 - 3) *',
+  'Max attempts *': 'अधिकतम प्रयास *',
+  'Final examinations allow between 1 and 3 attempts.':
+      'अंतिम परीक्षाओं में 1 से 3 प्रयास की अनुमति है।',
+  'Max attempts must be >= 1.': 'अधिकतम प्रयास >= 1 होने चाहिए।',
+  'Final examinations allow at most 3 attempts.':
+      'अंतिम परीक्षाओं में अधिकतम 3 प्रयासों की अनुमति है।',
+  'Time limit in minutes (optional)': 'समय सीमा मिनटों में (वैकल्पिक)',
+  'Leave empty for no limit': 'बिना सीमा के लिए खाली छोड़ें',
+  'Optional while drafting; required before publishing the course.':
+      'मसौदे के समय वैकल्पिक; पाठ्यक्रम प्रकाशित करने से पहले आवश्यक।',
+  'Time limit must be >= 1 minute.': 'समय सीमा >= 1 मिनट होनी चाहिए।',
+  'Required to pass training': 'प्रशिक्षण उत्तीर्ण करने के लिए आवश्यक',
+  'Final assessments are always required.':
+      'अंतिम मूल्यांकन हमेशा आवश्यक होते हैं।',
+  'Must be completed to satisfy module requirements.':
+      'मॉड्यूल की आवश्यकताओं को पूरा करने के लिए इसे पूरा करना आवश्यक है।',
+  'Shuffle question order': 'प्रश्नों का क्रम बदलें',
+  'Required for final examinations.': 'अंतिम परीक्षाओं के लिए अनिवार्य।',
+  'Randomize question order for each attempt.':
+      'प्रत्येक प्रयास में प्रश्नों का क्रम बदलें।',
+  'Shuffle answer options': 'उत्तर विकल्पों का क्रम बदलें',
+  'Randomize option order on objective questions.':
+      'वस्तुनिष्ठ प्रश्नों के विकल्पों का क्रम बदलें।',
+  'Module ID': 'मॉड्यूल आईडी',
+  'Sequence': 'क्रम',
+  'Shuffle questions': 'प्रश्न क्रम बदलना',
+  'Shuffle options': 'विकल्प क्रम बदलना',
+  'Yes': 'हाँ',
+  'No': 'नहीं',
+  'Min passing points: {points}': 'न्यूनतम उत्तीर्ण अंक: {points}',
+  'Criteria: {criteria}': 'मानदंड: {criteria}',
+  'Question attachment settings': 'प्रश्न संलग्नक सेटिंग्स',
+  'Only frozen Single choice and True / False revisions of active questions can be attached to module quizzes.': 'मॉड्यूल क्विज़ में केवल सक्रिय प्रश्नों के लॉक किए गए एकल विकल्प और सही/गलत संशोधन जोड़े जा सकते हैं।',
+  'Only frozen revisions of active questions can be attached.':
+      'केवल सक्रिय प्रश्नों के लॉक किए गए संशोधन जोड़े जा सकते हैं।',
+  'Question revision ID *': 'प्रश्न संशोधन आईडी *',
+  'Enter a valid question revision ID >= 1.':
+      '1 या उससे अधिक वैध प्रश्न संशोधन आईडी दर्ज करें।',
+  'Browse question bank': 'प्रश्न बैंक ब्राउज़ करें',
+  'Position in assessment *': 'मूल्यांकन में स्थान *',
+  'Position must be an integer >= 1.': 'स्थान >= 1 पूर्णांक होना चाहिए।',
+  'Points (schema value, non-scoring) *': 'अंक (रिकॉर्ड मान, बिना अंक) *',
+  'Points *': 'अंक *',
+  'Behavioral responses are saved without scoring and excluded from pass/fail calculations.': 'व्यवहारिक उत्तर बिना अंक के सहेजे जाते हैं और उत्तीर्ण/अनुत्तीर्ण गणना से बाहर रहते हैं।',
+  'Points must be a positive decimal >= 0.01.':
+      'अंक >= 0.01 का धनात्मक दशमलव होना चाहिए।',
+  'Configure descriptive evaluation rubric':
+      'वर्णनात्मक मूल्यांकन मानदंड सेट करें',
+  'Enable when attaching a Descriptive (written) question to a final exam.':
+      'अंतिम परीक्षा में वर्णनात्मक (लिखित) प्रश्न जोड़ते समय चालू करें।',
+  'Evaluation criteria (descriptive rubric)':
+      'मूल्यांकन मानदंड (वर्णनात्मक रूब्रिक)',
+  'Describe what an evaluator checks to award passing marks...':
+      'वर्णन करें कि उत्तीर्ण अंक देने के लिए परीक्षक क्या जाँचेगा…',
+  'Optional on draft; required before publishing a final exam.':
+      'मसौदे में वैकल्पिक; अंतिम परीक्षा प्रकाशित करने से पहले आवश्यक।',
+  'Minimum passing points': 'न्यूनतम उत्तीर्ण अंक',
+  'Must be greater than 0 and <= total points for this question.':
+      '0 से अधिक और इस प्रश्न के कुल अंकों से कम या बराबर होना चाहिए।',
+  'Minimum passing points must be greater than 0.':
+      'न्यूनतम उत्तीर्ण अंक 0 से अधिक होने चाहिए।',
+  'Minimum passing points cannot exceed total points.':
+      'न्यूनतम उत्तीर्ण अंक कुल अंकों से अधिक नहीं हो सकते।',
+  'No eligible frozen revisions (module quizzes support Single choice and True / False only)': 'कोई पात्र लॉक संशोधन नहीं (मॉड्यूल क्विज़ केवल एकल विकल्प और सही/गलत स्वीकार करते हैं)',
+  'No frozen revisions available (drafts cannot be attached)':
+      'कोई लॉक संशोधन उपलब्ध नहीं है (मसौदे नहीं जोड़े जा सकते)',
+  'Some frozen revisions use Final-only question types and are hidden for module quizzes.': 'कुछ लॉक संशोधनों में केवल-अंतिम-परीक्षा वाले प्रश्न प्रकार हैं और वे मॉड्यूल क्विज़ के लिए छिपे हैं।',
 };

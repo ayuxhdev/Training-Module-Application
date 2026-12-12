@@ -172,7 +172,7 @@ void main() {
 
         // Blocked and redirected to homePath (/workspace)
         expect(find.text('Version Directory & Immutability'), findsNothing);
-        expect(find.text('Account access'), findsOneWidget);
+        expect(find.text('Management workspace'), findsOneWidget);
       },
     );
 

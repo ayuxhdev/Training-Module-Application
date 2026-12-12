@@ -32,11 +32,9 @@ from .forms import (
 	may_manage_linked_user,
 )
 from .models import Department, Employee, JobRole
-from .performance_services import (
-	EVALUATE, VIEW_EVALUATIONS, evaluation_employees, visible_evaluations, visible_training_needs,
-)
+from .performance_services import EVALUATE, evaluation_employees, visible_training_needs
 from .profile_access import can_edit_private_profile, can_view_private_profile, require_private_profile_write
-from .profile_history import employee_learning_history, employee_team
+from .profile_history import employee_profile_data, employee_team
 from .org_chart import (
 	build_organization_chart,
 	can_view_inactive_chart_nodes,
@@ -134,6 +132,7 @@ class EmployeeListView(LoginRequiredMixin, ListView):
 					"department",
 					"job_role",
 					"reporting_manager",
+					"user",
 				).defer("photo_key", *PRIVATE_EMPLOYEE_FIELDS)
 				if can_view_company_directory(self.request.user):
 					self._base_queryset = queryset
@@ -221,36 +220,45 @@ class EmployeeDetailView(LoginRequiredMixin, DetailView):
 		context = super().get_context_data(**kwargs)
 		employee = self.object
 		visible_employees = self.get_queryset()
+		actor = self.request.user
+		profile_data = employee_profile_data(actor, employee)
+		from training.permissions import assignable_employees, can_assign_company_training, can_assign_team_training
 		context.update(
 			team=employee_team(employee, visible_employees),
 			manager_in_scope=bool(
 				employee.reporting_manager_id
 				and visible_employees.filter(pk=employee.reporting_manager_id).exists()
 			),
-			learning=employee_learning_history(self.request.user, employee),
+			learning=profile_data["learning"],
+			can_manage_account=bool(actor.is_superuser),
+			can_create_assignment=bool(
+				employee.is_active
+				and actor.has_perm("training.add_trainingassignment")
+				and (can_assign_company_training(actor) or can_assign_team_training(actor))
+				and assignable_employees(actor).filter(pk=employee.pk).exists()
+			),
 		)
-		actor = self.request.user
-		from .competency_services import matrix_employees, visible_followups
+		from .competency_services import visible_followups
 		from .development_services import visible_plans
 
 		context.update(
 			development_followups=visible_followups(actor).filter(employee_id=employee.pk).order_by("-scheduled_for", "-pk")[:5],
 			development_plans=visible_plans(actor).filter(employee_id=employee.pk).order_by("-pk")[:5],
-			can_view_competencies=matrix_employees(actor, employee_id=employee.pk).exists(),
+			can_view_competencies=profile_data["competencies_visible"],
+			competencies=profile_data["competencies"],
 		)
-		if actor.has_perm(VIEW_EVALUATIONS):
+		if profile_data["performance_visible"]:
 			context.update(
-				performance_history=visible_evaluations(actor).filter(employee=employee).order_by("-period_end", "-pk")[:5],
+				performance_history=profile_data["performance_history"],
 				performance_needs=visible_training_needs(actor).filter(
 					evaluation_item__evaluation__employee=employee,
 				).select_related("training").order_by("-pk")[:5],
 				performance_create_allowed=actor.has_perm(EVALUATE) and evaluation_employees(actor).filter(pk=employee.pk).exists(),
 			)
-		if can_view_private_profile(actor):
+		if profile_data["private_profile"] is not None:
 			context.update(
 				show_private_profile=True,
-				qualifications=employee.qualifications.all(),
-				experiences=employee.experiences.all(),
+				**profile_data["private_profile"],
 			)
 		return context
 

@@ -9,6 +9,7 @@
     <header class="org-panel-heading"><h2 id="followup-heading">{% translate "Development follow-up" %}</h2></header>
     <dl class="org-profile">
       <div><dt>{% translate "Objective" %}</dt><dd>{{ record.objective|linebreaksbr }}</dd></div>
+      {% if record.assignment_id %}<div><dt>{% translate "Training assignment" %}</dt><dd><a href="{% url 'training:assignment-detail' record.assignment_id %}">{% translate "View assignment" %}</a></dd></div>{% endif %}
       <div><dt>{% translate "Reviewer" %}</dt><dd>{{ record.reviewer }}</dd></div>
       <div><dt>{% translate "Review date" %}</dt><dd><time datetime="{{ record.scheduled_for }}">{{ record.scheduled_for }}</time></dd></div>
       <div><dt>{% translate "Status" %}</dt><dd>{{ status_label }}</dd></div>

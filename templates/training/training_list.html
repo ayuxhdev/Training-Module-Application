@@ -7,8 +7,8 @@
     <div class="page-header-main"><h1>{% translate "Training" %}</h1><p class="muted">Training catalog and version management</p></div>
     {% if perms.training.add_training %}
       <div class="catalog-actions">
-        {% if perms.training.add_trainingversion %}<a class="btn btn-secondary" href="{% url 'training:builder-create' %}">{% translate "New Training (Builder)" %}</a>{% endif %}
-        <a class="btn btn-primary" href="{% url 'training:training-create' %}">{% translate "Add training" %}</a>
+        {% if perms.training.add_trainingversion %}<a class="btn btn-primary" href="{% url 'training:builder-create' %}">{% translate "Create Training" %}</a>
+        {% else %}<a class="btn btn-primary" href="{% url 'training:training-create' %}">{% translate "Create Training" %}</a>{% endif %}
       </div>
     {% endif %}
   </header>
@@ -25,9 +25,8 @@
             <td class="catalog-description">{{ item.description|default:"Not provided"|truncatewords:18 }}</td>
             <td>{% if item.is_active %}{% include "components/status_badge.html" with status="ACTIVE" label="Active" %}{% else %}{% include "components/status_badge.html" with status="INACTIVE" label="Inactive" %}{% endif %}</td>
             <td class="catalog-table-actions"><div class="record-actions">
-              <a class="btn btn-secondary" href="{% url 'training:training-detail' item.pk %}" aria-label="View training: {{ item.catalog_title }}">{% translate "View" %}</a>
-              {% if perms.training.change_training %}<a class="btn btn-secondary" href="{% url 'training:training-update' item.pk %}" aria-label="Edit training: {{ item.catalog_title }}">{% translate "Edit" %}</a>{% endif %}
-              {% if perms.training.view_trainingversion and perms.training.change_trainingversion %}<a class="btn btn-secondary" href="{% url 'training:builder-training' item.pk %}" aria-label="Open in Unified Builder: {{ item.catalog_title }}">Open in Unified Builder</a>{% endif %}
+              <a class="btn btn-secondary" href="{% url 'training:training-detail' item.pk %}" aria-label="{% blocktranslate with title=item.catalog_title %}View training: {{ title }}{% endblocktranslate %}">{% translate "View Training" %}</a>
+              {% include "training/components/catalog_actions.html" %}
             </div></td>
           </tr>
         {% empty %}

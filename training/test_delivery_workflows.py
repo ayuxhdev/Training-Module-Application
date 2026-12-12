@@ -9,21 +9,24 @@ from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import close_old_connections, connection
 from django.http import Http404
-from django.test import TestCase, TransactionTestCase
+from django.test import Client, TestCase, TransactionTestCase
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import override
 
 from audit.models import AuditLog
 from audit.services import AuditWriteError
-from training.builder_services import clone_published_version_to_draft
+from training.builder_services import BuilderPermissionError, clone_published_version_to_draft
 from config.role_requirement_test_config import ENGINE, require_verified_database
 from organization.models import Department, Employee, JobRole
 from training.delivery_models import PracticalChecklistCriterion, TrainingFeedbackQuestion, TrainingFeedbackSubmission
 from training.delivery_services import (
-    calendar_events, feedback_questions, session_conflicts, submit_training_feedback, visible_feedback,
+    calendar_events, feedback_questions, save_version_question, session_conflicts, submit_training_feedback,
+    visible_feedback,
 )
 from training.models import Training, TrainingAssignment, TrainingVersion
 from training.physical_services import (
@@ -79,10 +82,28 @@ def delivery_setup(*, practical=False, feedback=False):
 
 class DeliveryWorkflowTests(TestCase):
     def test_authorized_draft_clone_preserves_delivery_requirements_without_sharing_rows(self):
-        operator, _, assignment, _, _, criterion, question = delivery_setup(practical=True, feedback=True)
-        draft, created = clone_published_version_to_draft(operator, assignment.training_version_id)
+        operator, learner, assignment, session, participant, criterion, question = delivery_setup(practical=True, feedback=True)
+        source_id = assignment.training_version_id
+        with self.assertRaises(BuilderPermissionError):
+            clone_published_version_to_draft(learner, source_id)
+        self.assertFalse(TrainingVersion.objects.filter(training=assignment.training_version.training, status="DRAFT").exists())
 
-        self.assertTrue(created)
+        author = get_user_model().objects.create_user(username="delivery-revision-author")
+        author.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label="training",
+            codename__in=("add_trainingversion", "view_trainingversion"),
+        ))
+        client = Client()
+        client.force_login(author)
+        clone_response = client.post(reverse("training:builder-version-clone", args=[source_id]))
+        draft = TrainingVersion.objects.get(
+            training=assignment.training_version.training, status=TrainingVersion.Status.DRAFT,
+        )
+        self.assertRedirects(
+            clone_response, reverse("training:builder-version", args=[draft.pk]),
+            fetch_redirect_response=False,
+        )
+
         copied_criterion = draft.practical_checklist.get()
         copied_question = draft.feedback_questions.get()
         self.assertNotEqual(copied_criterion.pk, criterion.pk)
@@ -90,10 +111,33 @@ class DeliveryWorkflowTests(TestCase):
         self.assertTrue(copied_criterion.required)
         self.assertEqual(copied_criterion.kind, criterion.kind)
         self.assertEqual(copied_question.maximum_rating, question.maximum_rating)
-        copied_criterion.prompt = "Draft-specific change"
-        copied_criterion.save()
+        self.assertEqual(copied_criterion.prompt, criterion.prompt)
+        self.assertEqual(copied_question.prompt, question.prompt)
+        for mode, copied in (("checklists", copied_criterion), ("feedback", copied_question)):
+            with self.subTest(mode=mode):
+                with self.assertRaises(PermissionDenied):
+                    save_version_question(author, mode=mode, version_id=draft.pk, question_id=copied.pk,
+                                          prompt="Unauthorized change")
+                with self.assertRaises(PermissionDenied):
+                    save_version_question(author, mode=mode, version_id=draft.pk, prompt="Unauthorized addition")
+        self.assertEqual(client.post(reverse(
+            "delivery:question-create", args=["feedback"],
+        ), {"training_version": draft.pk}).status_code, 403)
+        self.assertEqual(client.post(reverse(
+            "delivery:question-edit", args=["checklists", copied_criterion.pk],
+        ), {"prompt": "Unauthorized direct POST"}).status_code, 403)
+
+        save_version_question(operator, mode="checklists", version_id=draft.pk,
+                              question_id=copied_criterion.pk, prompt="Draft-specific change")
         criterion.refresh_from_db()
+        copied_criterion.refresh_from_db()
         self.assertNotEqual(criterion.prompt, copied_criterion.prompt)
+        assignment.refresh_from_db()
+        session.refresh_from_db()
+        participant.refresh_from_db()
+        self.assertEqual(assignment.training_version_id, source_id)
+        self.assertEqual(session.training_version_id, source_id)
+        self.assertEqual(participant.assignment_id, assignment.pk)
 
     def test_high_marks_cannot_override_mandatory_checklist(self):
         operator, _, assignment, _, participant, criterion, _ = delivery_setup(practical=True)

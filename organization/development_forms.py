@@ -4,7 +4,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.utils.translation import gettext_lazy as _
 
-from training.models import Training, TrainingAssignment, TrainingVersion
+from training.models import Training, TrainingAssignment, TrainingVersion, configure_latest_version_field
 
 from . import development_services as services
 from .development_models import DevelopmentMilestone, LearningPath
@@ -146,9 +146,15 @@ class LearningStepForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["training_version"].queryset = TrainingVersion.objects.filter(
+        versions = TrainingVersion.objects.filter(
             status=TrainingVersion.Status.PUBLISHED, training__is_active=True,
-        ).select_related("training").order_by("training__catalog_title", "-version_number")
+        ).select_related("training")
+        configure_latest_version_field(
+            self.fields["training_version"],
+            versions,
+            set_default=not self.is_bound and not self.initial.get("training_version"),
+            include_status=False,
+        )
 
 
 class LearningEnrollmentForm(forms.Form):

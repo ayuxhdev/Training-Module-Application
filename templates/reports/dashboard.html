@@ -26,6 +26,8 @@
     {% else %}<strong>{% translate "Reporting scope:" %}</strong> {% translate "employees in your authorized reporting team." %}{% endif %}
   </p>
 
+  {% include "reports/components/personal_learning_summary.html" %}
+
   <nav class="dashboard-quick-actions" aria-label="{% translate 'Management quick actions' %}">
     {% if perms.organization.view_employee %}
       <a class="btn btn-secondary" href="{% url 'organization:employee-list' %}">{% translate "Employee directory" %}</a>
@@ -134,7 +136,6 @@
                   </div>
                   <h3>{{ assignment.training_version.title }}</h3>
                   <dl class="dashboard-task-details">
-                    <div><dt>{% translate "Version" %}</dt><dd>{{ assignment.training_version.version_number }}</dd></div>
                     <div>
                       <dt>{% translate "Due date" %}</dt>
                       <dd>{% if assignment.due_at %}<time datetime="{{ assignment.due_at|date:'c' }}">{{ assignment.due_at|date:"M j, Y" }}</time>{% else %}{% translate "No due date" %}{% endif %}</dd>
@@ -157,7 +158,6 @@
                   </div>
                   <h3>{{ assignment.training_version.title }}</h3>
                   <dl class="dashboard-task-details">
-                    <div><dt>{% translate "Version" %}</dt><dd>{{ assignment.training_version.version_number }}</dd></div>
                     <div>
                       <dt>{% translate "Due date" %}</dt>
                       <dd>{% if assignment.due_at %}<time datetime="{{ assignment.due_at|date:'c' }}">{{ assignment.due_at|date:"M j, Y" }}</time>{% else %}{% translate "No due date" %}{% endif %}</dd>

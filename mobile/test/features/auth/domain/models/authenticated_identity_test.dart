@@ -20,6 +20,24 @@ Map<String, dynamic> identityJson({
 };
 
 void main() {
+  test('workflow-only identities have a useful home and narrowly protected development sections', () {
+    final identity = AuthenticatedIdentity(
+      username: 'evaluator',
+      displayName: 'Evaluator',
+      capabilities: {'practical_evaluations'},
+    );
+    expect(identity.canLearn, isFalse);
+    expect(identity.canUseDevelopment, isTrue);
+    expect(identity.homePath, '/workspace');
+    expect(
+      identity.canAccessDevelopmentSection('practical-participants'),
+      isTrue,
+    );
+    expect(identity.canAccessDevelopmentSection('calendar'), isFalse);
+    expect(identity.canAccessDevelopmentSection('requests'), isFalse);
+    expect(identity.canAccessDevelopmentSection('unknown'), isFalse);
+  });
+
   test(
     'employee context and server capabilities parse independently of job role',
     () {

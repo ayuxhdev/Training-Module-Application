@@ -201,8 +201,8 @@ class AssignmentManagementAPITests(CurriculumTestCase):
         self.assertEqual(first.data, self.client.get(self.versions_url + "?page_size=1").data)
         self.assertEqual(set(first.data), {"count", "next", "previous", "results"})
         self.assertEqual(first.data["count"], 2)
-        self.assertEqual(first.data["results"][0]["id"], self.version.pk)
-        self.assertEqual(self.client.get(self.versions_url + "?page_size=1&page=2").data["results"][0]["id"], second.pk)
+        self.assertEqual(first.data["results"][0]["id"], second.pk)
+        self.assertEqual(self.client.get(self.versions_url + "?page_size=1&page=2").data["results"][0]["id"], self.version.pk)
         self.assertEqual(set(first.data["results"][0]), {
             "id", "training_id", "training_code", "training_title", "title", "version_number", "published_at",
         })

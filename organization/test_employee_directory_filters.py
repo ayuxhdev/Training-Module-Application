@@ -100,7 +100,7 @@ class EmployeeDirectoryFilterTests(TestCase):
         no_match = self.get_as(self.manager_user, "?q=not-a-real-employee")
         self.assertEqual(no_match.status_code, 200)
         self.assertEqual(self.ids(no_match), set())
-        self.assertContains(no_match, "No employees match the current filters.")
+        self.assertContains(no_match, "No employees match the current search and filters.")
         self.assertContains(no_match, "Showing 0 employees.")
 
     def test_department_job_role_and_active_status_filters(self):

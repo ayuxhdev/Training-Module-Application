@@ -11,6 +11,8 @@
   <section class="org-panel" aria-labelledby="observation-heading">
     <header class="org-panel-heading"><h2 id="observation-heading">{% translate "Training evaluation" %}</h2></header>
     <dl class="org-profile">
+      <div><dt>{% translate "Employee" %}</dt><dd><a href="{% url 'organization:employee-detail' record.employee_id %}">{{ record.employee }}</a></dd></div>
+      <div><dt>{% translate "Training assignment" %}</dt><dd><a href="{% url 'training:assignment-detail' record.assignment_id %}">{% translate "View assignment" %}</a></dd></div>
       <div><dt>{% translate "Evaluation stage" %}</dt><dd>{{ phase_label }}</dd></div>
       <div><dt>{% translate "Evaluation date" %}</dt><dd><time datetime="{{ record.evaluated_on }}">{{ record.evaluated_on }}</time></dd></div>
       <div><dt>{% translate "Revision" %}</dt><dd>{{ record.revision }}</dd></div>

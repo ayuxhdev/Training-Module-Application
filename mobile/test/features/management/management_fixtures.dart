@@ -495,6 +495,8 @@ Map<String, dynamic> managedAssessmentJson({
   int maxAttempts = 3,
   int? timeLimitMinutes,
   bool isRequired = true,
+  bool shuffleQuestions = false,
+  bool shuffleOptions = false,
 }) => {
   'id': id,
   'training_version_id': trainingVersionId,
@@ -506,6 +508,8 @@ Map<String, dynamic> managedAssessmentJson({
   'max_attempts': maxAttempts,
   'time_limit_minutes': timeLimitMinutes,
   'is_required': isRequired,
+  'shuffle_questions': shuffleQuestions,
+  'shuffle_options': shuffleOptions,
 };
 
 Map<String, dynamic> managedAssessmentQuestionJson({
@@ -514,12 +518,16 @@ Map<String, dynamic> managedAssessmentQuestionJson({
   int questionRevisionId = 10,
   int position = 1,
   String points = '1.00',
+  String evaluationCriteria = '',
+  String? minimumPassingPoints,
 }) => {
   'id': id,
   'assessment_id': assessmentId,
   'question_revision_id': questionRevisionId,
   'position': position,
   'points': points,
+  'evaluation_criteria': evaluationCriteria,
+  'minimum_passing_points': minimumPassingPoints,
 };
 
 Map<String, dynamic> managedQuestionJson({

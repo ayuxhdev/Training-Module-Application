@@ -2,6 +2,7 @@
 
 from html.parser import HTMLParser
 from pathlib import Path
+import re
 from types import SimpleNamespace
 
 from django.contrib.auth.forms import AuthenticationForm
@@ -52,6 +53,29 @@ class Markup(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "th":
             self._row_header = False
+
+
+class NavigationLabels(HTMLParser):
+    def __init__(self, html):
+        super().__init__()
+        self.links = {}
+        self.current = None
+        self.feed(html)
+
+    def handle_starttag(self, tag, attributes):
+        attrs = dict(attributes)
+        if tag == "a" and "nav-link" in attrs.get("class", "").split():
+            self.current = (attrs, [])
+
+    def handle_data(self, data):
+        if self.current is not None:
+            self.current[1].append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self.current is not None:
+            attrs, text = self.current
+            self.links["".join(text).strip()] = attrs
+            self.current = None
 
 
 class WebsiteRecordActionsTests(SimpleTestCase):
@@ -138,6 +162,44 @@ class WebsiteRecordActionsTests(SimpleTestCase):
                     self.assertEqual(Markup(html).row_header_links, [])
                     self.assertNotIn("<form", html)
 
+    def test_version_table_prefers_builder_and_retains_narrow_editor(self):
+        for builder in (False, True):
+            html = self.render("training/components/version_table.html",
+                {"training": {"view_training": builder, "view_trainingversion": True,
+                              "change_trainingversion": True}}, versions=[self.version])
+            self.assertEqual(f'href="{reverse("training:builder-version", args=[41])}"' in html, builder)
+            self.assertEqual(f'href="{reverse("training:version-update", args=[41])}"' in html, not builder)
+
+    def test_personal_assignment_cards_hide_version_numbers_but_management_keeps_them(self):
+        self.version.training = self.training
+        assignment = SimpleNamespace(pk=8, employee=self.employee, training_version=self.version,
+            status="ASSIGNED", get_status_display="Assigned", is_overdue=False,
+            assigned_at=None, due_at=None, completed_at=None)
+        for personal in (False, True):
+            html = self.render("training/assignment_list.html", assignments=[assignment],
+                shell_role="manager", personal_assignments=personal)
+            self.assertEqual("Version 2" in html, not personal)
+            self.assertIn(self.training.catalog_title.replace("<", "&lt;").replace(">", "&gt;"), html)
+
+    def test_assignment_details_hide_internal_version_metadata_only_in_learner_mode(self):
+        self.version.training = self.training
+        assignment = SimpleNamespace(pk=8, employee=self.employee, training_version=self.version,
+            training_version_id=41, department_at_assignment=self.employee.department,
+            job_role_at_assignment=self.employee.job_role, status="ASSIGNED",
+            get_status_display="Assigned", is_overdue=False)
+        for can_learn in (False, True):
+            html = self.render("training/assignment_detail.html", assignment=assignment, can_learn=can_learn)
+            self.assertEqual("Version 2" in html, not can_learn)
+
+    def test_new_assignment_and_navigation_strings_have_hindi_translations(self):
+        from django.utils import translation
+        for message in ("Home and Learning", "Training and Delivery", "My learning",
+                        "Select a published training version", "Your training assignments"):
+            with translation.override("hi"):
+                self.assertNotEqual(translation.gettext(message), message)
+            with translation.override("en"):
+                self.assertEqual(translation.gettext(message), message)
+
     def test_assessment_actions_preserve_draft_only_editing(self):
         for status in ("DRAFT", "PUBLISHED", "RETIRED"):
             for change in (False, True):
@@ -174,7 +236,7 @@ class WebsiteRecordActionsTests(SimpleTestCase):
 
     def test_tables_retain_keyboard_regions_and_matching_action_columns(self):
         cases = (
-            ("organization/employee_list.html", {"employees": [self.employee]}, 6),
+            ("organization/employee_list.html", {"employees": [self.employee]}, 7),
             ("training/training_list.html", {"trainings": [self.training]}, 5),
             ("training/components/version_table.html", {"versions": [self.version]}, 5),
             ("certifications/certificate_list.html", {"certificates": [self.certificate]}, 6),
@@ -189,7 +251,7 @@ class WebsiteRecordActionsTests(SimpleTestCase):
                 self.assertEqual(parsed.tables[0][0][-1]["scope"], "col")
 
     def test_empty_table_rows_span_all_columns(self):
-        for name, count in (("organization/employee_list.html", 6),
+        for name, count in (("organization/employee_list.html", 7),
                             ("training/training_list.html", 5),
                             ("training/components/version_table.html", 5),
                             ("certifications/certificate_list.html", 6),
@@ -206,6 +268,114 @@ class WebsiteRecordActionsTests(SimpleTestCase):
 
 class WebsiteLoginAndTitlesTests(SimpleTestCase):
     databases = set()
+
+    def render_navigation(self, *, namespace, route, kwargs=None, shell=None, **permissions):
+        def permission_group(name):
+            return SimpleNamespace(**permissions.get(name, {}))
+
+        permission_tree = SimpleNamespace(**{
+            name: permission_group(name)
+            for name in ("organization", "training", "assessments", "audit", "certifications")
+        })
+        request = SimpleNamespace(
+            resolver_match=SimpleNamespace(namespace=namespace, url_name=route, kwargs=kwargs or {}),
+            path="/", user=AnonymousUser(),
+        )
+        return render_to_string("base.html", {
+            "request": request,
+            "user": SimpleNamespace(is_authenticated=True, is_active=True, is_superuser=False),
+            "perms": permission_tree,
+            "shell_role": "manager",
+            "shell_has_active_employee": True,
+            "shell_can_view_personal_training": True,
+            "shell_can_view_certificates": False,
+            "shell_can_view_assignments": False,
+            "shell_can_view_assignment_report": False,
+            "shell_can_view_departmental_summary": False,
+            "shell_can_view_md_dashboard": False,
+            "shell_can_view_hr_dashboard": False,
+            "shell_can_view_org_chart": False,
+            "shell_is_employee_only": False,
+            "personal_assignments": False,
+            "can_learn": False,
+            **(shell or {}),
+        })
+
+    def test_delivery_navigation_uses_route_identity_for_active_link(self):
+        html = self.render_navigation(
+            namespace="delivery",
+            route="trainers",
+            training={"manage_trainer_directory": True, "view_company_training_calendar": True},
+        )
+        links = NavigationLabels(html).links
+        self.assertNotIn("aria-current", links["Training calendar"])
+        self.assertEqual(links["Trainer directory"].get("aria-current"), "page")
+        self.assertIn("Home and Learning", html)
+        self.assertIn("Training and Delivery", html)
+
+    def test_delivery_configuration_page_highlights_its_matching_setting(self):
+        html = self.render_navigation(
+            namespace="delivery",
+            route="configuration",
+            kwargs={"mode": "checklists"},
+            training={"configure_practical_checklists": True},
+        )
+        links = NavigationLabels(html).links
+        self.assertEqual(links["Practical checklists"].get("aria-current"), "page")
+        self.assertNotIn("Feedback questions", links)
+
+    def test_navigation_groups_are_nonempty_and_destinations_unique(self):
+        for permissions in ({}, {"organization": {"configure_learning_paths": True}},
+                            {"organization": {"view_competency_development": True}}):
+            html = self.render_navigation(namespace="development", route="path-list",
+                shell={"shell_has_active_employee": False, "shell_can_view_personal_training": False},
+                **permissions)
+            sections = re.findall(r'<section class="nav-section".*?</section>', html, re.S)
+            self.assertTrue(sections)
+            for section in sections:
+                self.assertIn('<a ', section)
+            links = list(NavigationLabels(html).links.values())
+            destinations = [link["href"] for link in links]
+            self.assertEqual(len(destinations), len(set(destinations)))
+
+    def test_full_capabilities_expose_exactly_six_nonempty_groups(self):
+        html = self.render_navigation(namespace="reports", route="dashboard",
+            organization={"view_employee": True, "configure_performance": True},
+            training={"view_training": True},
+            shell={"shell_can_view_assignments": True, "shell_can_view_assignment_report": True})
+        sections = re.findall(r'<section class="nav-section".*?</section>', html, re.S)
+        self.assertEqual(len(sections), 6)
+        for section in sections:
+            self.assertIn('<a ', section)
+
+    def test_manager_viewing_and_directory_grants_do_not_require_creation_or_role(self):
+        html = self.render_navigation(namespace="training", route="assignment-list",
+            shell={"shell_can_view_assignments": True})
+        links = NavigationLabels(html).links
+        self.assertEqual(links["Assignments"].get("aria-current"), "page")
+        self.assertIn("My training", links)
+        for role in ("employee", None):
+            html = self.render_navigation(namespace="organization", route="employee-list",
+                organization={"view_employee": True}, shell={"shell_role": role})
+            self.assertIn("Employees", NavigationLabels(html).links)
+
+    def test_builder_and_role_requirement_routes_highlight_their_destination(self):
+        for route, label in (("builder-version", "Training catalog"),
+                             ("role-requirement-list", "Assignments")):
+            html = self.render_navigation(namespace="training", route=route,
+                training={"view_training": True}, shell={"shell_can_view_assignments": True})
+            links = NavigationLabels(html).links
+            self.assertEqual(links[label].get("aria-current"), "page")
+            self.assertEqual(sum(link.get("aria-current") == "page" for link in links.values()), 1)
+
+    def test_executive_hr_and_manager_report_links_follow_capabilities(self):
+        for flag, label in (("shell_can_view_md_dashboard", "Executive dashboard"),
+                            ("shell_can_view_hr_dashboard", "HR dashboard"),
+                            ("shell_can_view_assignment_report", "Assignment report")):
+            html = self.render_navigation(namespace="reports", route="dashboard", shell={flag: True})
+            links = NavigationLabels(html).links
+            for other in ("Executive dashboard", "HR dashboard", "Assignment report"):
+                self.assertEqual(other in links, other == label)
 
     def test_login_keeps_masking_csrf_redirect_and_existing_appearance_control(self):
         request = RequestFactory().get(reverse("accounts:login"))

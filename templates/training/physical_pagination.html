@@ -1,8 +1,8 @@
 {% load i18n %}
 {% if page.has_other_pages %}
   <nav class="catalog-actions" aria-label="{% translate 'Pagination' %}">
-    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">{% translate "Previous page" %}</a>{% endif %}
+    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}{% if configuration_version %}&amp;version={{ configuration_version.pk }}{% endif %}">{% translate "Previous page" %}</a>{% endif %}
     <span>{% blocktranslate with number=page.number pages=page.paginator.num_pages %}Page {{ number }} of {{ pages }}{% endblocktranslate %}</span>
-    {% if page.has_next %}<a href="?page={{ page.next_page_number }}">{% translate "Next page" %}</a>{% endif %}
+    {% if page.has_next %}<a href="?page={{ page.next_page_number }}{% if configuration_version %}&amp;version={{ configuration_version.pk }}{% endif %}">{% translate "Next page" %}</a>{% endif %}
   </nav>
 {% endif %}

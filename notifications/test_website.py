@@ -19,6 +19,7 @@ from django.template.loader import render_to_string
 from django.test import Client, RequestFactory, SimpleTestCase
 from django.urls import resolve, reverse
 from django.utils import timezone
+from django.utils.translation import override
 
 from config.model_test_utils import CurriculumTestCase
 from organization.models import Employee
@@ -211,6 +212,29 @@ class NotificationWebsitePresentationTests(SimpleTestCase):
             f'action="/notifications/21/read/{suffix}"',
             html,
         )
+
+    def test_inbox_localizes_event_copy_without_translating_training_title(self):
+        row = notification_row(1)
+        row.event_type = Notification.EventType.ASSIGNED
+        row.title = "New training assigned"
+        row.message = 'You have been assigned "Safety Basics" (version 4).'
+        rows = BoundedRows(1)
+        rows.rows = [row]
+        request = self.request()
+        with override("hi"), \
+                patch.object(views, "recipient_for_user", return_value=self.employee), \
+                patch.object(views, "owned_notifications", return_value=rows), \
+                patch.object(views, "assignment_link_ids", return_value={101}), \
+                patch.object(views, "render", return_value=HttpResponse()) as render:
+            response = views.inbox(request)
+        item = render.call_args.args[2]["notification_items"][0]
+        self.assertEqual(item["title"], "नया प्रशिक्षण निर्धारित")
+        self.assertEqual(
+            item["message"],
+            'आपको "Safety Basics" (संस्करण 4) निर्धारित किया गया है।',
+        )
+        self.assertEqual(row.message, 'You have been assigned "Safety Basics" (version 4).')
+        self.assertEqual(response.status_code, 200)
 
     def test_foreign_or_missing_lookup_cannot_reach_read_service(self):
         with patch.object(views, "recipient_for_user", return_value=self.employee), \

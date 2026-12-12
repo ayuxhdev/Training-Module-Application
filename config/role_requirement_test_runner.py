@@ -135,9 +135,16 @@ class GuardedMySQLRunner(DiscoverRunner):
         connection = connections["default"]
         # This maintenance connection selects no database and holds the owner
         # advisory lock until the entire run (including failures) has ended.
+        record_check = getattr(self, "_record_preflight_check", None)
+        if record_check is not None:
+            record_check("maintenance_connection")
         cursor = self.stack.enter_context(connection._nodb_cursor())
-        preflight(cursor, self.config)
+        preflight(cursor, self.config, on_check=record_check)
+        if record_check is not None:
+            record_check("lock_ownership")
         self.preflight_complete(cursor)
+        if record_check is not None:
+            record_check("schema_creation")
         cursor.execute(
             f"CREATE DATABASE `{self.config.database}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
         )

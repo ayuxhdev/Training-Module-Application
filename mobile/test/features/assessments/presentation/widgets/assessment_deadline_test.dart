@@ -1,12 +1,57 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/features/assessments/domain/models/assessment.dart';
 import 'package:training_app/features/assessments/presentation/widgets/assessment_deadline.dart';
 
 import '../../assessment_fixtures.dart';
 
 void main() {
+  testWidgets(
+    'deadline countdown and live notice follow the Hindi app locale',
+    (tester) async {
+      final now = DateTime.utc(2040);
+      final summary = AssessmentAttemptSummary.fromJson({
+        ...summaryJson(),
+        'deadline_at': now.toIso8601String(),
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('hi'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: Scaffold(
+            body: AssessmentDeadline(summary: summary, now: () => now),
+          ),
+        ),
+      );
+
+      expect(
+        find.text(
+          'समय सीमा पूरी हुई। सर्वर से परिणाम की पुष्टि के लिए जमा करें।',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.liveRegion == true &&
+              widget.properties.label == 'समय सीमा पूरी हुई। सर्वर से परिणाम की पुष्टि के लिए जमा करें।',
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final reduced in [false, true]) {
     testWidgets('milestones have bounded live semantics (reduced: $reduced)', (
       tester,

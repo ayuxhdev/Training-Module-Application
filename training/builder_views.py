@@ -531,7 +531,7 @@ def _builder_template_context(
         "empty_training_entry_mode": empty_training_entry_mode,
         "is_read_only": bool(read_only_published_mode or read_only_version_mode or empty_training_entry_mode),
         "can_publish": request.user.has_perm("training.change_trainingversion"),
-        "can_clone_to_draft": request.user.has_perm("training.add_trainingversion"),
+        "can_clone_to_draft": request.user.has_perms(("training.add_trainingversion", "training.change_trainingversion")),
         "job_roles": metadata["job_roles"],
         "delivery_types": metadata["delivery_types"],
         "lesson_content_types": metadata["lesson_content_types"],
@@ -1017,7 +1017,7 @@ def course_builder_preview_view(request, version_pk):
     preview_context.update({
         "preview_mode": mode,
         "can_author_preview": can_author_preview,
-        "can_clone_to_draft": request.user.has_perm("training.add_trainingversion"),
+        "can_clone_to_draft": request.user.has_perms(("training.add_trainingversion", "training.change_trainingversion")),
         "can_publish_draft": (
             version.status == TrainingVersion.Status.DRAFT
             and request.user.has_perm("training.change_trainingversion")

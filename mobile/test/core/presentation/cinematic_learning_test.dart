@@ -158,7 +158,8 @@ void main() {
               );
             }
             expect(find.text('Dashboard'), findsWidgets);
-            expect(find.text('Learning'), findsWidgets);
+            expect(find.text('My Learning'), findsWidgets);
+            expect(find.text('Development'), findsWidgets);
             expect(find.text('Profile'), findsWidgets);
           }
           // Position 50 above is not earned completion: the list remains pending.

@@ -60,8 +60,9 @@ class _EmployeeCreationFormScreenState
     super.dispose();
   }
 
-  String? _required(String? value) =>
-      value == null || value.trim().isEmpty ? 'This field is required.' : null;
+  String? _required(String? value) => value == null || value.trim().isEmpty
+      ? context.tr('This field is required.')
+      : null;
 
   Future<void> _chooseDate() async {
     final now = DateTime.now();
@@ -87,8 +88,8 @@ class _EmployeeCreationFormScreenState
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Discard employee details?'),
-        content: const Text('Your unsaved details will be lost.'),
+        title: const LocalizedText('Discard employee details?'),
+        content: const LocalizedText('Your unsaved details will be lost.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -154,8 +155,9 @@ class _EmployeeCreationFormScreenState
         managementAccount(auth) != _account ||
         !canCreateEmployee(auth.identity)) {
       setState(() {
-        _serverError =
-            'Your account or permissions changed. Reopen the form to continue.';
+        _serverError = context.tr(
+          'Your account or permissions changed. Reopen the form to continue.',
+        );
       });
       return;
     }
@@ -187,8 +189,10 @@ class _EmployeeCreationFormScreenState
       ref.invalidate(managementDashboardProvider);
       setState(() => _saveCompleted = true);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Employee created. No login account was linked.'),
+        SnackBar(
+          content: LocalizedText(
+            context.tr('Employee created. No login account was linked.'),
+          ),
         ),
       );
       context.pop(true);
@@ -201,8 +205,8 @@ class _EmployeeCreationFormScreenState
       }
       setState(() {
         _serverError = apiError.statusCode == 403
-            ? 'You are not authorized to create employees.'
-            : apiError.message;
+            ? context.tr('You are not authorized to create employees.')
+            : context.tr(apiError.message);
         _serverValidationError = apiError.statusCode == 403
             ? null
             : _nonFieldErrorFrom(apiError);
@@ -282,12 +286,14 @@ class _EmployeeCreationFormScreenState
       padding: const EdgeInsets.all(20),
       children: [
         Text(
-          'New employee profile',
+          context.tr('New employee profile'),
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         const SizedBox(height: 8),
-        const _CreationNotice(
-          message: 'Employees created here will not have login access. Account linking and credentials are not part of this workflow.',
+        _CreationNotice(
+          message: context.tr(
+            'Employees created here will not have login access. Account linking and credentials are not part of this workflow.',
+          ),
           isError: false,
         ),
         if (_serverError != null) ...[
@@ -305,8 +311,10 @@ class _EmployeeCreationFormScreenState
           textInputAction: TextInputAction.next,
           maxLength: 30,
           decoration: InputDecoration(
-            labelText: 'Employee code',
-            errorText: _fieldErrors['employee_code'],
+            labelText: context.tr('Employee code'),
+            errorText: _fieldErrors['employee_code'] == null
+                ? null
+                : context.tr(_fieldErrors['employee_code']!),
           ),
           validator: _required,
           onChanged: (_) => setState(_clearServerErrors),
@@ -318,8 +326,10 @@ class _EmployeeCreationFormScreenState
           textInputAction: TextInputAction.next,
           maxLength: 150,
           decoration: InputDecoration(
-            labelText: 'Display name',
-            errorText: _fieldErrors['display_name'],
+            labelText: context.tr('Display name'),
+            errorText: _fieldErrors['display_name'] == null
+                ? null
+                : context.tr(_fieldErrors['display_name']!),
           ),
           validator: _required,
           onChanged: (_) => setState(_clearServerErrors),
@@ -328,20 +338,25 @@ class _EmployeeCreationFormScreenState
         DropdownButtonFormField<int>(
           initialValue: _departmentId,
           decoration: InputDecoration(
-            labelText: 'Department',
-            errorText: _fieldErrors['department'],
+            labelText: context.tr('Department'),
+            errorText: _fieldErrors['department'] == null
+                ? null
+                : context.tr(_fieldErrors['department']!),
           ),
           items: choices.departments
               .map(
                 (item) => DropdownMenuItem(
                   value: item.id,
                   child: Text(
-                    item.isActive ? item.name : '${item.name} (inactive)',
+                    item.isActive
+                        ? item.name
+                        : context.tr('{name} (inactive)', {'name': item.name}),
                   ),
                 ),
               )
               .toList(),
-          validator: (value) => value == null ? 'Select a department.' : null,
+          validator: (value) =>
+              value == null ? context.tr('Select a department.') : null,
           onChanged: (value) => setState(() {
             _departmentId = value;
             _clearServerErrors();
@@ -351,20 +366,25 @@ class _EmployeeCreationFormScreenState
         DropdownButtonFormField<int>(
           initialValue: _jobRoleId,
           decoration: InputDecoration(
-            labelText: 'Job role',
-            errorText: _fieldErrors['job_role'],
+            labelText: context.tr('Job role'),
+            errorText: _fieldErrors['job_role'] == null
+                ? null
+                : context.tr(_fieldErrors['job_role']!),
           ),
           items: choices.jobRoles
               .map(
                 (item) => DropdownMenuItem(
                   value: item.id,
                   child: Text(
-                    item.isActive ? item.name : '${item.name} (inactive)',
+                    item.isActive
+                        ? item.name
+                        : context.tr('{name} (inactive)', {'name': item.name}),
                   ),
                 ),
               )
               .toList(),
-          validator: (value) => value == null ? 'Select a job role.' : null,
+          validator: (value) =>
+              value == null ? context.tr('Select a job role.') : null,
           onChanged: (value) => setState(() {
             _jobRoleId = value;
             _clearServerErrors();
@@ -373,21 +393,28 @@ class _EmployeeCreationFormScreenState
         const SizedBox(height: 16),
         InputDecorator(
           decoration: InputDecoration(
-            labelText: 'Date joined',
+            labelText: context.tr('Date joined'),
             errorText: _dateJoined == null
-                ? 'Select a date joined.'
-                : _fieldErrors['date_joined'],
+                ? context.tr('Select a date joined.')
+                : _fieldErrors['date_joined'] == null
+                ? null
+                : context.tr(_fieldErrors['date_joined']!),
             border: const OutlineInputBorder(),
           ),
           child: Semantics(
             button: true,
-            label:
-                'Date joined: ${_dateJoined == null ? 'Not selected' : _formatDate(_dateJoined!)}',
+            label: context.tr('Date joined: {date}', {
+              'date': _dateJoined == null
+                  ? context.tr('Not selected')
+                  : _formatDate(_dateJoined!),
+            }),
             child: TextButton.icon(
               onPressed: _chooseDate,
               icon: const Icon(Icons.calendar_today_outlined),
               label: Text(
-                _dateJoined == null ? 'Choose date' : _formatDate(_dateJoined!),
+                _dateJoined == null
+                    ? context.tr('Choose date')
+                    : _formatDate(_dateJoined!),
               ),
             ),
           ),
@@ -396,10 +423,13 @@ class _EmployeeCreationFormScreenState
         DropdownButtonFormField<int>(
           initialValue: _managerId,
           decoration: InputDecoration(
-            labelText: 'Reporting manager (optional)',
-            helperText:
-                'Manager choices follow your permitted employee directory.',
-            errorText: _fieldErrors['reporting_manager'],
+            labelText: context.tr('Reporting manager (optional)'),
+            helperText: context.tr(
+              'Manager choices follow your permitted employee directory.',
+            ),
+            errorText: _fieldErrors['reporting_manager'] == null
+                ? null
+                : context.tr(_fieldErrors['reporting_manager']!),
           ),
           items: [
             const DropdownMenuItem(
@@ -411,7 +441,7 @@ class _EmployeeCreationFormScreenState
                 value: employee.id,
                 child: Text(
                   '${employee.displayName} · ${employee.employeeCode}'
-                  '${employee.isActive ? '' : ' (inactive)'}',
+                  '${employee.isActive ? '' : context.tr('{name} (inactive)', {'name': ''})}',
                 ),
               ),
             ),
@@ -439,7 +469,7 @@ class _EmployeeCreationFormScreenState
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.person_add_alt_1_outlined),
-              label: Text(_isSaving ? 'Creating…' : 'Create employee'),
+              label: LocalizedText(_isSaving ? 'Creating…' : 'Create employee'),
             ),
             OutlinedButton(
               onPressed: _isSaving ? null : _leave,
@@ -481,7 +511,7 @@ class _CreationNotice extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            message,
+            context.tr(message),
             style: TextStyle(
               color: isError ? colors.onErrorContainer : colors.onSurface,
             ),

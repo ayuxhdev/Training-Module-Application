@@ -261,6 +261,8 @@
       physicalSettings.hidden = type === "DIGITAL";
       physicalSettings.disabled = physicalSettings.hidden;
     }
+    const checklistLink = document.getElementById("builder-checklist-link");
+    if (checklistLink) checklistLink.hidden = type === "DIGITAL";
     if (discardOnline) {
       discardNotice.hidden = !needsDiscardConfirmation;
       discardOnline.disabled = !needsDiscardConfirmation;

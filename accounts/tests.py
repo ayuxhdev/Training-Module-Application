@@ -223,6 +223,61 @@ class ApplicationShellTests(TestCase):
 				report_link = f'href="{reverse("reports:assignment-report")}"'
 				self.assertEqual(report_link in navigation, expected_report)
 
+	def test_employee_only_navigation_uses_permission_derived_learning_destinations(self):
+		Group.objects.get(name="Employee").permissions.remove(
+			Permission.objects.get(content_type__app_label="organization", codename="view_employee"),
+		)
+		client = Client()
+		client.force_login(self.user_with_role("shell-learning-only", "Employee", employee=True))
+		response = client.get(reverse("reports:dashboard"))
+		navigation = self.navigation(response)
+		self.assertContains(response, "My training")
+		self.assertContains(response, "Development")
+		self.assertContains(response, "Training calendar")
+		self.assertContains(response, "Certificates")
+		self.assertNotIn(f'href="{reverse("organization:employee-list")}"', navigation)
+		self.assertNotIn(f'href="{reverse("training:training-list")}"', navigation)
+		self.assertNotIn("Performance and TNI", navigation)
+
+	def test_directory_navigation_honors_direct_group_and_roleless_permissions(self):
+		permission = Permission.objects.get(content_type__app_label="organization", codename="view_employee")
+		Group.objects.get(name="Employee").permissions.remove(permission)
+		for grant in ("none", "direct", "group", "mixed", "roleless"):
+			with self.subTest(grant=grant):
+				user = self.user_with_role("directory-" + grant, "Employee", employee=True)
+				if grant == "roleless":
+					user.groups.clear()
+				if grant in {"direct", "roleless"}:
+					user.user_permissions.add(permission)
+				elif grant == "group":
+					group = Group.objects.create(name="Directory viewers")
+					group.permissions.add(permission)
+					user.groups.add(group)
+				elif grant == "mixed":
+					user.groups.add(Group.objects.get(name="Training Coordinator"))
+				client = Client()
+				client.force_login(user)
+				nav = self.navigation(client.get(reverse("accounts:profile")))
+				self.assertEqual(f'href="{reverse("organization:employee-list")}"' in nav, grant != "none")
+
+	def test_mixed_role_permissions_keep_authorized_destinations_visible(self):
+		client = Client()
+		user = self.user_with_role("shell-mixed-role", "Employee", employee=True)
+		user.groups.add(Group.objects.get(name="Training Coordinator"))
+		client.force_login(user)
+		navigation = self.navigation(client.get(reverse("reports:dashboard")))
+		self.assertIn(f'href="{reverse("training:training-list")}"', navigation)
+		self.assertIn(f'href="{reverse("organization:employee-list")}"', navigation)
+		self.assertIn("Performance and Development", navigation)
+
+	def test_workspace_styles_keep_active_and_responsive_navigation_markup(self):
+		css = finders.find("accounts/workspace.css")
+		self.assertIsNotNone(css)
+		with open(css, "r", encoding="utf-8") as handle:
+			styles = handle.read()
+		self.assertIn(".primary-nav .nav-link.is-active", styles)
+		self.assertIn("inset 3px 0 0", styles)
+
 	def test_account_without_employee_profile_has_no_assignment_or_certificate_links(self):
 		client = Client()
 		client.force_login(self.user_with_role("shell-trainer", "Trainer"))

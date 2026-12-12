@@ -246,7 +246,11 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
                                             ),
                                             const SizedBox(height: 2),
                                             Text(
-                                              'Type: ${rev.questionType}',
+                                              context.tr(
+                                                questionTypeDisplayLabel(
+                                                  rev.questionType,
+                                                ),
+                                              ),
                                               style: Theme.of(context)
                                                   .textTheme
                                                   .bodySmall
@@ -259,7 +263,7 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
                                             if (rev.frozenAt != null) ...[
                                               const SizedBox(height: 2),
                                               Text(
-                                                'Frozen on: ${rev.frozenAt!.toLocal().toString().split('.').first}',
+                                                '${context.tr("Frozen on:")} ${rev.frozenAt!.toLocal().toString().split('.').first}',
                                                 style: Theme.of(context)
                                                     .textTheme
                                                     .bodySmall
@@ -276,7 +280,9 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
                                         ),
                                       ),
                                       StatusBadge(
-                                        text: rev.status,
+                                        text: context.tr(
+                                          rev.isFrozen ? 'Frozen' : 'Draft',
+                                        ),
                                         status: rev.isFrozen
                                             ? BadgeStatus.info
                                             : BadgeStatus.warning,

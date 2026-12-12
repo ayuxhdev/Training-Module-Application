@@ -161,7 +161,7 @@ class _DraftVersionFormScreenState
 
     try {
       final mutationController = ref.read(draftVersionMutationProvider);
-      await mutationController.create(
+      final version = await mutationController.create(
         trainingId: widget.trainingId,
         title: _titleController.text.trim(),
         description: _descriptionController.text.trim(),
@@ -185,7 +185,12 @@ class _DraftVersionFormScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Draft version created successfully.')),
       );
-      context.pop(true);
+      if (canUseTrainingBuilder(auth.identity) &&
+          canViewVersions(auth.identity)) {
+        context.replace('/workspace/training/versions/${version.id}');
+      } else {
+        context.pop(true);
+      }
     } catch (error) {
       if (!mounted || request.isCancelled) return;
       final apiError = error is ApiError ? error : ApiError.unexpected();

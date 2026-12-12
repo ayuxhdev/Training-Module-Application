@@ -12,23 +12,27 @@
     </div>
     <div class="catalog-actions">
       {% if version.status == 'DRAFT' and perms.training.change_trainingversion %}
-        {% if perms.training.view_trainingversion %}
-          <a class="btn btn-secondary" href="{% url 'training:builder-version' version.pk %}">Open in Unified Builder</a>
-          <a class="btn btn-secondary" href="{% url 'training:builder-preview' version.pk %}">{% translate "Preview course" %}</a>
+        {% if perms.training.view_training %}
+          <a class="btn btn-primary" href="{% url 'training:builder-version' version.pk %}">{% translate "Continue Draft" %}</a>
+        {% else %}
+          <a class="btn btn-secondary" href="{% url 'training:version-update' version.pk %}">{% translate "Edit draft" %}</a>
+          <form method="post" action="{% url 'training:version-publish' version.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">{% translate "Publish training" %}</button></form>
         {% endif %}
-        <a class="btn btn-secondary" href="{% url 'training:version-update' version.pk %}">Edit draft</a>
-        <form method="post" action="{% url 'training:version-publish' version.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Publish version</button></form>
       {% endif %}
       {% if version.status != 'DRAFT' and perms.training.view_trainingversion and perms.training.change_trainingversion %}
         <a class="btn btn-secondary" href="{% url 'training:builder-preview' version.pk %}">{% translate "Preview course" %}</a>
       {% endif %}
       {% if version.status != 'DRAFT' and perms.training.add_trainingversion and perms.training.change_trainingversion %}
-        <form method="post" action="{% url 'training:builder-version-clone' version.pk %}">{% csrf_token %}<button class="btn btn-secondary" type="submit">Create Draft in Builder</button></form>
+        <form method="post" action="{% url 'training:builder-version-clone' version.pk %}">{% csrf_token %}<button class="btn btn-secondary" type="submit">{% translate "Create Revision" %}</button></form>
       {% endif %}
       {% if version.status == 'PUBLISHED' and perms.training.change_trainingversion %}
         <form method="post" action="{% url 'training:version-retire' version.pk %}">{% csrf_token %}<button class="btn btn-danger" type="submit">Retire version</button></form>
       {% endif %}
       {% if perms.assessments.view_assessment %}<a class="btn btn-secondary" href="{% url 'assessments:assessment-list' version.pk %}">{% translate "Assessments" %}</a>{% endif %}
+      {% if version.uses_physical_delivery and version.status != 'DRAFT' and perms.training.manage_physical_sessions %}
+        <a class="btn btn-primary" href="{% url 'training:physical-session-create' %}?version={{ version.pk }}">{% translate "Schedule Session" %}</a>
+        <a class="btn btn-secondary" href="{% url 'training:physical-session-list' %}?version={{ version.pk }}">{% translate "View Scheduled Sessions" %}</a>
+      {% endif %}
     </div>
   </header>
   {% if errors %}<div class="catalog-validation" role="alert"><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}

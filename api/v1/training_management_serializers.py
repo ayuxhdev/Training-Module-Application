@@ -51,6 +51,7 @@ class TrainingVersionSummarySerializer(serializers.Serializer):
     learning_objectives = serializers.CharField()
     change_summary = serializers.CharField()
     status = serializers.CharField()
+    delivery_type = serializers.CharField()
     published_at = serializers.DateTimeField(allow_null=True)
     created_at = serializers.DateTimeField()
     updated_at = serializers.DateTimeField()

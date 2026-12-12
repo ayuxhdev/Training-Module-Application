@@ -96,6 +96,10 @@ class Employee(TimestampedModel):
         anniversary_pending = (today.month, today.day) < (birthday.month, birthday.day)
         return today.year - birthday.year - anniversary_pending
 
+    @property
+    def initials(self):
+        return "".join(part[0] for part in self.display_name.split()[:2]).upper()
+
     def clean(self):
         super().clean()
         old = self.original()

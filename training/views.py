@@ -9,7 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import BooleanField, Case, Prefetch, Value, When
+from django.db.models import BooleanField, Case, OuterRef, Prefetch, Subquery, Value, When
 from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
@@ -893,6 +893,13 @@ class TrainingAssignmentCreateView(AuditedFormMixin, LoginRequiredMixin, Permiss
 		kwargs["user"] = self.request.user
 		return kwargs
 
+	def get_initial(self):
+		initial = super().get_initial()
+		employee_id = self.request.GET.get("employee", "")
+		if employee_id.isascii() and employee_id.isdigit() and len(employee_id) <= 19:
+			initial["employee"] = employee_id
+		return initial
+
 	@transaction.atomic
 	def form_valid(self, form):
 		try:
@@ -1068,7 +1075,15 @@ class TrainingListView(ContentPermissionMixin, ListView):
 	context_object_name = "trainings"
 
 	def get_queryset(self):
-		return Training.objects.order_by("catalog_title", "code", "pk")
+		return _with_catalog_version_ids(Training.objects.all()).order_by("catalog_title", "code", "pk")
+
+
+def _with_catalog_version_ids(queryset):
+	versions = TrainingVersion.objects.filter(training_id=OuterRef("pk")).order_by("-version_number", "-pk")
+	return queryset.annotate(
+		draft_version_id=Subquery(versions.filter(status=TrainingVersion.Status.DRAFT).values("pk")[:1]),
+		published_version_id=Subquery(versions.filter(status=TrainingVersion.Status.PUBLISHED).values("pk")[:1]),
+	)
 
 
 class TrainingDetailView(ContentPermissionMixin, DetailView):
@@ -1079,7 +1094,7 @@ class TrainingDetailView(ContentPermissionMixin, DetailView):
 
 	def get_queryset(self):
 		versions = TrainingVersion.objects.order_by("-version_number", "pk")
-		return Training.objects.prefetch_related(Prefetch("versions", queryset=versions))
+		return _with_catalog_version_ids(Training.objects.all()).prefetch_related(Prefetch("versions", queryset=versions))
 
 
 class TrainingCreateView(ContentPermissionMixin, CreateView):
@@ -1115,7 +1130,7 @@ class TrainingVersionListView(ContentPermissionMixin, ListView):
 
 	def get_context_data(self, **kwargs):
 		context = super().get_context_data(**kwargs)
-		context["training"] = get_object_or_404(Training, pk=self.kwargs["training_pk"])
+		context["training"] = get_object_or_404(_with_catalog_version_ids(Training.objects.all()), pk=self.kwargs["training_pk"])
 		return context
 
 

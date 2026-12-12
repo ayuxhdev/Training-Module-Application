@@ -7,6 +7,9 @@ import 'package:training_app/features/auth/presentation/controllers/auth_control
 import 'package:training_app/features/auth/presentation/screens/login_screen.dart';
 import 'package:training_app/core/presentation/screens/app_shell.dart';
 import 'package:training_app/core/presentation/screens/workspace_screen.dart';
+import 'package:training_app/features/management/presentation/screens/exam_review_screen.dart';
+import 'package:training_app/features/management/presentation/screens/physical_sessions_screen.dart';
+import 'package:training_app/features/management/presentation/screens/training_builder_screen.dart';
 import 'package:training_app/features/management/presentation/screens/management_dashboard_screen.dart';
 import 'package:training_app/features/management/presentation/screens/organization_screens.dart';
 import 'package:training_app/features/management/presentation/screens/organization_reference_form_screen.dart';
@@ -59,6 +62,20 @@ import 'package:training_app/features/certificates/presentation/screens/certific
 import 'package:training_app/features/notifications/presentation/screens/notification_center_screen.dart';
 
 bool _canAccessWorkspacePath(String path, AuthenticatedIdentity identity) {
+  if (path == '/workspace/physical-sessions/new' ||
+      RegExp(r'^/workspace/physical-sessions/[1-9][0-9]*/edit$')
+          .hasMatch(path)) {
+    return canViewPhysicalSessions(identity) &&
+        canSchedulePhysicalSessions(identity);
+  }
+  if (path == '/workspace/physical-sessions' ||
+      RegExp(r'^/workspace/physical-sessions/[1-9][0-9]*$').hasMatch(path)) {
+    return canViewPhysicalSessions(identity);
+  }
+  if (path == '/workspace/exam-reviews' ||
+      RegExp(r'^/workspace/exam-reviews/[1-9][0-9]*$').hasMatch(path)) {
+    return canReviewExaminations(identity);
+  }
   if (path == '/workspace/dashboard') {
     return canViewManagementDashboard(identity);
   }
@@ -82,6 +99,12 @@ bool _canAccessWorkspacePath(String path, AuthenticatedIdentity identity) {
   }
   if (path == '/workspace/training') {
     return canManageTraining(identity);
+  }
+  if (path == trainingBuilderRoute ||
+      RegExp(
+        r'^/workspace/training/builder/[1-9][0-9]*(?:/(?:settings|translation|checklists|feedback|preview|readiness))?$',
+      ).hasMatch(path)) {
+    return canUseTrainingBuilder(identity);
   }
   if (path == '/workspace/training/role-requirements') {
     return canViewRoleRequirements(identity) ||
@@ -266,8 +289,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       if (authState is AuthAuthenticated) {
         final identity = authState.identity;
+        final hasWorkspace = canOpenManagementWorkspace(identity);
+        final home = !identity.canLearn && hasWorkspace
+            ? '/workspace'
+            : identity.homePath;
         if (isLoggingIn || state.matchedLocation == '/') {
-          return identity.homePath;
+          return home;
         }
         final path = state.uri.path;
         final personal =
@@ -277,23 +304,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path == '/notifications' ||
             path == '/profile/certificates' ||
             path.startsWith('/profile/certificates/');
-        if (personal && !identity.canLearn) return identity.homePath;
-        if ((path == '/development' || path.startsWith('/development/')) &&
-            !identity.canLearn &&
-            !identity.canManage &&
-            !identity.canViewTeam) {
-          return identity.homePath;
+        if (personal && !identity.canLearn) return home;
+        if (path == '/development' || path.startsWith('/development/')) {
+          final section = state.uri.pathSegments.length > 1
+              ? state.uri.pathSegments[1]
+              : null;
+          if (!identity.canUseDevelopment ||
+              (section != null &&
+                  !identity.canAccessDevelopmentSection(section))) {
+            return home;
+          }
         }
         if (path.startsWith('/workspace/')) {
           final allowed = _canAccessWorkspacePath(path, identity);
-          if (!allowed) return identity.homePath;
+          if (!allowed) return home;
         }
-        if (path == '/workspace' &&
-            !identity.canManage &&
-            !identity.canViewTeam &&
-            !identity.canManageTraining) {
-          return identity.homePath;
-        }
+        if (path == '/workspace' && !hasWorkspace) return home;
         return null;
       }
 
@@ -362,6 +388,36 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const WorkspaceScreen(),
           ),
           GoRoute(
+            path: '/workspace/physical-sessions',
+            builder: (_, _) => const PhysicalSessionsScreen(),
+          ),
+          GoRoute(
+            path: '/workspace/physical-sessions/new',
+            builder: (_, _) => const PhysicalSessionEditorScreen(),
+          ),
+          GoRoute(
+            path: '/workspace/physical-sessions/:id/edit',
+            builder: (_, state) => PhysicalSessionEditorScreen(
+              sessionId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+            ),
+          ),
+          GoRoute(
+            path: '/workspace/physical-sessions/:id',
+            builder: (_, state) => PhysicalSessionDetailScreen(
+              sessionId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+            ),
+          ),
+          GoRoute(
+            path: '/workspace/exam-reviews',
+            builder: (_, _) => const ExamReviewQueueScreen(),
+          ),
+          GoRoute(
+            path: '/workspace/exam-reviews/:id',
+            builder: (_, state) => ExamReviewScreen(
+              attemptId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+            ),
+          ),
+          GoRoute(
             path: '/workspace/dashboard',
             builder: (_, _) => const ManagementDashboardScreen(),
           ),
@@ -372,6 +428,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/workspace/training/role-requirements',
             builder: (_, _) => const RoleRequirementsScreen(),
+          ),
+          GoRoute(
+            path: trainingBuilderRoute,
+            builder: (_, _) => const BuilderVersionDirectoryScreen(),
+          ),
+          GoRoute(
+            path: '$trainingBuilderRoute/:id',
+            builder: (_, state) => TrainingBuilderSectionScreen(
+              versionId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+              section: '',
+            ),
+          ),
+          GoRoute(
+            path: '$trainingBuilderRoute/:id/:section',
+            builder: (_, state) => TrainingBuilderSectionScreen(
+              versionId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+              section: state.pathParameters['section'] ?? '',
+            ),
           ),
           GoRoute(
             path: '/workspace/training/catalog',

@@ -23,6 +23,15 @@
         {% if item.reviewer %}<div><dt>{% translate "Reviewer" %}</dt><dd>{{ item.reviewer.get_username }}</dd></div>{% endif %}
         {% if item.reviewed_at %}<div><dt>{% translate "Review date" %}</dt><dd>{{ item.reviewed_at|date:"DATETIME_FORMAT" }}</dd></div>{% endif %}
       </dl>
+      {% if item.status == "PENDING" %}
+        <p class="catalog-notice" role="status">{% translate "This request is awaiting an authorized review decision." %}</p>
+      {% elif item.status == "WAITING" %}
+        <p class="catalog-notice" role="status">{% translate "This request is waiting for an available training course. No assignment has been created." %}</p>
+      {% elif item.status == "APPROVED" %}
+        <p class="catalog-notice" role="status">{% translate "The request was approved and a pinned training assignment is shown below." %}</p>
+      {% elif item.status == "REJECTED" %}
+        <p class="catalog-notice" role="status">{% translate "The request was rejected. Existing historical records are preserved." %}</p>
+      {% endif %}
       <h3>{% translate "Business justification" %}</h3>
       {{ item.justification|linebreaks }}
       {% if item.reason %}<h3>{% translate "Decision reason" %}</h3>{{ item.reason|linebreaks }}{% endif %}

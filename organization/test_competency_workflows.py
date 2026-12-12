@@ -32,6 +32,26 @@ class CompetencyDevelopmentTests(CurriculumTestCase):
             job_role=cls.role, competency=cls.competency, expected_level=cls.independent,
         )
 
+    def test_observation_detail_links_employee_and_assignment(self):
+        record = self.record(observations="Recorded baseline")
+        self.client.force_login(self.coach)
+        response = self.client.get(reverse("competency:observation-detail", args=[record.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Training assignment")
+        self.assertContains(response, reverse("training:assignment-detail", args=[self.assignment.pk]))
+
+    def test_followup_detail_links_assignment_and_preserves_scope(self):
+        item = services.create_followup(
+            self.coach, employee_id=self.employee.pk, title="Practice review",
+            objective="Review equipment handling", reviewer_id=self.coach.pk,
+            interval_days=30, competency_id=self.competency.pk, assignment_id=self.assignment.pk,
+        )
+        self.client.force_login(self.coach)
+        response = self.client.get(reverse("competency:followup-detail", args=[item.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Training assignment")
+        self.assertContains(response, reverse("training:assignment-detail", args=[self.assignment.pk]))
+
     def record(self, *, phase="BASELINE", rating=1, evaluated_on=None, **kwargs):
         return services.record_training_observation(
             self.coach, assignment_id=self.assignment.pk, competency_id=self.competency.pk, phase=phase,

@@ -4,7 +4,9 @@ const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 const { formatRemainingTime, initAssessmentTimer } = require("./static/assessments/timer.js");
 
-function clockFixture(t, { delay = 0, skew = 0, duration = 120000 } = {}) {
+function clockFixture(t, {
+  delay = 0, skew = 0, duration = 120000, messages = {},
+} = {}) {
   const view = new EventTarget();
   const doc = new EventTarget();
   doc.defaultView = view;
@@ -19,6 +21,7 @@ function clockFixture(t, { delay = 0, skew = 0, duration = 120000 } = {}) {
     dataset: {
       deadline: new Date(server + duration).toISOString(),
       serverNow: new Date(server).toISOString(),
+      ...messages,
     },
     classList: {
       add: (...names) => names.forEach(name => classes.add(name)),
@@ -174,6 +177,19 @@ test("expiry during suspension is displayed and remains expired", t => {
   f.advance(-180000, 0);
   f.timer.tick();
   assert.equal(f.label.textContent, "Time expired");
+});
+
+test("localized template messages replace timer copy without changing expiry behavior", t => {
+  const f = clockFixture(t, {
+    duration: 0,
+    messages: {
+      messageTimeExpired: "समय समाप्त",
+      messageDeadlinePassed: "समय सीमा समाप्त हुई",
+    },
+  });
+  assert.equal(f.label.textContent, "समय समाप्त");
+  assert.equal(f.alert.textContent, "समय सीमा समाप्त हुई");
+  assert.ok(f.classes.has("is-expired"));
 });
 
 test("repeated initialization and resume events neither restart nor duplicate countdown", t => {

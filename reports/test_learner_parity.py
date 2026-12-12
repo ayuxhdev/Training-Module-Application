@@ -42,6 +42,47 @@ class NavigationLinks(HTMLParser):
             self.current = None
 
 
+class PersonalLearningSummaryTests(SimpleTestCase):
+    def test_summary_queries_only_the_active_users_own_employee(self):
+        from .views import _personal_learning_summary
+        actor = SimpleNamespace(pk=7)
+        with patch("reports.views.Employee.objects.filter") as employees, patch(
+            "reports.views.TrainingAssignment.objects.filter"
+        ) as assignments:
+            employees.return_value.only.return_value.first.return_value = SimpleNamespace(pk=11)
+            assignments.return_value.aggregate.return_value = {"total": 2, "completed": 1, "in_progress": 1}
+            summary = _personal_learning_summary(actor)
+            employees.assert_called_once_with(user_id=7, is_active=True)
+            assignments.assert_called_once_with(employee_id=11)
+            self.assertEqual(summary["total"], 2)
+            self.assertEqual(summary["completed"], 1)
+
+    def test_personal_navigation_matches_existing_backend_membership_and_identity(self):
+        from config.context_processors import shell_navigation
+        for role, linked, expected in (("Manager", True, True), ("Employee", True, True),
+                                       ("HR", True, False), ("Manager", False, False)):
+            with self.subTest(role=role, linked=linked):
+                groups = Mock()
+                groups.filter.side_effect = lambda **kw: SimpleNamespace(exists=lambda:
+                    kw.get("name") == role or role in kw.get("name__in", ()))
+                user = SimpleNamespace(pk=7, is_authenticated=True, is_active=True,
+                    is_superuser=False, groups=groups, employee=SimpleNamespace(is_active=True),
+                    has_perm=lambda name: False)
+                with patch("config.context_processors.Employee.objects.filter") as employees:
+                    employees.return_value.exists.return_value = linked
+                    nav = shell_navigation(SimpleNamespace(user=user))
+                self.assertEqual(nav["shell_can_view_personal_training"], expected)
+
+    def test_missing_active_employee_has_no_summary_or_assignment_query(self):
+        from .views import _personal_learning_summary
+        with patch("reports.views.Employee.objects.filter") as employees, patch(
+            "reports.views.TrainingAssignment.objects.filter"
+        ) as assignments:
+            employees.return_value.only.return_value.first.return_value = None
+            self.assertIsNone(_personal_learning_summary(SimpleNamespace(pk=7)))
+            assignments.assert_not_called()
+
+
 class AssignmentListIdentityGateTests(SimpleTestCase):
     """Exercise the real list queryset gate without opening any database."""
 
@@ -323,15 +364,42 @@ class LearnerParityTests(CurriculumTestCase):
         self.assertEqual(self.list_ids(client.get(url)), {own.pk, self.assignment.pk})
         dashboard = client.get(reverse("reports:dashboard"))
         self.assertEqual(dashboard.context["role"], "company")
+        self.assertEqual(dashboard.context["personal_learning_summary"]["total"], 1)
+        self.assertEqual(dashboard.context["personal_learning_summary"]["completed"], 0)
+        self.assertContains(dashboard, "My learning")
         links = NavigationLinks(dashboard).links
         self.assertIn("My training", links)
         self.assertIn("Assignments", links)
+
+    def test_manager_personal_learning_summary_contains_only_own_assignments(self):
+        user, employee = self.role_user("Manager")
+        own = self.assignment_for(employee)
+        client = self.client_for(user)
+
+        dashboard = client.get(reverse("reports:dashboard"))
+
+        self.assertEqual(dashboard.context["personal_learning_summary"]["total"], 1)
+        self.assertEqual(dashboard.context["personal_learning_summary"]["in_progress"], 0)
+        self.assertContains(dashboard, "View my training")
+        self.assertNotContains(dashboard, self.employee.display_name)
+        self.assertEqual(TrainingAssignment.objects.filter(employee=employee).get().pk, own.pk)
+
+    def test_hr_and_md_personal_summaries_do_not_use_company_assignment_totals(self):
+        for role in ("HR", "MD"):
+            with self.subTest(role=role):
+                user, employee = self.role_user(role)
+                self.assignment_for(employee)
+                dashboard = self.client_for(user).get(reverse("reports:dashboard"))
+                self.assertEqual(dashboard.status_code, 200)
+                self.assertEqual(dashboard.context["personal_learning_summary"]["total"], 1)
+                self.assertContains(dashboard, "My learning")
 
     def test_company_without_employee_keeps_management_not_personal_access(self):
         user, _ = self.role_user("Administrator", linked=False)
         client = self.client_for(user)
         dashboard = client.get(reverse("reports:dashboard"))
         self.assertEqual(dashboard.context["role"], "company")
+        self.assertIsNone(dashboard.context["personal_learning_summary"])
         self.assertNotIn("My training", NavigationLinks(dashboard).links)
         url = reverse("training:assignment-list")
         self.assertEqual(self.list_ids(client.get(url)), {self.assignment.pk})

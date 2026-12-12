@@ -22,6 +22,7 @@ from django.db import IntegrityError, connection, models, transaction
 from django.test import Client, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 
+from assessments.models import Assessment, AssessmentQuestion
 from audit.models import AuditLog
 from config.model_test_utils import CurriculumTestCase
 from notifications.models import Notification
@@ -154,13 +155,13 @@ class ContentManagementViewTests(CurriculumTestCase):
         training_list = client.get("/trainings/")
         self.assertEqual(training_list.status_code, 200)
         self.assertContains(training_list, "Safety")
-        self.assertContains(training_list, f"/trainings/{self.training.pk}/edit/")
-        self.assertContains(training_list, "/trainings/new/")
+        self.assertContains(training_list, f"/trainings/{self.training.pk}/builder/")
+        self.assertContains(training_list, 'href="/trainings/builder/"')
 
         training_detail = client.get(f"/trainings/{self.training.pk}/")
         self.assertEqual(training_detail.status_code, 200)
         self.assertContains(training_detail, f"/trainings/{self.training.pk}/versions/")
-        self.assertContains(training_detail, f"/trainings/{self.training.pk}/versions/new/")
+        self.assertContains(training_detail, f'href="/trainings/{self.training.pk}/builder/"')
         self.assertContains(training_detail, f"/versions/{self.version.pk}/")
         self.assertContains(training_detail, "Published")
 
@@ -293,12 +294,12 @@ class ContentManagementViewTests(CurriculumTestCase):
         catalog = client.get("/trainings/")
         self.assertContains(catalog, '<th scope="col">Training</th>')
         self.assertContains(catalog, f'href="/trainings/{self.training.pk}/"')
-        self.assertContains(catalog, '>View</a>')
+        self.assertContains(catalog, '>View Training</a>')
         self.assertNotContains(catalog, 'class="catalog-record-link"')
         history = client.get(f"/trainings/{self.training.pk}/versions/")
-        self.assertContains(history, "Draft")
-        self.assertContains(history, "Published")
-        self.assertContains(history, f'href="/versions/{draft.pk}/edit/"')
+        self.assertContains(history, "Editable draft")
+        self.assertContains(history, "Current published version")
+        self.assertContains(history, f'href="/versions/{draft.pk}/builder/"')
         self.assertNotContains(history, f'href="/versions/{self.version.pk}/edit/"')
         curriculum = client.get(f"/versions/{draft.pk}/")
         self.assertContains(curriculum, '<ol class="catalog-modules" role="list">')
@@ -371,9 +372,14 @@ class ContentManagementViewTests(CurriculumTestCase):
         client.force_login(self.coordinator)
         draft = self.new_version()
         page = client.get(f"/versions/{draft.pk}/")
-        self.assertContains(page, f'<form method="post" action="/versions/{draft.pk}/publish/">')
-        self.assertContains(page, f'href="/versions/{draft.pk}/edit/"')
+        self.assertContains(page, f'href="/versions/{draft.pk}/builder/">')
+        self.assertNotContains(page, f'href="/versions/{draft.pk}/edit/"')
         self.assertNotContains(page, 'name="title"')
+        self.assertEqual(client.post(
+            f"/versions/{draft.pk}/builder/", {"submit_action": "publish"},
+        ).status_code, 403)
+        self.assertEqual(client.post(f"/versions/{draft.pk}/builder/publish/").status_code, 403)
+        self.assertEqual(client.get(f"/versions/{draft.pk}/builder/publish/").status_code, 404)
         self.assertEqual(client.post(f"/versions/{draft.pk}/publish/").status_code, 403)
         self.assertEqual(client.get(f"/versions/{draft.pk}/publish/").status_code, 404)
         self.assertEqual(client.post(f"/versions/{self.version.pk}/retire/").status_code, 403)
@@ -599,7 +605,7 @@ class ContentManagementViewTests(CurriculumTestCase):
         self.assertEqual(response.status_code, 400)
         self.assertContains(response, "Status: Draft", status_code=400)
         self.assertContains(response, "final assessment", status_code=400)
-        self.assertContains(response, "Publish", status_code=400)
+        self.assertContains(response, "Continue Draft", status_code=400)
         self.assertNotContains(response, "Retire", status_code=400)
         version.refresh_from_db()
         self.assertEqual(version.status, "DRAFT")
@@ -1043,24 +1049,37 @@ class AssignmentViewTests(CurriculumTestCase):
         self.assertFalse(RoleTrainingRequirement.objects.exists())
 
     def test_employee_and_manager_assignment_scopes_are_enforced(self):
+        report_assignment = TrainingAssignment.objects.create(
+            employee=self.report, training_version=self.version,
+            department_at_assignment=self.department, job_role_at_assignment=self.role,
+            assigned_by=self.coordinator,
+        )
         employee_client = self.client_for(self.employee_user)
         response = employee_client.get("/assignments/")
+        self.assertEqual({assignment.pk for assignment in response.context["assignments"]},
+                         {self.assignment.pk})
         self.assertContains(response, f'href="/assignments/{self.assignment.pk}/"')
         self.assertContains(response, self.training.catalog_title)
         self.assertContains(response, self.version.title)
-        self.assertNotContains(response, self.report.display_name)
+        self.assertNotContains(response, f'href="/assignments/{report_assignment.pk}/"')
         self.assertNotContains(response, self.report.employee_code)
-        self.assertEqual(employee_client.get(f"/assignments/{self.report.pk}/").status_code, 404)
+        self.assertEqual(employee_client.get(f"/assignments/{report_assignment.pk}/").status_code, 404)
 
         manager_client = self.client_for(self.manager_user)
         manager_response = manager_client.get("/assignments/")
+        self.assertEqual({assignment.pk for assignment in manager_response.context["assignments"]},
+                         {self.assignment.pk, report_assignment.pk})
+        self.assertContains(manager_response, f'href="/assignments/{self.assignment.pk}/"')
+        self.assertContains(manager_response, f'href="/assignments/{report_assignment.pk}/"')
         self.assertContains(manager_response, self.employee.display_name)
         self.assertContains(manager_response, self.employee.employee_code)
         outside = TrainingAssignment.objects.create(employee=self.other, training_version=self.version,
             department_at_assignment=self.other.department, job_role_at_assignment=self.other.job_role,
             assigned_by=self.coordinator)
         manager_response = manager_client.get("/assignments/")
-        self.assertNotContains(manager_response, self.other.display_name)
+        self.assertEqual({assignment.pk for assignment in manager_response.context["assignments"]},
+                         {self.assignment.pk, report_assignment.pk})
+        self.assertNotContains(manager_response, f'href="/assignments/{outside.pk}/"')
         self.assertNotContains(manager_response, self.other.employee_code)
         self.assertEqual(manager_client.get(f"/assignments/{outside.pk}/").status_code, 404)
 
@@ -1142,9 +1161,9 @@ class AssignmentViewTests(CurriculumTestCase):
         client = self.client_for(self.admin)
         manual = client.get("/assignments/new/")
         self.assertContains(manual, "Select an employee")
-        self.assertContains(manual, "Select a training version")
+        self.assertContains(manual, "Select a published training version")
         self.assertContains(manual, self.training.catalog_title)
-        self.assertContains(manual, "Due at the end of the selected day")
+        self.assertContains(manual, "The assignment is due by the end of the selected day.")
 
         requirement = RoleTrainingRequirement.objects.create(
             job_role=self.role, training_version=self.version,
@@ -2633,12 +2652,11 @@ class DraftCourseVideoAttachmentAndCurriculumNavigationTests(CurriculumTestCase)
     def test_version_table_actions_have_clear_curriculum_labels_and_correct_urls(self):
         catalog_page = self.client.get(f"/trainings/{self.training.pk}/")
         self.assertEqual(catalog_page.status_code, 200)
-        self.assertContains(catalog_page, "Manage curriculum")
-        self.assertContains(catalog_page, "Edit details")
-        self.assertContains(catalog_page, f'aria-label="Manage curriculum for version {self.version.version_number}: {self.version.title}">Manage curriculum</a>')
-        self.assertContains(catalog_page, f'aria-label="Edit details for version {self.draft.version_number}: {self.draft.title}">Edit details</a>')
+        self.assertContains(catalog_page, "View version")
+        self.assertContains(catalog_page, "Continue Draft")
+        self.assertContains(catalog_page, "Current published version")
         self.assertContains(catalog_page, f'href="/versions/{self.version.pk}/"')
-        self.assertContains(catalog_page, f'href="/versions/{self.draft.pk}/edit/"')
+        self.assertContains(catalog_page, f'href="/versions/{self.draft.pk}/builder/"')
         self.assertNotContains(catalog_page, f'href="/versions/{self.version.pk}/edit/"')
 
     def test_version_edit_form_links_to_curriculum_workspace_for_existing_draft_only(self):
@@ -2650,3 +2668,117 @@ class DraftCourseVideoAttachmentAndCurriculumNavigationTests(CurriculumTestCase)
         new_version_page = self.client.get(f"/trainings/{self.training.pk}/versions/new/")
         self.assertEqual(new_version_page.status_code, 200)
         self.assertNotContains(new_version_page, "Curriculum workspace")
+
+
+class AssignmentVersionSelectionDBTests(CurriculumTestCase):
+    """F01.4 regressions for default latest published selection and version pinning (MySQL batch)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.user.groups.add(Group.objects.get(name="Training Coordinator"))
+        cls.employee_user.groups.add(Group.objects.get(name="Employee"))
+
+    def _publish_next(self, status=TrainingVersion.Status.PUBLISHED):
+        version_number = self.training.versions.aggregate(latest=models.Max("version_number"))["latest"] + 1
+        version = TrainingVersion.objects.create(
+            training=self.training, version_number=version_number,
+            title=f"Safety v{version_number}", created_by=self.user,
+        )
+        module = Module.objects.create(training_version=version, title="Module", position=1)
+        Lesson.objects.create(
+            module=module, title="Lesson", position=1,
+            content_type=Lesson.ContentType.TEXT, body="Read carefully.",
+        )
+        assessment = Assessment.objects.create(
+            training_version=version, kind=Assessment.Kind.FINAL, title="Final Exam",
+            time_limit_minutes=10, pass_percentage=Decimal("100.00"),
+            shuffle_questions=True, shuffle_options=True,
+        )
+        AssessmentQuestion.objects.create(
+            assessment=assessment, question_revision=self.revision, position=1,
+        )
+        if status in (TrainingVersion.Status.PUBLISHED, TrainingVersion.Status.RETIRED):
+            version.status = TrainingVersion.Status.PUBLISHED
+            version.published_at = self.now
+            version.published_by = self.user
+            version.save()
+        if status == TrainingVersion.Status.RETIRED:
+            version.status = TrainingVersion.Status.RETIRED
+            version.save()
+        return version
+
+    def test_forms_default_to_latest_published_and_ignore_draft_or_retired(self):
+        from organization.development_forms import LearningStepForm
+        from training.forms import RoleTrainingRequirementCreateForm, TrainingAssignmentForm
+
+        v2 = self._publish_next(TrainingVersion.Status.PUBLISHED)
+        draft_v3 = self._publish_next(TrainingVersion.Status.DRAFT)
+        retired_v4 = self._publish_next(TrainingVersion.Status.RETIRED)
+
+        assign_form = TrainingAssignmentForm(user=self.user)
+        req_form = RoleTrainingRequirementCreateForm()
+        step_form = LearningStepForm()
+
+        for form in (assign_form, req_form, step_form):
+            field = form.fields["training_version"]
+            self.assertEqual(field.initial, v2.pk)
+            pks = list(field.queryset.values_list("pk", flat=True))
+            self.assertEqual(pks, [v2.pk, self.version.pk])
+            self.assertNotIn(draft_v3.pk, pks)
+            self.assertNotIn(retired_v4.pk, pks)
+            self.assertIn("Latest", field.label_from_instance(v2))
+            self.assertIn("Older published", field.label_from_instance(self.version))
+
+        self.client.force_login(self.user)
+        page = self.client.get("/assignments/new/")
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, f'value="{v2.pk}" selected')
+        self.assertContains(page, "Published · Latest")
+        self.assertContains(page, "Published · Older published")
+
+    def test_explicit_older_version_selection_and_existing_assignment_pinning(self):
+        v2 = self._publish_next(TrainingVersion.Status.PUBLISHED)
+        other_user = get_user_model().objects.create_user(username="f014-recipient")
+        other_emp = Employee.objects.create(
+            employee_code="F014-EMP-2", display_name="Recipient",
+            department=self.department, job_role=self.role, date_joined=self.now.date(), user=other_user,
+        )
+        self.client.force_login(self.user)
+        resp = self.client.post("/assignments/new/", {
+            "employee": other_emp.pk,
+            "training_version": self.version.pk,
+        })
+        self.assertEqual(resp.status_code, 302)
+        created = TrainingAssignment.objects.get(employee=other_emp, training_version=self.version)
+        self.assertEqual(created.training_version_id, self.version.pk)
+        # Existing assignment remained pinned to v1 across v2 publication.
+        self.assignment.refresh_from_db()
+        self.assertEqual(self.assignment.training_version_id, self.version.pk)
+        self.assertNotEqual(self.assignment.training_version_id, v2.pk)
+
+    def test_draft_retired_tampered_and_unauthorized_versions_are_rejected(self):
+        draft_v2 = self._publish_next(TrainingVersion.Status.DRAFT)
+        retired_v3 = self._publish_next(TrainingVersion.Status.RETIRED)
+        other_user = get_user_model().objects.create_user(username="f014-target")
+        other_emp = Employee.objects.create(
+            employee_code="F014-EMP-3", display_name="Target",
+            department=self.department, job_role=self.role, date_joined=self.now.date(), user=other_user,
+        )
+        self.client.force_login(self.user)
+        for bad_id in (draft_v2.pk, retired_v3.pk, 999999):
+            with self.subTest(bad_id=bad_id):
+                resp = self.client.post("/assignments/new/", {
+                    "employee": other_emp.pk,
+                    "training_version": bad_id,
+                })
+                self.assertEqual(resp.status_code, 200)
+                self.assertIn("training_version", resp.context["form"].errors)
+        self.assertFalse(TrainingAssignment.objects.filter(employee=other_emp).exists())
+
+        self.client.force_login(self.employee_user)
+        denied = self.client.post("/assignments/new/", {
+            "employee": other_emp.pk,
+            "training_version": self.version.pk,
+        })
+        self.assertEqual(denied.status_code, 403)

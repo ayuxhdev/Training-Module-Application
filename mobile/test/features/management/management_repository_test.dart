@@ -177,6 +177,101 @@ void main() {
   );
 
   test(
+    'employee detail parses authorized profile history without write data',
+    () {
+      final employee = DirectoryEmployee.fromJson(
+        employeeDetailJson(8, 'Anita Mehta')
+          ..['initials'] = 'AM'
+          ..['designation'] = 'Shift lead'
+          ..['profile'] = {
+            'private_profile': {
+              'date_of_birth': '1991-04-03',
+              'age': 35,
+              'personal_email': 'anita@example.test',
+              'personal_phone': '5550100',
+              'qualifications': [
+                {
+                  'kind': 'EDUCATION',
+                  'title': 'Diploma',
+                  'institution': 'Training Institute',
+                  'year_awarded': 2012,
+                },
+              ],
+              'experiences': [
+                {
+                  'employer': 'Prior employer',
+                  'job_title': 'Operator',
+                  'started_on': '2015-01-01',
+                  'ended_on': '2019-12-31',
+                  'description': 'Operations work',
+                },
+              ],
+            },
+            'can_view_assignments': true,
+            'assignments': [
+              {
+                'training': 'Safety',
+                'version_title': 'Annual',
+                'status': 'COMPLETED',
+                'assigned_at': '2026-01-01T10:00:00Z',
+                'due_at': null,
+              },
+            ],
+            'assessments': [
+              {
+                'title': 'Safety assessment',
+                'status': 'SUBMITTED',
+                'passed': true,
+                'score_points': '10.00',
+                'maximum_points': '10.00',
+                'submitted_at': '2026-01-02T10:00:00Z',
+              },
+            ],
+            'practical_evaluations': [],
+            'can_view_certificates': true,
+            'certificates': [],
+            'can_view_competencies': true,
+            'competencies': [
+              {
+                'name': 'Safety',
+                'expected_level': 'Proficient',
+                'observed_level': 'Proficient',
+                'status': 'MET',
+              },
+            ],
+            'can_view_performance': true,
+            'performance': [
+              {
+                'period_start': '2025-01-01',
+                'period_end': '2025-12-31',
+                'status': 'FINALIZED',
+              },
+            ],
+          },
+      );
+
+      expect(employee.initials, 'AM');
+      expect(employee.designation, 'Shift lead');
+      expect(
+        employee.profile?.privateProfile?.personalEmail,
+        'anita@example.test',
+      );
+      expect(
+        employee.profile?.privateProfile?.qualifications.single.title,
+        'Diploma',
+      );
+      expect(
+        employee.profile?.privateProfile?.experiences.single.title,
+        'Operator',
+      );
+      expect(employee.profile?.assignments.single.title, 'Safety · Annual');
+      expect(employee.profile?.assessments.single.passed, isTrue);
+      expect(employee.profile?.competencies.single.status, 'MET');
+      expect(employee.profile?.performance.single.status, 'FINALIZED');
+    },
+  );
+
+  test(
     'employee detail requires a typed reporting manager ID and name',
     () async {
       final missingId = employeeDetailJson(3)..remove('reporting_manager_id');
@@ -1090,41 +1185,44 @@ void main() {
   });
 
   group('Assignable training versions and assignment creation', () {
-    test('assignableTrainingVersions queries endpoint with pagination and search', () async {
-      reply(
-        '/management/training-versions/',
-        pageJson([
-          assignableVersionJson(
-            10,
-            trainingId: 5,
-            code: 'SAFE',
-            trainingTitle: 'Safety 101',
-            title: 'Safety 101 v1',
-            versionNumber: 1,
-            publishedAt: '2026-10-27T10:00:00Z',
-          ),
-        ]),
-      );
-
-      final page = await repository.assignableTrainingVersions();
-      expect(page.items.length, 1);
-      final item = page.items.single;
-      expect(item.id, 10);
-      expect(item.trainingId, 5);
-      expect(item.trainingCode, 'SAFE');
-      expect(item.trainingTitle, 'Safety 101');
-      expect(item.title, 'Safety 101 v1');
-      expect(item.versionNumber, 1);
-      expect(item.publishedAt, '2026-10-27T10:00:00Z');
-
-      verify(
-        () => dio.get(
+    test(
+      'assignableTrainingVersions queries endpoint with pagination and search',
+      () async {
+        reply(
           '/management/training-versions/',
-          queryParameters: null,
-          cancelToken: any(named: 'cancelToken'),
-        ),
-      ).called(1);
-    });
+          pageJson([
+            assignableVersionJson(
+              10,
+              trainingId: 5,
+              code: 'SAFE',
+              trainingTitle: 'Safety 101',
+              title: 'Safety 101 v1',
+              versionNumber: 1,
+              publishedAt: '2026-10-27T10:00:00Z',
+            ),
+          ]),
+        );
+
+        final page = await repository.assignableTrainingVersions();
+        expect(page.items.length, 1);
+        final item = page.items.single;
+        expect(item.id, 10);
+        expect(item.trainingId, 5);
+        expect(item.trainingCode, 'SAFE');
+        expect(item.trainingTitle, 'Safety 101');
+        expect(item.title, 'Safety 101 v1');
+        expect(item.versionNumber, 1);
+        expect(item.publishedAt, '2026-10-27T10:00:00Z');
+
+        verify(
+          () => dio.get(
+            '/management/training-versions/',
+            queryParameters: null,
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).called(1);
+      },
+    );
 
     test('assignableTrainingVersions trims search and forwards page', () async {
       when(
@@ -1135,7 +1233,9 @@ void main() {
         ),
       ).thenAnswer(
         (_) async => Response(
-          requestOptions: RequestOptions(path: '/management/training-versions/'),
+          requestOptions: RequestOptions(
+            path: '/management/training-versions/',
+          ),
           data: pageJson([assignableVersionJson(11)]),
         ),
       );
@@ -1147,68 +1247,71 @@ void main() {
       expect(page.items.single.id, 11);
     });
 
-    test('assignableTrainingVersions rejects invalid page or page size', () async {
-      await expectLater(
-        repository.assignableTrainingVersions(page: 0),
-        throwsArgumentError,
-      );
-      await expectLater(
-        repository.assignableTrainingVersions(pageSize: 0),
-        throwsArgumentError,
-      );
-      await expectLater(
-        repository.assignableTrainingVersions(pageSize: 101),
-        throwsArgumentError,
-      );
-      verifyZeroInteractions(dio);
-    });
+    test(
+      'assignableTrainingVersions rejects invalid page or page size',
+      () async {
+        await expectLater(
+          repository.assignableTrainingVersions(page: 0),
+          throwsArgumentError,
+        );
+        await expectLater(
+          repository.assignableTrainingVersions(pageSize: 0),
+          throwsArgumentError,
+        );
+        await expectLater(
+          repository.assignableTrainingVersions(pageSize: 101),
+          throwsArgumentError,
+        );
+        verifyZeroInteractions(dio);
+      },
+    );
 
-    test('assignTraining posts assignment data and parses created assignment', () async {
-      when(
-        () => dio.post(
-          '/management/assignments/',
-          data: {
-            'employee_id': 42,
-            'training_version_id': 12,
-            'due_date': '2026-11-30',
-          },
-          cancelToken: any(named: 'cancelToken'),
-        ),
-      ).thenAnswer(
-        (_) async => Response(
-          requestOptions: RequestOptions(path: '/management/assignments/'),
-          statusCode: 201,
-          data: createdAssignmentJson(
-            id: 99,
-            employeeId: 42,
-            trainingVersionId: 12,
-            dueDate: '2026-11-30',
+    test(
+      'assignTraining posts assignment data and parses created assignment',
+      () async {
+        when(
+          () => dio.post(
+            '/management/assignments/',
+            data: {
+              'employee_id': 42,
+              'training_version_id': 12,
+              'due_date': '2026-11-30',
+            },
+            cancelToken: any(named: 'cancelToken'),
           ),
-        ),
-      );
+        ).thenAnswer(
+          (_) async => Response(
+            requestOptions: RequestOptions(path: '/management/assignments/'),
+            statusCode: 201,
+            data: createdAssignmentJson(
+              id: 99,
+              employeeId: 42,
+              trainingVersionId: 12,
+              dueDate: '2026-11-30',
+            ),
+          ),
+        );
 
-      final created = await repository.assignTraining(
-        employeeId: 42,
-        trainingVersionId: 12,
-        dueDate: '2026-11-30',
-      );
+        final created = await repository.assignTraining(
+          employeeId: 42,
+          trainingVersionId: 12,
+          dueDate: '2026-11-30',
+        );
 
-      expect(created.id, 99);
-      expect(created.employeeId, 42);
-      expect(created.trainingVersionId, 12);
-      expect(created.status, 'ASSIGNED');
-      expect(created.source, 'MANUAL');
-      expect(created.dueAt, '2026-11-30T23:59:59Z');
-    });
+        expect(created.id, 99);
+        expect(created.employeeId, 42);
+        expect(created.trainingVersionId, 12);
+        expect(created.status, 'ASSIGNED');
+        expect(created.source, 'MANUAL');
+        expect(created.dueAt, '2026-11-30T23:59:59Z');
+      },
+    );
 
     test('assignTraining omits due_date when null or empty', () async {
       when(
         () => dio.post(
           '/management/assignments/',
-          data: {
-            'employee_id': 42,
-            'training_version_id': 12,
-          },
+          data: {'employee_id': 42, 'training_version_id': 12},
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenAnswer(
@@ -1231,17 +1334,20 @@ void main() {
       expect(created.dueAt, isNull);
     });
 
-    test('assignTraining rejects non-positive employeeId or trainingVersionId', () async {
-      await expectLater(
-        repository.assignTraining(employeeId: 0, trainingVersionId: 12),
-        throwsArgumentError,
-      );
-      await expectLater(
-        repository.assignTraining(employeeId: 42, trainingVersionId: 0),
-        throwsArgumentError,
-      );
-      verifyZeroInteractions(dio);
-    });
+    test(
+      'assignTraining rejects non-positive employeeId or trainingVersionId',
+      () async {
+        await expectLater(
+          repository.assignTraining(employeeId: 0, trainingVersionId: 12),
+          throwsArgumentError,
+        );
+        await expectLater(
+          repository.assignTraining(employeeId: 42, trainingVersionId: 0),
+          throwsArgumentError,
+        );
+        verifyZeroInteractions(dio);
+      },
+    );
 
     test('assignTraining maps errors via mapExceptionToApiError', () async {
       when(
@@ -1336,9 +1442,13 @@ void main() {
         ),
       ).thenThrow(
         DioException(
-          requestOptions: RequestOptions(path: '/management/employees/42/assignments/'),
+          requestOptions: RequestOptions(
+            path: '/management/employees/42/assignments/',
+          ),
           response: Response(
-            requestOptions: RequestOptions(path: '/management/employees/42/assignments/'),
+            requestOptions: RequestOptions(
+              path: '/management/employees/42/assignments/',
+            ),
             statusCode: 404,
             data: {'detail': 'Employee not found or outside reporting scope.'},
           ),
@@ -1349,6 +1459,241 @@ void main() {
         repository.employeeAssignments(42),
         throwsA(isA<ApiError>()),
       );
+    });
+  });
+
+  group('F16.4 assessment and question authoring contracts', () {
+    test(
+      'createAssessment and updateAssessment send and parse shuffle fields',
+      () async {
+        when(
+          () => dio.post(
+            '/management/versions/20/assessments/',
+            data: any(named: 'data'),
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            requestOptions: RequestOptions(
+              path: '/management/versions/20/assessments/',
+            ),
+            statusCode: 201,
+            data: {
+              'id': 9,
+              'training_version_id': 20,
+              'module_id': null,
+              'kind': 'FINAL',
+              'title': 'Annual Exam',
+              'sequence': 1,
+              'pass_percentage': '100.00',
+              'max_attempts': 3,
+              'time_limit_minutes': 45,
+              'is_required': true,
+              'shuffle_questions': true,
+              'shuffle_options': true,
+            },
+          ),
+        );
+
+        final created = await repository.createAssessment(
+          20,
+          kind: 'FINAL',
+          title: 'Annual Exam',
+          passPercentage: 100.0,
+          maxAttempts: 3,
+          timeLimitMinutes: 45,
+          isRequired: true,
+          shuffleQuestions: true,
+          shuffleOptions: true,
+        );
+
+        expect(created.passPercentage, '100.00');
+        expect(created.shuffleQuestions, isTrue);
+        expect(created.shuffleOptions, isTrue);
+        verify(
+          () => dio.post(
+            '/management/versions/20/assessments/',
+            data: {
+              'kind': 'FINAL',
+              'title': 'Annual Exam',
+              'pass_percentage': '100.00',
+              'max_attempts': 3,
+              'time_limit_minutes': 45,
+              'is_required': true,
+              'shuffle_questions': true,
+              'shuffle_options': true,
+            },
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).called(1);
+      },
+    );
+
+    test('createAssessmentQuestion and updateAssessmentQuestion serialize and parse descriptive fields', () async {
+      when(
+        () => dio.post(
+          '/management/versions/20/assessments/9/questions/',
+          data: any(named: 'data'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => Response(
+          requestOptions: RequestOptions(
+            path: '/management/versions/20/assessments/9/questions/',
+          ),
+          statusCode: 201,
+          data: {
+            'id': 31,
+            'assessment_id': 9,
+            'question_revision_id': 701,
+            'position': 2,
+            'points': '5.00',
+            'evaluation_criteria': 'Cover containment and PPE steps',
+            'minimum_passing_points': '3.50',
+          },
+        ),
+      );
+      when(
+        () => dio.patch(
+          '/management/versions/20/assessments/9/questions/31/',
+          data: any(named: 'data'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => Response(
+          requestOptions: RequestOptions(
+            path: '/management/versions/20/assessments/9/questions/31/',
+          ),
+          statusCode: 200,
+          data: {
+            'id': 31,
+            'assessment_id': 9,
+            'question_revision_id': 701,
+            'position': 2,
+            'points': '5.00',
+            'evaluation_criteria': '',
+            'minimum_passing_points': null,
+          },
+        ),
+      );
+
+      final created = await repository.createAssessmentQuestion(
+        20,
+        9,
+        questionRevisionId: 701,
+        position: 2,
+        points: 5.0,
+        evaluationCriteria: 'Cover containment and PPE steps',
+        minimumPassingPoints: 3.5,
+      );
+      expect(created.evaluationCriteria, 'Cover containment and PPE steps');
+      expect(created.minimumPassingPoints, '3.50');
+
+      final updated = await repository.updateAssessmentQuestion(
+        20,
+        9,
+        31,
+        evaluationCriteria: '',
+        clearMinimumPassingPoints: true,
+      );
+      expect(updated.evaluationCriteria, '');
+      expect(updated.minimumPassingPoints, isNull);
+      verify(
+        () => dio.patch(
+          '/management/versions/20/assessments/9/questions/31/',
+          data: {'evaluation_criteria': '', 'minimum_passing_points': null},
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).called(1);
+    });
+
+    test('createQuestionRevision and updateQuestionRevision handle MULTIPLE_CHOICE and written types', () async {
+      when(
+        () => dio.post(
+          '/management/questions/5/revisions/',
+          data: any(named: 'data'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => Response(
+          requestOptions: RequestOptions(
+            path: '/management/questions/5/revisions/',
+          ),
+          statusCode: 201,
+          data: {
+            'id': 80,
+            'question_id': 5,
+            'revision_number': 2,
+            'question_type': 'BEHAVIORAL',
+            'status': 'DRAFT',
+            'frozen_at': null,
+          },
+        ),
+      );
+      when(
+        () => dio.patch(
+          '/management/questions/5/revisions/81/',
+          data: any(named: 'data'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => Response(
+          requestOptions: RequestOptions(
+            path: '/management/questions/5/revisions/81/',
+          ),
+          statusCode: 200,
+          data: {
+            'id': 81,
+            'question_id': 5,
+            'revision_number': 3,
+            'question_type': 'MULTIPLE_CHOICE',
+            'prompt': 'Pick two safe actions',
+            'explanation': '',
+            'status': 'DRAFT',
+            'frozen_at': null,
+            'options': [
+              {
+                'id': 1,
+                'text': 'Wear gloves',
+                'position': 1,
+                'is_correct': true,
+              },
+              {
+                'id': 2,
+                'text': 'Wear goggles',
+                'position': 2,
+                'is_correct': true,
+              },
+              {
+                'id': 3,
+                'text': 'Ignore spill',
+                'position': 3,
+                'is_correct': false,
+              },
+            ],
+          },
+        ),
+      );
+
+      final summary = await repository.createQuestionRevision(
+        5,
+        questionType: 'BEHAVIORAL',
+        prompt: 'Reflect on a near miss.',
+      );
+      expect(summary.questionType, 'BEHAVIORAL');
+
+      final detail = await repository.updateQuestionRevision(
+        5,
+        81,
+        questionType: 'MULTIPLE_CHOICE',
+        options: [
+          {'text': 'Wear gloves', 'position': 1, 'is_correct': true},
+          {'text': 'Wear goggles', 'position': 2, 'is_correct': true},
+          {'text': 'Ignore spill', 'position': 3, 'is_correct': false},
+        ],
+      );
+      expect(detail.questionType, 'MULTIPLE_CHOICE');
+      expect(detail.options.where((o) => o.isCorrect).length, 2);
     });
   });
 }

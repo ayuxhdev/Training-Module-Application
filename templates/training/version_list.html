@@ -6,11 +6,16 @@
   <nav aria-label="{% translate 'Breadcrumb' %}"><ol class="breadcrumbs"><li><a href="{% url 'training:training-list' %}">{% translate "Training" %}</a></li><li><a href="{% url 'training:training-detail' training.pk %}">{{ training.catalog_title }}</a></li><li>Versions</li></ol></nav>
   <header class="page-header">
     <div class="page-header-main"><h1>Versions of {{ training.catalog_title }}</h1><p class="muted">Draft, published and retired versions</p></div>
-    {% if perms.training.add_trainingversion %}<a class="btn btn-primary" href="{% url 'training:version-create' training.pk %}">Add version</a>{% endif %}
+    {% if perms.training.add_trainingversion %}
+      {% if not perms.training.view_training or not perms.training.change_trainingversion %}
+        <a class="btn btn-primary" href="{% url 'training:version-create' training.pk %}">{% translate "Add version" %}</a>
+      {% endif %}
+    {% endif %}
   </header>
   <section class="catalog-panel" aria-labelledby="version-history-heading">
     <header class="catalog-panel-heading"><h2 id="version-history-heading">Version history</h2><p>Assignments remain pinned to their assigned version.</p></header>
-    {% include "training/components/version_table.html" with empty_message="No versions have been created for this training." %}
+    {% translate "No versions have been created for this training." as empty_message %}
+    {% include "training/components/version_table.html" with current_id=training.published_version_id empty_message=empty_message %}
   </section>
 </div>
 {% endblock %}

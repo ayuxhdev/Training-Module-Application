@@ -92,6 +92,48 @@ def validate_content(content, rows, *, complete=False):
         raise ValidationError(_("Translate every field that contains English source text before approval."))
 
 
+def _remap_cloned_content(content, source_rows, draft_rows, cloned_ids):
+    validate_content(content, source_rows)
+    source_text = {row.key: row.source for row in source_rows}
+    draft_text = {row.key: row.source for row in draft_rows}
+    remapped = {}
+    for key, text in content.items():
+        parts = key.split(".")
+        ids = cloned_ids.get(parts[0])
+        if ids is not None:
+            target_id = ids.get(int(parts[1]))
+            if target_id is None:
+                raise ValidationError(_("A translation contains fields outside the selected training version."))
+            parts[1] = str(target_id)
+        # Option IDs stay pinned to the same frozen question revision.
+        draft_key = ".".join(parts)
+        if draft_key in remapped or draft_text.get(draft_key) != source_text[key]:
+            raise ValidationError(_("A translation contains fields outside the selected training version."))
+        remapped[draft_key] = text
+    return remapped
+
+
+def copy_draft_translation(actor, source, draft, cloned_ids, *, using):
+    """Carry current text into an authorized version clone without carrying approval."""
+    from .localization_models import TrainingVersionTranslation
+
+    translation = TrainingVersionTranslation.objects.using(using).filter(training_version=source).first()
+    if translation is None or not translation.content:
+        return
+    source_rows, source_digest = translation_source(source)
+    if source_digest != translation.source_digest:
+        # An older digest cannot identify which fields still match the source.
+        return
+    draft_rows, draft_digest = translation_source(draft)
+    content = _remap_cloned_content(translation.content, source_rows, draft_rows, cloned_ids)
+    copied = TrainingVersionTranslation.objects.using(using).create(
+        training_version=draft, content=content, source_digest=draft_digest,
+    )
+    record_event(actor, "training.hindi_translation.copied", copied, after={
+        "revision": copied.revision, "cloned_from_version_id": source.pk,
+    })
+
+
 def approved_hindi_content(version):
     if version.status not in (TrainingVersion.Status.PUBLISHED, TrainingVersion.Status.RETIRED):
         return None

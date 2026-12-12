@@ -10,6 +10,7 @@
     </div>
     <a class="btn btn-secondary" href="{% url 'organization:performance-evaluations' %}">Back to evaluations</a>
   </header>
+  {% include "organization/performance/navigation.html" %}
   <section class="org-panel" aria-labelledby="evaluation-details-heading">
     <header class="org-panel-heading"><h2 id="evaluation-details-heading">{% translate "Evaluation details" %}</h2></header>
     <dl class="org-profile">
@@ -42,7 +43,10 @@
             </div>
           </fieldset>
         {% empty %}
-          <p class="empty-state">No competency targets were recorded.</p>
+          <p class="empty-state">{% translate "No competency targets were recorded for this evaluation. This draft cannot be finalized until active job-role targets are available." %}</p>
+          {% if perms.organization.configure_performance %}
+            <a class="btn btn-secondary" href="{% url 'organization:performance-configuration-create' 'role-targets' %}">{% translate "Configure job-role targets" %}</a>
+          {% endif %}
         {% endfor %}
         <div class="org-fields management-fields">
           {% for field in form %}
@@ -67,7 +71,7 @@
             </dl>
           </section>
         {% empty %}
-          <p class="empty-state">No competency targets were recorded.</p>
+          <p class="empty-state">{% translate "No competency targets were recorded for this evaluation. Open Performance configuration to establish active job-role targets." %}</p>
         {% endfor %}
       </div>
     {% endif %}

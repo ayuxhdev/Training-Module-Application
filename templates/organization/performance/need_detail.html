@@ -15,7 +15,10 @@
     <dl class="org-profile">
       <div><dt>{% translate "Employee" %}</dt><dd>{{ need.evaluation_item.evaluation.employee.display_name }}</dd></div>
       <div><dt>{% translate "Competency" %}</dt><dd>{{ need.evaluation_item.competency_name_snapshot }}</dd></div>
-      <div><dt>{% translate "Evaluation" %}</dt><dd><a href="{% url 'organization:performance-evaluation' need.evaluation_item.evaluation_id %}">View originating evaluation</a></dd></div>
+      <div><dt>{% translate "Expected level" %}</dt><dd>{{ need.evaluation_item.expected_label }} ({{ need.evaluation_item.expected_value }})</dd></div>
+      <div><dt>{% translate "Observed level" %}</dt><dd>{{ need.evaluation_item.observed_label }} ({{ need.evaluation_item.observed_value }})</dd></div>
+      <div><dt>{% translate "Identified gap" %}</dt><dd>{{ need.evaluation_item.gap }}</dd></div>
+      <div><dt>{% translate "Evaluation" %}</dt><dd><a href="{% url 'organization:performance-evaluation' need.evaluation_item.evaluation_id %}">{% translate "View originating evaluation" %}</a></dd></div>
       <div><dt>Reason</dt><dd>{{ need.reason|linebreaksbr }}</dd></div>
       {% if need.reviewed_at %}
         <div><dt>Reviewed by</dt><dd>{{ need.reviewed_by.get_username }}</dd></div>
@@ -32,9 +35,16 @@
       {% endif %}
     </dl>
   </section>
+  {% if not form and need.status == 'PENDING' and not may_review %}
+    <section class="org-panel" aria-label="{% translate 'Recommendation review access' %}">
+      <div class="org-panel-body">
+        <p class="catalog-notice" role="status">{% translate "This recommendation is awaiting review. Only an authorized reviewer separate from the evaluator can record a decision." %}</p>
+      </div>
+    </section>
+  {% endif %}
   {% if form %}
     <section class="org-panel org-editor" aria-labelledby="review-heading">
-      <header class="org-panel-heading"><h2 id="review-heading">Review recommendation</h2></header>
+      <header class="org-panel-heading"><h2 id="review-heading">{% translate "Review recommendation" %}</h2></header>
       <form method="post" class="form-stack org-form">
         {% csrf_token %}
         {{ form.non_field_errors }}

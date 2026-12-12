@@ -10,7 +10,7 @@ from django.urls import reverse
 from config.model_test_utils import CurriculumTestCase
 from training.models import TrainingAssignment
 
-from .models import Employee
+from .models import Employee, JobRole
 from .performance_models import (
     Competency,
     JobRoleCompetencyTarget,
@@ -136,6 +136,55 @@ class PerformanceWebsiteTests(CurriculumTestCase):
                 self.assertEqual(self.client.get(need_detail).status_code, 404)
         self.assertNotContains(self.client.get(profile), detail)
         self.assertNotContains(self.client.get(profile), need_detail)
+
+    def test_configuration_readiness_reports_authoritative_prerequisites(self):
+        self.client.force_login(self.evaluator)
+        response = self.client.get(reverse("organization:performance-configuration"))
+        self.assertEqual(response.status_code, 200)
+        readiness = {item["key"]: item for item in response.context["readiness"]}
+        self.assertTrue(readiness["rating-scales"]["complete"])
+        self.assertTrue(readiness["rating-levels"]["complete"])
+        self.assertTrue(readiness["competencies"]["complete"])
+        self.assertTrue(readiness["role-targets"]["complete"])
+        self.assertTrue(readiness["training-mappings"]["complete"])
+        self.assertContains(response, "Setup readiness")
+        self.assertContains(response, "Configure")
+
+    def test_evaluation_create_explains_missing_job_role_targets(self):
+        empty_role = JobRole.objects.create(code="A5-NO-TARGET", name="Role without targets")
+        employee = Employee.objects.create(
+            employee_code="A5-NO-TARGET", display_name="No target employee",
+            department=self.department, job_role=empty_role, date_joined=self.employee.date_joined,
+        )
+        self.client.force_login(self.evaluator)
+        response = self.client.get(
+            reverse("organization:performance-evaluation-create"),
+            {"employee": employee.pk},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Missing competency targets")
+        self.assertContains(response, "Configure job-role targets")
+
+    def test_training_needs_empty_state_distinguishes_missing_finalization_and_mappings(self):
+        self.client.force_login(self.evaluator)
+        mapping = TrainingCompetencyMapping.objects.get(training=self.training, competency=self.competency)
+        mapping.is_active = False
+        mapping.save()
+        response = self.client.get(reverse("organization:performance-needs"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "No finalized employee evaluations")
+        self.assertContains(response, "No active competency-to-training mappings")
+
+    def test_recommendation_detail_shows_gap_relationship_and_review_access(self):
+        need = self.finalize(self.start_evaluation())
+        detail = reverse("organization:performance-need", args=[need.pk])
+        self.client.force_login(self.reviewer)
+        response = self.client.get(detail)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Expected level")
+        self.assertContains(response, "Observed level")
+        self.assertContains(response, "Identified gap")
+        self.assertContains(response, "Approve and assign")
 
     def test_evaluation_posts_require_csrf_and_configuration_requires_permission(self):
         self.client.force_login(self.employee_user)

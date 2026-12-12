@@ -7,6 +7,20 @@
     <div class="page-header-main"><h1>{% translate "Employee development" %}</h1></div>
   </header>
   {% include "organization/development/navigation.html" %}
-  <p class="muted">{% translate "Review development goals, request training and follow learning paths." %}</p>
+  <section class="org-panel" aria-labelledby="development-overview-heading">
+    <header class="org-panel-heading"><h2 id="development-overview-heading">{% translate "Development workspace" %}</h2></header>
+    <div class="org-panel-body">
+      <p class="muted">{% translate "Connect competency gaps, training requests, plans, learning paths and follow-up reviews." %}</p>
+      <div class="record-actions">
+        {% if can_manage_plans %}<a class="btn btn-secondary" href="{% url 'development:plan-list' %}">{% translate "Development plans" %}</a>{% endif %}
+        {% if can_submit_requests %}<a class="btn btn-secondary" href="{% url 'development:request-list' %}">{% translate "Training requests" %}</a>{% endif %}
+        {% if can_configure_paths or can_enroll_paths %}<a class="btn btn-secondary" href="{% url 'development:path-list' %}">{% translate "Learning paths" %}</a>{% endif %}
+        {% if can_view_competencies %}<a class="btn btn-secondary" href="{% url 'competency:matrix' %}">{% translate "Competency matrix" %}</a>{% endif %}
+      </div>
+      {% if not can_manage_plans and not can_submit_requests and not can_configure_paths and not can_enroll_paths %}
+        <p class="empty-state">{% translate "No employee development actions are available in your current scope." %}</p>
+      {% endif %}
+    </div>
+  </section>
 </div>
 {% endblock %}

@@ -59,7 +59,8 @@ class EmployeeDeactivationAPITests(CurriculumTestCase):
         self.assertIsNotNone(self.employee.deactivated_at)
         self.assertEqual(self.employee.deactivation_reason, "Left company")
         detail = self.client.get(f"/api/v1/management/employees/{self.employee.pk}/")
-        self.assertEqual(response.data, detail.data)
+        self.assertEqual({key: detail.data[key] for key in response.data}, response.data)
+        self.assertNotIn("profile", response.data)
         self.assertEqual(response.data["login_status"], "INACTIVE")
 
     def test_jwt_is_required_even_with_authenticated_web_session(self):

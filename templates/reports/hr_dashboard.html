@@ -16,6 +16,8 @@
     <strong>{% translate "Reporting scope:" %}</strong> {% translate "company-wide operational oversight (excluding private employee profile records unless separately authorized)." %}
   </p>
 
+  {% include "reports/components/personal_learning_summary.html" %}
+
   <nav class="dashboard-quick-actions" aria-label="{% translate 'HR operational quick actions' %}">
     {% if can_view_report %}
       <a class="btn btn-primary" href="{% url 'reports:assignment-report' %}{% if period_query %}?{{ period_query }}{% endif %}">{% translate "Assignment report" %}</a>

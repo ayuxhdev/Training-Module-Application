@@ -7,7 +7,8 @@ from types import SimpleNamespace
 from django.contrib.auth.models import AnonymousUser
 from django.core.paginator import Paginator
 from django.forms.utils import ErrorDict
-from django.template.loader import render_to_string
+from django.template import Context
+from django.template.loader import get_template, render_to_string
 from django.test import RequestFactory, SimpleTestCase
 from django.urls import reverse
 
@@ -52,6 +53,28 @@ class ManagementPresentationTests(SimpleTestCase):
                 "add_jobrole": True, "change_jobrole": True,
             },
         }
+
+    def test_assignment_navigation_uses_view_capability_for_section_and_link(self):
+        link = 'href="' + reverse("training:assignment-list") + '"'
+        for can_view in (False, True):
+            with self.subTest(can_view=can_view):
+                html = get_template("base.html").template.render(Context({
+                    "user": SimpleNamespace(is_authenticated=True), "perms": {},
+                    "shell_role": "manager", "shell_can_view_assignments": can_view,
+                }))
+                self.assertEqual(link in html, can_view)
+                self.assertEqual('id="nav-curriculum-heading"' in html, can_view)
+
+    def test_directory_navigation_uses_effective_permission_without_role_gate(self):
+        link = 'href="' + reverse("organization:employee-list") + '"'
+        for role in ("employee", "company", None):
+            for permitted in (False, True):
+                with self.subTest(role=role, permitted=permitted):
+                    html = get_template("base.html").template.render(Context({
+                        "user": SimpleNamespace(is_authenticated=True), "shell_role": role,
+                        "perms": {"organization": {"view_employee": permitted}},
+                    }))
+                    self.assertEqual(link in html, permitted)
 
     def test_empty_period_query_is_valid_without_weakening_invalid_filters(self):
         empty_form = _period_filter_form(self.request)
@@ -152,11 +175,11 @@ class ManagementPresentationTests(SimpleTestCase):
                 html = self.render("training/version_detail.html", version=version)
                 if status == "DRAFT":
                     self.assertIn("Edit draft", html)
-                    self.assertIn("Publish version", html)
+                    self.assertIn("Publish training", html)
                     self.assertIn("Add module", html)
                 else:
                     self.assertNotIn("Edit draft", html)
-                    self.assertNotIn("Publish version", html)
+                    self.assertNotIn("Publish training", html)
                     self.assertNotIn("Add module", html)
                     self.assertIn("Published and retired content cannot be edited.", html)
 
@@ -199,7 +222,7 @@ class ManagementPresentationTests(SimpleTestCase):
             r'(?=[^>]*\btabindex="0")[^>]*>',
         )
         self.assertIn("&lt;unsafe&gt;", html)
-        self.assertEqual(html.count('scope="col"'), 6)
+        self.assertEqual(html.count('scope="col"'), 7)
         self.assertIn('<th scope="col">Actions</th>', html)
         view_url = reverse("organization:employee-detail", args=[employee.pk])
         edit_url = reverse("organization:employee-update", args=[employee.pk])

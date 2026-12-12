@@ -1,5 +1,6 @@
 """Scoped, transactional physical training operations."""
 
+from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Q
@@ -17,6 +18,36 @@ from .physical_models import lock_physical_assignment
 MANAGE_PHYSICAL_SESSIONS = "training.manage_physical_sessions"
 RECORD_PHYSICAL_ATTENDANCE = "training.record_physical_attendance"
 RECORD_PRACTICAL_EVALUATION = "training.record_practical_evaluation"
+
+
+class TrainerEligibilityError(ValidationError):
+    """A selected trainer no longer or never met this version's requirements."""
+
+
+def required_physical_trainer_permissions(version):
+    permissions = []
+    if version.attendance_required:
+        permissions.append(RECORD_PHYSICAL_ATTENDANCE)
+    if version.requires_practical_evaluation:
+        permissions.append(RECORD_PRACTICAL_EVALUATION)
+    return tuple(permissions)
+
+
+def eligible_physical_trainers(version, *, using=None):
+    user_model = get_user_model()
+    users = user_model.objects.using(using) if using else user_model.objects
+    queryset = users.filter(is_active=True).exclude(employee__is_active=False)
+    permissions = required_physical_trainer_permissions(version)
+    if not permissions:
+        return queryset.none()
+    for permission in permissions:
+        app_label, codename = permission.split(".", 1)
+        queryset = queryset.filter(
+            Q(is_superuser=True)
+            | Q(user_permissions__content_type__app_label=app_label, user_permissions__codename=codename)
+            | Q(groups__permissions__content_type__app_label=app_label, groups__permissions__codename=codename)
+        )
+    return queryset.distinct().order_by("username", "pk")
 
 
 def manageable_physical_sessions(actor):
@@ -109,11 +140,17 @@ def _authorize(actor, permission, using, *, session=None):
 
 def _require_trainer_permissions(version, trainer, using):
     if not website_account_is_eligible(trainer):
-        raise ValidationError(_("Choose an active trainer."))
-    if version.attendance_required:
-        require_lifecycle_permission(trainer, RECORD_PHYSICAL_ATTENDANCE, using=using)
-    if version.requires_practical_evaluation:
-        require_lifecycle_permission(trainer, RECORD_PRACTICAL_EVALUATION, using=using)
+        raise TrainerEligibilityError(_("Choose an active trainer."))
+    permissions = required_physical_trainer_permissions(version)
+    if not permissions:
+        raise TrainerEligibilityError(_("The training version has no attendance or practical evaluation requirement."))
+    for permission in permissions:
+        try:
+            require_lifecycle_permission(trainer, permission, using=using)
+        except PermissionDenied:
+            raise TrainerEligibilityError(
+                _("Choose a trainer with all permissions required by this training version.")
+            ) from None
 
 
 def _session_snapshot(session):

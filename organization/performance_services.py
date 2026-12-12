@@ -11,7 +11,7 @@ from accounts.lifecycle_authorization import require_lifecycle_permission, share
 from accounts.website_access import website_account_is_eligible
 from audit.services import audit_snapshot, record_event
 from training.forms import TrainingAssignmentForm
-from training.models import Training, TrainingAssignment, TrainingVersion
+from training.models import Training, TrainingAssignment, TrainingVersion, latest_published_version_for_versions
 from training.permissions import (
     COMPANY_ASSIGNMENT_PERMISSION,
     TEAM_ASSIGNMENT_PERMISSION,
@@ -271,10 +271,7 @@ def _lock_assignment_authority(actor, employee, training_id, evaluation):
     if linked:
         version = next((item for item in locked_versions if item.pk == linked[1]), None)
     else:
-        version = max(
-            (item for item in locked_versions if item.status == TrainingVersion.Status.PUBLISHED),
-            key=lambda item: item.version_number, default=None,
-        )
+        version = latest_published_version_for_versions(locked_versions)
     if version is None:
         raise ValidationError("Publish an eligible version of the recommended training first.")
     if share_locked_first(JobRole.objects.filter(pk=employee.job_role_id)) is None:

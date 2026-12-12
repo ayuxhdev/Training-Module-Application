@@ -4,9 +4,17 @@
 {% block content %}
 <div class="catalog-workspace">
   <header class="page-header">
-    <div class="page-header-main"><h1>{% translate "Physical training sessions" %}</h1></div>
+    <div class="page-header-main">
+      <h1>{% translate "Physical training sessions" %}</h1>
+      {% if session_filter_version %}
+        <p class="muted">{% translate "Filtered to" %}: {{ session_filter_version }}</p>
+      {% endif %}
+    </div>
     {% if perms.training.manage_physical_sessions %}
       <a class="btn btn-primary" href="{% url 'training:physical-session-create' %}">{% translate "Schedule session" %}</a>
+    {% endif %}
+    {% if session_filter_version %}
+      <a class="btn btn-secondary" href="{% url 'training:physical-session-list' %}">{% translate "Clear version filter" %}</a>
     {% endif %}
   </header>
   <section class="catalog-panel" aria-label="{% translate 'Sessions' %}">

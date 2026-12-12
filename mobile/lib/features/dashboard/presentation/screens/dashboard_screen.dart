@@ -299,10 +299,6 @@ class DashboardScreen extends ConsumerWidget {
             children: [
               Text(status, style: theme.textTheme.bodyMedium),
               Text(
-                'Version ${assignment.versionNumber}',
-                style: theme.textTheme.bodyMedium,
-              ),
-              Text(
                 assignment.dueAt == null
                     ? 'No deadline'
                     : 'Due ${assignmentDeadlineLabel(assignment.dueAt!)}',

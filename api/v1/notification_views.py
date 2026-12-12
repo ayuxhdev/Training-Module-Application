@@ -10,6 +10,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
+from accounts.language_preferences import language_for_api
 from api.permissions import IsActiveEmployee
 from notifications.models import Notification
 from notifications.services import mark_notifications_read
@@ -39,6 +40,11 @@ class NotificationListView(generics.ListAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated, IsActiveEmployee]
     serializer_class = NotificationSerializer
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context["language"] = language_for_api(self.request)
+        return context
 
     def get_queryset(self) -> Any:
         request = cast(Request, self.request)
@@ -133,7 +139,10 @@ class NotificationReadView(JWTActiveEmployeeAPIView):
         )
 
         return Response(
-            NotificationSerializer(notification).data
+            NotificationSerializer(
+                notification,
+                context={"language": language_for_api(request)},
+            ).data
         )
 
 
