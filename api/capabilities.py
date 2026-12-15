@@ -34,18 +34,25 @@ WORKFLOW_PERMISSIONS = {
     ),
     "practical_evaluations": ("training.record_practical_evaluation",),
     "competency_development": ("organization.view_competency_development",),
+    "competency_configuration": ("organization.configure_performance",),
     "training_observations": ("organization.view_competency_development",),
     "development_plans": (
         "organization.manage_development_plans", "organization.review_development_plans",
     ),
+    "manage_development_plans": ("organization.manage_development_plans",),
+    "review_development_plans": ("organization.review_development_plans",),
     "training_requests": (
         "organization.nominate_training", "organization.review_training_requests",
     ),
-    "learning_paths": ("organization.enroll_learning_paths",),
+    "learning_paths": ("organization.enroll_learning_paths", "organization.configure_learning_paths"),
+    "configure_learning_paths": ("organization.configure_learning_paths",),
+    "enroll_learning_paths": ("organization.enroll_learning_paths",),
     "development_followups": (
         "organization.view_competency_development", "organization.manage_development_followups",
         "organization.review_development_followups",
     ),
+    "manage_development_followups": ("organization.manage_development_followups",),
+    "review_development_followups": ("organization.review_development_followups",),
 }
 
 
@@ -103,6 +110,12 @@ def mobile_capabilities(user):
         "organization.change_employee_private_profile"
     ) and any(user.has_perm(permission) for permission in ("organization.add_employee", "organization.change_employee")):
         capabilities.add("edit_employee_private_profile")
+    if all(user.has_perm(permission) for permission in (
+        "organization.evaluate_employees",
+        "organization.view_performanceevaluation",
+        "organization.view_competency_development",
+    )):
+        capabilities.add("record_training_observations")
     if getattr(user, "is_superuser", False):
         capabilities.add("manage_employee_login")
     if employee is not None:

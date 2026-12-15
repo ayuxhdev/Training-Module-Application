@@ -1,5 +1,8 @@
 """Scoped evaluation, deterministic recommendation and atomic review services."""
 
+import json
+from hashlib import sha256
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -424,8 +427,22 @@ def review_training_need(actor, need_id, *, approve, remarks="", due_date=None):
     return need
 
 
+class ConfigurationConflictError(DraftConflictError):
+    """Raised when a performance configuration record changed before saving."""
+
+
+def configuration_version_token(record):
+    values = {}
+    for field in record._meta.concrete_fields:
+        if field.name == "created_at":
+            continue
+        value = getattr(record, field.attname)
+        values[field.attname] = value.isoformat() if hasattr(value, "isoformat") else value
+    return sha256(json.dumps(values, sort_keys=True).encode("utf-8")).hexdigest()[:24]
+
+
 @transaction.atomic
-def save_configuration(actor, form):
+def save_configuration(actor, form, *, expected_token=None):
     if not website_account_is_eligible(actor) or not actor.has_perm(CONFIGURE):
         raise PermissionDenied
     model = form._meta.model
@@ -436,9 +453,10 @@ def save_configuration(actor, form):
     # or catalog edit cannot invert the Training / User order.
     if model is TrainingCompetencyMapping:
         share_locked_first(Training.objects.filter(pk=instance.training_id))
-    if instance.pk is not None:
-        model.objects.select_for_update().get(pk=instance.pk)
+    locked = model.objects.select_for_update().get(pk=instance.pk) if instance.pk is not None else None
     current = _lock_actor(actor, CONFIGURE)
+    if expected_token is not None and locked is not None and configuration_version_token(locked) != expected_token:
+        raise ConfigurationConflictError("This configuration record changed since you opened it. Reload before saving.")
     instance.save()
     record_event(current, "organization.performance_configuration.saved", instance)
     return instance

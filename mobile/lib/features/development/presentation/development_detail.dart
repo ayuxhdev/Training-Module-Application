@@ -6,6 +6,8 @@ import 'package:training_app/features/development/data/development_repository.da
 
 import 'development_formatting.dart';
 import 'development_forms.dart';
+import 'observation_author_form.dart';
+import 'plan_management_views.dart';
 
 class DevelopmentDetail extends ConsumerWidget {
   const DevelopmentDetail({required this.section, required this.id, super.key});
@@ -60,6 +62,31 @@ class DevelopmentDetail extends ConsumerWidget {
                         record: record,
                         practical: true,
                       );
+              case 'plans':
+                form = PlanDetailManager(plan: record, provider: provider);
+              case 'observations':
+                final observation = record['observation'];
+                form = observation is Map && observation['may_correct'] == true
+                    ? Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: FilledButton.icon(
+                          onPressed: () async {
+                            final saved = await showObservationFormDialog(
+                              context,
+                              correction: Map<String, dynamic>.from(
+                                observation,
+                              ),
+                            );
+                            if (saved == true && context.mounted) {
+                              ref.invalidate(provider);
+                              ref.invalidate(developmentDataProvider);
+                            }
+                          },
+                          icon: const Icon(Icons.edit_outlined),
+                          label: const LocalizedText('Correct observation'),
+                        ),
+                      )
+                    : null;
               default:
                 form = null;
             }

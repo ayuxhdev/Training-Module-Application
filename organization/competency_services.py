@@ -31,6 +31,10 @@ PLAN = "organization.manage_development_followups"
 REVIEW = "organization.review_development_followups"
 
 
+class ObservationConflictError(ValidationError):
+    """Raised when a competing observation revision already exists."""
+
+
 def _scope(actor, *permissions, own=True):
     active = Employee.objects.filter(is_active=True)
     if not website_account_is_eligible(actor):
@@ -289,7 +293,7 @@ def record_training_observation(
             and latest.observations == observations
         ):
             return latest
-        raise ValidationError(_("An evaluation is already recorded. Open its latest revision to correct it."))
+        raise ObservationConflictError(_("An evaluation is already recorded. Open its latest revision to correct it."))
     if latest:
         if not visible_training_observations(current).filter(pk=latest.pk).exists():
             raise PermissionDenied

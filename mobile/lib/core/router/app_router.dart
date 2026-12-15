@@ -46,7 +46,10 @@ import 'package:training_app/features/management/presentation/screens/organizati
 import 'package:training_app/features/management/domain/models/management_models.dart';
 import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
 import 'package:training_app/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:training_app/features/development/presentation/competency_config_screen.dart';
+import 'package:training_app/features/development/presentation/competency_history_screen.dart';
 import 'package:training_app/features/development/presentation/development_screen.dart';
+import 'package:training_app/features/development/presentation/learning_path_views.dart';
 import 'package:training_app/features/learning/presentation/screens/learning_screen.dart';
 import 'package:training_app/features/learning/presentation/screens/assignment_detail_screen.dart';
 import 'package:training_app/features/learning/presentation/screens/module_list_screen.dart';
@@ -371,6 +374,56 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/development',
             builder: (_, _) => const DevelopmentScreen(),
             routes: [
+              GoRoute(
+                path: 'competency-config',
+                builder: (_, _) => const CompetencyConfigScreen(),
+              ),
+              GoRoute(
+                path: 'prerequisites',
+                builder: (_, _) => const PrerequisiteManagementScreen(),
+              ),
+              GoRoute(
+                path: 'path-catalog',
+                builder: (_, _) =>
+                    const DevelopmentScreen(section: 'path-catalog'),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, state) {
+                      final id = int.tryParse(state.pathParameters['id'] ?? '');
+                      if (id == null || id <= 0) {
+                        return const Scaffold(
+                          body: ErrorView(message: 'Invalid ID'),
+                        );
+                      }
+                      return LearningPathCatalogDetailScreen(pathId: id);
+                    },
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: 'competencies/:employeeId/:competencyId',
+                builder: (_, state) {
+                  final employeeId = int.tryParse(
+                    state.pathParameters['employeeId'] ?? '',
+                  );
+                  final competencyId = int.tryParse(
+                    state.pathParameters['competencyId'] ?? '',
+                  );
+                  if (employeeId == null ||
+                      employeeId <= 0 ||
+                      competencyId == null ||
+                      competencyId <= 0) {
+                    return const Scaffold(
+                      body: ErrorView(message: 'Invalid ID'),
+                    );
+                  }
+                  return CompetencyHistoryScreen(
+                    employeeId: employeeId,
+                    competencyId: competencyId,
+                  );
+                },
+              ),
               GoRoute(
                 path: ':section',
                 builder: (_, state) =>

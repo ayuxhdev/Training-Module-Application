@@ -1,19 +1,60 @@
-"""Planned A9.2 API regressions. These require the isolated test profile."""
+"""Development API contracts and focused MySQL regressions."""
+
+from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
+from threading import Barrier
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group, Permission
+from django.db import models
 from django.test import SimpleTestCase
-from django.urls import reverse
+from django.urls import resolve, reverse
+from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from config.model_test_utils import CurriculumTestCase
-from organization.development_models import TrainingRequest
+from audit.models import AuditLog
+from audit.services import AuditWriteError
+from notifications.models import Notification
+from organization.competency_models import DevelopmentFollowUp
+from organization.development_models import LearningPath, LearningPathEnrollment, TrainingRequest
+from organization.development_services import path_version_token, save_path
 from organization.models import Employee
+from organization.performance_models import (
+    Competency, JobRoleCompetencyTarget, RatingLevel, RatingScale, TrainingCompetencyMapping, TrainingNeed,
+)
+from organization.performance_services import create_evaluation, save_observations
 
-from .development_serializers import FeedbackSerializer, TrainingRequestSerializer
+from .development_serializers import (
+    FeedbackSerializer, MilestoneRemoveSerializer, PathDraftEditSerializer, PathDraftSerializer,
+    PlanDraftEditSerializer, TrainingRequestSerializer,
+)
+from .development_management_views import LearningPathOptionsView
+from .test_m21_concurrency import MySQLConcurrencyFixtures
+
+
+def development_url(route, *args):
+    return reverse(f"api:v1:development:{route}", args=args)
 
 
 class DevelopmentPayloadTests(SimpleTestCase):
+    def test_new_write_contracts_require_revision_on_edit(self):
+        token = "a" * 24
+        plan = {"title": "Plan", "objectives": "Practice"}
+        self.assertFalse(PlanDraftEditSerializer(data=plan).is_valid())
+        self.assertTrue(PlanDraftEditSerializer(data={**plan, "version_token": token}).is_valid())
+        self.assertFalse(MilestoneRemoveSerializer(data={"version_token": ""}).is_valid())
+        self.assertTrue(PathDraftSerializer(data={"title": "Path"}).is_valid())
+        self.assertFalse(PathDraftEditSerializer(data={"title": "Path"}).is_valid())
+        for name, args in (
+            ("competency-history", (1, 2)), ("plan-milestones", (1,)),
+            ("path-enroll", (1,)), ("followup-reviewers", ()),
+        ):
+            self.assertEqual(resolve(development_url(name, *args)).url_name, name)
+
     def test_request_transport_rejects_unknown_fields_and_out_of_range_identity(self):
         valid = {"employee_id": 1, "requested_title": "Workshop", "justification": "Needed"}
         serializer = TrainingRequestSerializer(data={**valid, "status": "APPROVED"})
@@ -24,6 +65,24 @@ class DevelopmentPayloadTests(SimpleTestCase):
     def test_feedback_transport_bounds_response_map(self):
         serializer = FeedbackSerializer(data={"answers": {str(index): "test" for index in range(41)}})
         self.assertFalse(serializer.is_valid())
+
+    def test_path_picker_labels_latest_using_the_eligible_catalog(self):
+        training = SimpleNamespace(code="SAFE", catalog_title="Safety")
+        older = SimpleNamespace(pk=2, training_id=9, training=training, version_number=1, title="Original")
+        view = LearningPathOptionsView()
+        view.paginate_queryset = Mock(return_value=[older])
+        view.get_paginated_response = lambda rows: rows
+        request = SimpleNamespace(user=object(), query_params={"search": "Original"})
+        with (
+            patch("api.v1.development_management_views._require_path_configure"),
+            patch("api.v1.development_management_views.TrainingVersion.objects.filter") as catalog,
+            patch("api.v1.development_management_views.latest_published_version_ids", return_value={3}) as latest,
+        ):
+            result = view.get(request)
+            latest.assert_called_once_with(catalog.return_value.filter.return_value)
+            catalog.return_value.filter.assert_called_once_with(training_id__in={9})
+        self.assertEqual(result[0]["id"], older.pk)
+        self.assertFalse(result[0]["is_latest"])
 
 
 class DevelopmentApiScopeTests(CurriculumTestCase):
@@ -41,7 +100,7 @@ class DevelopmentApiScopeTests(CurriculumTestCase):
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(user).access_token}")
 
     def url(self, route, *args):
-        return reverse(f"api:v1:development:{route}", args=args)
+        return development_url(route, *args)
 
     def test_auth_and_private_cache_headers(self):
         self.client = APIClient()
@@ -80,3 +139,202 @@ class DevelopmentApiScopeTests(CurriculumTestCase):
         self.assertEqual(self.client.get(self.url("calendar"), {
             "start": "2026-10-01", "end": "2027-10-01",
         }).status_code, 400)
+
+
+class DevelopmentManagementAPITests(CurriculumTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        users = get_user_model().objects
+        cls.owner = users.create_user(username="mobile-development-owner", is_superuser=True)
+        cls.reviewer = users.create_user(username="mobile-development-reviewer", is_superuser=True)
+        cls.configurator = users.create_user(username="mobile-competency-configurator")
+        group = Group.objects.create(name="Mobile competency configuration")
+        group.permissions.add(Permission.objects.get(
+            content_type__app_label="organization", codename="configure_performance",
+        ))
+        cls.configurator.groups.add(group)
+        cls.skill = Competency.objects.create(name="Safe inspection")
+        cls.scale = RatingScale.objects.create(name="Inspection proficiency")
+        RatingLevel.objects.create(scale=cls.scale, value=1, label="Learning")
+        cls.level = RatingLevel.objects.create(scale=cls.scale, value=2, label="Independent")
+        JobRoleCompetencyTarget.objects.create(job_role=cls.role, competency=cls.skill, expected_level=cls.level)
+
+    def setUp(self):
+        self.client = APIClient()
+        self.client.force_authenticate(self.owner)
+
+    def get(self, route, *args, **query):
+        return self.client.get(development_url(route, *args), query)
+
+    def post(self, route, data, *args, expected=200):
+        response = self.client.post(development_url(route, *args), data, format="json")
+        self.assertEqual(response.status_code, expected, response.data)
+        return response.data
+
+    def test_group_configuration_and_authoritative_observation_history(self):
+        self.client.force_authenticate(self.configurator)
+        scale = self.post("competency-config", {"name": "Group scale"}, "rating-scales")
+        self.post("competency-config-detail", {"name": "No token"}, "rating-scales", scale["id"], expected=400)
+        update = {"name": "Updated scale", "version_token": scale["version_token"]}
+        self.post("competency-config-detail", update, "rating-scales", scale["id"])
+        self.post("competency-config-detail", update, "rating-scales", scale["id"], expected=409)
+        self.post("competency-config", {"scale_id": 2**40, "value": 3, "label": "Invalid"}, "rating-levels", expected=400)
+        self.client.force_authenticate(self.employee_user)
+        self.assertEqual(self.get("competency-config", "rating-scales").status_code, 403)
+        self.client.force_authenticate(self.owner)
+        values = {"assignment_id": self.assignment.pk, "competency_id": self.skill.pk, "phase": "BASELINE",
+                  "rating": 2, "evaluated_on": (timezone.localdate(self.now) - timedelta(days=1)).isoformat()}
+        self.post("observations", {**values, "rating": 3}, expected=400)
+        observation = self.post("observations", values)
+        repeated = self.post("observations", values)
+        self.assertEqual(observation["id"], repeated["id"])
+        history = self.get("competency-history", self.employee.pk, self.skill.pk)
+        self.assertEqual(history.status_code, 200)
+        self.assertEqual([row["id"] for row in history.data["observations"]], [observation["id"]])
+        self.assertEqual(self.get("competency-history", self.employee.pk, self.skill.pk, page=2).status_code, 404)
+
+    def test_plan_milestone_revision_scope_and_lifecycle(self):
+        today = timezone.localdate()
+        draft = self.post("plans", {
+            "employee_id": self.employee.pk, "reviewer_id": self.reviewer.pk, "title": "Inspection plan",
+            "objectives": "Practice safely", "period_start": today.isoformat(),
+            "period_end": (today + timedelta(days=30)).isoformat(),
+        })
+        pk = draft["id"]
+        self.client.force_authenticate(self.employee_user)
+        self.assertEqual(self.get("plan-detail", pk).status_code, 404)
+        self.client.force_authenticate(self.owner)
+        token = draft["version_token"]
+        self.post("plan-transition", {"action": "submit", "version_token": token}, pk, expected=400)
+        milestone = {"title": "Practice", "activity": "Inspect independently", "target_date": today.isoformat(),
+                     "version_token": token}
+        self.post("plan-milestones", {**milestone, "training_need_id": 2**40}, pk, expected=400)
+        draft = self.post("plan-milestones", milestone, pk)
+        self.post("plan-detail", {"title": "Stale", "objectives": "Stale", "version_token": token}, pk, expected=409)
+        review = self.post("plan-transition", {"action": "submit", "version_token": draft["version_token"]}, pk)
+        self.post("plan-transition", {"action": "approve", "version_token": review["version_token"]}, pk, expected=403)
+        self.client.force_authenticate(self.reviewer)
+        approved = self.post("plan-transition", {"action": "approve", "version_token": review["version_token"]}, pk)
+        self.client.force_authenticate(self.owner)
+        active = self.post("plan-transition", {"action": "activate", "version_token": approved["version_token"]}, pk)
+        updated = self.post("plan-milestone-progress", {
+            "status": "COMPLETED", "version_token": active["version_token"],
+        }, pk, active["milestones"][0]["id"])
+        done = self.post("plan-transition", {"action": "complete", "version_token": updated["version_token"]}, pk)
+        self.assertEqual(done["status"], "COMPLETED")
+        self.assertFalse(done["milestones"][0]["may_update_progress"])
+
+    def test_milestone_options_and_writes_require_same_employee_tni(self):
+        today = timezone.localdate()
+        other = Employee.objects.create(
+            employee_code="MILESTONE-OTHER", display_name="Other employee",
+            department=self.department, job_role=self.role, date_joined=self.employee.date_joined,
+        )
+        TrainingCompetencyMapping.objects.create(training=self.training, competency=self.skill)
+
+        def recommend(employee):
+            evaluation = create_evaluation(
+                self.owner, employee_id=employee.pk, period_start=today - timedelta(days=30), period_end=today,
+            )
+            save_observations(
+                self.owner, evaluation.pk, expected_revision=evaluation.draft_revision, finalize=True, remarks="",
+                observations={evaluation.items.get().pk: {"observed_value": 1, "evidence": "Observed", "remarks": ""}},
+            )
+            return TrainingNeed.objects.get(evaluation_item__evaluation=evaluation)
+
+        own_need = recommend(self.employee)
+        foreign_need = recommend(other)
+        plan = self.post("plans", {
+            "employee_id": self.employee.pk, "reviewer_id": self.reviewer.pk, "title": "Develop safely",
+            "objectives": "Practice", "period_start": today.isoformat(), "period_end": today.isoformat(),
+        })
+        pk = plan["id"]
+        options = self.get("plan-milestone-options", pk, kind="needs")
+        self.assertEqual(options.status_code, 200)
+        self.assertEqual([row["id"] for row in options.data["results"]], [own_need.pk])
+        payload = {"title": "Practice", "activity": "Inspect", "target_date": today.isoformat(),
+                   "version_token": plan["version_token"]}
+        self.post("plan-milestones", {**payload, "training_need_id": foreign_need.pk}, pk, expected=400)
+        attached = self.post("plan-milestones", {**payload, "training_need_id": own_need.pk}, pk)
+        self.assertEqual(attached["milestones"][0]["training_need_id"], own_need.pk)
+        self.assertEqual(attached["milestones"][0]["training_id"], self.training.pk)
+
+    def test_path_publication_and_idempotent_enrollment_keep_pinned_step(self):
+        options = self.get("path-options", kind="versions", search=self.training.code)
+        self.assertEqual(options.status_code, 200)
+        self.assertIn(self.version.pk, [row["id"] for row in options.data["results"] if row["is_latest"]])
+        path = self.post("path-catalog", {"title": "Equipment learning"})
+        pk = path["id"]
+        self.post("path-transition", {"action": "publish", "version_token": path["version_token"]}, pk, expected=400)
+        self.post("prerequisites", {
+            "training_id": self.training.pk, "required_training_id": self.training.pk,
+        }, expected=400)
+        path = self.post("path-steps", {
+            "training_version_id": self.version.pk, "position": 1, "version_token": path["version_token"],
+        }, pk)
+        self.client.force_authenticate(self.employee_user)
+        self.post("path-transition", {"action": "publish", "version_token": path["version_token"]}, pk, expected=403)
+        self.client.force_authenticate(self.owner)
+        published = self.post("path-transition", {"action": "publish", "version_token": path["version_token"]}, pk)
+        first = self.post("path-enroll", {"employee_id": self.employee.pk}, pk)
+        again = self.post("path-enroll", {"employee_id": self.employee.pk}, pk)
+        self.assertEqual(again["id"], first["id"])
+        self.assertEqual(LearningPathEnrollment.objects.filter(path_id=pk).count(), 1)
+        self.assertEqual(first["steps"][0]["training_version_id"], self.version.pk)
+        self.assertEqual(first["steps"][0]["assignment_id"], self.assignment.pk)
+        self.post("path-transition", {"action": "retire", "version_token": published["version_token"]}, pk)
+        self.client.force_authenticate(self.employee_user)
+        self.assertEqual(self.get("path-detail", first["id"]).data["steps"][0]["assignment_id"], self.assignment.pk)
+
+    def test_followup_scoped_schedule_and_audit_rollback(self):
+        data = {"employee_id": self.employee.pk, "reviewer_id": self.reviewer.pk, "title": "Review practice",
+                "objective": "Observe inspection", "interval_days": 10, "competency_id": self.skill.pk,
+                "assignment_id": self.assignment.pk}
+        reviewers = self.get("followup-reviewers", employee_id=self.employee.pk)
+        self.assertIn(self.reviewer.pk, [row["id"] for row in reviewers.data["results"]])
+        self.client.force_authenticate(self.employee_user)
+        self.post("follow-ups", data, expected=403)
+        self.client.force_authenticate(self.owner)
+        self.post("follow-ups", {**data, "scheduled_for": timezone.localdate().isoformat()}, expected=400)
+        self.post("follow-ups", {**data, "assignment_id": 2**40}, expected=400)
+        notifications = Notification.objects.count()
+        with patch("organization.competency_services.record_event", side_effect=AuditWriteError("Synthetic failure")):
+            with self.assertRaises(AuditWriteError):
+                self.post("follow-ups", data)
+        self.assertFalse(DevelopmentFollowUp.objects.filter(employee=self.employee).exists())
+        self.assertEqual(Notification.objects.count(), notifications)
+        saved = self.post("follow-ups", data)
+        self.assertEqual(saved["scheduled_for"], (timezone.localdate() + timedelta(days=10)).isoformat())
+        self.assertEqual(Notification.objects.count(), notifications + 1)
+        self.assertEqual(AuditLog.objects.filter(action="organization.developmentfollowup.created").count(), 1)
+
+
+class DevelopmentManagementConcurrencyTests(MySQLConcurrencyFixtures):
+    def test_competing_path_edits_with_one_revision_write_once(self):
+        owner = self.create_user("path-owner", is_superuser=True)
+        path = save_path(owner, title="Concurrent draft")
+        self.addCleanup(
+            models.QuerySet(LearningPath, using="default").filter(pk=path.pk)._raw_delete, "default",
+        )
+        token = path_version_token(path)
+        barrier = Barrier(2, timeout=10)
+
+        def edit(title):
+            actor = get_user_model().objects.get(pk=owner.pk)
+            client = APIClient()
+            client.force_authenticate(actor)
+            barrier.wait()
+            return client.post(development_url("path-catalog-detail", path.pk), {
+                "title": title, "version_token": token,
+            }, format="json").status_code
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first = pool.submit(self.worker, lambda: edit("First draft"))
+            second = pool.submit(self.worker, lambda: edit("Second draft"))
+            self.assertCountEqual([first.result(timeout=30), second.result(timeout=30)], [200, 409])
+        path.refresh_from_db()
+        self.assertIn(path.title, ("First draft", "Second draft"))
+        self.assertEqual(AuditLog.objects.filter(
+            actor=owner, action="organization.learningpath.saved", entity_id=str(path.pk),
+        ).count(), 2)

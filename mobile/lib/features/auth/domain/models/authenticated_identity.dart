@@ -49,13 +49,22 @@ class AuthenticatedIdentity {
     'calendar': 'training_calendar',
     'practical-participants': 'practical_evaluations',
     'competencies': 'competency_development',
+    'competency-config': 'competency_configuration',
     'observations': 'training_observations',
     'plans': 'development_plans',
     'requests': 'training_requests',
     'request-new': 'training_requests',
     'paths': 'learning_paths',
+    'path-catalog': 'learning_paths',
+    'prerequisites': 'configure_learning_paths',
     'follow-ups': 'development_followups',
     'feedback-assignments': 'training_feedback',
+  };
+
+  static const _restrictedDevelopmentSections = {
+    'practical-participants',
+    'competency-config',
+    'prerequisites',
   };
 
   bool canAccessDevelopmentSection(String section) {
@@ -63,11 +72,26 @@ class AuthenticatedIdentity {
     if (capability == null) return false;
     // Retain the existing flat-employee server contract for personal workflows.
     return capabilities.contains(capability) ||
-        (canLearn && section != 'practical-participants');
+        (canLearn && !_restrictedDevelopmentSections.contains(section));
   }
 
   bool get canUseDevelopment =>
       developmentSections.keys.any(canAccessDevelopmentSection);
+
+  bool get canConfigureCompetency =>
+      capabilities.contains('competency_configuration');
+  bool get canRecordObservations =>
+      capabilities.contains('record_training_observations');
+  bool get canManageDevelopmentPlans =>
+      capabilities.contains('manage_development_plans');
+  bool get canReviewDevelopmentPlans =>
+      capabilities.contains('review_development_plans');
+  bool get canConfigureLearningPaths =>
+      capabilities.contains('configure_learning_paths');
+  bool get canEnrollLearningPaths =>
+      capabilities.contains('enroll_learning_paths');
+  bool get canScheduleFollowups =>
+      capabilities.contains('manage_development_followups');
 
   bool get canManage => capabilities.contains('management_workspace');
   bool get canViewTeam => capabilities.contains('team_workspace');

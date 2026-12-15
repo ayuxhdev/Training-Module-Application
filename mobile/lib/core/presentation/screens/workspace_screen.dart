@@ -194,6 +194,18 @@ class WorkspaceScreen extends ConsumerWidget {
               Icons.event_repeat_outlined,
               '/development/follow-ups',
             ),
+          if (identity.canAccessDevelopmentSection('competency-config'))
+            workspaceLink(
+              'Competency configuration',
+              Icons.tune_outlined,
+              '/development/competency-config',
+            ),
+          if (identity.canAccessDevelopmentSection('prerequisites'))
+            workspaceLink(
+              'Training prerequisites',
+              Icons.account_tree_outlined,
+              '/development/prerequisites',
+            ),
           if (identity.canAccessDevelopmentSection('feedback-assignments'))
             workspaceLink(
               'Training feedback',

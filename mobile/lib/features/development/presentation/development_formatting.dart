@@ -28,14 +28,24 @@ String developmentErrorMessage(
 }) {
   if (error is! ApiError) return context.tr(fallback);
   if (error.statusCode == 400 && error.details is Map) {
-    final details = (error.details as Map).values.whereType<List>().expand(
-      (row) => row.whereType<String>(),
-    );
+    final details = (error.details as Map).values.expand((row) {
+      if (row is List) return row.whereType<String>();
+      if (row is String) return [row];
+      return const <String>[];
+    });
     if (details.isNotEmpty) {
       return details.take(3).map((text) => context.tr(text)).join(' ');
     }
   }
   return context.tr(error.message);
+}
+
+bool isInvalidDevelopmentPageError(Object error, int page) {
+  if (page <= 1 || error is! ApiError || error.statusCode != 404) {
+    return false;
+  }
+  return error.code == 'invalid_page' ||
+      error.message.toLowerCase().contains('invalid page');
 }
 
 String developmentText(Object? value) => value is String ? value : '';

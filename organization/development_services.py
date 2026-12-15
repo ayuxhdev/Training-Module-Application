@@ -1,5 +1,6 @@
 """Scoped, transactional workforce development workflows."""
 
+import json
 from hashlib import sha256
 
 from django.contrib.auth import get_user_model
@@ -35,6 +36,53 @@ NOMINATE = "organization.nominate_training"
 REVIEW_REQUEST = "organization.review_training_requests"
 CONFIGURE = "organization.configure_learning_paths"
 ENROLL = "organization.enroll_learning_paths"
+
+
+class StaleDevelopmentError(ValidationError):
+    """Raised when a development plan or learning path changed before saving."""
+
+
+def plan_version_token(plan):
+    payload = {
+        "id": plan.pk,
+        "status": plan.status,
+        "title": plan.title,
+        "objectives": plan.objectives,
+        "review_notes": plan.review_notes,
+        "updated_at": plan.updated_at.isoformat() if plan.updated_at else "",
+        "milestones": [
+            [
+                pk, status, title, activity, target_date.isoformat(), progress_notes,
+                competency_id, training_id, training_need_id, assignment_id, updated_at.isoformat() if updated_at else "",
+            ]
+            for pk, status, title, activity, target_date, progress_notes,
+            competency_id, training_id, training_need_id, assignment_id, updated_at in plan.milestones.order_by("pk").values_list(
+                "pk", "status", "title", "activity", "target_date", "progress_notes",
+                "competency_id", "training_id", "training_need_id", "assignment_id", "updated_at",
+            )
+        ],
+    }
+    return sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()[:24]
+
+
+def path_version_token(path):
+    payload = {
+        "id": path.pk,
+        "status": path.status,
+        "title": path.title,
+        "description": path.description,
+        "title_hi": path.title_hi,
+        "description_hi": path.description_hi,
+        "eligible_role_id": path.eligible_role_id,
+        "updated_at": path.updated_at.isoformat() if path.updated_at else "",
+        "steps": [
+            [pk, position, is_required, training_version_id, updated_at.isoformat() if updated_at else ""]
+            for pk, position, is_required, training_version_id, updated_at in path.steps.order_by(
+                "position", "pk",
+            ).values_list("pk", "position", "is_required", "training_version_id", "updated_at")
+        ],
+    }
+    return sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()[:24]
 
 
 def _can_use(actor, permission):
@@ -154,8 +202,10 @@ def _lock_visible_plan(actor, plan_id, permission):
 
 
 @transaction.atomic
-def edit_plan(actor, plan_id, *, title, objectives):
+def edit_plan(actor, plan_id, *, title, objectives, expected_token=None):
     current, plan = _lock_visible_plan(actor, plan_id, MANAGE)
+    if expected_token is not None and plan_version_token(plan) != expected_token:
+        raise StaleDevelopmentError(_("This development plan changed since you opened it. Reload before saving."))
     if plan.status != DevelopmentPlan.Status.DRAFT:
         raise ValidationError(_("Only draft development plans can be edited."))
     if (plan.title, plan.objectives) != (title, objectives):
@@ -175,7 +225,7 @@ _PLAN_ACTIONS = {
 
 
 @transaction.atomic
-def transition_plan(actor, plan_id, action, *, notes=""):
+def transition_plan(actor, plan_id, action, *, notes="", expected_token=None):
     if action == "cancel":
         source, target, permission = None, DevelopmentPlan.Status.CANCELLED, REVIEW_PLAN
     else:
@@ -189,6 +239,8 @@ def transition_plan(actor, plan_id, action, *, notes=""):
         or (current.pk != plan.reviewer_id and not current.has_perm(COMPANY))
     ):
         raise PermissionDenied
+    if expected_token is not None and plan_version_token(plan) != expected_token:
+        raise StaleDevelopmentError(_("This development plan changed since you opened it. Reload before saving."))
     if plan.status == target:
         return plan
     if source is not None and plan.status != source:
@@ -220,8 +272,10 @@ def _eligible_need(actor, plan, need_id):
 
 @transaction.atomic
 def save_milestone(actor, plan_id, *, title, activity, target_date, competency_id=None, training_id=None,
-                   training_need_id=None, milestone_id=None):
+                   training_need_id=None, milestone_id=None, expected_token=None):
     current, plan = _lock_visible_plan(actor, plan_id, MANAGE)
+    if expected_token is not None and plan_version_token(plan) != expected_token:
+        raise StaleDevelopmentError(_("This development plan changed since you opened it. Reload before saving."))
     if plan.status != DevelopmentPlan.Status.DRAFT:
         raise ValidationError(_("Only draft development plans can be edited."))
     need = _eligible_need(current, plan, training_need_id)
@@ -239,8 +293,10 @@ def save_milestone(actor, plan_id, *, title, activity, target_date, competency_i
 
 
 @transaction.atomic
-def remove_milestone(actor, plan_id, milestone_id):
+def remove_milestone(actor, plan_id, milestone_id, *, expected_token=None):
     current, plan = _lock_visible_plan(actor, plan_id, MANAGE)
+    if expected_token is not None and plan_version_token(plan) != expected_token:
+        raise StaleDevelopmentError(_("This development plan changed since you opened it. Reload before saving."))
     row = get_object_or_404(DevelopmentMilestone.objects.select_for_update(), pk=milestone_id, plan=plan)
     if TrainingRequest.objects.filter(milestone=row).exists():
         raise ValidationError(_("A milestone referenced by a training request cannot be removed."))
@@ -250,8 +306,10 @@ def remove_milestone(actor, plan_id, milestone_id):
 
 
 @transaction.atomic
-def update_milestone_progress(actor, plan_id, milestone_id, *, status, notes="", assignment_id=None):
+def update_milestone_progress(actor, plan_id, milestone_id, *, status, notes="", assignment_id=None, expected_token=None):
     current, plan = _lock_visible_plan(actor, plan_id, MANAGE)
+    if expected_token is not None and plan_version_token(plan) != expected_token:
+        raise StaleDevelopmentError(_("This development plan changed since you opened it. Reload before saving."))
     if plan.status != DevelopmentPlan.Status.ACTIVE:
         raise ValidationError(_("Record milestone progress only for an active plan."))
     row = get_object_or_404(DevelopmentMilestone.objects.select_for_update(), pk=milestone_id, plan=plan)
@@ -402,13 +460,15 @@ def review_request(actor, request_id, *, approve, reason, training_id=None, due_
 
 @transaction.atomic
 def save_path(actor, *, title, description="", title_hi="", description_hi="", eligible_role_id=None,
-              previous_revision_id=None, path_id=None):
+              previous_revision_id=None, path_id=None, expected_token=None):
     if not _can_use(actor, CONFIGURE):
         raise PermissionDenied
     path = get_object_or_404(LearningPath.objects.select_for_update(), pk=path_id) if path_id else LearningPath(
         previous_revision_id=previous_revision_id,
     )
     current = _require_actor(actor, CONFIGURE, using=LearningPath.objects.db)
+    if path_id and expected_token is not None and path_version_token(path) != expected_token:
+        raise StaleDevelopmentError(_("This learning path changed since you opened it. Reload before saving."))
     if path.status != LearningPath.Status.DRAFT:
         raise ValidationError(_("Only draft learning paths can be edited."))
     if not path_id:
@@ -422,13 +482,15 @@ def save_path(actor, *, title, description="", title_hi="", description_hi="", e
 
 
 @transaction.atomic
-def save_path_step(actor, path_id, *, training_version_id, position, is_required, step_id=None):
+def save_path_step(actor, path_id, *, training_version_id, position, is_required, step_id=None, expected_token=None):
     if not _can_use(actor, CONFIGURE):
         raise PermissionDenied
     path = get_object_or_404(LearningPath.objects.select_for_update(), pk=path_id)
     version = get_object_or_404(TrainingVersion.objects.select_for_update(), pk=training_version_id)
     lock_prerequisite_catalog(version.training_id, using=version._state.db)
     current = _require_actor(actor, CONFIGURE, using=path._state.db)
+    if expected_token is not None and path_version_token(path) != expected_token:
+        raise StaleDevelopmentError(_("This learning path changed since you opened it. Reload before saving."))
     step = (get_object_or_404(LearningPathStep.objects.select_for_update(), pk=step_id, path=path)
             if step_id else LearningPathStep(path=path))
     step.training_version, step.position, step.is_required = version, position, is_required
@@ -438,12 +500,14 @@ def save_path_step(actor, path_id, *, training_version_id, position, is_required
 
 
 @transaction.atomic
-def remove_path_step(actor, path_id, step_id):
+def remove_path_step(actor, path_id, step_id, *, expected_token=None):
     if not _can_use(actor, CONFIGURE):
         raise PermissionDenied
     path = get_object_or_404(LearningPath.objects.select_for_update(), pk=path_id)
     step = get_object_or_404(LearningPathStep.objects.select_for_update(), pk=step_id, path=path)
     current = _require_actor(actor, CONFIGURE, using=path._state.db)
+    if expected_token is not None and path_version_token(path) != expected_token:
+        raise StaleDevelopmentError(_("This learning path changed since you opened it. Reload before saving."))
     step.validate_delete()
     record_event(current, "organization.learningpathstep.removed", step, before={"path_id": path.pk})
     step.delete()
@@ -461,7 +525,7 @@ def _lock_step_versions(path):
 
 
 @transaction.atomic
-def transition_path(actor, path_id, *, publish):
+def transition_path(actor, path_id, *, publish, expected_token=None):
     if not _can_use(actor, CONFIGURE):
         raise PermissionDenied
     path = get_object_or_404(LearningPath.objects.select_for_update(), pk=path_id)
@@ -469,6 +533,8 @@ def transition_path(actor, path_id, *, publish):
     if publish and path.status == LearningPath.Status.DRAFT:
         _lock_step_versions(path)
     current = _require_actor(actor, CONFIGURE, using=path._state.db)
+    if expected_token is not None and path_version_token(path) != expected_token:
+        raise StaleDevelopmentError(_("This learning path changed since you opened it. Reload before saving."))
     if path.status == target:
         return path
     before = path.status
@@ -533,7 +599,9 @@ def path_progress(enrollment, language="en"):
     }
 
 
-def plan_payload(plan):
+def plan_payload(plan, *, milestones=None):
+    if milestones is None:
+        milestones = plan.milestones.select_related("competency", "training")
     return {
         "id": plan.pk, "employee_id": plan.employee_id, "employee_name": plan.employee.display_name,
         "title": plan.title, "objectives": plan.objectives, "status": plan.status,
@@ -546,7 +614,7 @@ def plan_payload(plan):
                 "competency": row.competency.name if row.competency_id else None,
                 "training": row.training.catalog_title if row.training_id else None,
                 "assignment_id": row.assignment_id,
-            } for row in plan.milestones.select_related("competency", "training")
+            } for row in milestones
         ],
     }
 

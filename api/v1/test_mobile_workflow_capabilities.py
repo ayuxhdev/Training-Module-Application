@@ -28,10 +28,12 @@ class MobileWorkflowCapabilityTests(SimpleTestCase):
                     self.assertNotIn("personal_learning", mobile_capabilities(actor))
 
     def test_unrelated_and_not_yet_supported_permissions_do_not_admit(self):
-        for permission in ("auth.change_user", "organization.configure_learning_paths",
-                           "assessments.evaluate_company_exams", "training.manage_trainer_directory"):
+        for permission in ("auth.change_user", "assessments.evaluate_company_exams", "training.manage_trainer_directory"):
             with self.subTest(permission=permission):
                 self.assertFalse(can_use_mobile(self.actor({permission})))
+        for permission in ("organization.configure_performance", "organization.configure_learning_paths"):
+            with self.subTest(permission=permission):
+                self.assertTrue(can_use_mobile(self.actor({permission})))
 
     def test_inactive_and_unsaved_actors_fail_closed_without_queries(self):
         permission = {"training.record_practical_evaluation"}
@@ -46,6 +48,17 @@ class MobileWorkflowCapabilityTests(SimpleTestCase):
         self.assertTrue({"personal_learning", "practical_evaluations", "management_workspace"}
                         .issubset(mobile_capabilities(actor)))
         self.assertNotIn("training.add_trainingassignment", mobile_capabilities(actor))
+
+    def test_observation_authoring_needs_each_effective_grant(self):
+        permissions = {
+            "organization.evaluate_employees",
+            "organization.view_performanceevaluation",
+            "organization.view_competency_development",
+        }
+        self.assertIn("record_training_observations", mobile_capabilities(self.actor(permissions)))
+        for permission in permissions:
+            with self.subTest(missing=permission):
+                self.assertNotIn("record_training_observations", mobile_capabilities(self.actor(permissions - {permission})))
 
     def test_assignable_versions_remain_published_and_order_newest_first(self):
         view = AssignableTrainingVersionListView()
