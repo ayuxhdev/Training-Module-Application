@@ -16,6 +16,7 @@ import 'package:training_app/features/auth/presentation/controllers/auth_control
 import 'package:training_app/features/management/domain/models/management_models.dart';
 import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
 import 'package:training_app/features/management/presentation/widgets/employee_deactivation_action.dart';
+import 'package:training_app/features/management/presentation/widgets/employee_login_dialog.dart';
 import 'package:training_app/features/management/presentation/widgets/employee_assignments_section.dart';
 import 'package:training_app/features/management/presentation/widgets/read_only_page.dart';
 
@@ -723,6 +724,22 @@ class DirectoryEmployeeScreen extends ConsumerWidget {
             ],
           ),
         ),
+        if (canManageEmployeeLogin(auth.identity) &&
+            employee.loginStatus == 'NOT_LINKED')
+          TextButton.icon(
+            icon: const Icon(Icons.manage_accounts_outlined),
+            label: const LocalizedText('Manage employee login'),
+            onPressed: () async {
+              final changed = await showDialog<bool>(
+                context: context,
+                builder: (_) => EmployeeLoginDialog(employee: employee),
+              );
+              if (context.mounted && changed == true) {
+                ref.invalidate(directoryEmployeeProvider(employeeId));
+                ref.invalidate(employeeDirectoryProvider);
+              }
+            },
+          ),
         if (employee.profile?.privateProfile case final privateProfile?) ...[
           const SizedBox(height: 16),
           CustomCard(

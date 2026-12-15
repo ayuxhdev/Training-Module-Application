@@ -1886,6 +1886,8 @@ class ManagementRepository {
     required String dateJoined,
     required bool updateReportingManager,
     int? reportingManagerId,
+    String? designation,
+    Map<String, Object?> privateProfile = const {},
     CancelToken? cancelToken,
   }) async {
     if (original.id <= 0) throw ArgumentError.value(original.id, 'employeeId');
@@ -1904,6 +1906,9 @@ class ManagementRepository {
       if (jobRoleId != original.jobRole.id) 'job_role': jobRoleId,
       if (dateJoined != original.dateJoined) 'date_joined': dateJoined,
       if (updateReportingManager) 'reporting_manager': reportingManagerId,
+      if (designation != null && designation != (original.designation ?? ''))
+        'designation': designation,
+      if (privateProfile.isNotEmpty) 'private_profile': privateProfile,
     };
     if (data.isEmpty) {
       throw ArgumentError('No employee profile fields changed.');
@@ -1935,6 +1940,8 @@ class ManagementRepository {
     required int jobRoleId,
     required String dateJoined,
     int? reportingManagerId,
+    String? designation,
+    Map<String, Object?> privateProfile = const {},
     CancelToken? cancelToken,
   }) async {
     if (departmentId <= 0) {
@@ -1951,6 +1958,8 @@ class ManagementRepository {
       'job_role': jobRoleId,
       'date_joined': dateJoined,
       'reporting_manager': reportingManagerId,
+      'designation': ?designation,
+      if (privateProfile.isNotEmpty) 'private_profile': privateProfile,
     };
     try {
       final response = await apiClient.dio.post(
@@ -1971,6 +1980,46 @@ class ManagementRepository {
         throw const FormatException('Invalid created employee identity.');
       }
       return created;
+    } catch (error) {
+      throw apiClient.mapExceptionToApiError(error);
+    }
+  }
+
+  Future<Map<String, dynamic>> employeeLoginRequest(
+    int employeeId,
+    String operation, {
+    Map<String, Object?>? data,
+    int? page,
+    String? search,
+    CancelToken? cancelToken,
+  }) async {
+    if (employeeId <= 0 || !['options', 'create', 'link'].contains(operation)) {
+      throw ArgumentError('Invalid employee login operation.');
+    }
+    final generation = apiClient.session.generation;
+    final path = '/management/employees/$employeeId/login-account/$operation/';
+    try {
+      final response = data == null
+          ? await apiClient.dio.get<Map<String, dynamic>>(
+              path,
+              queryParameters: {'page': ?page, 'search': ?search},
+              cancelToken: cancelToken,
+            )
+          : await apiClient.dio.post<Map<String, dynamic>>(
+              path,
+              data: data,
+              cancelToken: cancelToken,
+            );
+      if (cancelToken?.cancelError case final error?) throw error;
+      if (generation != apiClient.session.generation ||
+          !apiClient.session.canAuthorize) {
+        throw ApiError(
+          statusCode: 401,
+          message: 'Your session has ended. Sign in again to continue.',
+        );
+      }
+      return response.data ??
+          (throw const FormatException('Missing employee login response.'));
     } catch (error) {
       throw apiClient.mapExceptionToApiError(error);
     }

@@ -62,6 +62,12 @@ bool canEditOrganizationReference(
 bool canEditEmployee(AuthenticatedIdentity identity) =>
     identity.capabilities.contains('organization.change_employee');
 
+bool canEditEmployeePrivateProfile(AuthenticatedIdentity identity) =>
+    identity.capabilities.contains('edit_employee_private_profile');
+
+bool canManageEmployeeLogin(AuthenticatedIdentity identity) =>
+    identity.capabilities.contains('manage_employee_login');
+
 bool canCreateEmployee(AuthenticatedIdentity identity) =>
     identity.capabilities.contains('organization.add_employee');
 
@@ -280,11 +286,15 @@ class EmployeeProfileMutationController {
     required String dateJoined,
     required bool updateReportingManager,
     int? reportingManagerId,
+    String? designation,
+    Map<String, Object?> privateProfile = const {},
     CancelToken? cancelToken,
   }) async {
     final initialAuth = readAuth();
     if (initialAuth is! AuthAuthenticated ||
-        !canEditEmployee(initialAuth.identity)) {
+        !canEditEmployee(initialAuth.identity) ||
+        (privateProfile.isNotEmpty &&
+            !canEditEmployeePrivateProfile(initialAuth.identity))) {
       throw ApiError(
         message: 'This account cannot edit employee profiles.',
         statusCode: 403,
@@ -299,6 +309,8 @@ class EmployeeProfileMutationController {
       dateJoined: dateJoined,
       updateReportingManager: updateReportingManager,
       reportingManagerId: reportingManagerId,
+      designation: designation,
+      privateProfile: privateProfile,
       cancelToken: cancelToken,
     );
     final currentAuth = readAuth();
@@ -330,11 +342,15 @@ class EmployeeCreationMutationController {
     required int jobRoleId,
     required String dateJoined,
     int? reportingManagerId,
+    String? designation,
+    Map<String, Object?> privateProfile = const {},
     CancelToken? cancelToken,
   }) async {
     final initialAuth = readAuth();
     if (initialAuth is! AuthAuthenticated ||
-        !canCreateEmployee(initialAuth.identity)) {
+        !canCreateEmployee(initialAuth.identity) ||
+        (privateProfile.isNotEmpty &&
+            !canEditEmployeePrivateProfile(initialAuth.identity))) {
       throw ApiError(
         message: 'This account cannot create employees.',
         statusCode: 403,
@@ -348,6 +364,8 @@ class EmployeeCreationMutationController {
       jobRoleId: jobRoleId,
       dateJoined: dateJoined,
       reportingManagerId: reportingManagerId,
+      designation: designation,
+      privateProfile: privateProfile,
       cancelToken: cancelToken,
     );
     final currentAuth = readAuth();

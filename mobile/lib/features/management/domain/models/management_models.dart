@@ -235,6 +235,7 @@ class EmployeePrivateProfile {
   final String? dateOfBirth, personalEmail, personalPhone;
   final int? age;
   final List<EmployeeHistoryEntry> qualifications, experiences;
+  final Map<String, Object?> editableFields;
 
   EmployeePrivateProfile({
     required this.dateOfBirth,
@@ -243,6 +244,7 @@ class EmployeePrivateProfile {
     required this.personalPhone,
     required List<EmployeeHistoryEntry> qualifications,
     required List<EmployeeHistoryEntry> experiences,
+    this.editableFields = const {},
   }) : qualifications = List.unmodifiable(qualifications),
        experiences = List.unmodifiable(experiences);
 
@@ -277,6 +279,17 @@ class EmployeePrivateProfile {
       personalPhone: json['personal_phone'] as String?,
       qualifications: entries('qualifications', 'title'),
       experiences: entries('experiences', 'job_title'),
+      editableFields: Map.unmodifiable({
+        for (final key in ['date_of_birth', 'personal_email', 'personal_phone'])
+          key: json[key],
+        for (final key in ['qualifications', 'experiences'])
+          key: List.unmodifiable(
+            (json[key] as List? ?? [])
+                .whereType<Map<String, dynamic>>()
+                .where((row) => row['id'] is int)
+                .map((row) => Map<String, Object?>.unmodifiable(row)),
+          ),
+      }),
     );
   }
 }

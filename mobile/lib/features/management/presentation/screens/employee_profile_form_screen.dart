@@ -8,6 +8,7 @@ import 'package:training_app/features/auth/domain/models/auth_state.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:training_app/features/management/domain/models/management_models.dart';
 import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
+import 'package:training_app/features/management/presentation/widgets/employee_form_fields.dart';
 
 class EmployeeProfileFormScreen extends ConsumerStatefulWidget {
   final int employeeId;
@@ -30,6 +31,8 @@ class _EmployeeProfileFormScreenState
 
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _displayNameController;
+  late final TextEditingController _designationController;
+  ProfileFields _privateProfile = const {};
   late final String? _account;
   late int _departmentId;
   late int _jobRoleId;
@@ -48,6 +51,8 @@ class _EmployeeProfileFormScreenState
     final original = widget.initialEmployee;
     if (original == null || original.id != widget.employeeId) return false;
     return _displayNameController.text.trim() != original.displayName ||
+        _designationController.text.trim() != (original.designation ?? '') ||
+        _privateProfile.isNotEmpty ||
         _departmentId != original.department.id ||
         _jobRoleId != original.jobRole.id ||
         _dateJoined == null ||
@@ -65,6 +70,7 @@ class _EmployeeProfileFormScreenState
     _displayNameController = TextEditingController(
       text: employee?.displayName ?? '',
     );
+    _designationController = TextEditingController(text: employee?.designation);
     _departmentId = employee?.department.id ?? 0;
     _jobRoleId = employee?.jobRole.id ?? 0;
     _dateJoined = _parseDate(employee?.dateJoined);
@@ -76,6 +82,7 @@ class _EmployeeProfileFormScreenState
   void dispose() {
     _activeRequest?.cancel('Employee form disposed');
     _displayNameController.dispose();
+    _designationController.dispose();
     super.dispose();
   }
 
@@ -103,6 +110,7 @@ class _EmployeeProfileFormScreenState
       'job_role',
       'reporting_manager',
       'date_joined',
+      'designation',
     ]) {
       final value = details[field];
       if (value is String && value.isNotEmpty) {
@@ -117,6 +125,10 @@ class _EmployeeProfileFormScreenState
   String? _nonFieldErrorFrom(ApiError error) {
     final details = error.details;
     if (details is! Map) return null;
+    final privateErrors = employeeFormMessages(details['private_profile'])
+        .map(context.tr)
+        .join('\n');
+    if (privateErrors.isNotEmpty) return privateErrors;
     final value = details['non_field_errors'];
     if (value is String && value.isNotEmpty) return value;
     if (value is List && value.isNotEmpty) {
@@ -223,6 +235,12 @@ class _EmployeeProfileFormScreenState
             reportingManagerId: updateReportingManager
                 ? _selectedReportingManagerId
                 : null,
+            designation:
+                _designationController.text.trim() ==
+                    (_original.designation ?? '')
+                ? null
+                : _designationController.text.trim(),
+            privateProfile: _privateProfile,
             cancelToken: request,
           );
       if (!mounted ||
@@ -315,14 +333,17 @@ class _EmployeeProfileFormScreenState
                       employeeEditChoicesProvider(widget.employeeId),
                     ),
                   ),
-                  data: (options) => _buildForm(options),
+                  data: (options) => _buildForm(
+                    options,
+                    canEditEmployeePrivateProfile(auth.identity),
+                  ),
                 ),
         ),
       ),
     );
   }
 
-  Widget _buildForm(EmployeeEditChoices choices) {
+  Widget _buildForm(EmployeeEditChoices choices, bool privateEditable) {
     final departments = _withCurrentReference(
       choices.departments,
       _original.department,
@@ -343,204 +364,231 @@ class _EmployeeProfileFormScreenState
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Text(
-            context.tr('Update employee profile'),
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            context.tr(
-              'Employee code, login access, groups and employment status are protected.',
-            ),
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 20),
-          if (_serverError != null)
-            _EmployeeFormNotice(message: _serverError!, isError: true),
-          if (_serverValidationError != null)
-            _EmployeeFormNotice(
-              message: _serverValidationError!,
-              isError: true,
-            ),
-          TextFormField(
-            controller: _displayNameController,
-            enabled: !_isSaving,
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.next,
-            maxLength: 150,
-            decoration: InputDecoration(
-              labelText: context.tr('Display name'),
-              errorText: _fieldErrors['display_name'] == null
-                  ? null
-                  : context.tr(_fieldErrors['display_name']!),
-            ),
-            validator: _required,
-            onChanged: (_) => _clearErrorsWithRebuild(),
-          ),
-          const SizedBox(height: 16),
-          DropdownButtonFormField<int>(
-            initialValue: currentDepartmentAvailable ? _departmentId : null,
-            decoration: InputDecoration(
-              labelText: context.tr('Department'),
-              errorText: _fieldErrors['department'] == null
-                  ? null
-                  : context.tr(_fieldErrors['department']!),
-            ),
-            items: departments
-                .map(
-                  (item) => DropdownMenuItem(
-                    value: item.id,
-                    child: Text(
-                      item.isActive
-                          ? item.name
-                          : context.tr('{name} (inactive)', {
-                              'name': item.name,
-                            }),
-                    ),
-                  ),
-                )
-                .toList(),
-            onChanged: _isSaving
-                ? null
-                : (value) {
-                    if (value != null) {
-                      setState(() {
-                        _departmentId = value;
-                        _clearServerErrors();
-                      });
-                    }
-                  },
-          ),
-          const SizedBox(height: 16),
-          DropdownButtonFormField<int>(
-            initialValue: currentJobRoleAvailable ? _jobRoleId : null,
-            decoration: InputDecoration(
-              labelText: context.tr('Job role'),
-              errorText: _fieldErrors['job_role'] == null
-                  ? null
-                  : context.tr(_fieldErrors['job_role']!),
-            ),
-            items: jobRoles
-                .map(
-                  (item) => DropdownMenuItem(
-                    value: item.id,
-                    child: Text(
-                      item.isActive
-                          ? item.name
-                          : context.tr('{name} (inactive)', {
-                              'name': item.name,
-                            }),
-                    ),
-                  ),
-                )
-                .toList(),
-            onChanged: _isSaving
-                ? null
-                : (value) {
-                    if (value != null) {
-                      setState(() {
-                        _jobRoleId = value;
-                        _clearServerErrors();
-                      });
-                    }
-                  },
-          ),
-          const SizedBox(height: 16),
-          InputDecorator(
-            decoration: InputDecoration(
-              labelText: context.tr('Date joined'),
-              errorText: _fieldErrors['date_joined'] == null
-                  ? null
-                  : context.tr(_fieldErrors['date_joined']!),
-              border: const OutlineInputBorder(),
-            ),
-            child: Semantics(
-              button: true,
-              label: context.tr('Date joined: {date}', {
-                'date': _dateJoined == null
-                    ? context.tr('Unavailable')
-                    : _formatDate(_dateJoined!),
-              }),
-              child: TextButton.icon(
-                onPressed: _isSaving ? null : _chooseDate,
-                icon: const Icon(Icons.calendar_today_outlined),
-                label: Text(
-                  _dateJoined == null
-                      ? context.tr('Unavailable')
-                      : _formatDate(_dateJoined!),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          DropdownButtonFormField<int>(
-            initialValue: _managerChoice,
-            decoration: InputDecoration(
-              labelText: context.tr('Reporting manager'),
-              helperText: context.tr(
-                'Choose an employee or clear the current manager.',
-              ),
-              errorText: _fieldErrors['reporting_manager'] == null
-                  ? null
-                  : context.tr(_fieldErrors['reporting_manager']!),
-            ),
-            items: [
-              if (_original.reportingManagerId != null &&
-                  !currentManagerIsListed)
-                DropdownMenuItem(
-                  value: _original.reportingManagerId,
-                  child: Text(
-                    context.tr('{name} (current)', {
-                      'name':
-                          _original.reportingManager ??
-                          context.tr('Current manager'),
-                    }),
-                  ),
-                ),
-              const DropdownMenuItem(
-                value: _clearManager,
-                child: LocalizedText('No reporting manager'),
-              ),
-              ...managers.map(
-                (employee) => DropdownMenuItem(
-                  value: employee.id,
-                  child: Text(
-                    '${employee.displayName} · ${employee.employeeCode}'
-                    '${employee.isActive ? '' : context.tr('{name} (inactive)', {'name': ''})}',
-                  ),
-                ),
-              ),
-            ],
-            onChanged: _isSaving
-                ? null
-                : (value) {
-                    if (value != null) {
-                      setState(() {
-                        _managerChoice = value;
-                        _clearServerErrors();
-                      });
-                    }
-                  },
-          ),
-          const SizedBox(height: 24),
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              FilledButton.icon(
-                onPressed: _isSaving || !_isDirty ? null : _save,
-                icon: _isSaving
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.save_outlined),
-                label: LocalizedText(_isSaving ? 'Saving…' : 'Save'),
+              Text(
+                context.tr('Update employee profile'),
+                style: Theme.of(context).textTheme.headlineSmall,
               ),
-              OutlinedButton(
-                onPressed: _isSaving ? null : _leave,
-                child: const LocalizedText('Cancel'),
+              const SizedBox(height: 8),
+              Text(
+                context.tr(
+                  'Employee code, login access, groups and employment status are protected.',
+                ),
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 20),
+              if (_serverError != null)
+                _EmployeeFormNotice(message: _serverError!, isError: true),
+              if (_serverValidationError != null)
+                _EmployeeFormNotice(
+                  message: _serverValidationError!,
+                  isError: true,
+                ),
+              TextFormField(
+                controller: _displayNameController,
+                enabled: !_isSaving,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.next,
+                maxLength: 150,
+                decoration: InputDecoration(
+                  labelText: context.tr('Display name'),
+                  errorText: _fieldErrors['display_name'] == null
+                      ? null
+                      : context.tr(_fieldErrors['display_name']!),
+                ),
+                validator: _required,
+                onChanged: (_) => _clearErrorsWithRebuild(),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _designationController,
+                enabled: !_isSaving,
+                maxLength: 150,
+                decoration: InputDecoration(
+                  labelText: context.tr('Designation'),
+                  errorText: _fieldErrors['designation'] == null
+                      ? null
+                      : context.tr(_fieldErrors['designation']!),
+                ),
+                onChanged: (_) => _clearErrorsWithRebuild(),
+              ),
+              SearchableEmployeeChoice(
+                initialValue: currentDepartmentAvailable ? _departmentId : null,
+                decoration: InputDecoration(
+                  labelText: context.tr('Department'),
+                  errorText: _fieldErrors['department'] == null
+                      ? null
+                      : context.tr(_fieldErrors['department']!),
+                ),
+                items: departments
+                    .map(
+                      (item) => DropdownMenuItem(
+                        value: item.id,
+                        child: Text(
+                          item.isActive
+                              ? item.name
+                              : context.tr('{name} (inactive)', {
+                                  'name': item.name,
+                                }),
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: _isSaving
+                    ? null
+                    : (value) {
+                        if (value != null) {
+                          setState(() {
+                            _departmentId = value;
+                            _clearServerErrors();
+                          });
+                        }
+                      },
+              ),
+              const SizedBox(height: 16),
+              SearchableEmployeeChoice(
+                initialValue: currentJobRoleAvailable ? _jobRoleId : null,
+                decoration: InputDecoration(
+                  labelText: context.tr('Job role'),
+                  errorText: _fieldErrors['job_role'] == null
+                      ? null
+                      : context.tr(_fieldErrors['job_role']!),
+                ),
+                items: jobRoles
+                    .map(
+                      (item) => DropdownMenuItem(
+                        value: item.id,
+                        child: Text(
+                          item.isActive
+                              ? item.name
+                              : context.tr('{name} (inactive)', {
+                                  'name': item.name,
+                                }),
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: _isSaving
+                    ? null
+                    : (value) {
+                        if (value != null) {
+                          setState(() {
+                            _jobRoleId = value;
+                            _clearServerErrors();
+                          });
+                        }
+                      },
+              ),
+              const SizedBox(height: 16),
+              InputDecorator(
+                decoration: InputDecoration(
+                  labelText: context.tr('Date joined'),
+                  errorText: _fieldErrors['date_joined'] == null
+                      ? null
+                      : context.tr(_fieldErrors['date_joined']!),
+                  border: const OutlineInputBorder(),
+                ),
+                child: Semantics(
+                  button: true,
+                  label: context.tr('Date joined: {date}', {
+                    'date': _dateJoined == null
+                        ? context.tr('Unavailable')
+                        : _formatDate(_dateJoined!),
+                  }),
+                  child: TextButton.icon(
+                    onPressed: _isSaving ? null : _chooseDate,
+                    icon: const Icon(Icons.calendar_today_outlined),
+                    label: Text(
+                      _dateJoined == null
+                          ? context.tr('Unavailable')
+                          : _formatDate(_dateJoined!),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SearchableEmployeeChoice(
+                initialValue: _managerChoice,
+                decoration: InputDecoration(
+                  labelText: context.tr('Reporting manager'),
+                  helperText: context.tr(
+                    'Choose an employee or clear the current manager.',
+                  ),
+                  errorText: _fieldErrors['reporting_manager'] == null
+                      ? null
+                      : context.tr(_fieldErrors['reporting_manager']!),
+                ),
+                items: [
+                  if (_original.reportingManagerId != null &&
+                      !currentManagerIsListed)
+                    DropdownMenuItem(
+                      value: _original.reportingManagerId,
+                      child: Text(
+                        context.tr('{name} (current)', {
+                          'name':
+                              _original.reportingManager ??
+                              context.tr('Current manager'),
+                        }),
+                      ),
+                    ),
+                  const DropdownMenuItem(
+                    value: _clearManager,
+                    child: LocalizedText('No reporting manager'),
+                  ),
+                  ...managers.map(
+                    (employee) => DropdownMenuItem(
+                      value: employee.id,
+                      child: Text(
+                        '${employee.displayName} · ${employee.employeeCode}'
+                        '${employee.isActive ? '' : context.tr('{name} (inactive)', {'name': ''})}',
+                      ),
+                    ),
+                  ),
+                ],
+                onChanged: _isSaving
+                    ? null
+                    : (value) {
+                        if (value != null) {
+                          setState(() {
+                            _managerChoice = value;
+                            _clearServerErrors();
+                          });
+                        }
+                      },
+              ),
+              if (_original.profile?.privateProfile case final profile?
+                  when privateEditable)
+                EmployeePrivateFields(
+                  initial: profile.editableFields,
+                  enabled: !_isSaving,
+                  onChanged: (value) => setState(() {
+                    _privateProfile = value;
+                    _clearServerErrors();
+                  }),
+                ),
+              const SizedBox(height: 24),
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  FilledButton.icon(
+                    onPressed: _isSaving || !_isDirty ? null : _save,
+                    icon: _isSaving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.save_outlined),
+                    label: LocalizedText(_isSaving ? 'Saving…' : 'Save'),
+                  ),
+                  OutlinedButton(
+                    onPressed: _isSaving ? null : _leave,
+                    child: const LocalizedText('Cancel'),
+                  ),
+                ],
               ),
             ],
           ),

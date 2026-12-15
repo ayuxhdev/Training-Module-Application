@@ -5,6 +5,8 @@ from rest_framework import serializers
 from organization.forms import may_manage_linked_user
 from organization.models import Department, Employee, JobRole
 
+from .employee_private_profiles import PrivateProfileInput
+
 
 class ReferenceSummarySerializer(serializers.Serializer):
     id = serializers.IntegerField()
@@ -86,6 +88,7 @@ class EmployeeDirectoryProfileSerializer(EmployeeDirectoryDetailSerializer):
                     "personal_phone": private["personal_phone"],
                     "qualifications": [
                         {
+                            "id": item.pk,
                             "kind": item.kind,
                             "title": item.title,
                             "institution": item.institution,
@@ -95,6 +98,7 @@ class EmployeeDirectoryProfileSerializer(EmployeeDirectoryDetailSerializer):
                     ],
                     "experiences": [
                         {
+                            "id": item.pk,
                             "employer": item.employer,
                             "job_title": item.job_title,
                             "started_on": item.started_on.isoformat(),
@@ -197,9 +201,11 @@ class EmployeeDirectoryFilterSerializer(serializers.Serializer):
 
 
 class EmployeeProfileWriteSerializer(serializers.ModelSerializer):
+    private_profile = PrivateProfileInput(required=False, write_only=True)
+
     class Meta:
         model = Employee
-        fields = ("display_name", "department", "job_role", "reporting_manager", "date_joined", "designation")
+        fields = ("display_name", "department", "job_role", "reporting_manager", "date_joined", "designation", "private_profile")
 
     def to_internal_value(self, data):
         if isinstance(data, Mapping):
@@ -213,7 +219,7 @@ class EmployeeCreateSerializer(EmployeeProfileWriteSerializer):
     class Meta(EmployeeProfileWriteSerializer.Meta):
         fields = (
             "employee_code", "display_name", "user", "department", "job_role", "reporting_manager", "date_joined",
-            "designation",
+            "designation", "private_profile",
         )
 
     def validate_user(self, user):

@@ -1,5 +1,58 @@
 // Locale catalog. Source copy remains the English fallback.
 const hindiStrings = <String, String>{
+  'Search options': 'विकल्प खोजें',
+  'No matching options.': 'कोई मेल खाता विकल्प नहीं मिला।',
+  'Clear date': 'तारीख हटाएँ',
+  'Remove profile record': 'प्रोफ़ाइल से रिकॉर्ड हटाएँ',
+  'Qualifications': 'योग्यताएँ',
+  'Add qualification': 'योग्यता जोड़ें',
+  'Professional experience': 'पेशेवर अनुभव',
+  'Add experience': 'अनुभव जोड़ें',
+  'Qualification details': 'योग्यता का विवरण',
+  'Experience details': 'अनुभव का विवरण',
+  'Qualification type': 'योग्यता का प्रकार',
+  'Qualification title': 'योग्यता का शीर्षक',
+  'Institution': 'संस्थान',
+  'Award year': 'प्राप्ति का वर्ष',
+  'Employer': 'नियोक्ता',
+  'Job title': 'पद का नाम',
+  'Enter a whole year.': 'पूरा वर्ष दर्ज करें।',
+  'Manage employee login': 'कर्मचारी का लॉगिन प्रबंधित करें',
+  'Link an existing account': 'मौजूदा खाता जोड़ें',
+  'Link this login account?': 'क्या यह लॉगिन खाता जोड़ना है?',
+  'Create an inactive login account?': 'क्या निष्क्रिय लॉगिन खाता बनाना है?',
+  'Link {account} to {employee}. This link is permanent.':
+      '{account} को {employee} से जोड़ें। यह जुड़ाव स्थायी है।',
+  'Confirm': 'पुष्टि करें',
+  'Search login accounts': 'लॉगिन खाते खोजें',
+  'No eligible login accounts found.': 'कोई पात्र लॉगिन खाता नहीं मिला।',
+  'New accounts start inactive with password sign-in disabled.':
+      'नए खाते निष्क्रिय रहते हैं और पासवर्ड से साइन इन बंद रहता है।',
+  'Create login account': 'लॉगिन खाता बनाएँ',
+  'First name': 'पहला नाम',
+  'Last name': 'उपनाम',
+  'Account email': 'खाते का ईमेल',
+  'You are not authorized to manage this login account.':
+      'आपको इस लॉगिन खाते को प्रबंधित करने की अनुमति नहीं है।',
+  'The employee already has a login account. Refresh the profile.':
+      'कर्मचारी का लॉगिन खाता पहले से है। प्रोफ़ाइल ताज़ा करें।',
+  'This login account is no longer available.':
+      'यह लॉगिन खाता अब उपलब्ध नहीं है।',
+  'Could not load or save the login account. Try again.':
+      'लॉगिन खाता लोड या सहेजा नहीं जा सका। दोबारा कोशिश करें।',
+  'An existing profile record is invalid. Reload the form.':
+      'मौजूदा प्रोफ़ाइल रिकॉर्ड अमान्य है। फ़ॉर्म फिर से लोड करें।',
+  'Date of birth cannot be in the future.': 'जन्म तिथि भविष्य की नहीं हो सकती।',
+  'Award year cannot be in the future.':
+      'प्राप्ति का वर्ष भविष्य का नहीं हो सकता।',
+  'End date must be on or after the start date.':
+      'समाप्ति तिथि आरंभ तिथि की या उसके बाद की होनी चाहिए।',
+  'Enter an employer name.': 'नियोक्ता का नाम दर्ज करें।',
+  'Enter a job title.': 'पद का नाम दर्ज करें।',
+  'Enter a qualification title.': 'योग्यता का शीर्षक दर्ज करें।',
+  'Enter a valid email address.': 'मान्य ईमेल पता दर्ज करें।',
+  'A user with that username already exists.':
+      'इस उपयोगकर्ता नाम का खाता पहले से मौजूद है।',
   'This physical draft still contains online curriculum. Choose Hybrid to keep it.': 'इस प्रत्यक्ष मसौदे में अभी भी ऑनलाइन पाठ्यक्रम है। उसे रखने के लिए मिश्रित पद्धति चुनें।',
   'Remove online curriculum': 'ऑनलाइन पाठ्यक्रम हटाएँ',
   'Remove online curriculum from this draft?':

@@ -98,6 +98,12 @@ def mobile_capabilities(user):
         capabilities.discard("organization.view_employee")
     if capabilities - REFERENCE_PERMISSIONS:
         capabilities.add("management_workspace")
+    if user.has_perm("organization.view_employee_private_profile") and user.has_perm(
+        "organization.change_employee_private_profile"
+    ) and any(user.has_perm(permission) for permission in ("organization.add_employee", "organization.change_employee")):
+        capabilities.add("edit_employee_private_profile")
+    if getattr(user, "is_superuser", False):
+        capabilities.add("manage_employee_login")
     if employee is not None:
         capabilities.add("personal_learning")
         capabilities.update({

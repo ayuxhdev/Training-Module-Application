@@ -3,6 +3,7 @@ from django.urls import include, path, re_path
 from .views import APINotFoundView, APIStatusView
 from .auth_views import EmployeeLoginView, EmployeeRefreshView, EmployeeLogoutView, EmployeeMeView
 from .password_views import PasswordChangeView
+from .employee_login_views import EmployeeLoginChoicesView, EmployeeLoginCreateView, EmployeeLoginLinkView
 from .dashboard_views import EmployeeDashboardView
 from .physical_session_views import (
     PhysicalSessionAttendanceView, PhysicalSessionDetailView, PhysicalSessionEligibleAssignmentsView,
@@ -145,6 +146,9 @@ urlpatterns = [
     path("management/employees/<int:pk>/", EmployeeDirectoryDetailView.as_view(), name="management-employee-detail"),
     path("management/employees/<int:employee_id>/assignments/", EmployeeAssignmentListView.as_view(), name="management-employee-assignments"),
     path("management/employees/<int:pk>/deactivate/", EmployeeDeactivationView.as_view(), name="management-employee-deactivate"),
+    path("management/employees/<int:pk>/login-account/options/", EmployeeLoginChoicesView.as_view(), name="management-employee-login-options"),
+    path("management/employees/<int:pk>/login-account/create/", EmployeeLoginCreateView.as_view(), name="management-employee-login-create"),
+    path("management/employees/<int:pk>/login-account/link/", EmployeeLoginLinkView.as_view(), name="management-employee-login-link"),
     path("management/departments/", DepartmentReferenceView.as_view(), name="management-departments"),
     path("management/departments/<int:pk>/", DepartmentReferenceUpdateView.as_view(), name="management-department-update"),
     path("management/job-roles/", JobRoleReferenceView.as_view(), name="management-job-roles"),
