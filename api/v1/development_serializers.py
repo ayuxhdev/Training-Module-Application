@@ -83,7 +83,10 @@ class FeedbackSerializer(StrictSerializer):
     answers = serializers.DictField(allow_empty=True)
 
     def validate_answers(self, answers):
-        if len(answers) > 40:
+        question_count = self.context.get("question_count")
+        if question_count is not None and len(answers) > question_count:
+            raise serializers.ValidationError(_("Send at most one response per feedback question."))
+        if question_count is None and len(answers) > 40:
             raise serializers.ValidationError(_("Send at most 40 responses."))
         return answers
 

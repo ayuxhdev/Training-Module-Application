@@ -1,5 +1,55 @@
 // Locale catalog. Source copy remains the English fallback.
 const hindiStrings = <String, String>{
+  'Send at most one response per feedback question.':
+      'प्रतिक्रिया के हर प्रश्न के लिए अधिकतम एक उत्तर भेजें।',
+  'Manage assignments': 'असाइनमेंट प्रबंधित करें',
+  'Managed assignment': 'प्रबंधित असाइनमेंट',
+  'View managed assignment': 'प्रबंधित असाइनमेंट देखें',
+  'Review training feedback': 'प्रशिक्षण प्रतिक्रिया की समीक्षा करें',
+  'Feedback details': 'प्रतिक्रिया का विवरण',
+  'Associated session': 'संबंधित सत्र',
+  'No feedback in your scope.':
+      'आपके कार्यक्षेत्र में कोई प्रतिक्रिया नहीं मिली।',
+  'Feedback responses: {count}': 'प्रतिक्रियाएँ: {count}',
+  'Submitted on': 'जमा करने की तारीख',
+  'Job role at assignment': 'असाइनमेंट के समय की कार्य भूमिका',
+  'Department at assignment': 'असाइनमेंट के समय का विभाग',
+  'Assignment source': 'असाइनमेंट का स्रोत',
+  'Role requirement': 'कार्य भूमिका की प्रशिक्षण आवश्यकता',
+  'Manual': 'मैन्युअल',
+  'Eligible for certificate': 'प्रमाणपत्र के लिए पात्र',
+  'Certificate configuration pending': 'प्रमाणपत्र का कॉन्फ़िगरेशन लंबित है',
+  'Not eligible': 'पात्र नहीं',
+  'Issued on': 'जारी करने की तारीख',
+  'Assigned by': 'असाइन करने वाले',
+  'Assigned on': 'असाइन करने की तारीख',
+  '{done} of {total} lessons complete': '{total} में से {done} पाठ पूरे हुए',
+  'Video coverage: {percent}%': 'वीडियो कवरेज: {percent}%',
+  'Open training feedback': 'प्रशिक्षण प्रतिक्रिया खोलें',
+  'Select role requirement': 'कार्य भूमिका की प्रशिक्षण आवश्यकता चुनें',
+  'Edit requirement deadline': 'प्रशिक्षण आवश्यकता की समयसीमा संपादित करें',
+  'View requirement assignments': 'इस आवश्यकता के असाइनमेंट देखें',
+  'Assign by job role': 'कार्य भूमिका के अनुसार असाइन करें',
+  'Run role batch assignment': 'कार्य भूमिका के लिए समूह असाइनमेंट चलाएँ',
+  'Eligible employees: {count}': 'पात्र कर्मचारी: {count}',
+  'Due in {days} days': 'समयसीमा {days} दिन में',
+  'Existing assignments for this version will be kept.':
+      'इस संस्करण के मौजूदा असाइनमेंट बने रहेंगे।',
+  'Only active requirements for published versions can be applied.':
+      'केवल प्रकाशित संस्करणों की सक्रिय आवश्यकताएँ लागू की जा सकती हैं।',
+  'Already assigned': 'पहले से असाइन है',
+  'Eligible': 'पात्र',
+  'Assign batch': 'समूह को असाइन करें',
+  'Days after assignment': 'असाइनमेंट के बाद के दिन',
+  'Enter a valid number of days.': 'दिनों की मान्य संख्या दर्ज करें।',
+  'Search job roles': 'कार्य भूमिकाएँ खोजें',
+  'Search published versions': 'प्रकाशित संस्करण खोजें',
+  'This role requirement changed. Refresh and review it before continuing.': 'यह प्रशिक्षण आवश्यकता बदल गई है। आगे बढ़ने से पहले इसे फिर से लोड करके जाँचें।',
+  'Feedback has already been submitted.': 'प्रतिक्रिया पहले ही जमा हो चुकी है।',
+  'Feedback requires your own completed assignment.':
+      'प्रतिक्रिया देने के लिए आपका असाइनमेंट पूरा होना चाहिए।',
+  'A response refers to an unavailable question.':
+      'एक उत्तर ऐसे प्रश्न से जुड़ा है जो उपलब्ध नहीं है।',
   'Scale cannot be changed after creation.':
       'बनाने के बाद रेटिंग पैमाना बदला नहीं जा सकता।',
   'Numeric value cannot be changed after creation.':

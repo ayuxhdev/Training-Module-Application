@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/theme/app_spacing.dart';
 import 'package:training_app/features/development/data/development_repository.dart';
+import 'package:training_app/features/management/presentation/screens/management_records_screen.dart';
 
 import 'development_formatting.dart';
 import 'development_forms.dart';
@@ -94,6 +95,9 @@ class DevelopmentDetail extends ConsumerWidget {
               padding: const EdgeInsets.all(AppSpacing.md),
               children: [
                 ..._summary(context, record),
+                ManagementAssignmentLink(
+                  assignmentId: record['management_assignment_id'] as int?,
+                ),
                 if (form != null)
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.lg),
@@ -139,10 +143,18 @@ class DevelopmentDetail extends ConsumerWidget {
             'required': context.number(record['required_count'] as int? ?? 0),
           }),
         ),
-      for (final row in developmentRows(record, 'milestones'))
+      for (final row in developmentRows(record, 'milestones')) ...[
         _planItem(context, row, date: row['target_date']),
-      for (final row in developmentRows(record, 'steps'))
+        ManagementAssignmentLink(
+          assignmentId: row['management_assignment_id'] as int?,
+        ),
+      ],
+      for (final row in developmentRows(record, 'steps')) ...[
         _planItem(context, row, requiredStep: row['required'] == true),
+        ManagementAssignmentLink(
+          assignmentId: row['management_assignment_id'] as int?,
+        ),
+      ],
       if (record['observation'] case final Map observation) ...[
         Text(developmentText(observation['training'])),
         Text(developmentText(observation['competency'])),

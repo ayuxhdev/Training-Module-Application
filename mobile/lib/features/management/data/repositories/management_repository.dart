@@ -240,6 +240,19 @@ class ManagementRepository {
     }
   }
 
+  Future<Map<String, dynamic>> managementRecords(
+    String path, {
+    Map<String, Object>? filters,
+    String? language,
+    CancelToken? cancelToken,
+  }) => _get(
+    path,
+    (json) => json,
+    additionalQueryParameters: filters,
+    headers: language == null ? null : {'Accept-Language': language},
+    cancelToken: cancelToken,
+  );
+
   Future<ManagementDashboard> dashboard({
     DashboardPeriodQuery? periodQuery,
     CancelToken? cancelToken,
@@ -2161,6 +2174,7 @@ class ManagementRepository {
     required int id,
     int? dueInDays,
     bool? isActive,
+    DateTime? expectedUpdatedAt,
     CancelToken? cancelToken,
   }) async {
     if (id <= 0) throw ArgumentError.value(id, 'id');
@@ -2176,6 +2190,8 @@ class ManagementRepository {
     final payload = <String, dynamic>{
       'due_in_days': ?dueInDays,
       'is_active': ?isActive,
+      if (expectedUpdatedAt != null)
+        'expected_updated_at': expectedUpdatedAt.toUtc().toIso8601String(),
     };
     try {
       final response = await apiClient.dio.patch(
@@ -2194,6 +2210,7 @@ class ManagementRepository {
 
   Future<RoleBatchResult> executeRoleBatchAssignment(
     int id, {
+    DateTime? expectedUpdatedAt,
     CancelToken? cancelToken,
   }) async {
     if (id <= 0) throw ArgumentError.value(id, 'id');
@@ -2201,7 +2218,10 @@ class ManagementRepository {
     try {
       final response = await apiClient.dio.post(
         path,
-        data: <String, dynamic>{},
+        data: <String, dynamic>{
+          if (expectedUpdatedAt != null)
+            'expected_updated_at': expectedUpdatedAt.toUtc().toIso8601String(),
+        },
         cancelToken: cancelToken,
       );
       if (cancelToken?.cancelError case final error?) throw error;

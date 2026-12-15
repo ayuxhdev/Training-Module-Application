@@ -17,10 +17,12 @@ from .physical_session_views import (
 from .exam_review_views import (
     ExaminationReviewDetailView, ExaminationReviewFinalizeView, ExaminationReviewListView,
 )
-from .assignment_management_views import AssignableTrainingVersionListView, ManualAssignmentCreateView
-from .assignment_monitoring_views import EmployeeAssignmentListView
+from .assignment_management_views import AssignableEmployeeListView, AssignableTrainingVersionListView, ManualAssignmentCreateView
+from .assignment_monitoring_views import EmployeeAssignmentListView, ManagedAssignmentDetailView
+from .feedback_review_views import FeedbackReviewDetailView, FeedbackReviewListView, FeedbackReviewOptionsView
 from .role_requirement_views import (
-    RequirementCreationOptionsView, RequirementListView, RequirementDetailView, RoleBatchCreateView,
+    RequirementCreationOptionsView, RequirementListView, RequirementDetailView,
+    RoleBatchCreateView, RoleBatchOptionsView, RoleBatchPreviewView,
 )
 from .curriculum_management_views import (
     ModuleCreateView, ModuleDetailView, TextLessonCreateView, TextLessonDetailView,
@@ -149,9 +151,16 @@ urlpatterns = [
     path("management/questions/<int:question_pk>/revisions/<int:pk>/freeze/", QuestionRevisionFreezeView.as_view(), name="management-question-revision-freeze"),
     path("management/role-requirements/", RequirementListView.as_view(), name="management-role-requirements"),
     path("management/role-requirements/creation-options/", RequirementCreationOptionsView.as_view(), name="management-role-requirement-creation-options"),
+    path("management/role-requirements/batch-options/", RoleBatchOptionsView.as_view(), name="management-role-batch-options"),
     path("management/role-requirements/<int:pk>/", RequirementDetailView.as_view(), name="management-role-requirement-detail"),
     path("management/role-requirements/<int:pk>/assignments/", RoleBatchCreateView.as_view(), name="management-role-requirement-assign"),
+    path("management/role-requirements/<int:pk>/preview/", RoleBatchPreviewView.as_view(), name="management-role-requirement-preview"),
     path("management/assignments/", ManualAssignmentCreateView.as_view(), name="management-assignment-create"),
+    path("management/assignments/<int:pk>/", ManagedAssignmentDetailView.as_view(), name="management-assignment-detail"),
+    path("management/assignment-employees/", AssignableEmployeeListView.as_view(), name="management-assignment-employees"),
+    path("management/feedback-reviews/", FeedbackReviewListView.as_view(), name="management-feedback-reviews"),
+    path("management/feedback-reviews/options/", FeedbackReviewOptionsView.as_view(), name="management-feedback-review-options"),
+    path("management/feedback-reviews/<int:pk>/", FeedbackReviewDetailView.as_view(), name="management-feedback-review-detail"),
     path("management/employees/", EmployeeDirectoryView.as_view(), name="management-employees"),
     path("management/employees/<int:pk>/", EmployeeDirectoryDetailView.as_view(), name="management-employee-detail"),
     path("management/employees/<int:employee_id>/assignments/", EmployeeAssignmentListView.as_view(), name="management-employee-assignments"),

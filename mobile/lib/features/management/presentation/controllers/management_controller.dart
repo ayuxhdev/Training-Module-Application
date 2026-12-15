@@ -115,7 +115,9 @@ bool canManageTraining(AuthenticatedIdentity identity) =>
     canManageRoleRequirements(identity);
 
 bool canManageRoleRequirements(AuthenticatedIdentity identity) =>
-    canViewRoleRequirements(identity) || canCreateRoleRequirement(identity);
+    canViewRoleRequirements(identity) ||
+    canCreateRoleRequirement(identity) ||
+    canExecuteRoleBatchAssignment(identity);
 
 bool canViewRoleRequirements(AuthenticatedIdentity identity) =>
     identity.capabilities.contains('training.view_roletrainingrequirement');
@@ -1623,6 +1625,7 @@ class RoleRequirementMutationController {
     required int id,
     int? dueInDays,
     bool? isActive,
+    DateTime? expectedUpdatedAt,
     CancelToken? cancelToken,
   }) async {
     final initialAuth = readAuth();
@@ -1638,6 +1641,7 @@ class RoleRequirementMutationController {
       id: id,
       dueInDays: dueInDays,
       isActive: isActive,
+      expectedUpdatedAt: expectedUpdatedAt,
       cancelToken: cancelToken,
     );
     final currentAuth = readAuth();
@@ -1654,6 +1658,7 @@ class RoleRequirementMutationController {
 
   Future<RoleBatchResult> executeBatch({
     required int id,
+    DateTime? expectedUpdatedAt,
     CancelToken? cancelToken,
   }) async {
     final initialAuth = readAuth();
@@ -1667,6 +1672,7 @@ class RoleRequirementMutationController {
     final account = managementAccount(initialAuth);
     final result = await repository.executeRoleBatchAssignment(
       id,
+      expectedUpdatedAt: expectedUpdatedAt,
       cancelToken: cancelToken,
     );
     final currentAuth = readAuth();

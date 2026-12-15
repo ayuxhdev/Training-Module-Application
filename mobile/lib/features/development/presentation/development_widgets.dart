@@ -294,6 +294,12 @@ Future<DevelopmentJson?> showDevelopmentSearchPicker(
   int? milestoneId,
   String Function(DevelopmentJson row)? labelBuilder,
   String? Function(DevelopmentJson row)? subtitleBuilder,
+  Future<DevelopmentJson> Function(
+    Map<String, Object> query,
+    String language,
+    CancelToken request,
+  )?
+  fetch,
 }) {
   return showDialog<DevelopmentJson>(
     context: context,
@@ -305,6 +311,7 @@ Future<DevelopmentJson?> showDevelopmentSearchPicker(
       milestoneId: milestoneId,
       labelBuilder: labelBuilder,
       subtitleBuilder: subtitleBuilder,
+      fetch: fetch,
     ),
   );
 }
@@ -318,6 +325,7 @@ class _SearchPickerDialog extends ConsumerStatefulWidget {
     this.milestoneId,
     this.labelBuilder,
     this.subtitleBuilder,
+    this.fetch,
   });
 
   final String title;
@@ -327,6 +335,12 @@ class _SearchPickerDialog extends ConsumerStatefulWidget {
   final int? milestoneId;
   final String Function(DevelopmentJson row)? labelBuilder;
   final String? Function(DevelopmentJson row)? subtitleBuilder;
+  final Future<DevelopmentJson> Function(
+    Map<String, Object>,
+    String,
+    CancelToken,
+  )?
+  fetch;
 
   @override
   ConsumerState<_SearchPickerDialog> createState() =>
@@ -369,20 +383,24 @@ class _SearchPickerDialogState extends ConsumerState<_SearchPickerDialog> {
       final language = ref.read(
         languageControllerProvider.select((state) => state.language),
       );
-      final data = await ref
-          .read(developmentRepositoryProvider)
-          .request(
-            widget.path,
-            language: language,
-            cancelToken: request,
-            query: {
-              'kind': ?widget.kind,
-              'employee_id': ?widget.employeeId,
-              'milestone_id': ?widget.milestoneId,
-              if (_search.trim().isNotEmpty) 'search': _search.trim(),
-              if (_page > 1) 'page': _page,
-            },
-          );
+      final query = <String, Object>{
+        'kind': ?widget.kind,
+        'employee_id': ?widget.employeeId,
+        'milestone_id': ?widget.milestoneId,
+        if (_search.trim().isNotEmpty) 'search': _search.trim(),
+        if (_page > 1) 'page': _page,
+      };
+      final fetch = widget.fetch;
+      final data = fetch != null
+          ? await fetch(query, language, request)
+          : await ref
+                .read(developmentRepositoryProvider)
+                .request(
+                  widget.path,
+                  language: language,
+                  cancelToken: request,
+                  query: query,
+                );
       if (!mounted || request != _request) return;
       setState(() {
         _items = developmentRows(data, 'results');

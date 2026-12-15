@@ -183,7 +183,17 @@ class PerformanceAPI(DevelopmentAPIView):
                 "reviewed_by": need.reviewed_by.get_username() if need.reviewed_by_id else None,
                 "can_reject": may_review,
                 "can_approve": may_review and need.training.is_active and can_assign,
-                "assignment": assignment_summary}
+                "assignment": assignment_summary,
+                "management_assignment_id": self.management_assignment_id(need)}
+
+    def management_assignment_id(self, need):
+        if need.assignment_id:
+            from .assignment_monitoring_views import can_monitor_employee
+
+            employee_id = need.evaluation_item.evaluation.employee_id
+            if can_monitor_employee(self.request.user, employee_id):
+                return need.assignment_id
+        return None
 
 
 class PerformanceEvaluations(PerformanceAPI):

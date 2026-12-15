@@ -8,6 +8,7 @@ import 'package:training_app/core/presentation/components/status_badge.dart';
 import 'package:training_app/core/presentation/formatters/date_labels.dart';
 import 'package:training_app/core/theme/app_spacing.dart';
 import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
+import 'package:training_app/features/management/presentation/screens/management_records_screen.dart';
 
 class EmployeeAssignmentsSection extends ConsumerStatefulWidget {
   final int employeeId;
@@ -172,6 +173,7 @@ class _EmployeeAssignmentsSectionState
                             ),
                           ],
                           const Divider(height: 24),
+                          ManagementAssignmentLink(assignmentId: assignment.id),
                           if (assignment.assignedAt != null)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 6),

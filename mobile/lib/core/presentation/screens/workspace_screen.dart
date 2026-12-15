@@ -70,6 +70,18 @@ class WorkspaceScreen extends ConsumerWidget {
       WorkspaceGroup(
         title: 'Training and assignments',
         links: [
+          if (canViewEmployeeAssignments(identity))
+            workspaceLink(
+              'Manage assignments',
+              Icons.assignment_outlined,
+              '/workspace/assignments',
+            ),
+          if (capabilities.contains('feedback_review'))
+            workspaceLink(
+              'Review training feedback',
+              Icons.rate_review_outlined,
+              '/workspace/feedback-reviews',
+            ),
           if (canReviewExaminations(identity))
             workspaceLink(
               'Examination reviews',
@@ -102,7 +114,10 @@ class WorkspaceScreen extends ConsumerWidget {
             ),
           if (canManageRoleRequirements(identity))
             workspaceLink(
-              'Role requirements',
+              canViewRoleRequirements(identity) ||
+                      canCreateRoleRequirement(identity)
+                  ? 'Role requirements'
+                  : 'Assign by job role',
               Icons.rule_outlined,
               '/workspace/training/role-requirements',
             ),

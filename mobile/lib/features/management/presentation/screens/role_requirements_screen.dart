@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:training_app/core/errors/api_error.dart';
@@ -11,9 +12,14 @@ import 'package:training_app/core/presentation/components/status_badge.dart';
 import 'package:training_app/core/theme/app_spacing.dart';
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:training_app/features/development/data/development_repository.dart';
+import 'package:training_app/features/development/presentation/development_formatting.dart';
+import 'package:training_app/features/development/presentation/development_widgets.dart';
 import 'package:training_app/features/management/data/repositories/management_repository.dart';
 import 'package:training_app/features/management/domain/models/management_models.dart';
 import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
+
+import 'management_records_screen.dart';
 
 class RoleRequirementsScreen extends ConsumerStatefulWidget {
   const RoleRequirementsScreen({super.key});
@@ -69,6 +75,39 @@ class _RoleRequirementsScreenState
 
   void _refreshList() {
     ref.invalidate(roleRequirementsProvider(_currentQuery));
+  }
+
+  Future<void> _editDeadline(RoleTrainingRequirement requirement) async {
+    final reload = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _RoleDeadlineDialog(requirement: requirement),
+    );
+    if (reload == true && mounted) _refreshList();
+  }
+
+  Future<void> _pickBatchRequirement() async {
+    const path = 'role-requirements/batch-options/';
+    final repository = ref.read(managementRepositoryProvider);
+    final account = managementAccount(ref.read(authControllerProvider));
+    final picked = await showDevelopmentSearchPicker(
+      context,
+      ref,
+      title: 'Select role requirement',
+      path: path,
+      subtitleBuilder: (row) => developmentText(row['subtitle']),
+      fetch: (filters, language, request) => repository.managementRecords(
+        path,
+        filters: filters,
+        language: language,
+        cancelToken: request,
+      ),
+    );
+    if (mounted &&
+        picked != null &&
+        managementAccount(ref.read(authControllerProvider)) == account) {
+      await _executeBatchAssignment(picked['id'] as int);
+    }
   }
 
   Future<void> _showCreateDialog() async {
@@ -131,7 +170,11 @@ class _RoleRequirementsScreenState
 
     try {
       final controller = ref.read(roleRequirementMutationProvider);
-      await controller.update(id: requirement.id, isActive: nextStatus);
+      await controller.update(
+        id: requirement.id,
+        isActive: nextStatus,
+        expectedUpdatedAt: requirement.updatedAt,
+      );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -144,10 +187,11 @@ class _RoleRequirementsScreenState
       }
     } catch (error) {
       if (mounted) {
-        final message = error is ApiError ? error.message : error.toString();
+        if (error is ApiError && error.statusCode == 409) _refreshList();
+        final message = describeDevelopmentMutationError(context, error);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to update requirement: $message'),
+            content: Text(message ?? context.tr('Could not save changes.')),
             backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
@@ -163,66 +207,51 @@ class _RoleRequirementsScreenState
     }
   }
 
-  Future<void> _executeBatchAssignment(
-    RoleTrainingRequirement requirement,
-  ) async {
-    if (_inFlightBatchIds.contains(requirement.id) ||
-        _inFlightStatusIds.contains(requirement.id)) {
+  Future<void> _executeBatchAssignment(int requirementId) async {
+    if (_inFlightBatchIds.contains(requirementId) ||
+        _inFlightStatusIds.contains(requirementId)) {
       return;
     }
 
-    final confirmed = await showDialog<bool>(
+    final account = managementAccount(ref.read(authControllerProvider));
+    final revision = await showDialog<DateTime>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Run role batch assignment'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'This will assign "${requirement.trainingTitle}" (v${requirement.versionNumber}) '
-              'to all active employees in job role "${requirement.jobRoleName}".',
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Employees who already have an active, completed, or existing assignment '
-              'for this version will be skipped.',
-              style: Theme.of(ctx).textTheme.bodySmall
-                  ?.copyWith(color: Theme.of(ctx).colorScheme.onSurfaceVariant),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const LocalizedText('Cancel'),
-          ),
-          FilledButton.icon(
-            icon: const Icon(Icons.send_outlined),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            label: const LocalizedText('Assign now'),
-          ),
-        ],
-      ),
+      builder: (_) => _RoleBatchPreviewDialog(requirementId: requirementId),
     );
 
-    if (confirmed != true || !mounted) return;
-    if (_inFlightBatchIds.contains(requirement.id)) return;
+    if (revision == null ||
+        !mounted ||
+        managementAccount(ref.read(authControllerProvider)) != account) {
+      return;
+    }
+    if (_inFlightBatchIds.contains(requirementId)) return;
 
     setState(() {
-      _inFlightBatchIds.add(requirement.id);
+      _inFlightBatchIds.add(requirementId);
     });
 
     RoleBatchResult? result;
     try {
       final controller = ref.read(roleRequirementMutationProvider);
-      result = await controller.executeBatch(id: requirement.id);
+      result = await controller.executeBatch(
+        id: requirementId,
+        expectedUpdatedAt: revision,
+      );
+      if (mounted) {
+        ref.invalidate(managementRecordsProvider);
+        ref.invalidate(employeeAssignmentsProvider);
+        _refreshList();
+      }
     } catch (error) {
       if (mounted) {
-        final message = error is ApiError ? error.message : error.toString();
+        if (error is ApiError && error.statusCode == 409) {
+          ref.invalidate(managementRecordsProvider);
+          _refreshList();
+        }
+        final message = describeDevelopmentMutationError(context, error);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Batch assignment failed: $message'),
+            content: Text(message ?? context.tr('Could not save changes.')),
             backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
@@ -230,10 +259,10 @@ class _RoleRequirementsScreenState
     } finally {
       if (mounted) {
         setState(() {
-          _inFlightBatchIds.remove(requirement.id);
+          _inFlightBatchIds.remove(requirementId);
         });
       } else {
-        _inFlightBatchIds.remove(requirement.id);
+        _inFlightBatchIds.remove(requirementId);
       }
     }
 
@@ -316,6 +345,28 @@ class _RoleRequirementsScreenState
                 'v${requirement.versionNumber} · ${requirement.versionTitle.isNotEmpty ? requirement.versionTitle : 'Version ${requirement.versionNumber}'} (${requirement.versionStatus})',
               ),
               _detailRow(ctx, 'Due in', '${requirement.dueInDays} days'),
+              if (canEdit && requirement.isPublished)
+                TextButton(
+                  onPressed: isAnyInFlight
+                      ? null
+                      : () {
+                          Navigator.of(ctx).pop();
+                          _editDeadline(requirement);
+                        },
+                  child: const LocalizedText('Edit requirement deadline'),
+                ),
+              if (ref.read(authControllerProvider)
+                  case AuthAuthenticated(:final identity)
+                  when canViewEmployeeAssignments(identity))
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    context.push(
+                      '$managementAssignmentsRoute?role_requirement_id=${requirement.id}',
+                    );
+                  },
+                  child: const LocalizedText('View requirement assignments'),
+                ),
               _detailRow(
                 ctx,
                 'Created',
@@ -381,7 +432,7 @@ class _RoleRequirementsScreenState
                             ? null
                             : () {
                                 Navigator.of(ctx).pop();
-                                _executeBatchAssignment(requirement);
+                                _executeBatchAssignment(requirement.id);
                               },
                       ),
                     ),
@@ -422,8 +473,7 @@ class _RoleRequirementsScreenState
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
     if (auth is! AuthAuthenticated ||
-        (!canViewRoleRequirements(auth.identity) &&
-            !canCreateRoleRequirement(auth.identity))) {
+        !canManageRoleRequirements(auth.identity)) {
       return Scaffold(
         appBar: AppBar(title: const LocalizedText('Role requirements')),
         body: const Center(
@@ -460,19 +510,29 @@ class _RoleRequirementsScreenState
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Text(
-                  'Choose a job role and a published version.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                if (canCreate)
+                  Text(
+                    'Choose a job role and a published version.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
                 const SizedBox(height: AppSpacing.lg),
-                FilledButton.icon(
-                  icon: const Icon(Icons.add),
-                  label: const LocalizedText('Add role requirement'),
-                  onPressed: _showCreateDialog,
-                ),
+                if (canCreate)
+                  FilledButton.icon(
+                    icon: const Icon(Icons.add),
+                    label: const LocalizedText('Add role requirement'),
+                    onPressed: _showCreateDialog,
+                  ),
+                if (canAssign)
+                  FilledButton.tonalIcon(
+                    icon: const Icon(Icons.send_outlined),
+                    onPressed: _inFlightBatchIds.isEmpty
+                        ? _pickBatchRequirement
+                        : null,
+                    label: const LocalizedText('Assign batch'),
+                  ),
               ],
             ),
           ),
@@ -557,11 +617,19 @@ class _RoleRequirementsScreenState
                   compact: true,
                 ),
               ),
-              error: (error, _) => ApiErrorView(
-                error: error,
-                onRetry: () =>
-                    ref.refresh(roleRequirementsProvider(query).future),
-              ),
+              error: (error, _) {
+                if (isInvalidDevelopmentPageError(error, _page)) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted && _page > 1) setState(() => _page = 1);
+                  });
+                  return developmentLoading();
+                }
+                return ApiErrorView(
+                  error: error,
+                  onRetry: () =>
+                      ref.refresh(roleRequirementsProvider(query).future),
+                );
+              },
               data: (pageData) {
                 final requirements = pageData.items;
                 if (requirements.isEmpty) {
@@ -824,7 +892,7 @@ class _RoleRequirementsScreenState
                                             onPressed: isAnyInFlight
                                                 ? null
                                                 : () => _executeBatchAssignment(
-                                                    req,
+                                                    req.id,
                                                   ),
                                           ),
                                       ],
@@ -848,6 +916,207 @@ class _RoleRequirementsScreenState
   }
 }
 
+class _RoleBatchPreviewDialog extends ConsumerStatefulWidget {
+  const _RoleBatchPreviewDialog({required this.requirementId});
+  final int requirementId;
+
+  @override
+  ConsumerState<_RoleBatchPreviewDialog> createState() =>
+      _RoleBatchPreviewState();
+}
+
+class _RoleBatchPreviewState extends ConsumerState<_RoleBatchPreviewDialog> {
+  int _page = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = managementRecordsProvider(
+      managementRecordsQuery(
+        'role-requirements/${widget.requirementId}/preview/',
+        page: _page,
+      ),
+    );
+    final preview = ref.watch(provider);
+    final data = preview.asData?.value;
+    final details = data?['requirement'] as Map<String, dynamic>?;
+    final revision = DateTime.tryParse(developmentText(details?['updated_at']));
+    return AlertDialog(
+      scrollable: true,
+      title: const LocalizedText('Run role batch assignment'),
+      content: SizedBox(
+        width: 400,
+        child: preview.when(
+          loading: developmentLoading,
+          error: (error, _) => developmentError(
+            context,
+            error,
+            onRetry: () {
+              if (isInvalidDevelopmentPageError(error, _page)) {
+                setState(() => _page = 1);
+              } else {
+                ref.invalidate(provider);
+              }
+            },
+          ),
+          data: (data) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${details?['job_role_name']} · ${details?['training_title']} (v${details?['version_number']})',
+              ),
+              Text(
+                context.tr('Eligible employees: {count}', {
+                  'count': data['eligible_count'] ?? 0,
+                }),
+              ),
+              Text(
+                context.tr('Due in {days} days', {
+                  'days': details?['due_in_days'] ?? 0,
+                }),
+              ),
+              const LocalizedText(
+                'Existing assignments for this version will be kept.',
+              ),
+              if (data['may_apply'] != true)
+                const LocalizedText(
+                  'Only active requirements for published versions can be applied.',
+                ),
+              for (final row in developmentRows(data, 'results'))
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    '${row['employee_name']} · ${row['employee_code']}',
+                  ),
+                  subtitle: LocalizedText(switch (row['outcome']) {
+                    'ALREADY_ASSIGNED' => 'Already assigned',
+                    'INACTIVE' => 'Inactive',
+                    _ => 'Eligible',
+                  }),
+                ),
+              DevelopmentPager(
+                page: _page,
+                hasPrevious: data['previous'] != null,
+                hasNext: data['next'] != null,
+                onPageChanged: (page) => setState(() => _page = page),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const LocalizedText('Cancel'),
+        ),
+        FilledButton(
+          onPressed: data?['may_apply'] == true && revision != null
+              ? () => Navigator.of(context).pop(revision)
+              : null,
+          child: const LocalizedText('Assign now'),
+        ),
+      ],
+    );
+  }
+}
+
+class _RoleDeadlineDialog extends ConsumerStatefulWidget {
+  const _RoleDeadlineDialog({required this.requirement});
+  final RoleTrainingRequirement requirement;
+
+  @override
+  ConsumerState<_RoleDeadlineDialog> createState() => _RoleDeadlineState();
+}
+
+class _RoleDeadlineState extends ConsumerState<_RoleDeadlineDialog> {
+  late final _days = TextEditingController(
+    text: widget.requirement.dueInDays.toString(),
+  );
+  final _key = GlobalKey<FormState>();
+  CancelToken? _request;
+  Object? _error;
+
+  @override
+  void dispose() {
+    _request?.cancel();
+    _days.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_request != null || !_key.currentState!.validate()) return;
+    final token = CancelToken();
+    setState(() {
+      _request = token;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(roleRequirementMutationProvider)
+          .update(
+            id: widget.requirement.id,
+            dueInDays: int.parse(_days.text.trim()),
+            expectedUpdatedAt: widget.requirement.updatedAt,
+            cancelToken: token,
+          );
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (error) {
+      if (mounted && !token.isCancelled) setState(() => _error = error);
+    } finally {
+      if (mounted) setState(() => _request = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: _request == null,
+    child: AlertDialog(
+      scrollable: true,
+      title: const LocalizedText('Edit requirement deadline'),
+      content: Form(
+        key: _key,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DevelopmentMutationBanner(
+              error: _error,
+              confirmDiscardOnReload: true,
+              onReload: () async => Navigator.of(context).pop(true),
+            ),
+            TextFormField(
+              controller: _days,
+              enabled: _request == null,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: context.tr('Days after assignment'),
+              ),
+              validator: (value) {
+                final days = int.tryParse(value?.trim() ?? '');
+                return days == null || days < 0 || days > 4294967295
+                    ? context.tr('Enter a valid number of days.')
+                    : null;
+              },
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _request == null
+              ? () => Navigator.of(context).pop(false)
+              : null,
+          child: const LocalizedText('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _request == null ? _save : null,
+          child: LocalizedText(_request == null ? 'Save' : 'Saving...'),
+        ),
+      ],
+    ),
+  );
+}
+
 class _CreateRoleRequirementDialog extends ConsumerStatefulWidget {
   const _CreateRoleRequirementDialog();
 
@@ -863,6 +1132,8 @@ class _CreateRoleRequirementDialogState
 
   int? _selectedJobRoleId;
   int? _selectedTrainingVersionId;
+  String _roleSearch = '';
+  String _versionSearch = '';
   int _dueInDays = 30;
   bool _isActive = true;
   bool _submitting = false;
@@ -1102,6 +1373,14 @@ class _CreateRoleRequirementDialogState
                         ),
                         const SizedBox(height: AppSpacing.sm),
                       ],
+                      TextField(
+                        decoration: InputDecoration(
+                          labelText: context.tr('Search job roles'),
+                        ),
+                        onChanged: (value) => setState(
+                          () => _roleSearch = value.trim().toLowerCase(),
+                        ),
+                      ),
                       DropdownButtonFormField<int>(
                         isExpanded: true,
                         initialValue: _selectedJobRoleId,
@@ -1109,21 +1388,38 @@ class _CreateRoleRequirementDialogState
                           labelText: 'Job role *',
                           hintText: 'Select job role',
                         ),
-                        items: _jobRoles?.map((role) {
-                          return DropdownMenuItem<int>(
-                            value: role.id,
-                            child: Text(
-                              role.label,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          );
-                        }).toList(),
+                        items: _jobRoles
+                            ?.where(
+                              (role) =>
+                                  role.id == _selectedJobRoleId ||
+                                  role.label.toLowerCase().contains(
+                                    _roleSearch,
+                                  ),
+                            )
+                            .map((role) {
+                              return DropdownMenuItem<int>(
+                                value: role.id,
+                                child: Text(
+                                  role.label,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              );
+                            })
+                            .toList(),
                         onChanged: (value) =>
                             setState(() => _selectedJobRoleId = value),
                         validator: (val) =>
                             val == null ? 'Job role is required' : null,
                       ),
                       const SizedBox(height: AppSpacing.md),
+                      TextField(
+                        decoration: InputDecoration(
+                          labelText: context.tr('Search published versions'),
+                        ),
+                        onChanged: (value) => setState(
+                          () => _versionSearch = value.trim().toLowerCase(),
+                        ),
+                      ),
                       DropdownButtonFormField<int>(
                         isExpanded: true,
                         initialValue: _selectedTrainingVersionId,
@@ -1131,15 +1427,24 @@ class _CreateRoleRequirementDialogState
                           labelText: 'Published training version *',
                           hintText: 'Select training version',
                         ),
-                        items: _versions?.map((ver) {
-                          return DropdownMenuItem<int>(
-                            value: ver.id,
-                            child: Text(
-                              ver.label,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          );
-                        }).toList(),
+                        items: _versions
+                            ?.where(
+                              (ver) =>
+                                  ver.id == _selectedTrainingVersionId ||
+                                  ver.label.toLowerCase().contains(
+                                    _versionSearch,
+                                  ),
+                            )
+                            .map((ver) {
+                              return DropdownMenuItem<int>(
+                                value: ver.id,
+                                child: Text(
+                                  ver.label,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              );
+                            })
+                            .toList(),
                         onChanged: (value) =>
                             setState(() => _selectedTrainingVersionId = value),
                         validator: (val) =>

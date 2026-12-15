@@ -701,7 +701,8 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 			add_never_cache_headers(response)
 		return response
 
-	def management_progress(self, assignment):
+	@staticmethod
+	def management_progress(assignment):
 		"""Read stored results for the already-scoped assignment; never start learning."""
 		from assessments.models import Assessment, AssessmentAttempt
 		from certifications.models import Certificate

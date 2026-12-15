@@ -239,7 +239,8 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
     } catch (error) {
       if (!mounted || request.isCancelled) return;
       final apiError = error is ApiError ? error : ApiError.unexpected();
-      if (apiError.statusCode == 401) {
+      if (apiError.statusCode == 401 &&
+          apiError.code != 'authentication_retry_required') {
         await ref.read(authControllerProvider.notifier).logout();
         return;
       }

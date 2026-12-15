@@ -11,6 +11,7 @@ import 'package:training_app/features/management/presentation/screens/exam_revie
 import 'package:training_app/features/management/presentation/screens/physical_sessions_screen.dart';
 import 'package:training_app/features/management/presentation/screens/training_builder_screen.dart';
 import 'package:training_app/features/management/presentation/screens/performance_screen.dart';
+import 'package:training_app/features/management/presentation/screens/management_records_screen.dart';
 import 'package:training_app/features/management/presentation/screens/management_dashboard_screen.dart';
 import 'package:training_app/features/management/presentation/screens/organization_screens.dart';
 import 'package:training_app/features/management/presentation/screens/organization_reference_form_screen.dart';
@@ -66,6 +67,14 @@ import 'package:training_app/features/certificates/presentation/screens/certific
 import 'package:training_app/features/notifications/presentation/screens/notification_center_screen.dart';
 
 bool _canAccessWorkspacePath(String path, AuthenticatedIdentity identity) {
+  if (path == managementAssignmentsRoute ||
+      path.startsWith('$managementAssignmentsRoute/')) {
+    return canViewEmployeeAssignments(identity);
+  }
+  if (path == managementFeedbackRoute ||
+      path.startsWith('$managementFeedbackRoute/')) {
+    return identity.capabilities.contains('feedback_review');
+  }
   if (RegExp(r'^/workspace/(?:performance|training-needs)(?:/[1-9][0-9]*)?$')
       .hasMatch(path)) {
     return identity.capabilities.contains('performance_reviews');
@@ -115,8 +124,7 @@ bool _canAccessWorkspacePath(String path, AuthenticatedIdentity identity) {
     return canUseTrainingBuilder(identity);
   }
   if (path == '/workspace/training/role-requirements') {
-    return canViewRoleRequirements(identity) ||
-        canCreateRoleRequirement(identity);
+    return canManageRoleRequirements(identity);
   }
   if (path == '/workspace/training/catalog') {
     return canViewTraining(identity);
@@ -448,6 +456,32 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: performanceRoute,
             builder: (_, _) => const PerformanceListScreen(),
+          ),
+          GoRoute(
+            path: managementAssignmentsRoute,
+            builder: (_, state) => ManagementRecordsScreen(
+              key: ValueKey(state.uri.queryParameters['role_requirement_id']),
+              roleRequirementId: int.tryParse(
+                state.uri.queryParameters['role_requirement_id'] ?? '',
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '$managementAssignmentsRoute/:id',
+            builder: (_, state) => ManagementRecordDetailScreen(
+              id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+            ),
+          ),
+          GoRoute(
+            path: managementFeedbackRoute,
+            builder: (_, _) => const ManagementRecordsScreen(feedback: true),
+          ),
+          GoRoute(
+            path: '$managementFeedbackRoute/:id',
+            builder: (_, state) => ManagementRecordDetailScreen(
+              id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+              feedback: true,
+            ),
           ),
           GoRoute(
             path: '$performanceRoute/:id',

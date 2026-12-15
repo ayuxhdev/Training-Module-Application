@@ -33,6 +33,7 @@ WORKFLOW_PERMISSIONS = {
         "training.record_practical_evaluation",
     ),
     "practical_evaluations": ("training.record_practical_evaluation",),
+    "feedback_review": ("training.review_training_feedback",),
     "competency_development": ("organization.view_competency_development",),
     "competency_configuration": ("organization.configure_performance",),
     "training_observations": ("organization.view_competency_development",),

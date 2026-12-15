@@ -37,6 +37,7 @@ from .development_serializers import (
     RatingScaleConfigSerializer, RoleTargetConfigSerializer, TrainingMappingConfigSerializer,
 )
 from .development_views import DevelopmentAPIView, _validated
+from .assignment_monitoring_views import can_monitor_employee
 
 
 CONFIG_INPUT_SERIALIZERS = {
@@ -237,6 +238,7 @@ def plan_detail_payload(actor, plan):
             pk__in=need_ids, evaluation_item__evaluation__employee_id=plan.employee_id,
         ).values_list("pk", flat=True))
     enriched = []
+    may_open_assignment = any(row.assignment_id for row in milestones) and can_monitor_employee(actor, plan.employee_id)
     for item, row in zip(payload["milestones"], milestones, strict=True):
         need_visible = row.training_need_id in visible_needs
         enriched.append({
@@ -244,6 +246,7 @@ def plan_detail_payload(actor, plan):
             "competency_id": row.competency_id,
             "training_id": row.training_id,
             "training_need_id": row.training_need_id if need_visible else None,
+            "management_assignment_id": row.assignment_id if may_open_assignment else None,
             "may_edit": (
                 in_staff_scope and plan.status == DevelopmentPlan.Status.DRAFT
                 and (not row.training_need_id or need_visible)

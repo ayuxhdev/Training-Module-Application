@@ -222,10 +222,14 @@ class TrainingObservationDetailView(DevelopmentAPIView):
             ),
         )
         item = get_object_or_404(rows, pk=pk)
+        from .assignment_monitoring_views import can_monitor_employee
         from .development_management_views import observation_detail_payload
 
         return Response({
             "observation": observation_detail_payload(request.user, item),
+            "management_assignment_id": (
+                item.assignment_id if can_monitor_employee(request.user, item.assignment.employee_id) else None
+            ),
             "comparison": competency.training_comparison(request.user, item),
         })
 
@@ -248,7 +252,14 @@ class FollowupListView(DevelopmentAPIView):
 class FollowupDetailView(DevelopmentAPIView):
     def get(self, request, pk):
         item = get_object_or_404(competency.visible_followups(request.user), pk=pk)
-        return Response(competency.followup_payload(request.user, item))
+        from .assignment_monitoring_views import can_monitor_employee
+
+        return Response({
+            **competency.followup_payload(request.user, item),
+            "management_assignment_id": (
+                item.assignment_id if item.assignment_id and can_monitor_employee(request.user, item.employee_id) else None
+            ),
+        })
 
     def post(self, request, pk):
         get_object_or_404(competency.visible_followups(request.user), pk=pk)
@@ -314,7 +325,14 @@ class TrainingRequestListView(DevelopmentAPIView):
 class TrainingRequestReviewView(DevelopmentAPIView):
     def get(self, request, pk):
         item = get_object_or_404(development.visible_requests(request.user), pk=pk)
-        return Response(_request_payload(request.user, item))
+        from .assignment_monitoring_views import can_monitor_employee
+
+        return Response({
+            **_request_payload(request.user, item),
+            "management_assignment_id": (
+                item.assignment_id if item.assignment_id and can_monitor_employee(request.user, item.employee_id) else None
+            ),
+        })
 
     def post(self, request, pk):
         get_object_or_404(development.visible_requests(request.user), pk=pk)
@@ -359,7 +377,13 @@ class LearningPathListView(DevelopmentAPIView):
 class LearningPathDetailView(DevelopmentAPIView):
     def get(self, request, pk):
         item = get_object_or_404(development.visible_enrollments(request.user), pk=pk)
-        return Response(development.path_progress(item, language=self.language))
+        payload = development.path_progress(item, language=self.language)
+        from .assignment_monitoring_views import can_monitor_employee
+
+        if any(step["assignment_id"] for step in payload["steps"]) and can_monitor_employee(request.user, item.employee_id):
+            for step in payload["steps"]:
+                step["management_assignment_id"] = step["assignment_id"]
+        return Response(payload)
 
 
 class TrainingCalendarView(DevelopmentAPIView):
@@ -382,8 +406,10 @@ class TrainingFeedbackView(DevelopmentAPIView):
 
     def post(self, request, pk):
         with override(self.language):
-            values = _validated(FeedbackSerializer, request.data)
-        item = self.operation(lambda: delivery.submit_training_feedback(request.user, pk, **values))
+            question_count = delivery.feedback_question_count(request.user, pk)
+            serializer = FeedbackSerializer(data=request.data, context={"question_count": question_count})
+            serializer.is_valid(raise_exception=True)
+        item = self.operation(lambda: delivery.submit_training_feedback(request.user, pk, **serializer.validated_data))
         return Response({"id": item.pk, "submitted": True})
 
 

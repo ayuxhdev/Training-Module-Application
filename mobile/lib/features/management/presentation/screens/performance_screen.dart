@@ -9,6 +9,7 @@ import 'package:training_app/core/theme/app_spacing.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:training_app/features/management/data/repositories/performance_repository.dart';
 import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
+import 'package:training_app/features/management/presentation/screens/management_records_screen.dart';
 import 'package:training_app/features/management/presentation/widgets/employee_form_fields.dart';
 
 const performanceRoute = '/workspace/performance';
@@ -508,6 +509,9 @@ class PerformanceDetailScreen extends ConsumerWidget {
           dueDate == null || dueDate.isEmpty
               ? context.tr('No due date')
               : dueDate,
+        ),
+        ManagementAssignmentLink(
+          assignmentId: item['management_assignment_id'] as int?,
         ),
       ],
       TextButton(

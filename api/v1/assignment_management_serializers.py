@@ -23,8 +23,8 @@ class TrainingVersionSearchSerializer(serializers.Serializer):
 
 
 class ManualAssignmentInputSerializer(serializers.Serializer):
-    employee_id = serializers.IntegerField(min_value=1)
-    training_version_id = serializers.IntegerField(min_value=1)
+    employee_id = serializers.IntegerField(min_value=1, max_value=2**63 - 1)
+    training_version_id = serializers.IntegerField(min_value=1, max_value=2**63 - 1)
     due_date = serializers.DateField(required=False, allow_null=True, input_formats=("iso-8601",))
 
     def to_internal_value(self, data):

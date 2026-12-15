@@ -190,6 +190,7 @@ class PerformanceAPITests(CurriculumTestCase):
         self.assertEqual(approved.status_code, 200, approved.data)
         self.assertEqual(repeated.status_code, 200, repeated.data)
         self.assertEqual(approved.data["assignment"], repeated.data["assignment"])
+        self.assertEqual(approved.data["management_assignment_id"], approved.data["assignment"]["id"])
         self.assertEqual(approved.data["assignment"]["version_id"], self.version.pk)
         self.assertEqual(TrainingAssignment.objects.filter(employee=self.subject).count(), 1)
         self.assertEqual(Notification.objects.filter(assignment_id=approved.data["assignment"]["id"]).count(), 1)
@@ -201,6 +202,7 @@ class PerformanceAPITests(CurriculumTestCase):
         self.client.force_authenticate(company_viewer)
         history = self.client.get(detail)
         self.assertEqual(history.status_code, 200, history.data)
+        self.assertIsNone(history.data["management_assignment_id"])
         self.assertEqual(history.data["assignment"], {
             "due_at": approved.data["assignment"]["due_at"],
             "version_number": self.version.version_number,

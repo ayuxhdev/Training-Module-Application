@@ -8,6 +8,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
+from accounts.lifecycle_authorization import require_lifecycle_permission
 from api.capabilities import can_use_mobile
 from audit.services import record_event
 from notifications.models import Notification
@@ -25,12 +26,21 @@ from training.prerequisites import lock_prerequisite_catalog, require_role_prere
 REQUIREMENT_FIELDS = ("job_role_id", "training_version_id", "due_in_days", "is_active")
 
 
+class StaleRequirementError(ValidationError):
+    """The requirement changed after the mobile editor or preview was opened."""
+
+
+def check_revision(requirement, expected_updated_at):
+    if expected_updated_at is not None and requirement.updated_at != expected_updated_at:
+        raise StaleRequirementError("This role requirement changed. Refresh and review it before continuing.")
+
+
 def requirement_snapshot(requirement):
     return {field: getattr(requirement, field) for field in REQUIREMENT_FIELDS}
 
 
 @transaction.atomic
-def save_requirement(actor, values, requirement_id=None):
+def save_requirement(actor, values, requirement_id=None, *, expected_updated_at=None):
     creating = requirement_id is None
     original = None if creating else get_object_or_404(RoleTrainingRequirement, pk=requirement_id)
     version_id = values["training_version_id"] if creating else original.training_version_id
@@ -48,6 +58,11 @@ def save_requirement(actor, values, requirement_id=None):
     instance = RoleTrainingRequirement(created_by=actor) if creating else get_object_or_404(
         RoleTrainingRequirement.objects.select_for_update(), pk=requirement_id,
     )
+    if not creating:
+        actor = require_lifecycle_permission(actor, "training.change_roletrainingrequirement", using=instance._state.db)
+        if not can_use_mobile(actor):
+            raise PermissionDenied
+        check_revision(instance, expected_updated_at)
     before = {} if creating else requirement_snapshot(instance)
     form_class = RoleTrainingRequirementCreateForm if creating else RoleTrainingRequirementUpdateForm
     data = {
@@ -68,7 +83,7 @@ def save_requirement(actor, values, requirement_id=None):
 
 
 @transaction.atomic
-def execute_role_batch(actor, requirement_id):
+def execute_role_batch(actor, requirement_id, *, expected_updated_at=None):
     reference = get_object_or_404(RoleTrainingRequirement, pk=requirement_id)
     # Employee locks precede Version/actor locks, like manual assignment and
     # hierarchy editing. Do not join FK tables into this locking query.
@@ -83,6 +98,7 @@ def execute_role_batch(actor, requirement_id):
     actor = get_user_model().objects.select_for_update().filter(pk=actor.pk).first()
     if not can_assign_company_training(actor):
         raise PermissionDenied
+    check_revision(requirement, expected_updated_at)
     # Reuse the website's eligibility validator after locking current state.
     form = RoleTrainingAssignmentForm(data={"role_requirement": requirement.pk})
     if not form.is_valid():
