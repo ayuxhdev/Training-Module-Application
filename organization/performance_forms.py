@@ -34,6 +34,7 @@ class EvaluationCreateForm(forms.Form):
 
 
 class EvaluationObservationsForm(forms.Form):
+    draft_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput())
     remarks = forms.CharField(required=False, max_length=4000, widget=forms.Textarea(attrs={"rows": 3}))
     action = forms.ChoiceField(choices=(("save", "Save draft"), ("finalize", "Finalize evaluation")))
 

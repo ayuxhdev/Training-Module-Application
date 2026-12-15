@@ -28,7 +28,12 @@
     {% if form %}
       <form method="post" class="form-stack org-form">
         {% csrf_token %}
+        {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
         {{ form.non_field_errors }}
+        {{ form.draft_revision.errors }}
+        {% if draft_conflict or form.draft_revision.errors %}
+          <p><a class="btn btn-secondary" href="{% url 'organization:performance-evaluation' evaluation.pk %}">{% translate "Reload evaluation" %}</a></p>
+        {% endif %}
         {% for row in rows %}
           <fieldset class="management-form-section">
             <legend>{{ row.item.competency_name_snapshot }}</legend>
@@ -49,9 +54,9 @@
           {% endif %}
         {% endfor %}
         <div class="org-fields management-fields">
-          {% for field in form %}
-            {% include "components/management_field.html" with field=field %}
-          {% endfor %}
+        {% for field in form %}
+          {% include "components/management_field.html" with field=field %}
+        {% endfor %}
         </div>
         <div class="org-form-actions"><button class="btn btn-primary" type="submit">{% translate "Apply action" %}</button></div>
       </form>

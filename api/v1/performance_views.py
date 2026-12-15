@@ -1,19 +1,21 @@
 """Mobile performance and TNI adapters over the website's scoped workflows."""
 
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import ErrorDetail, NotFound, PermissionDenied
 from rest_framework.response import Response
 
 from accounts.website_access import website_account_is_eligible
+from api.pagination import StandardResultsSetPagination
 from organization import performance_services as performance
 from organization.performance_forms import EvaluationCreateForm, ObservationForm, TrainingNeedReviewForm
-from organization.performance_models import PerformanceEvaluation, TrainingNeed
+from organization.performance_models import JobRoleCompetencyTarget, PerformanceEvaluation, TrainingNeed
 from training.permissions import assignable_employees
 
 from .development_serializers import identifier
-from .development_views import DevelopmentAPIView
+from .development_views import DevelopmentAPIView, DevelopmentConflict
 from .training_management_serializers import ExplicitInputSerializer
 
 
@@ -48,8 +50,14 @@ class ObservationInput(ExplicitInputSerializer):
 
 class EvaluationWrite(ExplicitInputSerializer):
     action = serializers.ChoiceField(choices=("save", "finalize"))
+    draft_revision = serializers.IntegerField(min_value=1)
     remarks = serializers.CharField(allow_blank=True, max_length=4000)
     observations = ObservationInput(many=True, required=False)
+
+    def validate_draft_revision(self, value):
+        if isinstance(self.initial_data.get("draft_revision"), bool):
+            raise serializers.ValidationError("A valid draft revision is required.")
+        return value
 
     def validate_observations(self, observations):
         if len({item["id"] for item in observations}) != len(observations):
@@ -85,7 +93,27 @@ def need_summary(need):
             "competency": criterion_summary(need.evaluation_item), "status": need.status}
 
 
+class PerformancePagination(StandardResultsSetPagination):
+    def paginate_queryset(self, queryset, request, view=None):
+        try:
+            return super().paginate_queryset(queryset, request, view=view)
+        except NotFound as exc:
+            detail = exc.detail if isinstance(exc.detail, ErrorDetail) else _("Invalid page.")
+            raise NotFound(detail=ErrorDetail(str(detail), code="invalid_page")) from exc
+
+
 class PerformanceAPI(DevelopmentAPIView):
+    pagination_class = PerformancePagination
+
+    def operation(self, callback):
+        def run():
+            try:
+                return callback()
+            except performance.DraftConflictError as exc:
+                raise DevelopmentConflict(" ".join(exc.messages)) from exc
+
+        return super().operation(run)
+
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)
         if not website_account_is_eligible(request.user) or not request.user.has_perm(performance.VIEW_EVALUATIONS):
@@ -119,7 +147,8 @@ class PerformanceAPI(DevelopmentAPIView):
 
     def evaluation_detail(self, evaluation):
         actor = self.request.user
-        return {**evaluation_summary(evaluation), "remarks": evaluation.remarks, "finalized_at": evaluation.finalized_at,
+        return {**evaluation_summary(evaluation), "draft_revision": evaluation.draft_revision,
+                "remarks": evaluation.remarks, "finalized_at": evaluation.finalized_at,
                 "evaluator": evaluation.evaluator.get_username(),
                 "reviewer": evaluation.reviewer.get_username() if evaluation.reviewer_id else None,
                 "can_edit": (evaluation.status == PerformanceEvaluation.Status.DRAFT and evaluation.employee.is_active
@@ -188,10 +217,23 @@ class PerformanceSubjects(PerformanceAPI):
     def get(self, request):
         self.require_evaluator()
         query = self.query(Search)
-        rows = performance.evaluation_employees(request.user).order_by("display_name", "pk")
+        rows = performance.evaluation_employees(request.user).select_related("job_role").annotate(
+            has_competency_targets=Exists(
+                JobRoleCompetencyTarget.objects.filter(
+                    job_role_id=OuterRef("job_role_id"),
+                    is_active=True,
+                    competency__is_active=True,
+                    expected_level__scale__is_active=True,
+                ),
+            ),
+        ).order_by("display_name", "pk")
         if search := query.get("search"):
             rows = rows.filter(Q(display_name__icontains=search) | Q(employee_code__icontains=search))
-        return self.page(rows, employee_summary)
+        return self.page(rows, lambda person: {
+            **employee_summary(person),
+            "job_role": person.job_role.name,
+            "has_competency_targets": bool(person.has_competency_targets),
+        })
 
 
 class PerformanceReviewers(PerformanceAPI):
@@ -224,7 +266,8 @@ class PerformanceEvaluationDetail(PerformanceAPI):
                 form = ObservationForm({f"competency-{item.pk}-{key}": value for key, value in row.items() if key != "id"}, item=item)
                 observations[item.pk] = self.form(form)
         self.operation(lambda: performance.save_observations(
-            request.user, pk, observations=observations, remarks=fields["remarks"], finalize=fields["action"] == "finalize",
+            request.user, pk, observations=observations, remarks=fields["remarks"],
+            expected_revision=fields["draft_revision"], finalize=fields["action"] == "finalize",
         ))
         return Response(self.evaluation_detail(get_object_or_404(self.evaluations(), pk=pk)))
 
@@ -241,7 +284,9 @@ class PerformanceNeeds(PerformanceAPI):
             rows = rows.filter(Q(evaluation_item__evaluation__employee__display_name__icontains=search)
                                | Q(evaluation_item__evaluation__employee__employee_code__icontains=search)
                                | Q(training__catalog_title__icontains=search))
-        return self.page(rows, need_summary)
+        response = self.page(rows, need_summary)
+        response.data["empty_state"] = performance.needs_readiness_summary(request.user)
+        return response
 
 
 class PerformanceNeedDetail(PerformanceAPI):

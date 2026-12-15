@@ -66,6 +66,28 @@ def visible_training_needs(actor):
     return TrainingNeed.objects.filter(evaluation_item__evaluation__in=visible_evaluations(actor))
 
 
+def needs_readiness_summary(actor):
+    no_finalized = not PerformanceEvaluation.objects.filter(
+        pk__in=visible_evaluations(actor).filter(
+            status=PerformanceEvaluation.Status.FINALIZED,
+        ).values("pk"),
+    ).exists()
+    no_mappings = not TrainingCompetencyMapping.objects.filter(is_active=True).exists()
+    no_published_training = not TrainingVersion.objects.filter(
+        status=TrainingVersion.Status.PUBLISHED,
+        training__is_active=True,
+    ).exists()
+    return {
+        "no_finalized_evaluations": no_finalized,
+        "no_active_mappings": no_mappings,
+        "no_published_training": no_published_training,
+    }
+
+
+class DraftConflictError(ValidationError):
+    """Raised when an evaluation draft revision no longer matches the stored record."""
+
+
 def _scope_contains(actor, employee):
     return employee.user_id != actor.pk and _scoped_employees(actor).filter(pk=employee.pk).exists()
 
@@ -206,8 +228,24 @@ def _create_training_needs(evaluation, items):
         )
 
 
+def _matches_finalized_submission(evaluation, items, *, observations, remarks):
+    if evaluation.remarks != remarks:
+        return False
+    for item in items:
+        submitted = observations.get(item.pk)
+        if submitted is None:
+            continue
+        if (
+            submitted["observed_value"] != item.observed_value
+            or submitted["evidence"] != item.evidence
+            or submitted["remarks"] != item.remarks
+        ):
+            return False
+    return True
+
+
 @transaction.atomic
-def save_observations(actor, evaluation_id, *, observations, remarks, finalize=False):
+def save_observations(actor, evaluation_id, *, observations, remarks, expected_revision, finalize=False):
     if not _may_view(actor) or not actor.has_perm(EVALUATE):
         raise PermissionDenied
     _lock_hierarchy()
@@ -217,15 +255,32 @@ def save_observations(actor, evaluation_id, *, observations, remarks, finalize=F
     current = _lock_actor(actor, EVALUATE)
     employee = evaluation.employee
     _require_subject_authority(current, employee)
-    if evaluation.status == PerformanceEvaluation.Status.FINALIZED:
-        if finalize:
-            return evaluation
-        raise ValidationError("Finalized evaluations cannot be edited.")
-    if not employee.is_active:
-        raise ValidationError("Only active employees can be evaluated.")
+    if type(expected_revision) is not int or expected_revision < 1:
+        raise ValidationError("Reload the evaluation draft before saving.")
     items = list(evaluation.items.select_for_update().order_by("pk"))
     if not set(observations).issubset({item.pk for item in items}):
         raise ValidationError("An observation did not belong to this evaluation.")
+    if evaluation.status == PerformanceEvaluation.Status.FINALIZED:
+        if finalize:
+            if (
+                expected_revision == evaluation.draft_revision - 1
+                and _matches_finalized_submission(evaluation, items, observations=observations, remarks=remarks)
+            ):
+                return evaluation
+            raise DraftConflictError(
+                "This evaluation has changed since you loaded it. Reload the current evaluation before trying again."
+            )
+        if expected_revision != evaluation.draft_revision:
+            raise DraftConflictError(
+                "This evaluation has changed since you loaded it. Reload the current evaluation before trying again."
+            )
+        raise ValidationError("Finalized evaluations cannot be edited.")
+    if expected_revision != evaluation.draft_revision:
+        raise DraftConflictError(
+            "This evaluation draft changed since you opened it. Reload the current evaluation before saving."
+        )
+    if not employee.is_active:
+        raise ValidationError("Only active employees can be evaluated.")
     for item in items:
         if item.pk in observations:
             values = observations[item.pk]
@@ -234,6 +289,7 @@ def save_observations(actor, evaluation_id, *, observations, remarks, finalize=F
             item.remarks = values["remarks"]
             item.save()
     evaluation.remarks = remarks
+    evaluation.draft_revision += 1
     if finalize:
         evaluation.status = PerformanceEvaluation.Status.FINALIZED
         evaluation.finalized_at = timezone.now()
@@ -242,7 +298,7 @@ def save_observations(actor, evaluation_id, *, observations, remarks, finalize=F
         _create_training_needs(evaluation, items)
     record_event(current, "organization.performanceevaluation.finalized" if finalize
                  else "organization.performanceevaluation.updated", evaluation,
-                 after={"status": evaluation.status})
+                 after={"status": evaluation.status, "draft_revision": evaluation.draft_revision})
     return evaluation
 
 

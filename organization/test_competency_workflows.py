@@ -70,7 +70,7 @@ class CompetencyDevelopmentTests(CurriculumTestCase):
         save_observations(
             self.coach, evaluation.pk,
             observations={item.pk: {"observed_value": 1, "evidence": "Staff-only notes", "remarks": ""}},
-            finalize=True, remarks="",
+            expected_revision=evaluation.draft_revision, finalize=True, remarks="",
         )
         row = services.competency_matrix(self.employee_user)[0]
         self.assertEqual((row["status"], row["gap"], row["observed"]["evidence"]), ("GAP", 2, ""))

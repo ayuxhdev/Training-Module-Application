@@ -11,6 +11,7 @@ from config.model_test_utils import CurriculumTestCase
 from training.models import TrainingAssignment
 
 from .models import Employee, JobRole
+from .performance_services import save_observations
 from .performance_models import (
     Competency,
     JobRoleCompetencyTarget,
@@ -56,6 +57,7 @@ class PerformanceWebsiteTests(CurriculumTestCase):
         item = evaluation.items.get()
         detail = reverse("organization:performance-evaluation", args=[evaluation.pk])
         response = self.client.post(detail, {
+            "draft_revision": evaluation.draft_revision,
             "remarks": "Confidential notes for the review",
             "action": "finalize",
             f"competency-{item.pk}-observed_value": self.observed.value,
@@ -199,3 +201,89 @@ class PerformanceWebsiteTests(CurriculumTestCase):
         })
         self.assertEqual(response.status_code, 403)
         self.assertFalse(PerformanceEvaluation.objects.filter(employee=self.subject).exists())
+
+    def test_website_rejects_stale_and_missing_draft_revision_and_preserves_newer_data(self):
+        evaluation = self.start_evaluation()
+        item = evaluation.items.get()
+        detail = reverse("organization:performance-evaluation", args=[evaluation.pk])
+
+        # Website loads hidden draft_revision=1 cleanly.
+        initial = self.client.get(detail)
+        self.assertContains(initial, 'name="draft_revision" value="1"')
+
+        # Another client (e.g. Android API / service) updates draft_revision to 2.
+        save_observations(
+            self.evaluator,
+            evaluation.pk,
+            expected_revision=1,
+            remarks="Newer saved evaluation remarks",
+            observations={
+                item.pk: {
+                    "observed_value": self.expected.value,
+                    "evidence": "Newer authoritative evidence",
+                    "remarks": "Newer competency note",
+                },
+            },
+            finalize=False,
+        )
+
+        # Website post carrying stale revision 1 fails with HTTP 409 and preserves newer DB values.
+        stale = self.client.post(detail, {
+            "draft_revision": 1,
+            "remarks": "Stale website remarks",
+            "action": "finalize",
+            f"competency-{item.pk}-observed_value": self.observed.value,
+            f"competency-{item.pk}-evidence": "Stale website evidence",
+            f"competency-{item.pk}-remarks": "",
+        })
+        self.assertEqual(stale.status_code, 409)
+        self.assertContains(stale, "Reload evaluation", status_code=409)
+        evaluation.refresh_from_db()
+        item.refresh_from_db()
+        self.assertEqual(evaluation.status, PerformanceEvaluation.Status.DRAFT)
+        self.assertEqual(evaluation.draft_revision, 2)
+        self.assertEqual(evaluation.remarks, "Newer saved evaluation remarks")
+        self.assertEqual(item.observed_value, self.expected.value)
+        self.assertEqual(item.evidence, "Newer authoritative evidence")
+
+        # Omitted draft_revision cannot bypass protection on website form.
+        missing = self.client.post(detail, {
+            "remarks": "Missing revision post",
+            "action": "save",
+            f"competency-{item.pk}-observed_value": self.observed.value,
+            f"competency-{item.pk}-evidence": "",
+            f"competency-{item.pk}-remarks": "",
+        })
+        self.assertEqual(missing.status_code, 200)
+        evaluation.refresh_from_db()
+        self.assertEqual(evaluation.draft_revision, 2)
+        self.assertEqual(evaluation.remarks, "Newer saved evaluation remarks")
+
+        # Reloading picks up draft_revision=2 and finalizes cleanly.
+        refreshed = self.client.get(detail)
+        self.assertContains(refreshed, 'name="draft_revision" value="2"')
+        ok = self.client.post(detail, {
+            "draft_revision": 2,
+            "remarks": "Verified refreshed finalize",
+            "action": "finalize",
+            f"competency-{item.pk}-observed_value": self.observed.value,
+            f"competency-{item.pk}-evidence": "Refreshed evidence",
+            f"competency-{item.pk}-remarks": "",
+        })
+        self.assertRedirects(ok, detail)
+        evaluation.refresh_from_db()
+        self.assertEqual(evaluation.status, PerformanceEvaluation.Status.FINALIZED)
+        self.assertEqual(evaluation.draft_revision, 3)
+
+        # Late stale post against now-finalized record also fails with HTTP 409.
+        late = self.client.post(detail, {
+            "draft_revision": 1,
+            "remarks": "Very stale save",
+            "action": "save",
+            f"competency-{item.pk}-observed_value": self.expected.value,
+            f"competency-{item.pk}-evidence": "Overwrite attempt",
+            f"competency-{item.pk}-remarks": "",
+        })
+        self.assertEqual(late.status_code, 409)
+        evaluation.refresh_from_db()
+        self.assertEqual(evaluation.remarks, "Verified refreshed finalize")

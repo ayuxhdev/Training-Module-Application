@@ -1247,4 +1247,28 @@ const hindiStrings = <String, String>{
   'No frozen revisions available (drafts cannot be attached)':
       'कोई लॉक संशोधन उपलब्ध नहीं है (मसौदे नहीं जोड़े जा सकते)',
   'Some frozen revisions use Final-only question types and are hidden for module quizzes.': 'कुछ लॉक संशोधनों में केवल-अंतिम-परीक्षा वाले प्रश्न प्रकार हैं और वे मॉड्यूल क्विज़ के लिए छिपे हैं।',
+  'Reason': 'कारण',
+  'Reload evaluation': 'मूल्यांकन फिर से लोड करें',
+  'Reload current evaluation?': 'वर्तमान मूल्यांकन फिर से लोड करें?',
+  'Your unsaved changes will be discarded.':
+      'आपके सहेजे न गए बदलाव हटा दिए जाएँगे।',
+  'Reload': 'फिर से लोड करें',
+  'Reload current status': 'वर्तमान स्थिति फिर से लोड करें',
+  'Sign in again before retrying your changes.':
+      'अपने बदलाव फिर से आज़माने से पहले फिर से साइन इन करें।',
+  'Your sign-in was renewed. Check the current status before trying your action again.': 'आपका साइन-इन नवीनीकृत हो गया है। अपनी कार्रवाई फिर से करने से पहले वर्तमान स्थिति जांचें।',
+  'Your session changed after sending this request. Your changes may already have been saved. Check the current status before trying again.': 'यह अनुरोध भेजने के बाद आपका सत्र बदल गया। आपके बदलाव पहले ही सहेजे जा चुके हो सकते हैं। फिर से प्रयास करने से पहले वर्तमान स्थिति जांचें।',
+  'This evaluation draft changed since you opened it. Reload the current evaluation before saving.': 'आपके खोलने के बाद से यह मूल्यांकन मसौदा बदल गया है। सहेजने से पहले वर्तमान मूल्यांकन फिर से लोड करें।',
+  'This evaluation has changed since you loaded it. Reload the current evaluation before trying again.': 'आपके लोड करने के बाद से यह मूल्यांकन बदल गया है। फिर से प्रयास करने से पहले वर्तमान मूल्यांकन फिर से लोड करें।',
+  'This recommendation is awaiting review. Only an authorized reviewer separate from the evaluator can record a decision.': 'यह अनुशंसा समीक्षा की प्रतीक्षा में है। केवल मूल्यांकनकर्ता से भिन्न अधिकृत समीक्षक ही निर्णय दर्ज कर सकता है।',
+  'Approval and assignment require assignment permission on this active training and employee. You can still reject this recommendation with remarks.': 'स्वीकृति और असाइनमेंट के लिए इस सक्रिय प्रशिक्षण और कर्मचारी पर असाइनमेंट अनुमति आवश्यक है। आप फिर भी टिप्पणियों के साथ इस अनुशंसा को अस्वीकार कर सकते हैं।',
+  'No finalized employee evaluations are visible in this scope. Finalize an evaluation to generate applicable recommendations.': 'इस दायरे में कोई अंतिम रूप दिया गया कर्मचारी मूल्यांकन उपलब्ध नहीं है। उपयुक्त अनुशंसाएँ बनाने के लिए किसी मूल्यांकन को अंतिम रूप दें।',
+  'No active competency-to-training mappings are configured. Add mappings after configuring competencies and relevant training.': 'कोई सक्रिय दक्षता-से-प्रशिक्षण मैपिंग सेट नहीं है। दक्षताएँ और संबंधित प्रशिक्षण सेट करने के बाद मैपिंग जोड़ें।',
+  'No active published training is available for a generated recommendation to use.':
+      'बनाई गई अनुशंसा के लिए कोई सक्रिय प्रकाशित प्रशिक्षण उपलब्ध नहीं है।',
+  'No competency gaps or applicable training mappings produced recommendations in this scope.': 'इस दायरे में किसी दक्षता अंतर या उपयुक्त प्रशिक्षण मैपिंग से अनुशंसा नहीं बनी।',
+  'No recommendations match this view.':
+      'इस दृश्य से कोई अनुशंसा मेल नहीं खाती।',
+  '{employee} has no active competency targets for the {job_role} job role.': '{employee} के पास {job_role} कार्य भूमिका के लिए कोई सक्रिय दक्षता लक्ष्य नहीं हैं।',
+  'No competency targets were recorded for this evaluation. This draft cannot be finalized until active job-role targets are available.': 'इस मूल्यांकन के लिए कोई दक्षता लक्ष्य दर्ज नहीं थे। जब तक सक्रिय कार्य-भूमिका लक्ष्य उपलब्ध न हों, इसे अंतिम रूप नहीं दिया जा सकता।',
 };

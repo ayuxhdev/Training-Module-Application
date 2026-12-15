@@ -25,57 +25,135 @@ String _status(BuildContext context, String status) => switch (status) {
   _ => context.statusLabel(status),
 };
 
+bool _isInvalidPageError(Object error, int page) {
+  if (page <= 1 || error is! ApiError || error.statusCode != 404) {
+    return false;
+  }
+  return error.code == 'invalid_page' ||
+      error.message.toLowerCase().contains('invalid page');
+}
+
 Widget _load(
   WidgetRef ref,
   PerformanceQuery query,
-  Widget Function(PerformanceJson) display,
-) {
+  Widget Function(PerformanceJson) display, {
+  int page = 1,
+  VoidCallback? onInvalidPage,
+}) {
   final provider = performanceProvider(query);
   return ref
       .watch(provider)
       .when(
         data: display,
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _Failure(error),
-              TextButton(
-                onPressed: () => ref.invalidate(provider),
-                child: const LocalizedText('Retry'),
-              ),
-            ],
-          ),
-        ),
+        error: (error, _) {
+          if (onInvalidPage != null && _isInvalidPageError(error, page)) {
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => onInvalidPage(),
+            );
+            return const Center(child: CircularProgressIndicator());
+          }
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _Failure(
+                  error,
+                  onSignIn: () =>
+                      ref.read(authControllerProvider.notifier).logout(),
+                ),
+                TextButton(
+                  onPressed: () => ref.invalidate(provider),
+                  child: const LocalizedText('Retry'),
+                ),
+              ],
+            ),
+          );
+        },
       );
 }
 
 class _Failure extends StatelessWidget {
-  const _Failure(this.error);
+  const _Failure(this.error, {this.onReload, this.onSignIn});
   final Object error;
+  final VoidCallback? onReload;
+  final VoidCallback? onSignIn;
 
   @override
   Widget build(BuildContext context) {
     final api = error is ApiError ? error as ApiError : null;
+    final retryRequired =
+        api?.statusCode == 401 && api?.code == 'authentication_retry_required';
+    final sessionEnded = api?.statusCode == 401 && !retryRequired;
     final label = switch (api?.statusCode) {
       400 => 'Check the entered performance details.',
+      401 => api!.message,
       403 => 'You do not have permission for this performance action.',
       404 => 'This performance record is no longer available.',
-      409 => 'This record changed. Refresh it and try again.',
-      _ => 'Could not load or save this performance record.',
+      409 =>
+        api!.message.isNotEmpty && api.message != 'An API error occurred.'
+            ? api.message
+            : 'This record changed. Refresh it and try again.',
+      _ =>
+        api != null && (api.code == 'network_failure' || api.code == 'timeout')
+            ? api.message
+            : 'Could not load or save this performance record.',
     };
     final fields = employeeFormMessages(api?.details).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        LocalizedText(label),
-        if (api?.statusCode == 400) ...[
-          for (final message in fields) LocalizedText(message),
-          if (fields.isEmpty && api!.message != 'Invalid input.')
-            LocalizedText(api.message),
-        ],
-      ],
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: colors.errorContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LocalizedText(
+              label,
+              style: TextStyle(color: colors.onErrorContainer),
+            ),
+            if (sessionEnded)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: LocalizedText(
+                  'Sign in again before retrying your changes.',
+                  style: TextStyle(color: colors.onErrorContainer),
+                ),
+              ),
+            if (api?.statusCode == 400) ...[
+              for (final message in fields)
+                LocalizedText(
+                  message,
+                  style: TextStyle(color: colors.onErrorContainer),
+                ),
+              if (fields.isEmpty &&
+                  api!.message != 'Invalid input.' &&
+                  api.message != 'An API error occurred.')
+                LocalizedText(
+                  api.message,
+                  style: TextStyle(color: colors.onErrorContainer),
+                ),
+            ],
+            if ((api?.statusCode == 409 || retryRequired) && onReload != null)
+              TextButton(
+                onPressed: onReload,
+                child: LocalizedText(
+                  retryRequired ? 'Reload current status' : 'Reload evaluation',
+                ),
+              ),
+            if (sessionEnded && onSignIn != null)
+              TextButton(
+                onPressed: onSignIn,
+                child: const LocalizedText('Sign in'),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -213,58 +291,94 @@ class _ListState extends ConsumerState<PerformanceListScreen> {
               status: _statusFilter.isEmpty ? null : _statusFilter,
               evaluationId: widget.evaluationId,
             ),
-            (data) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (!needs && data['can_create'] == true)
-                  FilledButton.icon(
-                    icon: const Icon(Icons.add),
-                    label: const LocalizedText('Create evaluation'),
-                    onPressed: () async {
-                      final result = await Navigator.of(context)
-                          .push<PerformanceJson>(
-                            MaterialPageRoute(
-                              builder: (_) => const _CreateEvaluation(),
-                            ),
-                          );
-                      if (context.mounted && result != null) {
-                        context.push('$performanceRoute/${result['id']}');
-                      }
-                    },
-                  ),
-                if (_rows(data['results']).isEmpty)
-                  LocalizedText(
-                    needs
-                        ? 'No training needs found.'
-                        : 'No performance reviews found.',
-                  ),
-                for (final row in _rows(data['results']))
-                  Card(
-                    child: ListTile(
-                      title: Text(
-                        needs
-                            ? (row['training'] as PerformanceJson)['title']
-                                  as String
-                            : _name(row['employee'] as PerformanceJson),
-                      ),
-                      subtitle: Text(
-                        needs
-                            ? '${_name(row['employee'] as PerformanceJson)} · ${_status(context, row['status'] as String)}'
-                            : '${row['period_start']} – ${row['period_end']} · ${_status(context, row['status'] as String)}',
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push(
-                        '${needs ? trainingNeedsRoute : performanceRoute}/${row['id']}',
+            page: _page,
+            onInvalidPage: () {
+              if (mounted && _page > 1) setState(() => _page -= 1);
+            },
+            (data) {
+              final rows = _rows(data['results']);
+              final emptyState = data['empty_state'] is Map
+                  ? (data['empty_state'] as Map).cast<String, Object?>()
+                  : null;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!needs && data['can_create'] == true)
+                    FilledButton.icon(
+                      icon: const Icon(Icons.add),
+                      label: const LocalizedText('Create evaluation'),
+                      onPressed: () async {
+                        final result =
+                            await Navigator.of(
+                              context,
+                              rootNavigator: true,
+                            ).push<PerformanceJson>(
+                              MaterialPageRoute(
+                                builder: (_) => const _CreateEvaluation(),
+                              ),
+                            );
+                        if (context.mounted && result != null) {
+                          context.push('$performanceRoute/${result['id']}');
+                        }
+                      },
+                    ),
+                  if (rows.isEmpty) ..._emptyListNotices(needs, emptyState),
+                  for (final row in rows)
+                    Card(
+                      child: ListTile(
+                        title: Text(
+                          needs
+                              ? (row['training'] as PerformanceJson)['title']
+                                    as String
+                              : _name(row['employee'] as PerformanceJson),
+                        ),
+                        subtitle: Text(
+                          needs
+                              ? '${_name(row['employee'] as PerformanceJson)} · ${_status(context, row['status'] as String)}'
+                              : '${row['period_start']} – ${row['period_end']} · ${_status(context, row['status'] as String)}',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push(
+                          '${needs ? trainingNeedsRoute : performanceRoute}/${row['id']}',
+                        ),
                       ),
                     ),
-                  ),
-                _pager(data, _page, (page) => setState(() => _page = page)),
-              ],
-            ),
+                  _pager(data, _page, (page) => setState(() => _page = page)),
+                ],
+              );
+            },
           ),
         ],
       ),
     );
+  }
+
+  List<Widget> _emptyListNotices(bool needs, Map<String, Object?>? emptyState) {
+    if (!needs) return const [LocalizedText('No performance reviews found.')];
+    if (_query.isEmpty && _statusFilter.isEmpty && emptyState != null) {
+      final noFinalized = emptyState['no_finalized_evaluations'] == true;
+      final noMappings = emptyState['no_active_mappings'] == true;
+      final noTraining = emptyState['no_published_training'] == true;
+      return [
+        if (noFinalized)
+          const LocalizedText(
+            'No finalized employee evaluations are visible in this scope. Finalize an evaluation to generate applicable recommendations.',
+          ),
+        if (noMappings)
+          const LocalizedText(
+            'No active competency-to-training mappings are configured. Add mappings after configuring competencies and relevant training.',
+          ),
+        if (noTraining)
+          const LocalizedText(
+            'No active published training is available for a generated recommendation to use.',
+          ),
+        if (!noFinalized && !noMappings && !noTraining)
+          const LocalizedText(
+            'No competency gaps or applicable training mappings produced recommendations in this scope.',
+          ),
+      ];
+    }
+    return const [LocalizedText('No training needs found.')];
   }
 }
 
@@ -318,11 +432,12 @@ class PerformanceDetailScreen extends ConsumerWidget {
     _line('Evaluation remarks', item['remarks']),
     if (item['can_edit'] == true)
       FilledButton(
-        onPressed: () => Navigator.of(context).push<PerformanceJson>(
-          MaterialPageRoute(
-            builder: (_) => _EditEvaluation(path: path, evaluation: item),
-          ),
-        ),
+        onPressed: () =>
+            Navigator.of(context, rootNavigator: true).push<PerformanceJson>(
+              MaterialPageRoute(
+                builder: (_) => _EditEvaluation(path: path, evaluation: item),
+              ),
+            ),
         child: const LocalizedText('Edit evaluation'),
       ),
     if ((item['training_need_count'] as int? ?? 0) > 0)
@@ -361,6 +476,11 @@ class PerformanceDetailScreen extends ConsumerWidget {
     final canApprove = item['can_approve'] == true;
     final canReject = item['can_reject'] == true;
     final criterion = item['competency'] as PerformanceJson;
+    final storedReason = (item['reason'] as String?)?.trim();
+    final reasonText = (storedReason == null || storedReason.isEmpty)
+        ? context.tr('Recommended from a finalized competency gap.')
+        : storedReason;
+    final dueDate = (assignment?['due_at'] as String?)?.split('T').first;
     return [
       _line(
         'Recommended training',
@@ -368,7 +488,7 @@ class PerformanceDetailScreen extends ConsumerWidget {
       ),
       _line('Competency', criterion['name']),
       _ratings(context, criterion),
-      const LocalizedText('Recommended from a finalized competency gap.'),
+      _line('Reason', reasonText),
       _line('Evidence', item['evidence']),
       _line('Reviewed by', item['reviewed_by']),
       _line('Reviewed on', (item['reviewed_at'] as String?)?.split('T').first),
@@ -383,24 +503,34 @@ class PerformanceDetailScreen extends ConsumerWidget {
           'Training version',
           '${assignment['version_title']} (${assignment['version_number']})',
         ),
-        _line('Due date', (assignment['due_at'] as String?)?.split('T').first),
+        _line(
+          'Deadline',
+          dueDate == null || dueDate.isEmpty
+              ? context.tr('No due date')
+              : dueDate,
+        ),
       ],
       TextButton(
         onPressed: () =>
             context.push('$performanceRoute/${item['evaluation_id']}'),
         child: const LocalizedText('View source evaluation'),
       ),
+      if (item['status'] == 'PENDING' && !canApprove && !canReject)
+        const LocalizedText(
+          'This recommendation is awaiting review. Only an authorized reviewer separate from the evaluator can record a decision.',
+        ),
       if (canApprove || canReject)
         FilledButton(
-          onPressed: () => Navigator.of(context).push<PerformanceJson>(
-            MaterialPageRoute(
-              builder: (_) => _ReviewNeed(
-                path: path,
-                canApprove: canApprove,
-                canReject: canReject,
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).push<PerformanceJson>(
+                MaterialPageRoute(
+                  builder: (_) => _ReviewNeed(
+                    path: path,
+                    canApprove: canApprove,
+                    canReject: canReject,
+                  ),
+                ),
               ),
-            ),
-          ),
           child: const LocalizedText('Review training need'),
         ),
     ];
@@ -526,6 +656,10 @@ class _LookupState extends ConsumerState<_Lookup> {
           _load(
             ref,
             performanceQuery(widget.path, page: _page, search: _search),
+            page: _page,
+            onInvalidPage: () {
+              if (mounted && _page > 1) setState(() => _page -= 1);
+            },
             (data) => Column(
               children: [
                 if (_rows(data['results']).isEmpty)
@@ -556,15 +690,19 @@ class _LookupState extends ConsumerState<_Lookup> {
 abstract class _EditState<T extends ConsumerStatefulWidget>
     extends ConsumerState<T> {
   late final _account = managementAccount(ref.read(authControllerProvider));
+  final _scroll = ScrollController();
   CancelToken? _request;
   Object? _error;
   bool _dirty = false;
   bool _confirming = false;
   bool get busy => _request != null;
 
+  VoidCallback? get onReload => null;
+
   @override
   void dispose() {
     _request?.cancel();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -573,6 +711,61 @@ abstract class _EditState<T extends ConsumerStatefulWidget>
     _error = null;
     update();
   });
+
+  Future<void> reloadRecord(
+    String path,
+    ValueChanged<PerformanceJson> apply,
+  ) async {
+    if (busy ||
+        _account == null ||
+        _confirming ||
+        managementAccount(ref.read(authControllerProvider)) != _account) {
+      return;
+    }
+    if (_dirty) {
+      _confirming = true;
+      final confirmed = await _confirm(
+        context,
+        'Reload current evaluation?',
+        'Your unsaved changes will be discarded.',
+        'Reload',
+      );
+      _confirming = false;
+      if (!mounted ||
+          !confirmed ||
+          managementAccount(ref.read(authControllerProvider)) != _account) {
+        return;
+      }
+    }
+    final token = CancelToken();
+    setState(() {
+      _request = token;
+      _error = null;
+    });
+    try {
+      final fresh = await ref
+          .read(performanceRepositoryProvider)
+          .request(
+            path,
+            cancelToken: token,
+            language: ref.read(languageControllerProvider).language,
+          );
+      if (!mounted ||
+          managementAccount(ref.read(authControllerProvider)) != _account) {
+        return;
+      }
+      ref.invalidate(performanceProvider);
+      apply(fresh);
+    } catch (error) {
+      if (mounted &&
+          managementAccount(ref.read(authControllerProvider)) == _account) {
+        setState(() => _error = error);
+        if (_scroll.hasClients) _scroll.jumpTo(0);
+      }
+    } finally {
+      if (mounted) setState(() => _request = null);
+    }
+  }
 
   Future<void> save(
     String path,
@@ -622,6 +815,7 @@ abstract class _EditState<T extends ConsumerStatefulWidget>
       if (mounted &&
           managementAccount(ref.read(authControllerProvider)) == _account) {
         setState(() => _error = error);
+        if (_scroll.hasClients) _scroll.jumpTo(0);
       }
     } finally {
       if (mounted) setState(() => _request = null);
@@ -659,12 +853,19 @@ abstract class _EditState<T extends ConsumerStatefulWidget>
       child: Scaffold(
         appBar: AppBar(title: LocalizedText(title)),
         body: ListView(
+          controller: _scroll,
           padding: AppSpacing.pagePadding,
           children: [
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (_error case final error?) _Failure(error),
+                if (_error case final error?)
+                  _Failure(
+                    error,
+                    onReload: onReload,
+                    onSignIn: () =>
+                        ref.read(authControllerProvider.notifier).logout(),
+                  ),
                 if (busy) const LinearProgressIndicator(),
                 ...fields,
               ],
@@ -730,6 +931,17 @@ class _CreateState extends _EditState<_CreateEvaluation> {
         subtitle: _employee == null ? null : Text(_name(_employee!)),
         onTap: busy ? null : () => _select(reviewer: false),
       ),
+      if (_employee?['has_competency_targets'] == false)
+        Text(
+          context.tr(
+            '{employee} has no active competency targets for the {job_role} job role.',
+            {
+              'employee': _name(_employee!),
+              'job_role': (_employee?['job_role'] as String?) ?? '',
+            },
+          ),
+          style: TextStyle(color: Theme.of(context).colorScheme.error),
+        ),
       ListTile(
         contentPadding: EdgeInsets.zero,
         title: const LocalizedText('Select reviewer'),
@@ -789,9 +1001,29 @@ class _EditEvaluation extends ConsumerStatefulWidget {
 }
 
 class _EvaluationEditState extends _EditState<_EditEvaluation> {
-  late final _items = _rows(widget.evaluation['criteria']);
-  late String _remarks = widget.evaluation['remarks'] as String;
+  late PerformanceJson _evaluation = widget.evaluation;
+  int _formVersion = 0;
+  List<PerformanceJson> get _items => _rows(_evaluation['criteria']);
+  late String _remarks = (_evaluation['remarks'] as String?) ?? '';
   final _changes = <int, PerformanceJson>{};
+
+  @override
+  VoidCallback? get onReload =>
+      () => reloadRecord(widget.path, (fresh) {
+        if (fresh['status'] != 'DRAFT' || fresh['can_edit'] == false) {
+          _dirty = false;
+          Navigator.of(context).pop(fresh);
+          return;
+        }
+        setState(() {
+          _evaluation = fresh;
+          _remarks = (fresh['remarks'] as String?) ?? '';
+          _changes.clear();
+          _dirty = false;
+          _error = null;
+          _formVersion += 1;
+        });
+      });
 
   void _set(PerformanceJson item, String field, Object? value) {
     final id = item['id'] as int;
@@ -807,17 +1039,32 @@ class _EvaluationEditState extends _EditState<_EditEvaluation> {
     row[field] = value;
   }
 
-  void _send(bool finalize) => save(
-    widget.path,
-    {
-      'action': finalize ? 'finalize' : 'save',
-      'remarks': _remarks,
-      'observations': _changes.values.toList(),
-    },
-    title: finalize ? 'Finalize this evaluation?' : null,
-    explanation: 'Finalization locks the evaluation and generates training needs from mapped gaps.',
-    accept: 'Finalize evaluation',
-  );
+  void _send(bool finalize) {
+    final observations = finalize
+        ? [
+            for (final item in _items)
+              _changes[item['id']] ??
+                  {
+                    'id': item['id'],
+                    'observed_value': item['observed_value'],
+                    'evidence': item['evidence'],
+                    'remarks': item['remarks'],
+                  },
+          ]
+        : _changes.values.toList();
+    save(
+      widget.path,
+      {
+        'action': finalize ? 'finalize' : 'save',
+        'draft_revision': _evaluation['draft_revision'],
+        'remarks': _remarks,
+        'observations': observations,
+      },
+      title: finalize ? 'Finalize this evaluation?' : null,
+      explanation: 'Finalization locks the evaluation and generates training needs from mapped gaps.',
+      accept: 'Finalize evaluation',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -827,69 +1074,83 @@ class _EvaluationEditState extends _EditState<_EditEvaluation> {
           (item) => (_changes[item['id']] ?? item)['observed_value'] != null,
         );
     return editor('Edit evaluation', [
-      text('Evaluation remarks', _remarks, (value) => _remarks = value),
-      for (final item in _items)
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  item['name'] as String,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                if ((item['description'] as String).isNotEmpty)
-                  Text(item['description'] as String),
-                _line(
-                  'Expected level',
-                  '${item['expected_label']} (${item['expected_value']})',
-                ),
-                DropdownButtonFormField<int>(
-                  initialValue:
-                      ((_changes[item['id']] ?? item)['observed_value']
-                          as int?) ??
-                      -1,
-                  decoration: InputDecoration(
-                    labelText: context.tr('Observed level'),
-                  ),
-                  isExpanded: true,
-                  items: [
-                    const DropdownMenuItem(
-                      value: -1,
-                      child: LocalizedText('Not yet rated'),
-                    ),
-                    for (final option in _rows(item['rating_options']))
-                      DropdownMenuItem(
-                        value: option['value'] as int,
-                        child: Text('${option['label']} (${option['value']})'),
+      KeyedSubtree(
+        key: ValueKey('eval-$_formVersion'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            text('Evaluation remarks', _remarks, (value) => _remarks = value),
+            if (_items.isEmpty)
+              const LocalizedText(
+                'No competency targets were recorded for this evaluation. This draft cannot be finalized until active job-role targets are available.',
+              ),
+            for (final item in _items)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        item['name'] as String,
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
-                  ],
-                  onChanged: busy
-                      ? null
-                      : (value) => changed(
-                          () => _set(
-                            item,
-                            'observed_value',
-                            value == -1 ? null : value,
-                          ),
+                      if ((item['description'] as String).isNotEmpty)
+                        Text(item['description'] as String),
+                      _line(
+                        'Expected level',
+                        '${item['expected_label']} (${item['expected_value']})',
+                      ),
+                      DropdownButtonFormField<int>(
+                        initialValue:
+                            ((_changes[item['id']] ?? item)['observed_value']
+                                as int?) ??
+                            -1,
+                        decoration: InputDecoration(
+                          labelText: context.tr('Observed level'),
                         ),
+                        isExpanded: true,
+                        items: [
+                          const DropdownMenuItem(
+                            value: -1,
+                            child: LocalizedText('Not yet rated'),
+                          ),
+                          for (final option in _rows(item['rating_options']))
+                            DropdownMenuItem(
+                              value: option['value'] as int,
+                              child: Text(
+                                '${option['label']} (${option['value']})',
+                              ),
+                            ),
+                        ],
+                        onChanged: busy
+                            ? null
+                            : (value) => changed(
+                                () => _set(
+                                  item,
+                                  'observed_value',
+                                  value == -1 ? null : value,
+                                ),
+                              ),
+                      ),
+                      text(
+                        'Evidence',
+                        item['evidence'] as String,
+                        (value) => _set(item, 'evidence', value),
+                      ),
+                      text(
+                        'Remarks',
+                        item['remarks'] as String,
+                        (value) => _set(item, 'remarks', value),
+                      ),
+                    ],
+                  ),
                 ),
-                text(
-                  'Evidence',
-                  item['evidence'] as String,
-                  (value) => _set(item, 'evidence', value),
-                ),
-                text(
-                  'Remarks',
-                  item['remarks'] as String,
-                  (value) => _set(item, 'remarks', value),
-                ),
-              ],
-            ),
-          ),
+              ),
+          ],
         ),
-      if (!complete)
+      ),
+      if (!complete && _items.isNotEmpty)
         const LocalizedText('Rate every competency before finalizing.'),
       Wrap(
         spacing: 8,
@@ -925,6 +1186,13 @@ class _ReviewState extends _EditState<_ReviewNeed> {
   DateTime? _due;
   String _remarks = '';
 
+  @override
+  VoidCallback? get onReload =>
+      () => reloadRecord(widget.path, (fresh) {
+        _dirty = false;
+        Navigator.of(context).pop(fresh);
+      });
+
   void _decide(bool approve) => save(
     widget.path,
     {
@@ -943,6 +1211,13 @@ class _ReviewState extends _EditState<_ReviewNeed> {
 
   @override
   Widget build(BuildContext context) => editor('Review training need', [
+    if (widget.canReject && !widget.canApprove)
+      const Padding(
+        padding: EdgeInsets.only(bottom: 8),
+        child: LocalizedText(
+          'Approval and assignment require assignment permission on this active training and employee. You can still reject this recommendation with remarks.',
+        ),
+      ),
     text('Review remarks', null, (value) => _remarks = value),
     if (widget.canApprove)
       _DateChoice(

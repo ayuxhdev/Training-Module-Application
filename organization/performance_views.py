@@ -176,24 +176,38 @@ def evaluation_detail(request, pk):
     evaluation = get_object_or_404(
         services.visible_evaluations(request.user).select_related("employee", "evaluator", "reviewer"), pk=pk,
     )
-    can_edit = (
-        evaluation.status == PerformanceEvaluation.Status.DRAFT
-        and evaluation.evaluator_id == request.user.pk
+    may_author = (
+        evaluation.evaluator_id == request.user.pk
         and request.user.has_perm(services.EVALUATE)
     )
+    can_edit = evaluation.status == PerformanceEvaluation.Status.DRAFT and may_author
     data = request.POST if request.method == "POST" else None
-    if data is not None and not can_edit:
+    if data is not None and not may_author:
         raise PermissionDenied
 
+    form_active = can_edit or (data is not None and may_author)
     rows = []
     for item in evaluation.items.order_by("pk"):
         observed_label = item.observed_label or "Not yet rated"
         rows.append({
             "item": item,
             "observed_label": observed_label,
-            "form": ObservationForm(data, item=item) if can_edit else None,
+            "form": ObservationForm(data, item=item) if form_active else None,
         })
-    form = EvaluationObservationsForm(data, initial={"remarks": evaluation.remarks, "action": "save"}) if can_edit else None
+    form = (
+        EvaluationObservationsForm(
+            data,
+            initial={
+                "remarks": evaluation.remarks,
+                "action": "save",
+                "draft_revision": evaluation.draft_revision,
+            },
+        )
+        if form_active
+        else None
+    )
+    status_code = 200
+    draft_conflict = False
     if data is not None:
         evaluation_valid = form.is_valid()
         observation_checks = [row["form"].is_valid() for row in rows]
@@ -201,25 +215,38 @@ def evaluation_detail(request, pk):
         if evaluation_valid and observations_valid:
             try:
                 services.save_observations(
-                    request.user, evaluation.pk,
+                    request.user,
+                    evaluation.pk,
                     observations={row["item"].pk: row["form"].cleaned_data for row in rows},
-                    remarks=form.cleaned_data["remarks"], finalize=form.cleaned_data["action"] == "finalize",
+                    remarks=form.cleaned_data["remarks"],
+                    expected_revision=form.cleaned_data["draft_revision"],
+                    finalize=form.cleaned_data["action"] == "finalize",
                 )
+            except services.DraftConflictError as error:
+                add_validation_error(form, error)
+                status_code = 409
+                draft_conflict = True
             except ValidationError as error:
                 add_validation_error(form, error)
             else:
                 return redirect("organization:performance-evaluation", pk=evaluation.pk)
 
-    return render(request, "organization/performance/evaluation_detail.html", {
-        "evaluation": evaluation,
-        "form": form,
-        "rows": rows,
-        "needs": services.visible_training_needs(request.user).filter(
-            evaluation_item__evaluation=evaluation,
-        ).select_related("training", "evaluation_item").order_by("pk"),
-        "can_edit": can_edit,
-        "readiness": _configuration_readiness(),
-    })
+    return render(
+        request,
+        "organization/performance/evaluation_detail.html",
+        {
+            "evaluation": evaluation,
+            "form": form,
+            "rows": rows,
+            "needs": services.visible_training_needs(request.user).filter(
+                evaluation_item__evaluation=evaluation,
+            ).select_related("training", "evaluation_item").order_by("pk"),
+            "can_edit": can_edit,
+            "draft_conflict": draft_conflict,
+            "readiness": _configuration_readiness(),
+        },
+        status=status_code,
+    )
 
 
 @never_cache
@@ -235,24 +262,13 @@ def training_need_list(request):
         queryset = queryset.filter(status=status)
     else:
         status = ""
-    no_finalized = not PerformanceEvaluation.objects.filter(
-        pk__in=services.visible_evaluations(request.user).filter(
-            status=PerformanceEvaluation.Status.FINALIZED
-        ).values("pk"),
-    ).exists()
-    no_mappings = not TrainingCompetencyMapping.objects.filter(is_active=True).exists()
-    no_published_training = not TrainingVersion.objects.filter(
-        status=TrainingVersion.Status.PUBLISHED,
-        training__is_active=True,
-    ).exists()
+    readiness_flags = services.needs_readiness_summary(request.user)
     return render(request, "organization/performance/need_list.html", {
         "page_obj": _page(request, queryset),
         "statuses": TrainingNeed.Status.choices,
         "selected_status": status,
         "page_query": f"status={status}" if status else "",
-        "no_finalized_evaluations": no_finalized,
-        "no_active_mappings": no_mappings,
-        "no_published_training": no_published_training,
+        **readiness_flags,
         "readiness": _configuration_readiness(),
     })
 

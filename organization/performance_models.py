@@ -119,6 +119,7 @@ class PerformanceEvaluation(TimestampedModel):
     job_role_name_snapshot = models.CharField(max_length=120, editable=False)
     remarks = models.TextField(blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    draft_revision = models.PositiveIntegerField(default=1)
     finalized_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -146,6 +147,7 @@ class PerformanceEvaluation(TimestampedModel):
         self.require_unchanged(old, [
             "employee_id", "evaluator_id", "reviewer_id", "period_start", "period_end", "job_role_name_snapshot",
         ])
+        require(isinstance(self.draft_revision, int) and self.draft_revision >= 1, "Invalid draft revision.")
         if old and old.status == self.Status.FINALIZED:
             self.require_frozen(old)
         elif self.status == self.Status.FINALIZED:
