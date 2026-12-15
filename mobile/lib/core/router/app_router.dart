@@ -10,6 +10,7 @@ import 'package:training_app/core/presentation/screens/workspace_screen.dart';
 import 'package:training_app/features/management/presentation/screens/exam_review_screen.dart';
 import 'package:training_app/features/management/presentation/screens/physical_sessions_screen.dart';
 import 'package:training_app/features/management/presentation/screens/training_builder_screen.dart';
+import 'package:training_app/features/management/presentation/screens/performance_screen.dart';
 import 'package:training_app/features/management/presentation/screens/management_dashboard_screen.dart';
 import 'package:training_app/features/management/presentation/screens/organization_screens.dart';
 import 'package:training_app/features/management/presentation/screens/organization_reference_form_screen.dart';
@@ -62,6 +63,10 @@ import 'package:training_app/features/certificates/presentation/screens/certific
 import 'package:training_app/features/notifications/presentation/screens/notification_center_screen.dart';
 
 bool _canAccessWorkspacePath(String path, AuthenticatedIdentity identity) {
+  if (RegExp(r'^/workspace/(?:performance|training-needs)(?:/[1-9][0-9]*)?$')
+      .hasMatch(path)) {
+    return identity.capabilities.contains('performance_reviews');
+  }
   if (path == '/workspace/physical-sessions/new' ||
       RegExp(r'^/workspace/physical-sessions/[1-9][0-9]*/edit$')
           .hasMatch(path)) {
@@ -386,6 +391,33 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/workspace',
             builder: (context, state) => const WorkspaceScreen(),
+          ),
+          GoRoute(
+            path: performanceRoute,
+            builder: (_, _) => const PerformanceListScreen(),
+          ),
+          GoRoute(
+            path: '$performanceRoute/:id',
+            builder: (_, state) => PerformanceDetailScreen(
+              id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+            ),
+          ),
+          GoRoute(
+            path: trainingNeedsRoute,
+            builder: (_, state) => PerformanceListScreen(
+              key: ValueKey(state.uri.queryParameters['evaluation_id']),
+              needs: true,
+              evaluationId: int.tryParse(
+                state.uri.queryParameters['evaluation_id'] ?? '',
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '$trainingNeedsRoute/:id',
+            builder: (_, state) => PerformanceDetailScreen(
+              id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+              need: true,
+            ),
           ),
           GoRoute(
             path: '/workspace/physical-sessions',

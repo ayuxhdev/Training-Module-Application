@@ -146,6 +146,18 @@ class WorkspaceScreen extends ConsumerWidget {
       WorkspaceGroup(
         title: 'Performance and development',
         links: [
+          if (capabilities.contains('performance_reviews')) ...[
+            workspaceLink(
+              'Performance reviews',
+              Icons.fact_check_outlined,
+              '/workspace/performance',
+            ),
+            workspaceLink(
+              'Training needs',
+              Icons.track_changes_outlined,
+              '/workspace/training-needs',
+            ),
+          ],
           if (identity.canAccessDevelopmentSection('plans'))
             workspaceLink(
               'Development plans',

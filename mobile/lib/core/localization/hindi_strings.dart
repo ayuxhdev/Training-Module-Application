@@ -1,5 +1,86 @@
 // Locale catalog. Source copy remains the English fallback.
 const hindiStrings = <String, String>{
+  'Performance reviews': 'कार्य-प्रदर्शन समीक्षाएँ',
+  'Performance review': 'कार्य-प्रदर्शन समीक्षा',
+  'Training needs': 'प्रशिक्षण की आवश्यकताएँ',
+  'Training need': 'प्रशिक्षण की आवश्यकता',
+  'Performance access is unavailable.':
+      'कार्य-प्रदर्शन की जानकारी अब उपलब्ध नहीं है।',
+  'Check the entered performance details.':
+      'दर्ज किए गए कार्य-प्रदर्शन विवरण की जाँच करें।',
+  'You do not have permission for this performance action.':
+      'आपको कार्य-प्रदर्शन से जुड़ी यह कार्रवाई करने की अनुमति नहीं है।',
+  'This performance record is no longer available.':
+      'यह कार्य-प्रदर्शन रिकॉर्ड अब उपलब्ध नहीं है।',
+  'This record changed. Refresh it and try again.':
+      'रिकॉर्ड बदल गया है। इसे ताज़ा करके दोबारा कोशिश करें।',
+  'Could not load or save this performance record.':
+      'कार्य-प्रदर्शन रिकॉर्ड लोड या सहेजा नहीं जा सका।',
+  'Search employee or training': 'कर्मचारी या प्रशिक्षण खोजें',
+  'Search employee name or code': 'कर्मचारी का नाम या कोड खोजें',
+  'Create evaluation': 'मूल्यांकन बनाएँ',
+  'No training needs found.': 'कोई प्रशिक्षण आवश्यकता नहीं मिली।',
+  'No performance reviews found.': 'कोई कार्य-प्रदर्शन समीक्षा नहीं मिली।',
+  'Review period': 'समीक्षा अवधि',
+  'Evaluator': 'मूल्यांकनकर्ता',
+  'Reviewer': 'समीक्षक',
+  'Finalized on': 'अंतिम रूप देने की तारीख',
+  'Evaluation remarks': 'मूल्यांकन टिप्पणियाँ',
+  'Edit evaluation': 'मूल्यांकन संपादित करें',
+  'View related training needs': 'संबंधित प्रशिक्षण आवश्यकताएँ देखें',
+  'Evidence': 'साक्ष्य',
+  'Recommended training': 'अनुशंसित प्रशिक्षण',
+  'Recommended from a finalized competency gap.':
+      'अंतिम मूल्यांकन में पहचाने गए कौशल अंतर के आधार पर अनुशंसित।',
+  'Reviewed by': 'समीक्षा करने वाले',
+  'Reviewed on': 'समीक्षा की तारीख',
+  'Review remarks': 'समीक्षा टिप्पणियाँ',
+  'Assignment reference': 'असाइनमेंट संदर्भ',
+  'View source evaluation': 'मूल मूल्यांकन देखें',
+  'Review training need': 'प्रशिक्षण आवश्यकता की समीक्षा करें',
+  'Expected level: {level}': 'अपेक्षित स्तर: {level}',
+  'Skill gap: {gap}': 'कौशल अंतर: {gap}',
+  'Expected level': 'अपेक्षित स्तर',
+  'Observed level': 'देखा गया स्तर',
+  'Not yet rated': 'अभी मूल्यांकन नहीं हुआ',
+  'Select reviewer': 'समीक्षक चुनें',
+  'Select employee': 'कर्मचारी चुनें',
+  'Clear reviewer': 'समीक्षक हटाएँ',
+  'Review period start': 'समीक्षा अवधि की शुरुआत',
+  'Review period end': 'समीक्षा अवधि की समाप्ति',
+  'The end date must be on or after the start date.':
+      'समाप्ति तिथि आरंभ तिथि की या उसके बाद होनी चाहिए।',
+  'Finalize this evaluation?': 'क्या इस मूल्यांकन को अंतिम रूप देना है?',
+  'Finalization locks the evaluation and generates training needs from mapped gaps.': 'अंतिम रूप देने पर मूल्यांकन लॉक हो जाएगा और निर्धारित कौशल अंतरों से प्रशिक्षण आवश्यकताएँ बनेंगी।',
+  'Finalize evaluation': 'मूल्यांकन को अंतिम रूप दें',
+  'Rate every competency before finalizing.':
+      'अंतिम रूप देने से पहले हर दक्षता का स्तर दर्ज करें।',
+  'Approve and assign this training?':
+      'क्या इस प्रशिक्षण को स्वीकृत करके असाइन करना है?',
+  'Reject this training need?': 'क्या यह प्रशिक्षण आवश्यकता अस्वीकार करनी है?',
+  'Approval assigns the recommended training through the existing assignment rules.': 'स्वीकृति पर मौजूदा असाइनमेंट नियमों के अनुसार अनुशंसित प्रशिक्षण असाइन होगा।',
+  'The rejection and its reason will be saved in the review history.':
+      'अस्वीकृति और उसका कारण समीक्षा इतिहास में सहेजे जाएँगे।',
+  'Approve and assign': 'स्वीकृत करके असाइन करें',
+  'Enter a reason to reject this training need.':
+      'प्रशिक्षण आवश्यकता अस्वीकार करने का कारण दर्ज करें।',
+  "Choose an observed level from this evaluation's rating scale.":
+      'इस मूल्यांकन के पैमाने से देखा गया स्तर चुनें।',
+  "Configure active competency targets for the employee's job role first.":
+      'पहले कर्मचारी की कार्य भूमिका के लिए सक्रिय दक्षता लक्ष्य तय करें।',
+  'An observation did not belong to this evaluation.':
+      'एक अवलोकन इस मूल्यांकन से संबंधित नहीं है।',
+  'Enter a reason for rejecting this training need.':
+      'प्रशिक्षण आवश्यकता अस्वीकार करने का कारण दर्ज करें।',
+  'Publish an eligible version of the recommended training first.':
+      'पहले अनुशंसित प्रशिक्षण का पात्र संस्करण प्रकाशित करें।',
+  'This training need already has a recorded decision.':
+      'इस प्रशिक्षण आवश्यकता पर निर्णय पहले से दर्ज है।',
+  'Finalized evaluations cannot be edited.':
+      'अंतिम रूप दिए गए मूल्यांकन संपादित नहीं किए जा सकते।',
+  'Record an observation for every competency before finalizing.':
+      'अंतिम रूप देने से पहले हर दक्षता का अवलोकन दर्ज करें।',
+  'Submit each competency at most once.': 'हर दक्षता अधिकतम एक बार भेजें।',
   'Search options': 'विकल्प खोजें',
   'No matching options.': 'कोई मेल खाता विकल्प नहीं मिला।',
   'Clear date': 'तारीख हटाएँ',

@@ -3,6 +3,10 @@ from django.urls import include, path, re_path
 from .views import APINotFoundView, APIStatusView
 from .auth_views import EmployeeLoginView, EmployeeRefreshView, EmployeeLogoutView, EmployeeMeView
 from .password_views import PasswordChangeView
+from .performance_views import (
+    PerformanceEvaluationDetail, PerformanceEvaluations, PerformanceNeedDetail,
+    PerformanceNeeds, PerformanceReviewers, PerformanceSubjects,
+)
 from .employee_login_views import EmployeeLoginChoicesView, EmployeeLoginCreateView, EmployeeLoginLinkView
 from .dashboard_views import EmployeeDashboardView
 from .physical_session_views import (
@@ -91,6 +95,12 @@ urlpatterns = [
     path("language-preference/", LanguagePreferenceView.as_view(), name="language-preference"),
     path("dashboard/", EmployeeDashboardView.as_view(), name="dashboard"),
     path("management/dashboard/", ManagementDashboardView.as_view(), name="management-dashboard"),
+    path("management/performance/evaluations/", PerformanceEvaluations.as_view(), name="management-performance-evaluations"),
+    path("management/performance/evaluations/<int:pk>/", PerformanceEvaluationDetail.as_view(), name="management-performance-evaluation"),
+    path("management/performance/subjects/", PerformanceSubjects.as_view(), name="management-performance-subjects"),
+    path("management/performance/subjects/<int:employee_pk>/reviewers/", PerformanceReviewers.as_view(), name="management-performance-reviewers"),
+    path("management/performance/needs/", PerformanceNeeds.as_view(), name="management-performance-needs"),
+    path("management/performance/needs/<int:pk>/", PerformanceNeedDetail.as_view(), name="management-performance-need"),
     path("management/org-chart/", OrganizationChartView.as_view(), name="management-org-chart"),
     path("management/physical-sessions/", PhysicalSessionListView.as_view(), name="management-physical-sessions"),
     path("management/physical-sessions/versions/", PhysicalSessionVersionsView.as_view(), name="management-physical-sessions-versions"),
