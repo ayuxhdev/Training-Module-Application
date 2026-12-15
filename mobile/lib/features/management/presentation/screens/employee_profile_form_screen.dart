@@ -30,10 +30,13 @@ class _EmployeeProfileFormScreenState
   static const _clearManager = -2;
 
   final _formKey = GlobalKey<FormState>();
+  final _scrollController = ScrollController();
   late final TextEditingController _displayNameController;
   late final TextEditingController _designationController;
   ProfileFields _privateProfile = const {};
   late final String? _account;
+  DirectoryEmployee? _hydratedEmployee;
+  bool _initialized = false;
   late int _departmentId;
   late int _jobRoleId;
   late DateTime? _dateJoined;
@@ -45,10 +48,17 @@ class _EmployeeProfileFormScreenState
   String? _serverValidationError;
   Map<String, String> _fieldErrors = const {};
 
-  DirectoryEmployee get _original => widget.initialEmployee!;
+  DirectoryEmployee? get _resolvedEmployee =>
+      _hydratedEmployee ??
+      (widget.initialEmployee?.id == widget.employeeId
+          ? widget.initialEmployee
+          : null);
+
+  DirectoryEmployee get _original => _resolvedEmployee!;
 
   bool get _isDirty {
-    final original = widget.initialEmployee;
+    if (!_initialized) return false;
+    final original = _resolvedEmployee;
     if (original == null || original.id != widget.employeeId) return false;
     return _displayNameController.text.trim() != original.displayName ||
         _designationController.text.trim() != (original.designation ?? '') ||
@@ -66,21 +76,45 @@ class _EmployeeProfileFormScreenState
   @override
   void initState() {
     super.initState();
+    final auth = ref.read(authControllerProvider);
+    _account = managementAccount(auth);
+    _displayNameController = TextEditingController();
+    _designationController = TextEditingController();
+    _departmentId = 0;
+    _jobRoleId = 0;
+    _dateJoined = null;
+    _managerChoice = _clearManager;
+
     final employee = widget.initialEmployee;
-    _displayNameController = TextEditingController(
-      text: employee?.displayName ?? '',
-    );
-    _designationController = TextEditingController(text: employee?.designation);
-    _departmentId = employee?.department.id ?? 0;
-    _jobRoleId = employee?.jobRole.id ?? 0;
-    _dateJoined = _parseDate(employee?.dateJoined);
-    _managerChoice = employee?.reportingManagerId ?? _clearManager;
-    _account = managementAccount(ref.read(authControllerProvider));
+    final identity = auth is AuthAuthenticated ? auth.identity : null;
+    final incompletePrivate =
+        employee != null &&
+        employee.profile == null &&
+        identity != null &&
+        canEditEmployeePrivateProfile(identity) &&
+        identity.capabilities.contains('organization.view_employee');
+    if (employee != null &&
+        employee.id == widget.employeeId &&
+        !incompletePrivate) {
+      _initFromEmployee(employee);
+    }
+  }
+
+  void _initFromEmployee(DirectoryEmployee employee) {
+    _hydratedEmployee = employee;
+    _displayNameController.text = employee.displayName;
+    _designationController.text = employee.designation ?? '';
+    _departmentId = employee.department.id;
+    _jobRoleId = employee.jobRole.id;
+    _dateJoined = _parseDate(employee.dateJoined);
+    _managerChoice = employee.reportingManagerId ?? _clearManager;
+    _initialized = true;
   }
 
   @override
   void dispose() {
     _activeRequest?.cancel('Employee form disposed');
+    _scrollController.dispose();
     _displayNameController.dispose();
     _designationController.dispose();
     super.dispose();
@@ -248,6 +282,17 @@ class _EmployeeProfileFormScreenState
           managementAccount(ref.read(authControllerProvider)) != _account) {
         return;
       }
+      final affectsChart =
+          updateReportingManager ||
+          _displayNameController.text.trim() != _original.displayName ||
+          _designationController.text.trim() != (_original.designation ?? '') ||
+          _departmentId != _original.department.id ||
+          _jobRoleId != _original.jobRole.id;
+      ref.invalidate(directoryEmployeeProvider(widget.employeeId));
+      ref.invalidate(employeeDirectoryProvider);
+      if (affectsChart) {
+        ref.invalidate(organizationChartProvider);
+      }
       setState(() => _saveCompleted = true);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: LocalizedText(context.tr('Employee profile saved.'))),
@@ -269,6 +314,9 @@ class _EmployeeProfileFormScreenState
             : _nonFieldErrorFrom(apiError);
         _fieldErrors = _fieldErrorsFrom(apiError);
       });
+      if (_scrollController.hasClients) {
+        _scrollController.jumpTo(0);
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -300,45 +348,106 @@ class _EmployeeProfileFormScreenState
         auth is AuthAuthenticated &&
         managementAccount(auth) == _account &&
         canEditEmployee(auth.identity);
-    final validRecord =
-        widget.initialEmployee?.id == widget.employeeId &&
-        widget.initialEmployee != null;
-    final choices = ref.watch(employeeEditChoicesProvider(widget.employeeId));
+    final canViewEmployee =
+        auth is AuthAuthenticated &&
+        auth.identity.capabilities.contains('organization.view_employee');
+    final mismatchedInitial =
+        widget.initialEmployee != null &&
+        widget.initialEmployee!.id != widget.employeeId;
+    final needsHydration =
+        permitted && !mismatchedInitial && !_initialized && canViewEmployee;
+
+    if (needsHydration) {
+      ref.listen<AsyncValue<DirectoryEmployee>>(
+        directoryEmployeeProvider(widget.employeeId),
+        (_, next) {
+          final error = next.error;
+          if (error is ApiError && error.statusCode == 401) {
+            ref.read(authControllerProvider.notifier).logout();
+          }
+        },
+      );
+    }
+    final hydratedAsync = needsHydration
+        ? ref.watch(directoryEmployeeProvider(widget.employeeId))
+        : null;
+    if (hydratedAsync?.asData?.value case final loaded?
+        when !_initialized && loaded.id == widget.employeeId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_initialized) {
+          setState(() => _initFromEmployee(loaded));
+        }
+      });
+    }
+
+    final resolved = _resolvedEmployee;
+    final choices = (permitted && _initialized && resolved != null)
+        ? ref.watch(employeeEditChoicesProvider(widget.employeeId))
+        : null;
+
+    Widget body;
+    if (!permitted) {
+      body = const _EmployeeFormNotice(
+        message: 'This account cannot edit employee profiles.',
+        isError: true,
+      );
+    } else if (mismatchedInitial || (!_initialized && !needsHydration)) {
+      body = const _EmployeeFormNotice(
+        message: 'Employee details are unavailable. Return to the directory and open the record again.',
+        isError: true,
+      );
+    } else if (!_initialized && hydratedAsync != null) {
+      body = hydratedAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) {
+          final unavailable =
+              error is ApiError &&
+              (error.statusCode == 403 || error.statusCode == 404);
+          return _EmployeeFormNotice(
+            message: unavailable
+                ? 'Employee details are unavailable. Return to the directory and open the record again.'
+                : error is ApiError
+                ? error.message
+                : 'Employee details could not be loaded.',
+            isError: true,
+            onRetry: unavailable
+                ? null
+                : () => ref.invalidate(
+                    directoryEmployeeProvider(widget.employeeId),
+                  ),
+          );
+        },
+        data: (loaded) => loaded.id != widget.employeeId
+            ? const _EmployeeFormNotice(
+                message: 'Employee details are unavailable. Return to the directory and open the record again.',
+                isError: true,
+              )
+            : const Center(child: CircularProgressIndicator()),
+      );
+    } else if (choices == null) {
+      body = const Center(child: CircularProgressIndicator());
+    } else {
+      body = choices.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => _EmployeeFormNotice(
+          message: error is ApiError
+              ? error.message
+              : 'Employee edit choices could not be loaded.',
+          isError: true,
+          onRetry: () =>
+              ref.invalidate(employeeEditChoicesProvider(widget.employeeId)),
+        ),
+        data: (options) =>
+            _buildForm(options, canEditEmployeePrivateProfile(auth.identity)),
+      );
+    }
 
     return PopScope<Object?>(
       canPop: _saveCompleted || (!_isDirty && !_isSaving),
       onPopInvokedWithResult: _onPopInvoked,
       child: Scaffold(
         appBar: AppBar(title: const LocalizedText('Edit employee')),
-        body: SafeArea(
-          child: !validRecord
-              ? const _EmployeeFormNotice(
-                  message: 'Employee details are unavailable. Return to the directory and open the record again.',
-                  isError: true,
-                )
-              : !permitted
-              ? const _EmployeeFormNotice(
-                  message: 'This account cannot edit employee profiles.',
-                  isError: true,
-                )
-              : choices.when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (error, _) => _EmployeeFormNotice(
-                    message: error is ApiError
-                        ? error.message
-                        : 'Employee edit choices could not be loaded.',
-                    isError: true,
-                    onRetry: () => ref.invalidate(
-                      employeeEditChoicesProvider(widget.employeeId),
-                    ),
-                  ),
-                  data: (options) => _buildForm(
-                    options,
-                    canEditEmployeePrivateProfile(auth.identity),
-                  ),
-                ),
-        ),
+        body: SafeArea(child: body),
       ),
     );
   }
@@ -362,6 +471,7 @@ class _EmployeeProfileFormScreenState
     return Form(
       key: _formKey,
       child: ListView(
+        controller: _scrollController,
         padding: const EdgeInsets.all(20),
         children: [
           Column(

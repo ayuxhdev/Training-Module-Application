@@ -202,6 +202,7 @@ class _EmployeeCreationFormScreenState
       }
       ref.invalidate(employeeDirectoryProvider);
       ref.invalidate(managementDashboardProvider);
+      ref.invalidate(organizationChartProvider);
       setState(() => _saveCompleted = true);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

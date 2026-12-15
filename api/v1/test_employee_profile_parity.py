@@ -1,18 +1,29 @@
-from datetime import timedelta
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, timedelta
+from threading import Barrier
+from unittest import skipUnless
 from unittest.mock import patch
+from uuid import uuid4
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import close_old_connections, connection, models
 from django.test import SimpleTestCase
 from django.urls import resolve, reverse
 from django.utils import timezone
+from rest_framework import serializers
 from rest_framework.test import APIClient
 
 from audit.models import AuditLog
 from audit.services import AuditWriteError
+from certifications.models import Certificate
 from config.model_test_utils import CurriculumTestCase
-from organization.models import Employee, EmployeeQualification
+from organization.models import (
+    Department, Employee, EmployeeExperience, EmployeeQualification, JobRole,
+)
 
+from .development_views import DevelopmentConflict
 from .employee_login_views import CreateEmployeeLoginInput, EmployeeLoginAPI, LinkEmployeeLoginInput
 from .employee_private_profiles import PrivateProfileInput
 
@@ -37,6 +48,30 @@ class EmployeeParityContracts(SimpleTestCase):
         for route in ("options", "create", "link"):
             url = reverse(f"api:v1:management-employee-login-{route}", kwargs={"pk": 7})
             self.assertTrue(issubclass(resolve(url).func.cls, EmployeeLoginAPI))
+
+    def test_link_operation_maps_linkage_conflicts_to_409_and_keeps_400_validation(self):
+        api = EmployeeLoginAPI()
+        for lang in ("en", "hi"):
+            api.language = lang
+            for message in (
+                "This Employee already has an account link. Existing links cannot be replaced.",
+                "This account is already linked to an Employee. Existing links cannot be replaced.",
+                "This account is already linked to an Employee. Reload the account.",
+            ):
+                with self.subTest(language=lang, conflict=message):
+                    with self.assertRaises(DevelopmentConflict):
+                        api.link_operation(
+                            lambda msg=message: (_ for _ in ()).throw(DjangoValidationError({"employee": msg})),
+                        )
+            for message in (
+                {"employee": "An inactive Employee cannot be linked to an active account here."},
+                {"username": "A user with that username already exists."},
+            ):
+                with self.subTest(language=lang, validation=message):
+                    with self.assertRaises(serializers.ValidationError):
+                        api.link_operation(
+                            lambda payload=message: (_ for _ in ()).throw(DjangoValidationError(payload)),
+                        )
 
 
 class EmployeeParityAPITests(CurriculumTestCase):
@@ -153,3 +188,333 @@ class EmployeeParityAPITests(CurriculumTestCase):
         person.refresh_from_db()
         self.assertEqual(person.user_id, inactive.pk)
         self.assertTrue(AuditLog.objects.filter(action="accounts.user.employee_linked", entity_id=str(inactive.pk)).exists())
+
+    def test_create_rejects_private_profile_without_change_private_permission(self):
+        actor = get_user_model().objects.create_user(username="add-only-private-view")
+        self.grant(actor, "add_employee", "view_employee", "view_employee_private_profile")
+        url = reverse("api:v1:management-employees")
+        response = self.client.post(
+            url,
+            {**self.new_employee_data("DENIED-CREATE"), "private_profile": {"personal_email": "blocked@example.test"}},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Employee.objects.filter(employee_code="DENIED-CREATE").exists())
+
+    def test_login_endpoints_reject_unauthorized_and_ineligible_superusers(self):
+        target = Employee.objects.create(
+            employee_code="LOGIN-TARGET", display_name="Target",
+            department=self.department, job_role=self.role, date_joined=self.now.date(),
+        )
+        unlinked = get_user_model().objects.create_user(username="unlinked-candidate", is_active=False)
+        self.grant(
+            self.user, "view_employee", "change_employee",
+            "view_employee_private_profile", "change_employee_private_profile",
+        )
+        endpoints = (
+            ("get", reverse("api:v1:management-employee-login-options", kwargs={"pk": target.pk}), {}),
+            ("post", reverse("api:v1:management-employee-login-create", kwargs={"pk": target.pk}), {"username": "x", "confirm": True}),
+            ("post", reverse("api:v1:management-employee-login-link", kwargs={"pk": target.pk}), {"account_id": unlinked.pk, "confirm": True}),
+        )
+        for method, url, payload in endpoints:
+            with self.subTest(actor="non-superuser", url=url):
+                res = getattr(self.client, method)(url, payload, format="json")
+                self.assertEqual(res.status_code, 403)
+
+        ineligible_su = get_user_model().objects.create_superuser(username="ineligible-su")
+        Employee.objects.create(
+            employee_code="INACTIVE-SU", display_name="Inactive SU", user=ineligible_su,
+            department=self.department, job_role=self.role, date_joined=self.now.date(),
+            is_active=False, deactivation_reason="Separated",
+        )
+        self.client.force_authenticate(get_user_model().objects.get(pk=ineligible_su.pk))
+        for method, url, payload in endpoints:
+            with self.subTest(actor="ineligible-superuser", url=url):
+                res = getattr(self.client, method)(url, payload, format="json")
+                self.assertEqual(res.status_code, 403)
+
+    def test_cross_hierarchy_private_access_denied_for_scoped_manager(self):
+        manager_group, _ = Group.objects.get_or_create(name="Manager")
+        mgr_user = get_user_model().objects.create_user(username="scoped-mgr-user")
+        mgr_user.groups.add(manager_group)
+        mgr_emp = Employee.objects.create(
+            employee_code="MGR-ONE", display_name="Scoped Manager", user=mgr_user,
+            department=self.department, job_role=self.role, date_joined=self.now.date(),
+        )
+        outsider = Employee.objects.create(
+            employee_code="OUT-001", display_name="Out of Team",
+            department=self.department, job_role=self.role, date_joined=self.now.date(),
+            personal_email="secret@example.test",
+        )
+        direct_report = Employee.objects.create(
+            employee_code="IN-001", display_name="Direct Report", reporting_manager=mgr_emp,
+            department=self.department, job_role=self.role, date_joined=self.now.date(),
+            personal_email="team@example.test",
+        )
+        self.grant(mgr_user, "view_employee", "view_employee_private_profile", "change_employee_private_profile")
+        outsider_url = reverse("api:v1:management-employee-detail", kwargs={"pk": outsider.pk})
+        report_url = reverse("api:v1:management-employee-detail", kwargs={"pk": direct_report.pk})
+        self.assertEqual(self.client.get(outsider_url).status_code, 404)
+        self.assertEqual(
+            self.client.patch(outsider_url, {"private_profile": {"personal_phone": "999"}}, format="json").status_code,
+            403,
+        )
+        report_res = self.client.get(report_url)
+        self.assertEqual(report_res.status_code, 200)
+        self.assertEqual(report_res.data["profile"]["private_profile"]["personal_email"], "team@example.test")
+
+    def test_experience_ownership_and_private_patch_audit_rollback(self):
+        foreign = Employee.objects.create(
+            employee_code="FOREIGN-EXP", display_name="Foreign",
+            department=self.department, job_role=self.role, date_joined=self.now.date(),
+        )
+        foreign_exp = EmployeeExperience.objects.create(
+            employee=foreign, employer="Other Co", job_title="Tech", started_on="2021-01-01",
+        )
+        res = self.client.patch(
+            self.url,
+            {"private_profile": {"experiences": [{"id": foreign_exp.pk, "delete": True}]}},
+            format="json",
+        )
+        self.assertEqual(res.status_code, 400)
+        self.assertTrue(EmployeeExperience.objects.filter(pk=foreign_exp.pk).exists())
+
+        before_audit = AuditLog.objects.count()
+        with patch("api.v1.employee_private_profiles.record_event", side_effect=AuditWriteError("injected")):
+            with self.assertRaises(AuditWriteError):
+                self.client.patch(
+                    self.url,
+                    {
+                        "display_name": "Rolled Back Name",
+                        "private_profile": {
+                            "personal_email": "rolledback@example.test",
+                            "qualifications": [{"kind": "EDUCATION", "title": "Should Roll Back"}],
+                        },
+                    },
+                    format="json",
+                )
+        self.employee.refresh_from_db()
+        self.assertEqual(self.employee.display_name, "Employee One")
+        self.assertEqual(self.employee.personal_email, "")
+        self.assertFalse(self.employee.qualifications.filter(title="Should Roll Back").exists())
+        self.assertEqual(AuditLog.objects.count(), before_audit)
+
+    def test_privileged_linked_account_protected_on_inactive_private_edit(self):
+        admin_group, _ = Group.objects.get_or_create(name="Administrator")
+        privileged = get_user_model().objects.create_user(username="linked-admin", is_active=True)
+        privileged.groups.add(admin_group)
+        inactive_emp = Employee.objects.create(
+            employee_code="PRIV-INACTIVE", display_name="Privileged Inactive", user=privileged,
+            department=self.department, job_role=self.role, date_joined=self.now.date(),
+            is_active=False, deactivation_reason="Left",
+        )
+        self.grant(
+            self.user, "view_employee", "change_employee",
+            "view_employee_private_profile", "change_employee_private_profile",
+        )
+        url = reverse("api:v1:management-employee-detail", kwargs={"pk": inactive_emp.pk})
+        res = self.client.patch(url, {"private_profile": {"personal_phone": "5550100"}}, format="json")
+        self.assertEqual(res.status_code, 403)
+        privileged.refresh_from_db()
+        self.assertTrue(privileged.is_active)
+
+    def test_private_update_recomputes_age_and_preserves_history(self):
+        attempt = self.complete_assignment()
+        cert = Certificate.objects.create(
+            assignment=self.assignment, employee_name_snapshot=self.employee.display_name,
+            training_title_snapshot=self.training.catalog_title, training_version_snapshot=self.version.version_number,
+            certificate_number="CERT-PARITY-1", issued_at=self.now,
+        )
+        kept_qual = EmployeeQualification.objects.create(
+            employee=self.employee, kind="EDUCATION", title="Kept Cert",
+        )
+        kept_exp = EmployeeExperience.objects.create(
+            employee=self.employee, employer="Seed Plant", job_title="Operator", started_on="2020-01-01",
+        )
+        today = timezone.localdate()
+        dob = date(today.year - 30, today.month, today.day)
+        res = self.client.patch(
+            self.url,
+            {"designation": "Senior Operator", "private_profile": {"date_of_birth": dob.isoformat()}},
+            format="json",
+        )
+        self.assertEqual(res.status_code, 200, res.data)
+        detail = self.client.get(self.url).data
+        self.assertEqual(detail["profile"]["private_profile"]["age"], 30)
+        self.assertEqual([q["id"] for q in detail["profile"]["private_profile"]["qualifications"]], [kept_qual.pk])
+        self.assertEqual([e["id"] for e in detail["profile"]["private_profile"]["experiences"]], [kept_exp.pk])
+        self.assertEqual(len(detail["profile"]["assignments"]), 1)
+        self.assertEqual(len(detail["profile"]["assessments"]), 2)
+        self.assertEqual(detail["profile"]["certificates"][0]["id"], cert.pk)
+        self.assertEqual(attempt.assignment_id, self.assignment.pk)
+
+    def test_competing_link_conflicts_return_409_while_validation_stays_400(self):
+        target = Employee.objects.create(
+            employee_code="RACE-SIM", display_name="Race Target",
+            department=self.department, job_role=self.role, date_joined=self.now.date(),
+        )
+        unlinked = get_user_model().objects.create_user(username="race-sim-user", is_active=False)
+        create_url = reverse("api:v1:management-employee-login-create", kwargs={"pk": target.pk})
+        link_url = reverse("api:v1:management-employee-login-link", kwargs={"pk": target.pk})
+        with patch(
+            "api.v1.employee_login_views.create_system_user",
+            side_effect=DjangoValidationError({"employee": "This Employee already has an account link. Existing links cannot be replaced."}),
+        ):
+            self.assertEqual(
+                self.client.post(create_url, {"username": "loser-user", "confirm": True}, format="json").status_code,
+                409,
+            )
+        self.assertFalse(get_user_model().objects.filter(username="loser-user").exists())
+
+        with patch(
+            "api.v1.employee_login_views.link_system_user_employee",
+            side_effect=DjangoValidationError({"employee": "This account is already linked to an Employee. Existing links cannot be replaced."}),
+        ):
+            self.assertEqual(
+                self.client.post(link_url, {"account_id": unlinked.pk, "confirm": True}, format="json").status_code,
+                409,
+            )
+
+        with patch(
+            "api.v1.employee_login_views.link_system_user_employee",
+            side_effect=DjangoValidationError({"employee": "An inactive Employee cannot be linked to an active account here."}),
+        ):
+            self.assertEqual(
+                self.client.post(link_url, {"account_id": unlinked.pk, "confirm": True}, format="json").status_code,
+                400,
+            )
+
+
+@skipUnless(connection.vendor == "mysql", "MySQL concurrency tests require MySQL.")
+class EmployeeProfileConcurrencyTests(SimpleTestCase):
+    databases = {"default"}
+
+    def setUp(self):
+        self.assertEqual(connection.vendor, "mysql")
+        self.assertTrue(connection.settings_dict["NAME"].startswith("test_"))
+        self.assertTrue(connection.get_autocommit())
+        self.marker = "parity-conc-" + uuid4().hex[:12]
+        self.users = []
+        self.employee_ids = []
+        self.department_id = self.role_id = None
+        self.addCleanup(self.cleanup_fixtures)
+        self.superuser = self.make_user("su", is_superuser=True)
+        self.second_superuser = self.make_user("su-2", is_superuser=True)
+        self.inactive_candidate = self.make_user("inactive-link", is_active=False)
+        department = Department.objects.create(code=self.marker, name="Concurrency Dept")
+        self.department_id = department.pk
+        role = JobRole.objects.create(code=self.marker, name="Concurrency Role")
+        self.role_id = role.pk
+        self.emp_a = self.make_employee("A", department, role)
+        self.emp_b = self.make_employee("B", department, role)
+
+    def make_user(self, suffix, **kwargs):
+        user = get_user_model().objects.create_user(username=f"{self.marker}-{suffix}", **kwargs)
+        self.users.append(user.pk)
+        return user
+
+    def make_employee(self, suffix, department, role):
+        employee = Employee.objects.create(
+            employee_code=f"{self.marker}-{suffix}", display_name=f"Concurrent {suffix}",
+            department=department, job_role=role, date_joined="2026-01-01",
+        )
+        self.employee_ids.append(employee.pk)
+        return employee
+
+    def cleanup_fixtures(self):
+        created_users = list(
+            get_user_model().objects.filter(username__startswith=f"{self.marker}-created-").values_list("pk", flat=True),
+        )
+        all_users = list({*self.users, *created_users})
+        for model, filters in (
+            (AuditLog, {"actor_id__in": all_users}),
+            (EmployeeQualification, {"employee_id__in": self.employee_ids}),
+            (EmployeeExperience, {"employee_id__in": self.employee_ids}),
+            (Employee, {"pk__in": self.employee_ids}),
+            (get_user_model(), {"pk__in": all_users}),
+            (Department, {"pk": self.department_id}),
+            (JobRole, {"pk": self.role_id}),
+        ):
+            models.QuerySet(model, using="default").filter(**filters)._raw_delete("default")
+        connection.close()
+
+    def run_in_thread(self, fn):
+        close_old_connections()
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("SET SESSION innodb_lock_wait_timeout=10")
+            return fn()
+        finally:
+            connection.close()
+
+    def test_competing_login_create_for_same_employee(self):
+        url = reverse("api:v1:management-employee-login-create", kwargs={"pk": self.emp_a.pk})
+        barrier = Barrier(2)
+
+        def worker(actor, username):
+            client = APIClient()
+            client.force_authenticate(actor)
+            barrier.wait(timeout=5)
+            return client.post(url, {"username": username, "confirm": True}, format="json")
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f1 = pool.submit(self.run_in_thread, lambda: worker(self.superuser, f"{self.marker}-created-1"))
+            f2 = pool.submit(self.run_in_thread, lambda: worker(self.second_superuser, f"{self.marker}-created-2"))
+            r1, r2 = f1.result(timeout=15), f2.result(timeout=15)
+
+        statuses = sorted([r1.status_code, r2.status_code])
+        self.assertEqual(statuses, [201, 409])
+        self.assertEqual(
+            get_user_model().objects.filter(username__startswith=f"{self.marker}-created-").count(),
+            1,
+        )
+        self.assertEqual(AuditLog.objects.filter(actor_id__in=self.users, action="accounts.user.created").count(), 1)
+        self.assertEqual(AuditLog.objects.filter(actor_id__in=self.users, action="accounts.user.employee_linked").count(), 1)
+
+    def test_competing_login_link_same_account_to_different_employees(self):
+        barrier = Barrier(2)
+
+        def worker(actor, emp_pk):
+            client = APIClient()
+            client.force_authenticate(actor)
+            url = reverse("api:v1:management-employee-login-link", kwargs={"pk": emp_pk})
+            barrier.wait(timeout=5)
+            return client.post(url, {"account_id": self.inactive_candidate.pk, "confirm": True}, format="json")
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f1 = pool.submit(self.run_in_thread, lambda: worker(self.superuser, self.emp_a.pk))
+            f2 = pool.submit(self.run_in_thread, lambda: worker(self.second_superuser, self.emp_b.pk))
+            r1, r2 = f1.result(timeout=15), f2.result(timeout=15)
+
+        self.assertEqual(sorted([r1.status_code, r2.status_code]), [200, 409])
+        self.assertEqual(Employee.objects.filter(user_id=self.inactive_candidate.pk).count(), 1)
+        self.assertEqual(
+            AuditLog.objects.filter(actor_id__in=self.users, action="accounts.user.employee_linked").count(),
+            1,
+        )
+
+    def test_concurrent_qualification_and_experience_updates_serialize_cleanly(self):
+        url = reverse("api:v1:management-employee-detail", kwargs={"pk": self.emp_a.pk})
+        barrier = Barrier(2)
+
+        def patch_worker(actor, payload):
+            client = APIClient()
+            client.force_authenticate(actor)
+            barrier.wait(timeout=5)
+            return client.patch(url, {"private_profile": payload}, format="json")
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f1 = pool.submit(
+                self.run_in_thread,
+                lambda: patch_worker(self.superuser, {"qualifications": [{"kind": "EDUCATION", "title": "Thread One"}]}),
+            )
+            f2 = pool.submit(
+                self.run_in_thread,
+                lambda: patch_worker(self.second_superuser, {"experiences": [{"employer": "Plant B", "job_title": "Lead", "started_on": "2023-01-01"}]}),
+            )
+            r1, r2 = f1.result(timeout=15), f2.result(timeout=15)
+
+        self.assertEqual(r1.status_code, 200, r1.data)
+        self.assertEqual(r2.status_code, 200, r2.data)
+        self.assertEqual(EmployeeQualification.objects.filter(employee_id=self.emp_a.pk, title="Thread One").count(), 1)
+        self.assertEqual(EmployeeExperience.objects.filter(employee_id=self.emp_a.pk, employer="Plant B").count(), 1)

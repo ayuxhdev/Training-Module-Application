@@ -53,21 +53,39 @@ class _EmployeeLoginDialogState extends ConsumerState<EmployeeLoginDialog> {
     super.dispose();
   }
 
+  Future<Map<String, dynamic>> _loadOptions({
+    required int page,
+    required CancelToken cancelToken,
+  }) async {
+    try {
+      return await ref
+          .read(managementRepositoryProvider)
+          .employeeLoginRequest(
+            widget.employee.id,
+            'options',
+            page: page,
+            search: _query,
+            cancelToken: cancelToken,
+          );
+    } catch (error) {
+      if (mounted &&
+          !cancelToken.isCancelled &&
+          error is ApiError &&
+          error.statusCode == 401) {
+        await ref.read(authControllerProvider.notifier).logout();
+        return const {};
+      }
+      rethrow;
+    }
+  }
+
   void _load({int page = 1}) {
     if (!_authorized) return;
     _loading?.cancel();
     final token = CancelToken();
     _loading = token;
     _page = page;
-    _choices = ref
-        .read(managementRepositoryProvider)
-        .employeeLoginRequest(
-          widget.employee.id,
-          'options',
-          page: page,
-          search: _query,
-          cancelToken: token,
-        );
+    _choices = _loadOptions(page: page, cancelToken: token);
   }
 
   Future<void> _submit({int? accountId, String? accountName}) async {
@@ -134,7 +152,12 @@ class _EmployeeLoginDialogState extends ConsumerState<EmployeeLoginDialog> {
       }
       Navigator.of(context).pop(true);
     } catch (error) {
-      if (mounted && _authorized) setState(() => _error = error);
+      if (!mounted || token.isCancelled) return;
+      if (error is ApiError && error.statusCode == 401) {
+        await ref.read(authControllerProvider.notifier).logout();
+        return;
+      }
+      if (_authorized) setState(() => _error = error);
     } finally {
       if (mounted) setState(() => _saving = null);
     }
@@ -143,11 +166,17 @@ class _EmployeeLoginDialogState extends ConsumerState<EmployeeLoginDialog> {
   String _errorText(Object error) {
     if (error is ApiError) {
       final details = error.details;
-      if (error.statusCode == 400 && details is Map && details.isNotEmpty) {
-        return details.values
-            .expand((value) => value is List ? value : [value])
-            .map((value) => context.tr(value.toString()))
-            .join('\n');
+      if (error.statusCode == 400) {
+        if (details is Map && details.isNotEmpty) {
+          return details.values
+              .expand((value) => value is List ? value : [value])
+              .map((value) => context.tr(value.toString()))
+              .join('\n');
+        }
+        final message = error.message.trim();
+        if (message.isNotEmpty && message != 'An API error occurred.') {
+          return context.tr(message);
+        }
       }
       if (error.statusCode == 403) {
         return context.tr(
@@ -155,6 +184,10 @@ class _EmployeeLoginDialogState extends ConsumerState<EmployeeLoginDialog> {
         );
       }
       if (error.statusCode == 409) {
+        final message = error.message.trim();
+        if (message.startsWith('This account is already linked')) {
+          return context.tr(message);
+        }
         return context.tr(
           'The employee already has a login account. Refresh the profile.',
         );

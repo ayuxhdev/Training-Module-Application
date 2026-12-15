@@ -117,6 +117,17 @@ const hindiStrings = <String, String>{
       'आपको इस लॉगिन खाते को प्रबंधित करने की अनुमति नहीं है।',
   'The employee already has a login account. Refresh the profile.':
       'कर्मचारी का लॉगिन खाता पहले से है। प्रोफ़ाइल ताज़ा करें।',
+  'This employee already has a login account.':
+      'इस कर्मचारी का लॉगिन खाता पहले से मौजूद है।',
+  'This Employee already has an account link. Existing links cannot be replaced.': 'इस कर्मचारी से पहले से एक खाता जुड़ा हुआ है। मौजूदा जुड़ाव बदला नहीं जा सकता।',
+  'This account is already linked to an Employee. Existing links cannot be replaced.': 'यह खाता पहले से किसी कर्मचारी से जुड़ा हुआ है। मौजूदा जुड़ाव बदला नहीं जा सकता।',
+  'This account is already linked to an Employee. Reload the account.':
+      'यह खाता पहले से किसी कर्मचारी से जुड़ा हुआ है। खाता फिर से लोड करें।',
+  'An inactive Employee cannot be linked to an active account here.':
+      'यहाँ निष्क्रिय कर्मचारी को सक्रिय खाते से नहीं जोड़ा जा सकता।',
+  'This account is no longer available. Reload the directory.':
+      'यह खाता अब उपलब्ध नहीं है। निर्देशिका फिर से लोड करें।',
+  'Employee details could not be loaded.': 'कर्मचारी विवरण लोड नहीं हो सका।',
   'This login account is no longer available.':
       'यह लॉगिन खाता अब उपलब्ध नहीं है।',
   'Could not load or save the login account. Try again.':

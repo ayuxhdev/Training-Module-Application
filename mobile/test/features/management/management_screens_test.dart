@@ -1649,41 +1649,68 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('employee edit route without a loaded record fails safely', (
-    tester,
-  ) async {
-    await launch(
-      tester,
-      path: '/workspace/employees/1/edit',
-      identity: managementIdentity(
-        capabilities: {
-          'organization.view_employee',
-          'organization.change_employee',
-        },
-      ),
-    );
-    expect(find.byType(EmployeeProfileFormScreen), findsOneWidget);
-    expect(
-      find.text(
-        'Employee details are unavailable. Return to the directory and open the record again.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.byType(TextFormField), findsNothing);
-    expect(find.widgetWithText(FilledButton, 'Save'), findsNothing);
-    verifyNever(
-      () => repository.updateEmployeeProfile(
-        any(),
-        displayName: any(named: 'displayName'),
-        departmentId: any(named: 'departmentId'),
-        jobRoleId: any(named: 'jobRoleId'),
-        dateJoined: any(named: 'dateJoined'),
-        updateReportingManager: any(named: 'updateReportingManager'),
-        reportingManagerId: any(named: 'reportingManagerId'),
-        cancelToken: any(named: 'cancelToken'),
-      ),
-    );
-  });
+  testWidgets(
+    'employee edit route without preloaded extra hydrates authoritative record',
+    (tester) async {
+      await launch(
+        tester,
+        path: '/workspace/employees/1/edit',
+        identity: managementIdentity(
+          capabilities: {
+            'organization.view_employee',
+            'organization.change_employee',
+          },
+        ),
+      );
+      expect(find.byType(EmployeeProfileFormScreen), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, 'Employee 1'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Save'), findsOneWidget);
+      verify(
+        () => repository.employee(1, cancelToken: any(named: 'cancelToken')),
+      ).called(1);
+    },
+  );
+
+  testWidgets(
+    'employee edit route without a loaded record fails safely when unavailable or denied',
+    (tester) async {
+      when(
+        () =>
+            repository.employee(any(), cancelToken: any(named: 'cancelToken')),
+      ).thenThrow(ApiError(message: 'Not found.', statusCode: 404));
+      await launch(
+        tester,
+        path: '/workspace/employees/1/edit',
+        identity: managementIdentity(
+          capabilities: {
+            'organization.view_employee',
+            'organization.change_employee',
+          },
+        ),
+      );
+      expect(find.byType(EmployeeProfileFormScreen), findsOneWidget);
+      expect(
+        find.text(
+          'Employee details are unavailable. Return to the directory and open the record again.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(TextFormField), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'Save'), findsNothing);
+      verifyNever(
+        () => repository.updateEmployeeProfile(
+          any(),
+          displayName: any(named: 'displayName'),
+          departmentId: any(named: 'departmentId'),
+          jobRoleId: any(named: 'jobRoleId'),
+          dateJoined: any(named: 'dateJoined'),
+          updateReportingManager: any(named: 'updateReportingManager'),
+          reportingManagerId: any(named: 'reportingManagerId'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      );
+    },
+  );
 
   testWidgets('unchanged employee edit cannot be submitted', (tester) async {
     await launch(

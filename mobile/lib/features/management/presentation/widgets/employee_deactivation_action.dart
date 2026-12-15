@@ -72,6 +72,7 @@ class _EmployeeDeactivationActionState
       ref.invalidate(directoryEmployeeProvider(widget.employee.id));
       ref.invalidate(employeeDirectoryProvider);
       ref.invalidate(managementDashboardProvider);
+      ref.invalidate(organizationChartProvider);
       _showMessage(
         'Employee deactivated. Any linked login is disabled; historical training records are preserved.',
       );
@@ -89,6 +90,7 @@ class _EmployeeDeactivationActionState
       if (apiError.statusCode == 409 && apiError.code == 'employee_inactive') {
         ref.invalidate(directoryEmployeeProvider(widget.employee.id));
         ref.invalidate(employeeDirectoryProvider);
+        ref.invalidate(organizationChartProvider);
       }
       _showMessage(
         apiError.statusCode == 403
