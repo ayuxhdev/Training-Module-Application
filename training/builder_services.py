@@ -810,6 +810,30 @@ def builder_publication_revision(version, *, lock_questions=False):
     return sha256(encoded.encode()).hexdigest()
 
 
+def lock_builder_version(version_id, *, using, training_id=None):
+    """Lock the catalog before its version, as Builder writes do."""
+    parent_id = TrainingVersion.objects.using(using).filter(pk=version_id).values_list("training_id", flat=True).first()
+    if parent_id is None or (training_id is not None and training_id != parent_id):
+        raise Http404("Training version not found.")
+    training = get_object_or_404_using(Training, parent_id, using=using, select_for_update=True)
+    version = get_object_or_404_using(
+        TrainingVersion, version_id, using=using, select_for_update=True, training_id=training.pk,
+    )
+    version.training = training
+    return version
+
+
+def publication_revision_conflict():
+    return BuilderConflictError(_("The draft changed. Reload and review the saved draft before publishing."))
+
+
+def require_publication_revision(version, revision):
+    if not revision:
+        raise BuilderValidationError({"publication_revision": [_("Refresh the draft before publishing.")]})
+    if revision != builder_publication_revision(version, lock_questions=True):
+        raise publication_revision_conflict()
+
+
 def load_builder_state(version, *, include_question_bank=True) -> dict:
     """Hydrate a TrainingVersion and its catalog/modules/lessons/assessments for the builder."""
     training = version.training
@@ -1191,20 +1215,8 @@ def _save_and_maybe_publish(
 
             # 1. Canonical lock order: Training -> TrainingVersion
             if version_id is not None:
-                ref_training_id = (
-                    TrainingVersion.objects.using(using)
-                    .values_list("training_id", flat=True)
-                    .filter(pk=version_id)
-                    .first()
-                )
-                if ref_training_id is None:
-                    raise Http404("Training version not found.")
-                if training_id is not None and training_id != ref_training_id:
-                    raise Http404("Training version not found for this training.")
-                training = get_object_or_404_using(Training, ref_training_id, using=using, select_for_update=True)
-                version = get_object_or_404_using(
-                    TrainingVersion, version_id, using=using, select_for_update=True, training_id=training.pk,
-                )
+                version = lock_builder_version(version_id, using=using, training_id=training_id)
+                training = version.training
                 if version.status != TrainingVersion.Status.DRAFT:
                     raise BuilderConflictError(_("This training version is no longer a draft and cannot be modified."))
             elif training_id is not None:
@@ -1225,6 +1237,8 @@ def _save_and_maybe_publish(
                 expected_token = version.updated_at.isoformat() if version.updated_at else ""
                 supplied_token = normalized.get("version_lock_token")
                 if supplied_token not in (None, "") and supplied_token != expected_token:
+                    if publish:
+                        raise publication_revision_conflict()
                     raise BuilderConflictError()
 
             # 2. Lock existing Modules (ordered by pk) -> existing Lessons (ordered by pk)
@@ -1248,11 +1262,7 @@ def _save_and_maybe_publish(
                 existing_lessons = {}
 
             if publish and version is not None:
-                if not publication_revision:
-                    raise BuilderValidationError({"publication_revision": [_("Refresh the draft before publishing.")]})
-                version.training = training
-                if publication_revision != builder_publication_revision(version, lock_questions=True):
-                    raise BuilderConflictError()
+                require_publication_revision(version, publication_revision)
 
             # Publish-only path when payload is None (no edits, just publish existing draft).
             if normalized is None:
@@ -2020,15 +2030,19 @@ def _freeze_and_publish_locked(actor, version, *, using, module_id_to_key=None):
         except ValidationError as exc:
             raise BuilderValidationError({"non_field_errors": [str(m) for m in exc.messages]}) from exc
 
+    try:
+        publish_locked_version(actor, version)
+    except ValidationError as exc:
+        raise BuilderValidationError({"non_field_errors": [str(m) for m in exc.messages]}) from exc
+
+
+def publish_locked_version(actor, version):
+    """Validate publication and audit it within the caller's transaction."""
     before_publish = audit_snapshot(version)
     version.status = TrainingVersion.Status.PUBLISHED
     version.published_at = timezone.now()
     version.published_by = actor
-    try:
-        version.save(using=using)
-    except ValidationError as exc:
-        raise BuilderValidationError({"non_field_errors": [str(m) for m in exc.messages]}) from exc
-
+    version.save(using=version._state.db)
     record_event(
         actor,
         "training.trainingversion.published",

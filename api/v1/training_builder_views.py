@@ -27,7 +27,7 @@ from training.video_uploads import VideoStorageUnavailable
 
 from .development_serializers import identifier
 from .development_views import DevelopmentAPIView, DevelopmentConflict
-from .training_management_serializers import ExplicitInputSerializer, TrainingVersionSummarySerializer
+from .training_management_serializers import ExplicitInputSerializer, PublicationRevisionInput, TrainingVersionSummarySerializer
 
 
 VIEW_VERSION = "training.view_trainingversion"
@@ -58,10 +58,6 @@ class CourseSettings(ExplicitInputSerializer):
 
 class BuilderLockInput(ExplicitInputSerializer):
     version_lock_token = serializers.CharField(max_length=48)
-
-
-class BuilderPublishInput(ExplicitInputSerializer):
-    publication_revision = serializers.RegexField(r"\A[a-f0-9]{64}\Z")
 
 
 class BuilderSettingsInput(BuilderLockInput):
@@ -293,7 +289,7 @@ class BuilderClone(BuilderAPI):
 class BuilderPublish(BuilderAPI):
     def post(self, request, pk):
         self.require(*PUBLISH_PERMISSIONS)
-        fields = self.input(BuilderPublishInput)
+        fields = self.input(PublicationRevisionInput)
         version = self.apply(lambda: publish_builder_version(request.user, version_id=pk, **fields))
         return Response(TrainingVersionSummarySerializer(version).data)
 

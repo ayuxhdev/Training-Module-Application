@@ -2,8 +2,9 @@
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError
-from django.db.models import OuterRef, Prefetch, Q, Subquery
+from django.db.models import OuterRef, Prefetch, Q, Subquery, prefetch_related_objects
 from django.shortcuts import get_object_or_404
+from django.utils.cache import add_never_cache_headers
 from rest_framework import generics, serializers
 from rest_framework.exceptions import APIException
 from rest_framework.permissions import BasePermission, IsAuthenticated
@@ -13,11 +14,12 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 from api.pagination import StandardResultsSetPagination
 from api.permissions import IsMobileAccount
 from training.assignment_errors import is_mysql_unique_constraint_conflict as _is_unique_constraint_conflict
+from training.builder_services import BuilderConflictError, builder_publication_revision
 from training.models import Lesson, Module, Training, TrainingVersion
 
 from . import training_management_services as services
 from .training_management_serializers import (
-    CatalogQuerySerializer, DraftVersionInputSerializer, ExplicitInputSerializer, TrainingCatalogSerializer,
+    CatalogQuerySerializer, DraftVersionInputSerializer, ExplicitInputSerializer, PublicationRevisionInput, TrainingCatalogSerializer,
     TrainingInputSerializer, TrainingVersionDetailSerializer,
     TrainingVersionSummarySerializer, VersionQuerySerializer,
     TrainingVersionDiscoverySerializer, VersionDiscoveryQuerySerializer,
@@ -77,7 +79,7 @@ def catalog_queryset():
     ).order_by("catalog_title", "code", "pk")
 
 
-def version_detail_queryset():
+def _version_modules_prefetch():
     lessons = Lesson.objects.only(
         "id", "module_id", "title", "content_type", "position", "is_required",
     ).order_by("position", "pk")
@@ -85,7 +87,11 @@ def version_detail_queryset():
         "id", "training_version_id", "title", "description", "position",
     ).order_by("position", "pk")
     modules = modules.prefetch_related(Prefetch("lessons", queryset=lessons))
-    return TrainingVersion.objects.prefetch_related(Prefetch("modules", queryset=modules))
+    return Prefetch("modules", queryset=modules)
+
+
+def version_detail_queryset():
+    return TrainingVersion.objects.prefetch_related(_version_modules_prefetch())
 
 
 class TrainingCatalogView(TrainingManagementMixin, generics.ListAPIView):
@@ -225,13 +231,40 @@ class TrainingVersionDetailView(TrainingManagementMixin, generics.RetrieveAPIVie
     serializer_class = TrainingVersionDetailSerializer
 
     def get_queryset(self):
-        return version_detail_queryset()
+        return TrainingVersion.objects.select_related("training")
+
+    def retrieve(self, request, *args, **kwargs):
+        version = self.get_object()
+        revision = None
+        if version.status == TrainingVersion.Status.DRAFT and request.user.has_perm("training.change_trainingversion"):
+            # Issue the revision before reading the curriculum shown to the publisher.
+            revision = builder_publication_revision(version)
+        prefetch_related_objects([version], _version_modules_prefetch())
+        payload = self.get_serializer(version).data
+        if revision is not None:
+            payload["publication_revision"] = revision
+        response = Response(payload)
+        add_never_cache_headers(response)
+        return response
 
 
 class VersionStateConflict(APIException):
     status_code = 409
     default_code = "conflict"
     default_detail = "This version's status has changed. Refresh it before trying again."
+
+
+class TrainingVersionPublicationRevisionView(TrainingManagementMixin, generics.GenericAPIView):
+    http_method_names = ["get", "head", "options"]
+    method_permissions = {method: "training.change_trainingversion" for method in ("GET", "HEAD", "OPTIONS")}
+
+    def get(self, request, pk):
+        version = get_object_or_404(TrainingVersion.objects.select_related("training"), pk=pk)
+        if version.status != TrainingVersion.Status.DRAFT:
+            raise VersionStateConflict()
+        response = Response({"publication_revision": builder_publication_revision(version)})
+        add_never_cache_headers(response)
+        return response
 
 
 class TrainingVersionPublishView(TrainingManagementMixin, generics.GenericAPIView):
@@ -244,12 +277,17 @@ class TrainingVersionPublishView(TrainingManagementMixin, generics.GenericAPIVie
 
     def post(self, request, *args, **kwargs):
         # Lifecycle metadata, actor and timestamps are always server-derived.
-        payload = ExplicitInputSerializer(data=request.data)
+        payload_type = PublicationRevisionInput if self.publish else ExplicitInputSerializer
+        payload = payload_type(data=request.data)
         payload.is_valid(raise_exception=True)
         try:
-            version = services.transition_version(request.user, self.kwargs["pk"], publish=self.publish)
+            version = services.transition_version(
+                request.user, self.kwargs["pk"], publish=self.publish, **payload.validated_data,
+            )
         except services.InvalidVersionTransition as exc:
             raise VersionStateConflict() from exc
+        except BuilderConflictError as exc:
+            raise VersionStateConflict(" ".join(exc.messages)) from exc
         except DjangoValidationError as exc:
             raise _validation_error(exc) from exc
         return Response(TrainingVersionSummarySerializer(version).data)

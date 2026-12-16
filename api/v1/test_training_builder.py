@@ -22,8 +22,9 @@ from training.models import Lesson, Training, TrainingVersion
 
 from .development_views import DevelopmentConflict
 from .test_m21_concurrency import MySQLConcurrencyFixtures
+from .training_management_serializers import PublicationRevisionInput
 from .training_builder_views import (
-    BuilderAPI, BuilderPreview, BuilderPublishInput, BuilderReadiness, BuilderSettingsInput, BuilderTranslation,
+    BuilderAPI, BuilderPreview, BuilderReadiness, BuilderSettingsInput, BuilderTranslation,
 )
 
 
@@ -57,8 +58,8 @@ class BuilderContractTests(SimpleTestCase):
             result = view.get(SimpleNamespace(user=object()), 7)
         version.validate_publication_configuration.assert_called_once_with(before_freeze=True)
         self.assertEqual(result.data, {"ready": True, "issues": [], "publication_revision": "a" * 64})
-        self.assertFalse(BuilderPublishInput(data={}).is_valid())
-        self.assertTrue(BuilderPublishInput(data={"publication_revision": "a" * 64}).is_valid())
+        self.assertFalse(PublicationRevisionInput(data={}).is_valid())
+        self.assertTrue(PublicationRevisionInput(data={"publication_revision": "a" * 64}).is_valid())
 
     def test_translation_error_class_controls_status_without_message_matching(self):
         view = BuilderTranslation()
@@ -173,7 +174,10 @@ class TrainingBuilderAPITests(CurriculumTestCase):
         draft.refresh_from_db()
         self.assertEqual(draft.updated_at, original_updated_at)
         self.assertEqual(self.client.post(url, {"publication_revision": revision}, format="json").status_code, 409)
-        self.assertEqual(self.client.post(website_publish, {"publication_revision": revision}).status_code, 409)
+        conflict = self.client.post(website_publish, {"publication_revision": revision})
+        self.assertContains(conflict, "Reload and review the saved draft before publishing.", status_code=409)
+        self.assertContains(conflict, f'href="{preview}">Reload saved draft', status_code=409)
+        self.assertNotContains(conflict, 'id="builder-publish-btn"', status_code=409)
         draft.refresh_from_db()
         self.assertEqual(draft.status, TrainingVersion.Status.DRAFT)
         self.assertFalse(AuditLog.objects.filter(action="training.trainingversion.published", entity_id=str(pk)).exists())

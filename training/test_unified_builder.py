@@ -1739,6 +1739,7 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
         )
         state = load_builder_state(v)
         stale_token = state["version_lock_token"]
+        reviewed = builder_publication_revision(v)
 
         # Simulate concurrent author update advancing updated_at
         with patch("django.utils.timezone.now", return_value=timezone.now() + timezone.timedelta(seconds=5)):
@@ -1769,6 +1770,7 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
                     "version_lock_token": stale_token,
                 },
                 version_id=v.pk,
+                publication_revision=reviewed,
             )
 
         v.refresh_from_db()

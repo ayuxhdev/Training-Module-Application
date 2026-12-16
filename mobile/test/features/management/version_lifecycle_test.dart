@@ -17,6 +17,8 @@ import 'package:training_app/features/management/presentation/screens/managed_ve
 
 import 'management_fixtures.dart';
 
+final _reviewedRevision = 'a' * 64;
+
 class _Repository extends Mock implements ManagementRepository {}
 
 class _Client extends Mock implements ApiClient {}
@@ -48,7 +50,10 @@ class _Screen {
           repository.versionDetail(20, cancelToken: any(named: 'cancelToken')),
     ).thenAnswer(
       (_) async => ManagedVersionDetail.fromJson(
-        managedVersionDetailJson(id: 20, status: status),
+        managedVersionDetailJson(id: 20, status: status)
+          ..['publication_revision'] = status == 'DRAFT'
+              ? _reviewedRevision
+              : null,
       ),
     );
     container = ProviderContainer(
@@ -104,10 +109,13 @@ void main() {
         final dio = _Dio();
         when(() => client.dio).thenReturn(dio);
         final path = '/management/versions/20/$verb/';
+        final body = <String, Object?>{
+          if (publish) 'publication_revision': _reviewedRevision,
+        };
         when(
           () => dio.post(
             path,
-            data: <String, Object?>{},
+            data: body,
             cancelToken: any(named: 'cancelToken'),
           ),
         ).thenAnswer(
@@ -122,13 +130,16 @@ void main() {
         );
         final repository = ManagementRepository(client);
         final version = publish
-            ? await repository.publishVersion(20)
+            ? await repository.publishVersion(
+                20,
+                publicationRevision: _reviewedRevision,
+              )
             : await repository.retireVersion(20);
         expect(version.status, publish ? 'PUBLISHED' : 'RETIRED');
         verify(
           () => dio.post(
             path,
-            data: <String, Object?>{},
+            data: body,
             cancelToken: any(named: 'cancelToken'),
           ),
         ).called(1);
@@ -146,7 +157,11 @@ void main() {
           ),
         );
         await expectLater(
-          controller.transition(versionId: 20, publish: publish),
+          controller.transition(
+            versionId: 20,
+            publish: publish,
+            publicationRevision: publish ? _reviewedRevision : null,
+          ),
           throwsA(isA<ApiError>()),
         );
         verifyZeroInteractions(repository);
@@ -165,6 +180,7 @@ void main() {
           when(
             () => repository.publishVersion(
               20,
+              publicationRevision: _reviewedRevision,
               cancelToken: any(named: 'cancelToken'),
             ),
           ).thenAnswer((_) => response.future);
@@ -181,7 +197,11 @@ void main() {
           readAuth: () => auth,
         );
         final work = expectLater(
-          controller.transition(versionId: 20, publish: publish),
+          controller.transition(
+            versionId: 20,
+            publish: publish,
+            publicationRevision: publish ? _reviewedRevision : null,
+          ),
           throwsA(isA<ApiError>()),
         );
         auth = AuthAuthenticated.identity(
@@ -204,6 +224,7 @@ void main() {
           when(
             () => screen.repository.publishVersion(
               20,
+              publicationRevision: _reviewedRevision,
               cancelToken: any(named: 'cancelToken'),
             ),
           ).thenAnswer((_) => response.future);
@@ -229,6 +250,7 @@ void main() {
         verifyNever(
           () => screen.repository.publishVersion(
             20,
+            publicationRevision: _reviewedRevision,
             cancelToken: any(named: 'cancelToken'),
           ),
         );
@@ -257,6 +279,7 @@ void main() {
           verify(
             () => screen.repository.publishVersion(
               20,
+              publicationRevision: _reviewedRevision,
               cancelToken: any(named: 'cancelToken'),
             ),
           ).called(1);
@@ -291,6 +314,7 @@ void main() {
       when(
         () => screen.repository.publishVersion(
           20,
+          publicationRevision: _reviewedRevision,
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenThrow(
@@ -321,6 +345,7 @@ void main() {
       verify(
         () => screen.repository.publishVersion(
           20,
+          publicationRevision: _reviewedRevision,
           cancelToken: any(named: 'cancelToken'),
         ),
       ).called(1);
@@ -352,6 +377,7 @@ void main() {
       verifyNever(
         () => screen.repository.publishVersion(
           20,
+          publicationRevision: _reviewedRevision,
           cancelToken: any(named: 'cancelToken'),
         ),
       );
@@ -368,6 +394,7 @@ void main() {
       when(
         () => screen.repository.publishVersion(
           20,
+          publicationRevision: _reviewedRevision,
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenAnswer((call) {

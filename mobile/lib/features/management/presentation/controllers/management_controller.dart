@@ -820,6 +820,7 @@ class VersionLifecycleController {
   Future<ManagedTrainingVersionItem> transition({
     required int versionId,
     required bool publish,
+    String? publicationRevision,
     CancelToken? cancelToken,
   }) async {
     final initial = readAuth();
@@ -830,8 +831,18 @@ class VersionLifecycleController {
       );
     }
     final account = managementAccount(initial);
+    if (publish &&
+        (publicationRevision == null || publicationRevision.isEmpty)) {
+      throw ApiError(
+        message: 'Reload and review the saved draft before publishing.',
+      );
+    }
     final result = publish
-        ? await repository.publishVersion(versionId, cancelToken: cancelToken)
+        ? await repository.publishVersion(
+            versionId,
+            publicationRevision: publicationRevision!,
+            cancelToken: cancelToken,
+          )
         : await repository.retireVersion(versionId, cancelToken: cancelToken);
     final current = readAuth();
     if (current is! AuthAuthenticated ||

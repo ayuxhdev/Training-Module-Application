@@ -195,6 +195,10 @@ const hindiStrings = <String, String>{
   'Submit for review': 'समीक्षा के लिए भेजें',
   'Supporting observations': 'सहायक अवलोकन',
   'Target date': 'लक्ष्य तिथि',
+  'Reload employee profile?': 'कर्मचारी प्रोफ़ाइल फिर से लोड करें?',
+  'Reloading replaces your unsaved changes with the current profile.': 'फिर से लोड करने पर आपके असहेजे बदलाव हट जाएँगे और मौजूदा प्रोफ़ाइल दिखाई देगी।',
+  'Reload and review the saved draft before publishing.': 'प्रकाशित करने से पहले सहेजा गया मसौदा फिर से लोड करके उसकी समीक्षा करें।',
+  'The draft changed. Reload and review the saved draft before publishing.': 'मसौदा बदल गया है। प्रकाशित करने से पहले सहेजा गया मसौदा फिर से लोड करके उसकी समीक्षा करें।',
   'This employee profile changed. Reload it before saving.':
       'कर्मचारी प्रोफ़ाइल बदल गई है। सहेजने से पहले इसे फिर से लोड करें।',
   'This configuration record already exists.':

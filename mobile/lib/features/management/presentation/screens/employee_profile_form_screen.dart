@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:training_app/core/errors/api_error.dart';
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:training_app/features/management/data/repositories/management_repository.dart';
 import 'package:training_app/features/management/domain/models/management_models.dart';
 import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
 import 'package:training_app/features/management/presentation/widgets/employee_form_fields.dart';
@@ -29,7 +30,7 @@ class _EmployeeProfileFormScreenState
     extends ConsumerState<EmployeeProfileFormScreen> {
   static const _clearManager = -2;
 
-  final _formKey = GlobalKey<FormState>();
+  var _formKey = GlobalKey<FormState>();
   final _scrollController = ScrollController();
   late final TextEditingController _displayNameController;
   late final TextEditingController _designationController;
@@ -42,6 +43,10 @@ class _EmployeeProfileFormScreenState
   late DateTime? _dateJoined;
   late int _managerChoice;
   bool _isSaving = false;
+  bool _isReloading = false;
+  ApiError? _recoveryError;
+
+  bool get _isBusy => _isSaving || _isReloading;
   bool _saveCompleted = false;
   CancelToken? _activeRequest;
   String? _serverError;
@@ -198,7 +203,7 @@ class _EmployeeProfileFormScreenState
   }
 
   Future<void> _leave() async {
-    if (!_isDirty || _isSaving) {
+    if (!_isDirty || _isBusy) {
       if (mounted) context.pop();
       return;
     }
@@ -223,11 +228,89 @@ class _EmployeeProfileFormScreenState
   }
 
   void _onPopInvoked(bool didPop, Object? result) {
-    if (!didPop && !_isSaving) _leave();
+    if (!didPop && !_isBusy) _leave();
+  }
+
+  bool _requiresSignIn(ApiError error) =>
+      error.statusCode == 401 && error.code != 'authentication_retry_required';
+
+  Future<void> _reloadProfile() async {
+    if (_isBusy || _recoveryError == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const LocalizedText('Reload employee profile?'),
+        content: const LocalizedText(
+          'Reloading replaces your unsaved changes with the current profile.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const LocalizedText('Keep editing'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const LocalizedText('Reload current status'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true ||
+        !mounted ||
+        _isBusy ||
+        managementAccount(ref.read(authControllerProvider)) != _account) {
+      return;
+    }
+    final request = CancelToken();
+    _activeRequest = request;
+    setState(() => _isReloading = true);
+    try {
+      final employee = await ref
+          .read(managementRepositoryProvider)
+          .employee(widget.employeeId, cancelToken: request);
+      if (!mounted ||
+          request.isCancelled ||
+          managementAccount(ref.read(authControllerProvider)) != _account) {
+        return;
+      }
+      if (employee.id != widget.employeeId ||
+          employee.profileRevision?.isNotEmpty != true) {
+        throw ApiError(message: 'Employee details could not be loaded.');
+      }
+      setState(() {
+        _formKey = GlobalKey<FormState>();
+        _privateProfile = const {};
+        _recoveryError = null;
+        _initFromEmployee(employee);
+        _clearServerErrors();
+      });
+      ref.invalidate(directoryEmployeeProvider(widget.employeeId));
+      ref.invalidate(employeeEditChoicesProvider(widget.employeeId));
+    } catch (error) {
+      if (!mounted || request.isCancelled) return;
+      final apiError = error is ApiError ? error : ApiError.unexpected();
+      if (_requiresSignIn(apiError)) {
+        await ref.read(authControllerProvider.notifier).logout();
+      } else {
+        setState(() => _serverError = apiError.message);
+      }
+    } finally {
+      if (mounted && identical(_activeRequest, request)) {
+        setState(() {
+          _isReloading = false;
+          _activeRequest = null;
+        });
+      }
+    }
   }
 
   Future<void> _save() async {
-    if (_isSaving || !_isDirty || !_formKey.currentState!.validate()) return;
+    if (_isBusy ||
+        _recoveryError != null ||
+        !_isDirty ||
+        !_formKey.currentState!.validate()) {
+      return;
+    }
     final auth = ref.read(authControllerProvider);
     if (auth is! AuthAuthenticated ||
         managementAccount(auth) != _account ||
@@ -301,11 +384,17 @@ class _EmployeeProfileFormScreenState
     } catch (error) {
       if (!mounted || request.isCancelled) return;
       final apiError = error is ApiError ? error : ApiError.unexpected();
-      if (apiError.statusCode == 401) {
+      if (_requiresSignIn(apiError)) {
         await ref.read(authControllerProvider.notifier).logout();
         return;
       }
       setState(() {
+        if (apiError.statusCode == 409 ||
+            (apiError.statusCode == 401 &&
+                apiError.code == 'authentication_retry_required')) {
+          _recoveryError = apiError;
+          return;
+        }
         _serverError = apiError.statusCode == 403
             ? context.tr('You are not authorized to edit this employee.')
             : context.tr(apiError.message);
@@ -338,7 +427,7 @@ class _EmployeeProfileFormScreenState
       employeeEditChoicesProvider(widget.employeeId),
       (_, next) {
         final error = next.error;
-        if (error is ApiError && error.statusCode == 401) {
+        if (error is ApiError && _requiresSignIn(error)) {
           ref.read(authControllerProvider.notifier).logout();
         }
       },
@@ -362,7 +451,7 @@ class _EmployeeProfileFormScreenState
         directoryEmployeeProvider(widget.employeeId),
         (_, next) {
           final error = next.error;
-          if (error is ApiError && error.statusCode == 401) {
+          if (error is ApiError && _requiresSignIn(error)) {
             ref.read(authControllerProvider.notifier).logout();
           }
         },
@@ -443,7 +532,7 @@ class _EmployeeProfileFormScreenState
     }
 
     return PopScope<Object?>(
-      canPop: _saveCompleted || (!_isDirty && !_isSaving),
+      canPop: _saveCompleted || (!_isDirty && !_isBusy),
       onPopInvokedWithResult: _onPopInvoked,
       child: Scaffold(
         appBar: AppBar(title: const LocalizedText('Edit employee')),
@@ -489,6 +578,13 @@ class _EmployeeProfileFormScreenState
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 20),
+              if (_recoveryError case final error?)
+                _EmployeeFormNotice(
+                  message: error.message,
+                  isError: true,
+                  onRetry: _isBusy ? null : _reloadProfile,
+                  retryLabel: 'Reload current status',
+                ),
               if (_serverError != null)
                 _EmployeeFormNotice(message: _serverError!, isError: true),
               if (_serverValidationError != null)
@@ -498,7 +594,7 @@ class _EmployeeProfileFormScreenState
                 ),
               TextFormField(
                 controller: _displayNameController,
-                enabled: !_isSaving,
+                enabled: !_isBusy,
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
                 maxLength: 150,
@@ -514,7 +610,7 @@ class _EmployeeProfileFormScreenState
               const SizedBox(height: 16),
               TextFormField(
                 controller: _designationController,
-                enabled: !_isSaving,
+                enabled: !_isBusy,
                 maxLength: 150,
                 decoration: InputDecoration(
                   labelText: context.tr('Designation'),
@@ -546,7 +642,7 @@ class _EmployeeProfileFormScreenState
                       ),
                     )
                     .toList(),
-                onChanged: _isSaving
+                onChanged: _isBusy
                     ? null
                     : (value) {
                         if (value != null) {
@@ -580,7 +676,7 @@ class _EmployeeProfileFormScreenState
                       ),
                     )
                     .toList(),
-                onChanged: _isSaving
+                onChanged: _isBusy
                     ? null
                     : (value) {
                         if (value != null) {
@@ -608,7 +704,7 @@ class _EmployeeProfileFormScreenState
                         : _formatDate(_dateJoined!),
                   }),
                   child: TextButton.icon(
-                    onPressed: _isSaving ? null : _chooseDate,
+                    onPressed: _isBusy ? null : _chooseDate,
                     icon: const Icon(Icons.calendar_today_outlined),
                     label: Text(
                       _dateJoined == null
@@ -657,7 +753,7 @@ class _EmployeeProfileFormScreenState
                     ),
                   ),
                 ],
-                onChanged: _isSaving
+                onChanged: _isBusy
                     ? null
                     : (value) {
                         if (value != null) {
@@ -672,7 +768,7 @@ class _EmployeeProfileFormScreenState
                   when privateEditable)
                 EmployeePrivateFields(
                   initial: profile.editableFields,
-                  enabled: !_isSaving,
+                  enabled: !_isBusy,
                   onChanged: (value) => setState(() {
                     _privateProfile = value;
                     _clearServerErrors();
@@ -684,8 +780,10 @@ class _EmployeeProfileFormScreenState
                 runSpacing: 8,
                 children: [
                   FilledButton.icon(
-                    onPressed: _isSaving || !_isDirty ? null : _save,
-                    icon: _isSaving
+                    onPressed: _isBusy || _recoveryError != null || !_isDirty
+                        ? null
+                        : _save,
+                    icon: _isBusy
                         ? const SizedBox(
                             width: 18,
                             height: 18,
@@ -695,7 +793,7 @@ class _EmployeeProfileFormScreenState
                     label: LocalizedText(_isSaving ? 'Saving…' : 'Save'),
                   ),
                   OutlinedButton(
-                    onPressed: _isSaving ? null : _leave,
+                    onPressed: _isBusy ? null : _leave,
                     child: const LocalizedText('Cancel'),
                   ),
                 ],
@@ -722,11 +820,13 @@ class _EmployeeFormNotice extends StatelessWidget {
   final String message;
   final bool isError;
   final VoidCallback? onRetry;
+  final String retryLabel;
 
   const _EmployeeFormNotice({
     required this.message,
     required this.isError,
     this.onRetry,
+    this.retryLabel = 'Retry',
   });
 
   @override
@@ -754,7 +854,7 @@ class _EmployeeFormNotice extends StatelessWidget {
               if (onRetry != null)
                 TextButton(
                   onPressed: onRetry,
-                  child: const LocalizedText('Retry'),
+                  child: LocalizedText(retryLabel),
                 ),
             ],
           ),

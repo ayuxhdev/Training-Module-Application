@@ -162,6 +162,7 @@ from training.models import (
     VideoWatchSession,
 )
 from training.video_uploads import OwnedVideoUpload, VideoStorageUnavailable
+from training.builder_services import builder_publication_revision
 from training.views import LessonCreateView, LessonUpdateView, publish_version
 
 
@@ -1986,7 +1987,9 @@ class WebsiteVideoUploadDBRegressionTests(CurriculumTestCase):
         )
         item = AssessmentQuestion.objects.create(assessment=final, question_revision=self.revision, position=1, points=2)
         self.assertEqual(
-            self.client.post(reverse("training:version-publish", args=[self.draft.pk])).status_code,
+            self.client.post(reverse("training:version-publish", args=[self.draft.pk]), {
+                "publication_revision": builder_publication_revision(self.draft),
+            }).status_code,
             302,
         )
         self.draft.refresh_from_db()
@@ -2172,7 +2175,7 @@ class WebsiteVideoUploadConcurrencyTests(SimpleTestCase):
             publish_version,
             f"/versions/{self.version.pk}/publish/",
             {"pk": self.version.pk},
-            {},
+            {"publication_revision": builder_publication_revision(self.version)},
             "version-publish",
         )
 
@@ -2212,7 +2215,15 @@ class WebsiteVideoUploadConcurrencyTests(SimpleTestCase):
         table = connection.ops.quote_name(TrainingVersion._meta.db_table)
         pk = connection.ops.quote_name(TrainingVersion._meta.pk.column)
         status = connection.ops.quote_name(TrainingVersion._meta.get_field("status").column)
-        locked_where = f"FROM {table} WHERE ({table}.{pk} = %s AND {table}.{status} = %s)"
+        training_id = connection.ops.quote_name(TrainingVersion._meta.get_field("training").column)
+        locked_where = {
+            f"FROM {table} WHERE ({table}.{pk} = %s AND {table}.{status} = %s)": (
+                self.version.pk, TrainingVersion.Status.DRAFT,
+            ),
+            f"FROM {table} WHERE ({table}.{pk} = %s AND {table}.{training_id} = %s)": (
+                self.version.pk, self.version.training_id,
+            ),
+        }
 
         def hold(instance, *args, **kwargs):
             result = original(instance, *args, **kwargs)
@@ -2226,9 +2237,9 @@ class WebsiteVideoUploadConcurrencyTests(SimpleTestCase):
         def observe(execute, sql, params, many, context):
             matches = (
                 not many
-                and locked_where in " ".join(sql.split())
                 and sql.rstrip().upper().endswith("FOR UPDATE")
-                and tuple(params or ()) == (self.version.pk, TrainingVersion.Status.DRAFT)
+                and any(clause in " ".join(sql.split()) and tuple(params or ()) == args
+                        for clause, args in locked_where.items())
             )
             if not matches or dispatched.is_set():
                 return execute(sql, params, many, context)
@@ -2282,9 +2293,12 @@ class WebsiteVideoUploadConcurrencyTests(SimpleTestCase):
                 }),
                 self._publish_call(),
             ],
-            (302, 302),
+            (302, 409),
             hold_model=Lesson,
         )
+        self.version.refresh_from_db()
+        self.assertEqual(self.version.status, TrainingVersion.Status.DRAFT)
+        self.assertEqual(self._dispatch(self.users[1], self._publish_call()), 302)
         self.version.refresh_from_db()
         self.video.refresh_from_db()
         self.assertEqual(self.version.status, TrainingVersion.Status.PUBLISHED)
@@ -2424,8 +2438,11 @@ class WebsiteVideoUploadConcurrencyTests(SimpleTestCase):
         replacement = self.payload + b"-api-replacement"
         self._race(
             [self._api_call(self._video_data("API replacement", 1, replacement)), self._publish_call()],
-            (200, 302),
+            (200, 409),
         )
+        self.version.refresh_from_db()
+        self.assertEqual(self.version.status, TrainingVersion.Status.DRAFT)
+        self.assertEqual(self._dispatch(self.users[1], self._publish_call()), 302)
         self.version.refresh_from_db()
         self.video.refresh_from_db()
         self.assertEqual(self.version.status, TrainingVersion.Status.PUBLISHED)

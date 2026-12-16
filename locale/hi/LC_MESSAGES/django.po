@@ -5680,3 +5680,12 @@ msgstr "यह प्रशिक्षण आवश्यकता बदल �
 
 msgid "This training version is no longer a draft and cannot be modified."
 msgstr "यह प्रशिक्षण संस्करण अब मसौदा नहीं है और बदला नहीं जा सकता।"
+
+msgid "Reload and review the saved draft before publishing."
+msgstr "प्रकाशित करने से पहले सहेजा गया मसौदा फिर से लोड करके उसकी समीक्षा करें।"
+
+msgid "Reload saved draft"
+msgstr "सहेजा गया मसौदा फिर से लोड करें"
+
+msgid "The draft changed. Reload and review the saved draft before publishing."
+msgstr "मसौदा बदल गया है। प्रकाशित करने से पहले सहेजा गया मसौदा फिर से लोड करके उसकी समीक्षा करें।"

@@ -495,6 +495,130 @@ void main() {
     },
   );
 
+  for (final status in [401, 409]) {
+    testWidgets(
+      'employee editor preserves edits until confirmed recovery after HTTP $status',
+      (tester) async {
+        final repository = _Repository();
+        final auth = ManagementTestAuth(
+          managementIdentity(
+            capabilities: {
+              'management_workspace',
+              'organization.view_employee',
+              'organization.change_employee',
+            },
+          ),
+        );
+        final original = DirectoryEmployee.fromJson(
+          employeeDetailJson(1, 'Original employee')
+            ..['profile_revision'] = 'a' * 64,
+        );
+        final current = DirectoryEmployee.fromJson(
+          employeeDetailJson(1, 'Current employee')
+            ..['profile_revision'] = 'b' * 64,
+        );
+        when(
+          () => repository.employeeEditChoices(
+            employeeId: 1,
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer((_) async => employeeEditChoicesFixture(employeeId: 1));
+        var profileReads = 0;
+        when(
+          () => repository.employee(1, cancelToken: any(named: 'cancelToken')),
+        ).thenAnswer((_) async {
+          profileReads++;
+          if (profileReads == 1) {
+            throw ApiError(message: 'Temporary load error');
+          }
+          return current;
+        });
+        var writes = 0;
+        when(
+          () => repository.updateEmployeeProfile(
+            any(),
+            displayName: any(named: 'displayName'),
+            departmentId: any(named: 'departmentId'),
+            jobRoleId: any(named: 'jobRoleId'),
+            dateJoined: any(named: 'dateJoined'),
+            updateReportingManager: any(named: 'updateReportingManager'),
+            reportingManagerId: any(named: 'reportingManagerId'),
+            designation: any(named: 'designation'),
+            privateProfile: any(named: 'privateProfile'),
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer((_) async {
+          writes++;
+          throw ApiError(
+            statusCode: status,
+            code: status == 401
+                ? 'authentication_retry_required'
+                : 'profile_conflict',
+            message: 'Review the saved employee profile.',
+          );
+        });
+        await tester.binding.setSurfaceSize(const Size(720, 1150));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              authControllerProvider.overrideWith(() => auth),
+              managementRepositoryProvider.overrideWithValue(repository),
+            ],
+            child: app(
+              EmployeeProfileFormScreen(
+                employeeId: 1,
+                initialEmployee: original,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Display name'),
+          'Unsaved employee',
+        );
+        await tester.pumpAndSettle();
+        final save = find.widgetWithText(FilledButton, 'Save');
+        await tester.ensureVisible(save);
+        await tester.tap(save);
+        await tester.pumpAndSettle();
+        expect(writes, 1);
+        expect(auth.loggedOut, isFalse);
+        expect(tester.widget<FilledButton>(save).onPressed, isNull);
+
+        final reload = find.widgetWithText(TextButton, 'Reload current status');
+        Future<void> openReload() async {
+          await tester.ensureVisible(reload);
+          await tester.tap(reload);
+          await tester.pumpAndSettle();
+        }
+
+        await openReload();
+        await tester.tap(find.widgetWithText(TextButton, 'Keep editing'));
+        await tester.pumpAndSettle();
+        expect(find.text('Unsaved employee'), findsOneWidget);
+        expect(profileReads, 0);
+
+        for (var attempt = 0; attempt < 2; attempt++) {
+          await openReload();
+          await tester.tap(
+            find.widgetWithText(FilledButton, 'Reload current status'),
+          );
+          await tester.pumpAndSettle();
+          if (attempt == 0) {
+            expect(find.text('Temporary load error'), findsOneWidget);
+            expect(find.text('Unsaved employee'), findsOneWidget);
+          }
+        }
+        expect(find.text('Current employee'), findsOneWidget);
+        expect(find.text('Unsaved employee'), findsNothing);
+        expect(profileReads, 2);
+        expect(writes, 1);
+      },
+    );
+  }
+
   testWidgets(
     'employee edit preserves untouched fields, supports record edit/delete, hides private fields without permission, and scrolls errors into view on small screens',
     (tester) async {

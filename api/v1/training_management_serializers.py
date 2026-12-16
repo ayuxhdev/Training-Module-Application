@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 
+from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 
@@ -85,6 +86,15 @@ class ExplicitInputSerializer(serializers.Serializer):
                 raise serializers.ValidationError({
                     field: ["This field is not writable."] for field in sorted(unexpected)
                 })
+        return super().to_internal_value(data)
+
+
+class PublicationRevisionInput(ExplicitInputSerializer):
+    publication_revision = serializers.RegexField(r"\A[a-f0-9]{64}\Z", trim_whitespace=False)
+
+    def to_internal_value(self, data):
+        if isinstance(data, Mapping) and "publication_revision" in data and not isinstance(data["publication_revision"], str):
+            raise serializers.ValidationError({"publication_revision": [_("Not a valid string.")]})
         return super().to_internal_value(data)
 
 

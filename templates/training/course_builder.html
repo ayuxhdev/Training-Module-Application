@@ -70,6 +70,12 @@
     </div>
   </header>
 
+  {% if publication_reload_url %}
+    <p class="catalog-notice">
+      {% translate "Reload and review the saved draft before publishing." %}
+      <a href="{{ publication_reload_url }}">{% translate "Reload saved draft" %}</a>
+    </p>
+  {% endif %}
   {% if errors %}
     <div class="builder-banner builder-banner--error" role="alert" id="builder-error-banner">
       <h2>{% translate "Please review the errors below" %}</h2>
@@ -574,7 +580,7 @@
         <div class="builder-action-buttons">
           <button type="submit" class="btn btn-secondary" name="submit_action" value="save_draft" formnovalidate>{% translate "Save draft" %}</button>
           <button type="submit" class="btn btn-secondary" name="submit_action" value="preview" formnovalidate>{% translate "Save & Preview Training" %}</button>
-          {% if can_publish %}
+          {% if can_publish and not publication_reload_url %}
             <button type="submit" class="btn btn-primary" name="submit_action" value="publish" id="builder-publish-btn">{% translate "Publish training" %}</button>
           {% endif %}
         </div>

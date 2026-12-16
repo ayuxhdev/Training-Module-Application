@@ -618,8 +618,14 @@ class ManagementRepository {
 
   Future<ManagedTrainingVersionItem> publishVersion(
     int versionId, {
+    required String publicationRevision,
     CancelToken? cancelToken,
-  }) => _transitionVersion(versionId, 'publish', cancelToken: cancelToken);
+  }) => _transitionVersion(
+    versionId,
+    'publish',
+    data: {'publication_revision': publicationRevision},
+    cancelToken: cancelToken,
+  );
 
   Future<ManagedTrainingVersionItem> retireVersion(
     int versionId, {
@@ -629,6 +635,7 @@ class ManagementRepository {
   Future<ManagedTrainingVersionItem> _transitionVersion(
     int versionId,
     String action, {
+    Map<String, Object?> data = const {},
     CancelToken? cancelToken,
   }) async {
     if (versionId <= 0) throw ArgumentError.value(versionId, 'versionId');
@@ -636,7 +643,7 @@ class ManagementRepository {
       // A lifecycle POST is never automatically replayed by ApiClient.
       final response = await apiClient.dio.post(
         '/management/versions/$versionId/$action/',
-        data: <String, Object?>{},
+        data: data,
         cancelToken: cancelToken,
       );
       if (cancelToken?.cancelError case final error?) throw error;

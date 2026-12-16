@@ -26,11 +26,26 @@ from organization.models import (
 )
 
 from .development_views import DevelopmentConflict
+from .management_serializers import EmployeeCreateSerializer, EmployeeProfileWriteSerializer
 from .employee_login_views import CreateEmployeeLoginInput, EmployeeLoginAPI, LinkEmployeeLoginInput
 from .employee_private_profiles import PrivateProfileInput
 
 
 class EmployeeParityContracts(SimpleTestCase):
+    def test_profile_revision_uses_exact_hex_wire_format_and_is_not_a_creation_field(self):
+        revision = "a" * 64
+        serializer = EmployeeProfileWriteSerializer(data={"profile_revision": revision}, partial=True)
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        self.assertEqual(serializer.validated_data["profile_revision"], revision)
+        for invalid in ("", None, 1, int("1" * 64), "A" * 64, "a" * 63, "a" * 65, f" {revision}", f"{revision}\n"):
+            with self.subTest(revision=invalid):
+                serializer = EmployeeProfileWriteSerializer(data={"profile_revision": invalid}, partial=True)
+                self.assertFalse(serializer.is_valid())
+                self.assertIn("profile_revision", serializer.errors)
+        serializer = EmployeeCreateSerializer(data={"profile_revision": revision}, partial=True)
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("profile_revision", serializer.errors)
+
     def test_private_payload_rejects_derived_and_foreign_fields(self):
         for data in ({"age": 42}, {"qualifications": [{"employee_id": 4, "title": "Forged"}]},
                      {"date_of_birth": timezone.localdate() + timedelta(days=1)}):

@@ -37,7 +37,7 @@ from .assessment_management_views import (
 from .training_management_views import (
     TrainingCatalogDetailView, TrainingCatalogView,
     TrainingVersionDetailView, TrainingVersionHistoryView, TrainingVersionDiscoveryView,
-    TrainingVersionPublishView, TrainingVersionRetireView,
+    TrainingVersionPublicationRevisionView, TrainingVersionPublishView, TrainingVersionRetireView,
 )
 from .training_builder_views import (
     BuilderClone, BuilderDeliveryQuestionDetail, BuilderDeliveryQuestions, BuilderOverview, BuilderPreview,
@@ -131,6 +131,10 @@ urlpatterns = [
     path("management/versions/<int:pk>/builder/translation/approve/", BuilderTranslationApproval.as_view(), name="management-builder-translation-approve"),
     path("management/versions/<int:pk>/builder/config/<str:mode>/", BuilderDeliveryQuestions.as_view(), name="management-builder-config"),
     path("management/versions/<int:pk>/builder/config/<str:mode>/<int:question_pk>/", BuilderDeliveryQuestionDetail.as_view(), name="management-builder-config-detail"),
+    path(
+        "management/versions/<int:pk>/publication-revision/",
+        TrainingVersionPublicationRevisionView.as_view(), name="management-version-publication-revision",
+    ),
     path("management/versions/<int:pk>/publish/", TrainingVersionPublishView.as_view(), name="management-version-publish"),
     path("management/versions/<int:pk>/retire/", TrainingVersionRetireView.as_view(), name="management-version-retire"),
     path("management/versions/<int:version_pk>/modules/", ModuleCreateView.as_view(), name="management-module-create"),

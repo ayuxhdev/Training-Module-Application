@@ -12,7 +12,7 @@ from certifications.services import issue_completed_assignment_certificate
 from config.model_test_utils import CurriculumTestCase, load_pre_premium_certificate_fixture, save_historical_publication
 from notifications.models import Notification
 from organization.models import Employee
-from training.builder_services import publish_builder_version
+from training.builder_services import builder_publication_revision, publish_builder_version
 from training.completion import reconcile_assignment
 from training.models import Lesson, LessonProgress, Module, TrainingAssignment, TrainingVersion
 from training.physical_services import (
@@ -55,7 +55,9 @@ class PhysicalQualificationTests(CurriculumTestCase):
             version.status, version.published_at, version.published_by = "PUBLISHED", self.now, self.trainer
             save_historical_publication(version)
         else:
-            version = publish_builder_version(self.trainer, version_id=version.pk)
+            version = publish_builder_version(
+                self.trainer, version_id=version.pk, publication_revision=builder_publication_revision(version),
+            )
             load_pre_premium_certificate_fixture(version)
         self.assignment = TrainingAssignment.objects.create(
             employee=self.employee, training_version=version, department_at_assignment=self.department,

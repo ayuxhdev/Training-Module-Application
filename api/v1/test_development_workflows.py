@@ -54,11 +54,18 @@ class DevelopmentPayloadTests(SimpleTestCase):
     def test_only_the_expected_configuration_duplicate_is_translated(self):
         actor = Mock()
         form = Mock()
-        form._meta.model = Competency
         form.save.return_value.pk = None
-        for key, outcome in (("organization_competency.name", ConfigurationConflictError), ("another_key", IntegrityError)):
+        for model, key, outcome in (
+            (Competency, "organization_competency.name", ConfigurationConflictError),
+            (Competency, "another_key", IntegrityError),
+            (RatingLevel, "perf_unique_rating_value", ConfigurationConflictError),
+            (RatingLevel, "organization_ratinglevel.perf_unique_rating_value", ConfigurationConflictError),
+            (RatingLevel, "organization_competency.perf_unique_rating_value", IntegrityError),
+            (RatingLevel, "perf_unique_role_target", IntegrityError),
+        ):
+            form._meta.model = model
             with (
-                self.subTest(key=key),
+                self.subTest(model=model, key=key),
                 patch.object(performance_services, "website_account_is_eligible", return_value=True),
                 patch.object(performance_services, "_lock_actor", return_value=actor),
                 patch.object(performance_services, "record_event") as audit,
@@ -414,6 +421,20 @@ class DevelopmentManagementConcurrencyTests(MySQLConcurrencyFixtures):
             {"name": name, "is_active": True},
         )
         self.assertEqual(queryset.count(), 1)
+        self.assertEqual(AuditLog.objects.filter(
+            actor_id__in=self.users, action="organization.performance_configuration.saved",
+        ).count(), 1)
+
+    def test_concurrent_duplicate_rating_level_uses_compound_mysql_key(self):
+        scale = RatingScale.objects.create(name=f"{self.marker} ratings")
+        levels = models.QuerySet(RatingLevel, using="default").filter(scale=scale)
+        self.addCleanup(models.QuerySet(RatingScale, using="default").filter(pk=scale.pk)._raw_delete, "default")
+        self.addCleanup(levels._raw_delete, "default")
+        self.race_creates_after_validation(
+            RatingLevel, lambda row: row.scale_id == scale.pk, development_url("competency-config", "rating-levels"),
+            {"scale_id": scale.pk, "value": 2, "label": "Developing"},
+        )
+        self.assertEqual(levels.count(), 1)
         self.assertEqual(AuditLog.objects.filter(
             actor_id__in=self.users, action="organization.performance_configuration.saved",
         ).count(), 1)

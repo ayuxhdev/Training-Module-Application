@@ -27,6 +27,7 @@ from audit.models import AuditLog
 from config.model_test_utils import CurriculumTestCase
 from notifications.models import Notification
 from organization.models import Employee, JobRole
+from .builder_services import builder_publication_revision
 from .forms import LessonForm, RoleTrainingAssignmentForm, TrainingForm
 from .models import Lesson, LessonProgress, Module, RoleTrainingRequirement, Training, TrainingAssignment, TrainingVersion, VideoWatchSession
 
@@ -601,7 +602,9 @@ class ContentManagementViewTests(CurriculumTestCase):
 
     def test_failed_publication_renders_persisted_draft_state(self):
         version = self.new_version()
-        response = self.client_for(self.coordinator).post(f"/versions/{version.pk}/publish/")
+        response = self.client_for(self.coordinator).post(
+            f"/versions/{version.pk}/publish/", {"publication_revision": builder_publication_revision(version)},
+        )
         self.assertEqual(response.status_code, 400)
         self.assertContains(response, "Status: Draft", status_code=400)
         self.assertContains(response, "final assessment", status_code=400)

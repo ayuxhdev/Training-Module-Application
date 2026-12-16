@@ -41,7 +41,10 @@ class _ManagedVersionDetailScreenState
     super.dispose();
   }
 
-  Future<void> _transition({required bool publish}) async {
+  Future<void> _transition({
+    required bool publish,
+    String? publicationRevision,
+  }) async {
     if (_lifecycleRequest != null) return;
     final initial = ref.read(authControllerProvider);
     if (initial is! AuthAuthenticated || !canEditVersions(initial.identity)) {
@@ -87,6 +90,7 @@ class _ManagedVersionDetailScreenState
           .transition(
             versionId: widget.versionId,
             publish: publish,
+            publicationRevision: publicationRevision,
             cancelToken: request,
           );
       if (!mounted ||
@@ -283,7 +287,7 @@ class _ManagedVersionDetailScreenState
                           liveRegion: true,
                           child: Padding(
                             padding: const EdgeInsets.only(top: AppSpacing.sm),
-                            child: Text(
+                            child: LocalizedText(
                               _lifecycleError!,
                               style: TextStyle(color: theme.colorScheme.error),
                             ),
@@ -296,9 +300,19 @@ class _ManagedVersionDetailScreenState
                         Padding(
                           padding: const EdgeInsets.only(top: AppSpacing.md),
                           child: FilledButton.icon(
-                            onPressed: _lifecycleRequest != null
+                            onPressed:
+                                _lifecycleRequest != null ||
+                                    (status == 'DRAFT' &&
+                                        (version
+                                                .publicationRevision
+                                                ?.isNotEmpty !=
+                                            true))
                                 ? null
-                                : () => _transition(publish: status == 'DRAFT'),
+                                : () => _transition(
+                                    publish: status == 'DRAFT',
+                                    publicationRevision:
+                                        version.publicationRevision,
+                                  ),
                             icon: Icon(
                               status == 'DRAFT'
                                   ? Icons.publish

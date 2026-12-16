@@ -794,6 +794,7 @@ class ManagedVersionDetail {
   final String description;
   final String learningObjectives;
   final String changeSummary;
+  final String? publicationRevision;
   final List<ManagedModule> modules;
 
   const ManagedVersionDetail({
@@ -808,6 +809,7 @@ class ManagedVersionDetail {
     this.description = '',
     this.learningObjectives = '',
     this.changeSummary = '',
+    this.publicationRevision,
     this.modules = const [],
   });
 
@@ -832,6 +834,7 @@ class ManagedVersionDetail {
       description: (json['description'] ?? '') as String,
       learningObjectives: (json['learning_objectives'] ?? '') as String,
       changeSummary: (json['change_summary'] ?? '') as String,
+      publicationRevision: json['publication_revision'] as String?,
       modules: List.unmodifiable(modules),
     );
   }

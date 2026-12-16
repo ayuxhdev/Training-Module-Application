@@ -207,7 +207,7 @@ class EmployeeDirectoryFilterSerializer(serializers.Serializer):
 
 class EmployeeProfileWriteSerializer(serializers.ModelSerializer):
     private_profile = PrivateProfileInput(required=False, write_only=True)
-    profile_revision = serializers.RegexField(r"\A[a-f0-9]{64}\Z", write_only=True)
+    profile_revision = serializers.RegexField(r"\A[a-f0-9]{64}\Z", write_only=True, trim_whitespace=False)
 
     class Meta:
         model = Employee
@@ -215,6 +215,8 @@ class EmployeeProfileWriteSerializer(serializers.ModelSerializer):
 
     def to_internal_value(self, data):
         if isinstance(data, Mapping):
+            if "profile_revision" in data and "profile_revision" in self.fields and not isinstance(data["profile_revision"], str):
+                raise serializers.ValidationError({"profile_revision": [_("Not a valid string.")]})
             unexpected = set(data) - set(self.Meta.fields)
             if unexpected:
                 raise serializers.ValidationError({field: ["This field is not writable."] for field in sorted(unexpected)})

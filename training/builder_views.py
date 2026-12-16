@@ -508,6 +508,7 @@ def _builder_template_context(
     read_only_published_mode=False,
     read_only_version_mode=False,
     empty_training_entry_mode=False,
+    publication_reload_url='',
 ):
     metadata = get_builder_metadata()
     attached_bank_ids = []
@@ -519,6 +520,7 @@ def _builder_template_context(
     return {
         "builder_state": builder_state,
         "builder_mode": builder_mode,
+        "publication_reload_url": publication_reload_url,
         "publication_revision": (
             request.POST.get("publication_revision", "") if request.method == "POST"
             else builder_state.get("publication_revision", "")
@@ -909,6 +911,7 @@ class CourseBuilderVersionView(BuilderAccessMixin, View):
                 errors=summary,
                 section_errors=section_errors,
                 reselect_videos_notice=bool(uploaded_files),
+                publication_reload_url=submit_url,
             )
             return render(request, "training/course_builder.html", context, status=409)
         except (BuilderValidationError, ValidationError) as exc:
@@ -1074,6 +1077,7 @@ def course_builder_publish_view(request, version_pk):
             errors=summary,
             section_errors=section_errors,
             read_only_version_mode=not is_draft,
+            publication_reload_url=reverse("training:builder-preview", args=[version.pk]) if is_draft else "",
         )
         return render(request, "training/course_builder.html", context, status=409)
     except (BuilderValidationError, ValidationError) as exc:
