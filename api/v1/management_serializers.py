@@ -1,5 +1,6 @@
 from collections.abc import Mapping
 
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from organization.forms import may_manage_linked_user
@@ -225,7 +226,7 @@ class EmployeeCreateSerializer(EmployeeProfileWriteSerializer):
     def validate_user(self, user):
         actor = getattr(self.context.get("request"), "user", None)
         if not may_manage_linked_user(actor, user):
-            raise serializers.ValidationError("You cannot link a privileged login account.")
+            raise serializers.ValidationError(_("You cannot link a privileged login account."))
         return user
 
 
@@ -236,9 +237,9 @@ class EmployeeDeactivationSerializer(serializers.Serializer):
         if isinstance(data, Mapping):
             unexpected = set(data) - {"reason"}
             if unexpected:
-                raise serializers.ValidationError({field: ["This field is not writable."] for field in sorted(unexpected)})
+                raise serializers.ValidationError({field: [_("This field is not writable.")] for field in sorted(unexpected)})
             if "reason" in data and not isinstance(data["reason"], str):
-                raise serializers.ValidationError({"reason": ["Enter a deactivation reason."]})
+                raise serializers.ValidationError({"reason": [_("Enter a deactivation reason.")]})
         return super().to_internal_value(data)
 
 
@@ -292,7 +293,7 @@ class DashboardPeriodQuerySerializer(serializers.Serializer):
         date_from = values.get("date_from")
         date_to = values.get("date_to")
         if date_from is not None and date_to is not None and date_from > date_to:
-            raise serializers.ValidationError({"date_to": "End date cannot precede start date."})
+            raise serializers.ValidationError({"date_to": _("End date cannot precede start date.")})
         return values
 
 

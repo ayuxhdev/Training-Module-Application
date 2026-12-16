@@ -2,6 +2,8 @@
 
 from django import forms
 from django.contrib.auth import get_user_model
+from django.utils.translation import gettext as gettext_now
+from django.utils.translation import gettext_lazy as _
 
 from training.models import Training
 
@@ -23,7 +25,7 @@ class EvaluationCreateForm(forms.Form):
     reviewer = forms.ModelChoiceField(
         queryset=get_user_model().objects.none(),
         required=False,
-        help_text="Optional. A reviewer must be different from the evaluator.",
+        help_text=_("Optional. A reviewer must be different from the evaluator."),
     )
     remarks = forms.CharField(required=False, max_length=4000, widget=forms.Textarea(attrs={"rows": 3}))
 
@@ -36,12 +38,12 @@ class EvaluationCreateForm(forms.Form):
 class EvaluationObservationsForm(forms.Form):
     draft_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput())
     remarks = forms.CharField(required=False, max_length=4000, widget=forms.Textarea(attrs={"rows": 3}))
-    action = forms.ChoiceField(choices=(("save", "Save draft"), ("finalize", "Finalize evaluation")))
+    action = forms.ChoiceField(choices=(("save", _("Save draft")), ("finalize", _("Finalize evaluation"))))
 
 
 class ObservationForm(forms.Form):
     observed_value = forms.TypedChoiceField(
-        label="Observed level", required=False, coerce=int, empty_value=None,
+        label=_("Observed level"), required=False, coerce=int, empty_value=None,
     )
     evidence = forms.CharField(required=False, max_length=4000, widget=forms.Textarea(attrs={"rows": 2}))
     remarks = forms.CharField(required=False, max_length=4000, widget=forms.Textarea(attrs={"rows": 2}))
@@ -52,29 +54,29 @@ class ObservationForm(forms.Form):
             initial={field: getattr(item, field) for field in self.base_fields}, **kwargs,
         )
         self.fields["observed_value"].choices = [
-            ("", "Not yet rated"),
+            ("", gettext_now("Not yet rated")),
             *((option["value"], option["label"]) for option in item.rating_options),
         ]
 
 
 class TrainingNeedReviewForm(forms.Form):
-    action = forms.ChoiceField(choices=(("approve", "Approve and assign"), ("reject", "Reject")))
+    action = forms.ChoiceField(choices=(("approve", _("Approve and assign")), ("reject", _("Reject"))))
     remarks = forms.CharField(
-        label="Review remarks", required=False, max_length=4000, widget=forms.Textarea(attrs={"rows": 3}),
+        label=_("Review remarks"), required=False, max_length=4000, widget=forms.Textarea(attrs={"rows": 3}),
     )
     due_date = forms.DateField(
         required=False,
         widget=forms.DateInput(attrs={"type": "date"}),
-        help_text="Optional for approval. Leave blank when rejecting.",
+        help_text=_("Optional for approval. Leave blank when rejecting."),
     )
 
     def clean(self):
         cleaned = super().clean()
         if cleaned.get("action") == "reject":
             if not cleaned.get("remarks"):
-                self.add_error("remarks", "Enter a reason for rejecting this training need.")
+                self.add_error("remarks", gettext_now("Enter a reason for rejecting this training need."))
             if cleaned.get("due_date") is not None:
-                self.add_error("due_date", "A rejected training need has no assignment deadline.")
+                self.add_error("due_date", gettext_now("A rejected training need has no assignment deadline."))
         return cleaned
 
 

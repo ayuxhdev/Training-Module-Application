@@ -42,7 +42,7 @@ class ContinueTrainingCard extends StatelessWidget {
               runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Text(
+                const LocalizedText(
                   'NEXT UP',
                   style: TextStyle(
                     color: CadenceTokens.mutedOnDark,

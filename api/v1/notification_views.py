@@ -3,6 +3,7 @@ from typing import Any, cast
 
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext as _
 
 from rest_framework import generics, serializers
 from rest_framework.permissions import IsAuthenticated
@@ -32,7 +33,7 @@ def _owned_notifications(request):
 def _require_empty_payload(request):
     if request.data != {}:
         raise serializers.ValidationError(
-            "This action does not accept any fields."
+            _("This action does not accept any fields.")
         )
 
 
@@ -60,7 +61,7 @@ class NotificationListView(generics.ListAPIView):
             if status_param not in VALID_READ_STATUSES:
                 raise serializers.ValidationError(
                     {
-                        "status": (
+                        "status": _(
                             "Invalid notification read status filter. "
                             "Valid options are all, unread, or read."
                         )

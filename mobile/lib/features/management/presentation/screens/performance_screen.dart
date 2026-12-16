@@ -134,6 +134,7 @@ class _Failure extends StatelessWidget {
                 ),
               if (fields.isEmpty &&
                   api!.message != 'Invalid input.' &&
+                  api.message != context.tr('Invalid input.') &&
                   api.message != 'An API error occurred.')
                 LocalizedText(
                   api.message,

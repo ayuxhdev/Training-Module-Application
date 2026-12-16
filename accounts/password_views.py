@@ -4,6 +4,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.urls import reverse_lazy
 from django.utils.decorators import method_decorator
+from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import FormView
@@ -33,7 +34,7 @@ class OwnPasswordChangeView(LoginRequiredMixin, FormView):
         if not throttle.allow_request(request, self):
             response = self.render_to_response(self.get_context_data(
                 form=self.form_class(request.user),
-                rate_limit_error="Too many password-change attempts. Wait a minute and try again.",
+                rate_limit_error=_("Too many password-change attempts. Wait a minute and try again."),
             ), status=429)
             response["Retry-After"] = str(max(1, int(throttle.wait() or 60)))
             return response
@@ -47,5 +48,5 @@ class OwnPasswordChangeView(LoginRequiredMixin, FormView):
                 form.add_error(field if field in form.fields else None, errors)
             return self.form_invalid(form)
         update_session_auth_hash(self.request, user)
-        messages.success(self.request, "Password changed. Other sessions have ended; sign in again on Android.")
+        messages.success(self.request, _("Password changed. Other sessions have ended; sign in again on Android."))
         return super().form_valid(form)

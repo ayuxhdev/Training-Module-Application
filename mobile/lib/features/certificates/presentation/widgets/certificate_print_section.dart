@@ -119,10 +119,13 @@ class _CertificatePrintSectionState
       messenger.clearSnackBars();
       messenger.showSnackBar(
         SnackBar(
-          content: Text(message),
+          content: Text(context.tr(message)),
           action: status == 401 || status == 403 || status == 404
               ? null
-              : SnackBarAction(label: 'Retry', onPressed: _handlePrint),
+              : SnackBarAction(
+                  label: context.tr('Retry'),
+                  onPressed: _handlePrint,
+                ),
         ),
       );
     } finally {
@@ -171,7 +174,7 @@ class _CertificatePrintSectionState
               ],
             ),
             const SizedBox(height: AppSpacing.xs),
-            Text(
+            LocalizedText(
               isRevoked
                   ? 'Print or export this certificate record as a PDF. The generated document will clearly indicate that this credential has been REVOKED.'
                   : 'Print or save a copy of this certificate. Its current server status will be checked before printing.',
@@ -205,7 +208,7 @@ class _CertificatePrintSectionState
                       ),
                     )
                   : const Icon(Icons.print),
-              label: Text(
+              label: LocalizedText(
                 _isPrinting ? 'Preparing document...' : 'Print / Save as PDF',
               ),
             ),

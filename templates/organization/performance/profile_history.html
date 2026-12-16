@@ -12,8 +12,8 @@
         <ul>
           {% for evaluation in performance_history %}
             <li>
-              <a href="{% url 'organization:performance-evaluation' evaluation.pk %}">{{ evaluation.period_start|date:"Y-m-d" }} to {{ evaluation.period_end|date:"Y-m-d" }}</a>
-              · {% translate evaluation.get_status_display %}
+              <a href="{% url 'organization:performance-evaluation' evaluation.pk %}">{% blocktranslate with start=evaluation.period_start|date:"Y-m-d" end=evaluation.period_end|date:"Y-m-d" %}{{ start }} to {{ end }}{% endblocktranslate %}</a>
+              · {{ evaluation.get_status_display }}
             </li>
           {% endfor %}
         </ul>

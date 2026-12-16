@@ -137,13 +137,13 @@ class _OrganizationListScreenState
         textInputAction: TextInputAction.search,
         onChanged: _onSearchChanged,
         decoration: InputDecoration(
-          labelText: 'Search employees',
-          hintText: 'Name or employee code',
+          labelText: context.tr('Search employees'),
+          hintText: context.tr('Name or employee code'),
           prefixIcon: const Icon(Icons.search),
           suffixIcon: _searchController.text.isEmpty
               ? null
               : IconButton(
-                  tooltip: 'Clear search',
+                  tooltip: context.tr('Clear search'),
                   onPressed: () {
                     _searchDebounce?.cancel();
                     _searchController.clear();
@@ -182,7 +182,7 @@ class _OrganizationListScreenState
       DropdownButtonFormField<String>(
         initialValue: _activeStatus,
         isExpanded: true,
-        decoration: const InputDecoration(labelText: 'Active status'),
+        decoration: InputDecoration(labelText: context.tr('Active status')),
         items: const [
           DropdownMenuItem(value: 'all', child: LocalizedText('All employees')),
           DropdownMenuItem(value: 'active', child: LocalizedText('Active')),
@@ -219,12 +219,16 @@ class _OrganizationListScreenState
       initialValue: selectedId ?? _allReferencesId,
       isExpanded: true,
       decoration: InputDecoration(
-        labelText: kind.title == 'Departments' ? 'Department' : 'Job role',
+        labelText: context.tr(
+          kind.title == 'Departments' ? 'Department' : 'Job role',
+        ),
       ),
       items: [
         DropdownMenuItem(
           value: _allReferencesId,
-          child: Text('All ${kind.title.toLowerCase()}'),
+          child: LocalizedText(
+            kind.title == 'Departments' ? 'All departments' : 'All job roles',
+          ),
         ),
         ...items.map(
           (item) => DropdownMenuItem(value: item.id, child: Text(item.name)),
@@ -238,18 +242,28 @@ class _OrganizationListScreenState
     ),
     loading: () => InputDecorator(
       decoration: InputDecoration(
-        labelText: kind.title == 'Departments' ? 'Department' : 'Job role',
+        labelText: context.tr(
+          kind.title == 'Departments' ? 'Department' : 'Job role',
+        ),
       ),
       child: const LinearProgressIndicator(),
     ),
     error: (error, _) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Unable to load ${kind.title.toLowerCase()} filter options.'),
+        LocalizedText(
+          kind.title == 'Departments'
+              ? 'Unable to load departments filter options.'
+              : 'Unable to load job roles filter options.',
+        ),
         TextButton(
           onPressed: () =>
               ref.invalidate(organizationReferenceChoicesProvider(kind)),
-          child: Text('Retry ${kind.title.toLowerCase()}'),
+          child: LocalizedText(
+            kind.title == 'Departments'
+                ? 'Retry departments'
+                : 'Retry job roles',
+          ),
         ),
       ],
     ),
@@ -286,7 +300,10 @@ class _OrganizationListScreenState
                 Text(employee.employeeCode),
                 Text('${employee.department.name} · ${employee.jobRole.name}'),
                 if (employee.reportingManager != null)
-                  Text('Reports to ${employee.reportingManager}'),
+                  LocalizedText(
+                    'Reports to {manager}',
+                    values: {'manager': employee.reportingManager!},
+                  ),
                 const SizedBox(height: 8),
                 _status(employee.isActive),
               ],
@@ -298,7 +315,11 @@ class _OrganizationListScreenState
       ),
     ),
     const SizedBox(height: 16),
-    Text('Page $_page', textAlign: TextAlign.center),
+    LocalizedText(
+      'Page {page}',
+      values: {'page': _page.toString()},
+      textAlign: TextAlign.center,
+    ),
     Wrap(
       alignment: WrapAlignment.spaceBetween,
       spacing: 16,
@@ -348,12 +369,12 @@ class _OrganizationListScreenState
         actions: [
           if (canCreateEmployee(auth.identity))
             IconButton(
-              tooltip: 'Add employee',
+              tooltip: context.tr('Add employee'),
               onPressed: () => _openEmployeeCreation(context, ref),
               icon: const Icon(Icons.person_add_alt_1_outlined),
             ),
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: context.tr('Refresh'),
             onPressed: isLoading ? null : () => _refreshEmployeeDirectory(ref),
             icon: const Icon(Icons.refresh),
           ),
@@ -436,7 +457,11 @@ class _OrganizationListScreenState
       ),
     ),
     const SizedBox(height: 16),
-    Text('Page $_page', textAlign: TextAlign.center),
+    LocalizedText(
+      'Page {page}',
+      values: {'page': _page.toString()},
+      textAlign: TextAlign.center,
+    ),
     Wrap(
       alignment: WrapAlignment.spaceBetween,
       spacing: 16,
@@ -516,7 +541,9 @@ class _OrganizationListScreenState
       actions: [
         if (canCreate)
           IconButton(
-            tooltip: 'Add ${kind.singular}',
+            tooltip: context.tr('Add {item}', {
+              'item': context.tr(kind.singular),
+            }),
             onPressed: () => _openReferenceForm(context, ref, kind),
             icon: const Icon(Icons.add),
           ),
@@ -555,7 +582,10 @@ class _OrganizationListScreenState
               ),
               if (canEdit)
                 IconButton(
-                  tooltip: 'Edit ${kind.singular}: ${item.name}',
+                  tooltip: context.tr('Edit {item}: {name}', {
+                    'item': context.tr(kind.singular),
+                    'name': item.name,
+                  }),
                   onPressed: () =>
                       _openReferenceForm(context, ref, kind, reference: item),
                   icon: const Icon(Icons.edit_outlined),
@@ -629,7 +659,7 @@ class DirectoryEmployeeScreen extends ConsumerWidget {
       actions: [
         if (canEditEmployee(auth.identity) && employee.hasValue)
           IconButton(
-            tooltip: 'Edit employee',
+            tooltip: context.tr('Edit employee'),
             onPressed: () async {
               final saved = await context.push<bool>(
                 '/workspace/employees/$employeeId/edit',
@@ -655,7 +685,7 @@ class DirectoryEmployeeScreen extends ConsumerWidget {
               employee: currentDetail,
             ))
           IconButton(
-            tooltip: 'Assign training',
+            tooltip: context.tr('Assign training'),
             onPressed: () async {
               final assigned = await context.push<bool>(
                 '/workspace/employees/$employeeId/assign',

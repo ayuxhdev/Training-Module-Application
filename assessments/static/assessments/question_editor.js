@@ -12,6 +12,8 @@
     const add = form.querySelector("[data-add-option]");
     const status = form.querySelector("[data-option-status]");
     if (!type || !list || !template || !total || !add || !status) return null;
+    const labels = form.dataset || {};
+    const numbered = (message, number) => message.replace("__number__", String(number));
     const view = form.ownerDocument.defaultView;
     const rows = () => Array.from(list.querySelectorAll("[data-option-form]"));
     const field = (row, name) => row.querySelector(`[name$="-${name}"]`);
@@ -33,8 +35,8 @@
         remove.disabled = active.length <= 2;
         if (!row.hidden) {
           const number = active.indexOf(row) + 1;
-          row.querySelector("legend").textContent = `Option ${number}`;
-          remove.setAttribute("aria-label", `Remove option ${number}`);
+          row.querySelector("legend").textContent = numbered(labels.labelOption || "Option __number__", number);
+          remove.setAttribute("aria-label", numbered(labels.labelRemoveOption || "Remove option __number__", number));
         }
       });
     }
@@ -54,7 +56,7 @@
     function appendOption() {
       const index = Number(total.value);
       if (!Number.isSafeInteger(index) || index < 0 || index >= Number(maximum?.value || 1000)) {
-        status.textContent = "The option form limit has been reached. Save this draft before continuing.";
+        status.textContent = (labels.labelOptionLimit || "The option form limit has been reached. Save this draft before continuing.");
         return null;
       }
       const position = Math.max(0, ...activeRows().map(row => Number(field(row, "position").value) || 0)) + 1;
@@ -73,8 +75,8 @@
         sync();
         field(row, "text").focus();
         status.textContent = type.value === "MULTIPLE_CHOICE"
-          ? `${activeRows().length} answer options. Select all correct answers.`
-          : `${activeRows().length} answer options. Select exactly one correct answer.`;
+          ? numbered(labels.labelMultipleCount || "__number__ answer options. Select all correct answers.", activeRows().length)
+          : numbered(labels.labelSingleCount || "__number__ answer options. Select exactly one correct answer.", activeRows().length);
       }
       return row;
     }
@@ -84,7 +86,7 @@
       field(row, "DELETE").checked = true;
       sync();
       add.focus();
-      status.textContent = "Option marked for removal when you save this draft.";
+      status.textContent = (labels.labelOptionRemoved || "Option marked for removal when you save this draft.");
       return true;
     }
 
@@ -114,14 +116,14 @@
         const current = activeRows();
         const deleting = current.some(row => field(row, "text").value.trim());
         if (deleting && !view.confirm(
-          "Remove the answer options when saving this written question? Switching back before saving restores the options."
+          (labels.labelConfirmWritten || "Remove the answer options when saving this written question? Switching back before saving restores the options.")
         )) {
           type.value = previousType;
           return;
         }
         singleChoice ??= snapshot();
         current.forEach(row => { field(row, "DELETE").checked = true; });
-        status.textContent = "Written responses do not use answer options.";
+        status.textContent = (labels.labelWritten || "Written responses do not use answer options.");
       } else if (type.value === "TRUE_FALSE") {
         const current = activeRows();
         const replacing = current.length > 2 || current.some((row, index) => {
@@ -129,8 +131,9 @@
           return text && text.toLowerCase() !== ["true", "false"][index];
         });
         if (replacing && !view.confirm(
-          "Use True and False instead of these answers? Extra options will be removed only when you save. " +
-          "Switching back before saving restores your Single Choice answers. Cancel keeps all current answers."
+          (labels.labelConfirmBinary ||
+            "Use True and False instead of these answers? Extra options will be removed only when you save. " +
+            "Switching back before saving restores your Single Choice answers. Cancel keeps all current answers.")
         )) {
           type.value = previousType;
           return;
@@ -154,7 +157,7 @@
             field(row, "is_correct").checked = selected.length === 1 && selected[0] === row;
           }
         });
-        status.textContent = "True/False has two options. Select exactly one correct answer before saving.";
+        status.textContent = (labels.labelBinary || "True/False has two options. Select exactly one correct answer before saving.");
       } else {
         if (singleChoice) restore(singleChoice);
         else rows().forEach(row => { field(row, "text").readOnly = false; });
@@ -166,8 +169,8 @@
             .forEach(row => { field(row, "is_correct").checked = false; });
         }
         status.textContent = type.value === "MULTIPLE_CHOICE"
-          ? "Select all correct options. Include at least one incorrect option before freezing."
-          : "You can add more options. Select exactly one correct answer.";
+          ? (labels.labelMultiple || "Select all correct options. Include at least one incorrect option before freezing.")
+          : (labels.labelSingle || "You can add more options. Select exactly one correct answer.");
       }
       previousType = type.value;
       sync();
@@ -185,7 +188,7 @@
           field(row, "text").readOnly = true;
         });
       } else {
-        status.textContent = "Saved answers were preserved. Switch to Single Choice and back to True/False to convert them with confirmation.";
+        status.textContent = (labels.labelPreserved || "Saved answers were preserved. Switch to Single Choice and back to True/False to convert them with confirmation.");
       }
     }
     add.addEventListener("click", addOption);

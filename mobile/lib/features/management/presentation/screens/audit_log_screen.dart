@@ -117,10 +117,12 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('The account changed. Close and reopen filters.'),
+                  const LocalizedText(
+                    'The account changed. Close and reopen filters.',
+                  ),
                   TextButton(
                     onPressed: () => Navigator.of(sheetContext).pop(),
-                    child: const Text('Close filters'),
+                    child: const LocalizedText('Close filters'),
                   ),
                 ],
               ),
@@ -169,7 +171,9 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
         return Scaffold(
           appBar: AppBar(title: const LocalizedText('Audit history')),
           body: const Center(
-            child: Text('You do not have permission to view audit history.'),
+            child: LocalizedText(
+              'You do not have permission to view audit history.',
+            ),
           ),
         );
       }
@@ -238,10 +242,12 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
         title: const LocalizedText('Audit history'),
         actions: [
           Semantics(
-            label: 'Filter audit logs, $activeCount active',
+            label: context.tr('Filter audit logs, {count} active', {
+              'count': activeCount.toString(),
+            }),
             button: true,
             child: IconButton(
-              tooltip: 'Filter audit history',
+              tooltip: context.tr('Filter audit history'),
               icon: Badge(
                 isLabelVisible: activeCount > 0,
                 label: Text('$activeCount'),
@@ -252,7 +258,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
           ),
           if (onRefresh != null)
             IconButton(
-              tooltip: 'Refresh',
+              tooltip: context.tr('Refresh'),
               icon: const Icon(Icons.refresh),
               onPressed: isLoading ? null : onRefresh,
             ),
@@ -265,7 +271,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
               liveRegion: true,
               child: const Padding(
                 padding: EdgeInsets.all(AppSpacing.sm),
-                child: Text('Loading filter options…'),
+                child: LocalizedText('Loading filter options…'),
               ),
             )
           else if (filtersError != null)
@@ -276,11 +282,13 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
                 child: Row(
                   children: [
                     const Expanded(
-                      child: Text('Filter options could not be loaded.'),
+                      child: LocalizedText(
+                        'Filter options could not be loaded.',
+                      ),
                     ),
                     TextButton(
                       onPressed: onRetryFilters,
-                      child: const Text('Retry filters'),
+                      child: const LocalizedText('Retry filters'),
                     ),
                   ],
                 ),
@@ -324,7 +332,10 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
       );
       chips.add(
         InputChip(
-          label: Text('Actor: ${actorOpt.label}'),
+          label: LocalizedText(
+            'Actor: {label}',
+            values: {'label': actorOpt.label},
+          ),
           onDeleted: () =>
               _applyQuery(_query.copyWith(clearActor: true, page: 1)),
         ),
@@ -341,7 +352,10 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
       );
       chips.add(
         InputChip(
-          label: Text('Record: ${entityOpt.label}'),
+          label: LocalizedText(
+            'Record: {label}',
+            values: {'label': entityOpt.label},
+          ),
           onDeleted: () =>
               _applyQuery(_query.copyWith(clearTargetType: true, page: 1)),
         ),
@@ -351,7 +365,10 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
     if (_query.action != null && _query.action!.isNotEmpty) {
       chips.add(
         InputChip(
-          label: Text('Action: ${_query.action}'),
+          label: LocalizedText(
+            'Action: {action}',
+            values: {'action': _query.action!},
+          ),
           onDeleted: () =>
               _applyQuery(_query.copyWith(clearAction: true, page: 1)),
         ),
@@ -361,7 +378,10 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
     if (_query.startDate != null) {
       chips.add(
         InputChip(
-          label: Text('From: ${localDateLabel(_query.startDate!)}'),
+          label: LocalizedText(
+            'From: {date}',
+            values: {'date': localDateLabel(_query.startDate!)},
+          ),
           onDeleted: () =>
               _applyQuery(_query.copyWith(clearStartDate: true, page: 1)),
         ),
@@ -371,7 +391,10 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
     if (_query.endDate != null) {
       chips.add(
         InputChip(
-          label: Text('Through: ${localDateLabel(_query.endDate!)}'),
+          label: LocalizedText(
+            'Through: {date}',
+            values: {'date': localDateLabel(_query.endDate!)},
+          ),
           onDeleted: () =>
               _applyQuery(_query.copyWith(clearEndDate: true, page: 1)),
         ),
@@ -393,7 +416,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
             ),
             ActionChip(
               avatar: const Icon(Icons.clear_all, size: 18),
-              label: const Text('Clear all'),
+              label: const LocalizedText('Clear all'),
               onPressed: _clearAllFilters,
             ),
           ],
@@ -495,8 +518,13 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
                 : null,
           );
 
-          final pageText = Text(
-            'Page ${page.page} of ${page.totalPages} · ${page.count} total',
+          final pageText = LocalizedText(
+            'Page {page} of {total} · {count} total',
+            values: {
+              'page': page.page.toString(),
+              'total': page.totalPages.toString(),
+              'count': page.count.toString(),
+            },
             style: Theme.of(context).textTheme.bodySmall,
             textAlign: TextAlign.center,
           );
@@ -518,8 +546,9 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
               if (page.resultLimit != null && page.count >= page.resultLimit!)
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                  child: Text(
-                    'Showing up to the ${page.resultLimit} newest events. Narrow filters for earlier history.',
+                  child: LocalizedText(
+                    'Showing up to the {limit} newest events. Narrow filters for earlier history.',
+                    values: {'limit': page.resultLimit.toString()},
                     style: Theme.of(context).textTheme.bodySmall
                         ?.copyWith(fontStyle: FontStyle.italic),
                     textAlign: TextAlign.center,
@@ -632,8 +661,9 @@ class _AuditEventCard extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
-                  child: Text(
-                    'Performed by: ${item.safeActorLabel}',
+                  child: LocalizedText(
+                    'Performed by: {actor}',
+                    values: {'actor': item.safeActorLabel},
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
@@ -661,7 +691,7 @@ class _AuditEventCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    LocalizedText(
                       'Reason',
                       style: theme.textTheme.labelSmall?.copyWith(
                         fontWeight: FontWeight.bold,
@@ -968,7 +998,7 @@ class _AuditLogFilterSheetState extends State<_AuditLogFilterSheet> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Close filter options',
+                  tooltip: context.tr('Close filter options'),
                   icon: const Icon(Icons.close),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
@@ -988,7 +1018,7 @@ class _AuditLogFilterSheetState extends State<_AuditLogFilterSheet> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            LocalizedText(
                               widget.filtersLoading
                                   ? 'Loading filter choices...'
                                   : 'Some choices could not be loaded. Other filters remain available.',
@@ -996,7 +1026,7 @@ class _AuditLogFilterSheetState extends State<_AuditLogFilterSheet> {
                             if (!widget.filtersLoading)
                               TextButton(
                                 onPressed: widget.onRetryFilters,
-                                child: const Text('Retry filters'),
+                                child: const LocalizedText('Retry filters'),
                               ),
                             const SizedBox(height: AppSpacing.sm),
                           ],
@@ -1007,10 +1037,10 @@ class _AuditLogFilterSheetState extends State<_AuditLogFilterSheet> {
                       isExpanded: true,
                       initialValue: _actorId,
                       decoration: InputDecoration(
-                        labelText: 'Performed by',
+                        labelText: context.tr('Performed by'),
                         helperText: _choiceHint('actors', 'Actor'),
                         helperMaxLines: 3,
-                        hintText: 'Select user',
+                        hintText: context.tr('Select user'),
                       ),
                       items: [
                         if (_actorId != null &&
@@ -1019,8 +1049,9 @@ class _AuditLogFilterSheetState extends State<_AuditLogFilterSheet> {
                             ))
                           DropdownMenuItem(
                             value: _actorId,
-                            child: Text(
-                              'Selected account #$_actorId (unavailable)',
+                            child: LocalizedText(
+                              'Selected account #{id} (unavailable)',
+                              values: {'id': _actorId.toString()},
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -1051,10 +1082,10 @@ class _AuditLogFilterSheetState extends State<_AuditLogFilterSheet> {
                       isExpanded: true,
                       initialValue: _targetType,
                       decoration: InputDecoration(
-                        labelText: 'Record type',
+                        labelText: context.tr('Record type'),
                         helperText: _choiceHint('entity_types', 'Record type'),
                         helperMaxLines: 3,
-                        hintText: 'Select record type',
+                        hintText: context.tr('Select record type'),
                       ),
                       items: [
                         if (_targetType != null &&
@@ -1063,8 +1094,9 @@ class _AuditLogFilterSheetState extends State<_AuditLogFilterSheet> {
                             ))
                           DropdownMenuItem(
                             value: _targetType,
-                            child: Text(
-                              'Selected type: $_targetType (unavailable)',
+                            child: LocalizedText(
+                              'Selected type: {type} (unavailable)',
+                              values: {'type': _targetType!},
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -1093,9 +1125,11 @@ class _AuditLogFilterSheetState extends State<_AuditLogFilterSheet> {
                     // Action Input
                     TextField(
                       controller: _actionController,
-                      decoration: const InputDecoration(
-                        labelText: 'Action name contains',
-                        hintText: 'e.g. created, updated, published',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Action name contains'),
+                        hintText: context.tr(
+                          'e.g. created, updated, published',
+                        ),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.md),
@@ -1109,7 +1143,7 @@ class _AuditLogFilterSheetState extends State<_AuditLogFilterSheet> {
                             label: Text(
                               _startDate != null
                                   ? localDateLabel(_startDate!)
-                                  : 'From date',
+                                  : context.tr('From date'),
                             ),
                             onPressed: () => _pickDate(isStart: true),
                           ),
@@ -1121,7 +1155,7 @@ class _AuditLogFilterSheetState extends State<_AuditLogFilterSheet> {
                             label: Text(
                               _endDate != null
                                   ? localDateLabel(_endDate!)
-                                  : 'Through date',
+                                  : context.tr('Through date'),
                             ),
                             onPressed: () => _pickDate(isStart: false),
                           ),
@@ -1133,7 +1167,7 @@ class _AuditLogFilterSheetState extends State<_AuditLogFilterSheet> {
                       Padding(
                         padding: const EdgeInsets.only(top: AppSpacing.xs),
                         child: Text(
-                          _dateError!,
+                          context.tr(_dateError!),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colors.error,
                             fontWeight: FontWeight.bold,

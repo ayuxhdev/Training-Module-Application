@@ -360,21 +360,24 @@ class DashboardScreen extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: 4),
-                          Text(
-                            'Cert #: ${cert.certificateNumber}',
+                          LocalizedText(
+                            'Cert #: {number}',
+                            values: {'number': cert.certificateNumber},
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: colors.onSurfaceVariant,
                             ),
                           ),
-                          Text(
-                            'Version ${cert.versionNumber}',
+                          LocalizedText(
+                            'Version {version}',
+                            values: {'version': cert.versionNumber.toString()},
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: colors.onSurfaceVariant,
                             ),
                           ),
                           if (cert.issuedAt != null)
-                            Text(
-                              'Issued: ${localDateLabel(cert.issuedAt!)}',
+                            LocalizedText(
+                              'Issued: {date}',
+                              values: {'date': localDateLabel(cert.issuedAt!)},
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: colors.onSurfaceVariant,
                               ),

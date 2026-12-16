@@ -14,6 +14,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.storage import FileSystemStorage
 from django.db import connections, router, transaction
+from django.utils.translation import gettext as _
 
 MAX_VIDEO_BYTES = 2 * 1024 * 1024 * 1024
 VIDEO_EXTENSIONS = ("mp4", "webm", "mov")
@@ -180,11 +181,11 @@ def _probe_video_duration(path):
             stderr=subprocess.DEVNULL, text=True, check=True, timeout=15, shell=False,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except OSError:
-        raise ValidationError("Automatic video processing is unavailable. Contact your administrator and try again.") from None
+        raise ValidationError(_("Automatic video processing is unavailable. Contact your administrator and try again.")) from None
     except subprocess.TimeoutExpired:
-        raise ValidationError("Video inspection took too long. Try a different video export or contact your administrator.") from None
+        raise ValidationError(_("Video inspection took too long. Try a different video export or contact your administrator.")) from None
     except subprocess.CalledProcessError:
-        raise ValidationError("This video could not be read. Export a new MP4, WebM or MOV file and try again.") from None
+        raise ValidationError(_("This video could not be read. Export a new MP4, WebM or MOV file and try again.")) from None
     try:
         metadata = json.loads(result.stdout)
         if not isinstance(metadata, dict):
@@ -198,22 +199,22 @@ def _probe_video_duration(path):
         # The existing model stores whole seconds; rounding up never overstates coverage.
         return int(duration.to_integral_value(rounding=ROUND_CEILING))
     except (KeyError, TypeError, ValueError, InvalidOperation):
-        raise ValidationError("We could not determine this video's length. Export a new MP4, WebM or MOV file and try again.") from None
+        raise ValidationError(_("We could not determine this video's length. Export a new MP4, WebM or MOV file and try again.")) from None
 
 
 def video_upload_metadata(uploaded):
     """Hash and stage bytes in one pass; never close the request-owned stream."""
     extension = uploaded.name.rsplit(".", 1)[-1].lower()
     if extension not in VIDEO_EXTENSIONS:
-        raise ValidationError("Choose an MP4, WebM or MOV video file.")
+        raise ValidationError(_("Choose an MP4, WebM or MOV video file."))
     try:
         size = uploaded.size
         if size is None:
-            raise ValidationError("The upload size could not be read. Choose the file again.")
+            raise ValidationError(_("The upload size could not be read. Choose the file again."))
         if size <= 0:
-            raise ValidationError("The selected file is empty. Choose a video file.")
+            raise ValidationError(_("The selected file is empty. Choose a video file."))
         if size > MAX_VIDEO_BYTES:
-            raise ValidationError("Choose a video no larger than 2 GB.")
+            raise ValidationError(_("Choose a video no larger than 2 GB."))
         with tempfile.TemporaryDirectory(prefix="training-video-") as directory:
             path = Path(directory) / ("video." + extension)
             position = uploaded.tell()
@@ -221,7 +222,7 @@ def video_upload_metadata(uploaded):
                 uploaded.seek(0)
                 header = uploaded.read(12)
                 if not has_video_signature(header):
-                    raise ValidationError("The file does not contain a supported video. Choose an MP4, WebM or MOV video.")
+                    raise ValidationError(_("The file does not contain a supported video. Choose an MP4, WebM or MOV video."))
                 digest = hashlib.sha256()
                 total = 0
                 with path.open("xb") as staged:
@@ -229,15 +230,15 @@ def video_upload_metadata(uploaded):
                     while chunk:
                         total += len(chunk)
                         if total > MAX_VIDEO_BYTES:
-                            raise ValidationError("Choose a video no larger than 2 GB.")
+                            raise ValidationError(_("Choose a video no larger than 2 GB."))
                         digest.update(chunk)
                         staged.write(chunk)
                         chunk = uploaded.read(64 * 1024)
                 if total != size:
-                    raise ValidationError("The upload could not be read completely. Choose the file again.")
+                    raise ValidationError(_("The upload could not be read completely. Choose the file again."))
             finally:
                 uploaded.seek(position)
             duration = _probe_video_duration(path)
             return digest.hexdigest(), duration
     except (OSError, ValueError, AttributeError, TypeError):
-        raise ValidationError("The upload could not be read or processed. Choose the file again or contact your administrator.") from None
+        raise ValidationError(_("The upload could not be read or processed. Choose the file again or contact your administrator.")) from None

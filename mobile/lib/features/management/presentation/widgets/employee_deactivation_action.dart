@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:training_app/core/errors/api_error.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:training_app/features/management/domain/models/management_models.dart';
@@ -110,7 +111,7 @@ class _EmployeeDeactivationActionState
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(SnackBar(content: Text(context.tr(message))));
   }
 
   @override
@@ -122,7 +123,9 @@ class _EmployeeDeactivationActionState
       }
     });
     return IconButton(
-      tooltip: _isSubmitting ? 'Deactivating employee' : 'Deactivate employee',
+      tooltip: context.tr(
+        _isSubmitting ? 'Deactivating employee' : 'Deactivate employee',
+      ),
       onPressed: _isSubmitting ? null : _deactivate,
       icon: _isSubmitting
           ? const SizedBox(

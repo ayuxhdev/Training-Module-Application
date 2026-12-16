@@ -70,7 +70,7 @@ class _ManagedAssessmentDetailScreenState
         actions: [
           if (isDraft && canEditAssessments(identity))
             IconButton(
-              tooltip: 'Edit assessment',
+              tooltip: context.tr('Edit assessment'),
               icon: const Icon(Icons.edit_outlined),
               onPressed: () {
                 final assessment = assessmentAsync.asData?.value;
@@ -81,7 +81,7 @@ class _ManagedAssessmentDetailScreenState
               },
             ),
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: context.tr('Refresh'),
             icon: const Icon(Icons.refresh),
             onPressed: () {
               ref.invalidate(
@@ -243,7 +243,7 @@ class _ManagedAssessmentDetailScreenState
                     if (isDraft && canCreateAssessmentQuestions(identity))
                       FilledButton.icon(
                         icon: const Icon(Icons.add, size: 18),
-                        label: const Text('Add question'),
+                        label: const LocalizedText('Add question'),
                         onPressed: () {
                           context.push(
                             '/workspace/training/versions/$versionId/assessments/$assessmentId/questions/new',
@@ -265,7 +265,10 @@ class _ManagedAssessmentDetailScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Error loading questions: $err'),
+                        LocalizedText(
+                          'Error loading questions: {error}',
+                          values: {'error': '$err'},
+                        ),
                         const SizedBox(height: AppSpacing.sm),
                         TextButton.icon(
                           onPressed: () => ref.refresh(
@@ -321,8 +324,12 @@ class _ManagedAssessmentDetailScreenState
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        Text(
-                                          'Question Revision #${q.questionRevisionId}',
+                                        LocalizedText(
+                                          'Question Revision #{id}',
+                                          values: {
+                                            'id': q.questionRevisionId
+                                                .toString(),
+                                          },
                                           style: Theme.of(context)
                                               .textTheme
                                               .titleSmall
@@ -331,8 +338,11 @@ class _ManagedAssessmentDetailScreenState
                                               ),
                                         ),
                                         const SizedBox(height: 2),
-                                        Text(
-                                          'Points: ${q.points}',
+                                        LocalizedText(
+                                          'Points: {points}',
+                                          values: {
+                                            'points': q.points.toString(),
+                                          },
                                           style: Theme.of(context)
                                               .textTheme
                                               .bodySmall
@@ -393,7 +403,7 @@ class _ManagedAssessmentDetailScreenState
                                         identity,
                                       ))
                                     IconButton(
-                                      tooltip: 'Edit attachment',
+                                      tooltip: context.tr('Edit attachment'),
                                       icon: const Icon(
                                         Icons.edit_outlined,
                                         size: 20,
@@ -415,8 +425,11 @@ class _ManagedAssessmentDetailScreenState
                             padding: const EdgeInsets.symmetric(
                               vertical: AppSpacing.sm,
                             ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 8,
                               children: [
                                 TextButton.icon(
                                   icon: const Icon(Icons.chevron_left),
@@ -425,8 +438,12 @@ class _ManagedAssessmentDetailScreenState
                                       ? () => setState(() => _questionsPage--)
                                       : null,
                                 ),
-                                Text(
-                                  'Page $_questionsPage · ${page.count} total',
+                                LocalizedText(
+                                  'Page {page} · {count} total',
+                                  values: {
+                                    'page': _questionsPage.toString(),
+                                    'count': page.count.toString(),
+                                  },
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
                                 TextButton.icon(

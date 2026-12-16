@@ -334,7 +334,9 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
     }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('Upload cancelled.')));
+      ..showSnackBar(
+        const SnackBar(content: LocalizedText('Upload cancelled.')),
+      );
   }
 
   String _formatFileSize(int bytes) {
@@ -359,8 +361,8 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Discard unsaved changes?'),
-        content: const Text(
+        title: const LocalizedText('Discard unsaved changes?'),
+        content: const LocalizedText(
           'You have unsaved edits in this video lesson form. Leaving will discard them.',
         ),
         actions: [
@@ -596,14 +598,14 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
   Widget build(BuildContext context) {
     if (_isTextLesson) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Edit video lesson')),
+        appBar: AppBar(title: const LocalizedText('Edit video lesson')),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
+                const LocalizedText(
                   'Text lessons cannot be edited through video lesson authoring.',
                   textAlign: TextAlign.center,
                 ),
@@ -615,7 +617,7 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
                       extra: widget.initialLesson,
                     );
                   },
-                  child: const Text('Open in Text Lesson Editor'),
+                  child: const LocalizedText('Open in Text Lesson Editor'),
                 ),
               ],
             ),
@@ -677,12 +679,14 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
     if (!permitted) {
       return Scaffold(
         appBar: AppBar(
-          title: Text(_isEditing ? 'Edit video lesson' : 'Create Video Lesson'),
+          title: LocalizedText(
+            _isEditing ? 'Edit video lesson' : 'Create Video Lesson',
+          ),
         ),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Text(
+            child: LocalizedText(
               _isEditing
                   ? 'This account does not have permission to edit lessons.'
                   : 'This account does not have permission to create lessons.',
@@ -706,14 +710,14 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
         data: (detail) {
           if (detail.contentType.toUpperCase() != 'VIDEO') {
             return Scaffold(
-              appBar: AppBar(title: const Text('Edit video lesson')),
+              appBar: AppBar(title: const LocalizedText('Edit video lesson')),
               body: Center(
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
+                      const LocalizedText(
                         'Text lessons cannot be edited through video lesson authoring.',
                         textAlign: TextAlign.center,
                       ),
@@ -725,7 +729,9 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
                             extra: widget.initialLesson,
                           );
                         },
-                        child: const Text('Open in Text Lesson Editor'),
+                        child: const LocalizedText(
+                          'Open in Text Lesson Editor',
+                        ),
                       ),
                     ],
                   ),
@@ -737,7 +743,7 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
           return _buildFormScaffold(context);
         },
         loading: () => Scaffold(
-          appBar: AppBar(title: const Text('Edit video lesson')),
+          appBar: AppBar(title: const LocalizedText('Edit video lesson')),
           body: const Center(
             child: CardListSkeleton(
               message: 'Loading lesson details',
@@ -748,7 +754,7 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
         error: (error, _) {
           final parsed = error is ApiError ? error : ApiError.unexpected();
           return Scaffold(
-            appBar: AppBar(title: const Text('Edit video lesson')),
+            appBar: AppBar(title: const LocalizedText('Edit video lesson')),
             body: ApiErrorView(
               error: parsed,
               onRetry: () => ref.refresh(
@@ -865,8 +871,12 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
                             ),
                             const SizedBox(width: AppSpacing.sm),
                             Expanded(
-                              child: Text(
-                                'Uploading video... ${(_uploadProgress! * 100).toStringAsFixed(0)}%',
+                              child: LocalizedText(
+                                'Uploading video... {percent}%',
+                                values: {
+                                  'percent': (_uploadProgress! * 100)
+                                      .toStringAsFixed(0),
+                                },
                                 style: theme.textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -887,7 +897,7 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
                           child: OutlinedButton.icon(
                             onPressed: _cancelActiveUpload,
                             icon: const Icon(Icons.cancel_outlined, size: 18),
-                            label: const Text('Cancel Upload'),
+                            label: const LocalizedText('Cancel Upload'),
                           ),
                         ),
                       ],
@@ -901,14 +911,14 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      LocalizedText(
                         'Video Lesson Details',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
-                      Text(
+                      LocalizedText(
                         _isEditing
                             ? 'Update video metadata or upload a replacement file for this draft lesson.'
                             : 'Set lesson title, order, completion rules, and select a local video file.',
@@ -923,19 +933,23 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
                         controller: _titleController,
                         enabled: !_isSubmitting,
                         decoration: InputDecoration(
-                          labelText: 'Lesson Title *',
-                          hintText: 'e.g. Safety Orientation Overview',
+                          labelText: context.tr('Lesson Title *'),
+                          hintText: context.tr(
+                            'e.g. Safety Orientation Overview',
+                          ),
                           errorText: titleFieldErr,
-                          helperText: 'Max 200 characters',
+                          helperText: context.tr('Max 200 characters'),
                         ),
                         maxLength: 200,
                         onChanged: (_) => _markChanged(),
                         validator: (val) {
                           if (val == null || val.trim().isEmpty) {
-                            return 'Lesson title is required.';
+                            return context.tr('Lesson title is required.');
                           }
                           if (val.trim().length > 200) {
-                            return 'Title cannot exceed 200 characters.';
+                            return context.tr(
+                              'Title cannot exceed 200 characters.',
+                            );
                           }
                           return null;
                         },
@@ -951,22 +965,26 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
                               controller: _positionController,
                               enabled: !_isSubmitting,
                               decoration: InputDecoration(
-                                labelText: 'Position *',
+                                labelText: context.tr('Position *'),
                                 hintText: '1',
                                 errorText: posFieldErr,
-                                helperText: 'Explicit positive integer. Gaps are allowed.',
+                                helperText: context.tr(
+                                  'Explicit positive integer. Gaps are allowed.',
+                                ),
                               ),
                               keyboardType: TextInputType.number,
                               onChanged: (_) => _markChanged(),
                               validator: (val) {
                                 if (val == null || val.trim().isEmpty) {
-                                  return 'Position is required.';
+                                  return context.tr('Position is required.');
                                 }
                                 final pos = int.tryParse(val.trim());
                                 if (pos == null ||
                                     pos < 1 ||
                                     pos > 2147483647) {
-                                  return 'Enter a valid position (1 or greater).';
+                                  return context.tr(
+                                    'Enter a valid position (1 or greater).',
+                                  );
                                 }
                                 return null;
                               },
@@ -975,7 +993,7 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
                           const SizedBox(width: AppSpacing.sm),
                           IconButton.outlined(
                             icon: const Icon(Icons.remove, size: 20),
-                            tooltip: 'Decrease position',
+                            tooltip: context.tr('Decrease position'),
                             onPressed: _isSubmitting
                                 ? null
                                 : () {
@@ -994,7 +1012,7 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
                           const SizedBox(width: AppSpacing.xs),
                           IconButton.outlined(
                             icon: const Icon(Icons.add, size: 20),
-                            tooltip: 'Increase position',
+                            tooltip: context.tr('Increase position'),
                             onPressed: _isSubmitting
                                 ? null
                                 : () {
@@ -1019,11 +1037,14 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
                         controller: _minimumWatchPercentController,
                         enabled: !_isSubmitting,
                         decoration: InputDecoration(
-                          labelText: 'Minimum Watch Percentage (%) *',
+                          labelText: context.tr(
+                            'Minimum Watch Percentage (%) *',
+                          ),
                           hintText: '90.00',
                           errorText: minWatchFieldErr,
-                          helperText:
-                              'Between 0.00 and 100.00. Default is 90.00%.',
+                          helperText: context.tr(
+                            'Between 0.00 and 100.00. Default is 90.00%.',
+                          ),
                           suffixText: '%',
                         ),
                         keyboardType: const TextInputType.numberWithOptions(
@@ -1032,11 +1053,15 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
                         onChanged: (_) => _markChanged(),
                         validator: (val) {
                           if (val == null || val.trim().isEmpty) {
-                            return 'Minimum watch percentage is required.';
+                            return context.tr(
+                              'Minimum watch percentage is required.',
+                            );
                           }
                           final p = double.tryParse(val.trim());
                           if (p == null || p < 0.0 || p > 100.0) {
-                            return 'Enter a valid percentage between 0 and 100.';
+                            return context.tr(
+                              'Enter a valid percentage between 0 and 100.',
+                            );
                           }
                           return null;
                         },
@@ -1045,8 +1070,8 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
 
                       // Is required toggle
                       SwitchListTile(
-                        title: const Text('Required Lesson'),
-                        subtitle: Text(
+                        title: const LocalizedText('Required Lesson'),
+                        subtitle: LocalizedText(
                           _isRequired
                               ? 'Learners must complete this lesson to satisfy assignment rules.'
                               : 'Optional lesson; learners are not blocked from completing the module.',
@@ -1127,7 +1152,7 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
+                                    LocalizedText(
                                       _currentHasVideo
                                           ? 'Current Video Attached'
                                           : 'No Video Attached',
@@ -1138,8 +1163,13 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
                                     ),
                                     if (_currentHasVideo &&
                                         _currentDurationSeconds > 0)
-                                      Text(
-                                        'Duration: ${_formatDuration(_currentDurationSeconds)}',
+                                      LocalizedText(
+                                        'Duration: {duration}',
+                                        values: {
+                                          'duration': _formatDuration(
+                                            _currentDurationSeconds,
+                                          ),
+                                        },
                                         style: theme.textTheme.bodySmall
                                             ?.copyWith(
                                               color: theme
@@ -1228,7 +1258,7 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
                                 Icons.file_upload_outlined,
                                 size: 18,
                               ),
-                              label: const Text('Change file'),
+                              label: const LocalizedText('Change file'),
                             ),
                           ],
                         ),
@@ -1236,7 +1266,7 @@ class _VideoLessonFormScreenState extends ConsumerState<VideoLessonFormScreen> {
                         OutlinedButton.icon(
                           onPressed: _isSubmitting ? null : _pickVideo,
                           icon: const Icon(Icons.video_call_outlined),
-                          label: Text(
+                          label: LocalizedText(
                             _isEditing
                                 ? 'Choose Replacement Video'
                                 : 'Choose Video File',

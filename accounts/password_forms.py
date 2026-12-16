@@ -2,6 +2,7 @@ from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.hashers import check_password
 from django.core.validators import MaxLengthValidator
 from django.core.exceptions import ValidationError
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.debug import sensitive_variables
 
 
@@ -10,7 +11,7 @@ class OwnPasswordChangeForm(PasswordChangeForm):
 
     def __init__(self, user, *args, **kwargs):
         super().__init__(user, *args, **kwargs)
-        self.fields["old_password"].label = "Current password"
+        self.fields["old_password"].label = _("Current password")
         for field in self.fields.values():
             field.validators.append(MaxLengthValidator(4096))
             field.max_length = 4096
@@ -29,5 +30,5 @@ class OwnPasswordChangeForm(PasswordChangeForm):
     def clean_new_password1(self):
         password = self.cleaned_data["new_password1"]
         if check_password(password, self.user.password):
-            raise ValidationError("Choose a password different from your current password.", code="password_unchanged")
+            raise ValidationError(_("Choose a password different from your current password."), code="password_unchanged")
         return password

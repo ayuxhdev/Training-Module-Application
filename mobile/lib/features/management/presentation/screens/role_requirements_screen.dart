@@ -122,7 +122,7 @@ class _RoleRequirementsScreenState
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Role requirement created successfully.'),
+            content: LocalizedText('Role requirement created successfully.'),
           ),
         );
       }
@@ -138,15 +138,21 @@ class _RoleRequirementsScreenState
     }
 
     final nextStatus = !requirement.isActive;
-    final actionLabel = nextStatus ? 'activate' : 'deactivate';
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('${nextStatus ? 'Activate' : 'Deactivate'} requirement'),
-        content: Text(
-          'Are you sure you want to $actionLabel the training requirement for '
-          '${requirement.jobRoleName} on "${requirement.trainingTitle}"?',
+        title: LocalizedText(
+          nextStatus ? 'Activate requirement' : 'Deactivate requirement',
+        ),
+        content: LocalizedText(
+          nextStatus
+              ? 'Are you sure you want to activate the training requirement for {role} on "{training}"?'
+              : 'Are you sure you want to deactivate the training requirement for {role} on "{training}"?',
+          values: {
+            'role': requirement.jobRoleName,
+            'training': requirement.trainingTitle,
+          },
         ),
         actions: [
           TextButton(
@@ -155,7 +161,7 @@ class _RoleRequirementsScreenState
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(nextStatus ? 'Activate' : 'Deactivate'),
+            child: LocalizedText(nextStatus ? 'Activate' : 'Deactivate'),
           ),
         ],
       ),
@@ -178,8 +184,10 @@ class _RoleRequirementsScreenState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              'Requirement ${nextStatus ? 'activated' : 'deactivated'} successfully.',
+            content: LocalizedText(
+              nextStatus
+                  ? 'Requirement activated successfully.'
+                  : 'Requirement deactivated successfully.',
             ),
           ),
         );
@@ -271,18 +279,24 @@ class _RoleRequirementsScreenState
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Batch assignment completed'),
+          title: const LocalizedText('Batch assignment completed'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Created: ${batchResult.createdCount} new assignment${batchResult.createdCount == 1 ? '' : 's'}.',
+              LocalizedText(
+                batchResult.createdCount == 1
+                    ? 'Created: {count} new assignment.'
+                    : 'Created: {count} new assignments.',
+                values: {'count': batchResult.createdCount.toString()},
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 4),
-              Text(
-                'Skipped: ${batchResult.skippedCount} employee${batchResult.skippedCount == 1 ? '' : 's'} (already assigned or inactive).',
+              LocalizedText(
+                batchResult.skippedCount == 1
+                    ? 'Skipped: {count} employee (already assigned or inactive).'
+                    : 'Skipped: {count} employees (already assigned or inactive).',
+                values: {'count': batchResult.skippedCount.toString()},
               ),
             ],
           ),
@@ -319,11 +333,14 @@ class _RoleRequirementsScreenState
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Requirement details',
-                    style: Theme.of(ctx).textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.bold),
+                  Expanded(
+                    child: LocalizedText(
+                      'Requirement details',
+                      style: Theme.of(ctx).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   StatusBadge(
                     text: requirement.isActive ? 'ACTIVE' : 'INACTIVE',
                     status: requirement.isActive
@@ -477,7 +494,9 @@ class _RoleRequirementsScreenState
       return Scaffold(
         appBar: AppBar(title: const LocalizedText('Role requirements')),
         body: const Center(
-          child: Text('You do not have permission to view role requirements.'),
+          child: LocalizedText(
+            'You do not have permission to view role requirements.',
+          ),
         ),
       );
     }
@@ -511,7 +530,7 @@ class _RoleRequirementsScreenState
                 ),
                 const SizedBox(height: AppSpacing.md),
                 if (canCreate)
-                  Text(
+                  LocalizedText(
                     'Choose a job role and a published version.',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -549,12 +568,12 @@ class _RoleRequirementsScreenState
         actions: [
           if (canCreate)
             IconButton(
-              tooltip: 'Add requirement',
+              tooltip: context.tr('Add requirement'),
               icon: const Icon(Icons.add),
               onPressed: _showCreateDialog,
             ),
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: context.tr('Refresh'),
             icon: const Icon(Icons.refresh),
             onPressed: () =>
                 ref.refresh(roleRequirementsProvider(query).future),
@@ -566,11 +585,12 @@ class _RoleRequirementsScreenState
           Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
-                    hintText: 'Search role or course title...',
+                    hintText: context.tr('Search role or course title...'),
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _search.isNotEmpty
                         ? IconButton(
@@ -585,22 +605,22 @@ class _RoleRequirementsScreenState
                   onSubmitted: _onSearchChanged,
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                Row(
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
                   children: [
                     FilterChip(
                       label: const LocalizedText('All'),
                       selected: _isActive == null,
                       onSelected: (_) => _onFilterChanged(null),
                     ),
-                    const SizedBox(width: AppSpacing.xs),
                     FilterChip(
-                      label: const Text('Active only'),
+                      label: const LocalizedText('Active only'),
                       selected: _isActive == true,
                       onSelected: (_) => _onFilterChanged(true),
                     ),
-                    const SizedBox(width: AppSpacing.xs),
                     FilterChip(
-                      label: const Text('Inactive only'),
+                      label: const LocalizedText('Inactive only'),
                       selected: _isActive == false,
                       onSelected: (_) => _onFilterChanged(false),
                     ),
@@ -678,8 +698,11 @@ class _RoleRequirementsScreenState
                           padding: const EdgeInsets.symmetric(
                             vertical: AppSpacing.md,
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 8,
                             children: [
                               TextButton.icon(
                                 icon: const Icon(Icons.chevron_left),
@@ -688,8 +711,12 @@ class _RoleRequirementsScreenState
                                     ? () => setState(() => _page--)
                                     : null,
                               ),
-                              Text(
-                                'Page $_page · ${pageData.count} total',
+                              LocalizedText(
+                                'Page {page} · {count} total',
+                                values: {
+                                  'page': _page.toString(),
+                                  'count': pageData.count.toString(),
+                                },
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                               TextButton.icon(
@@ -763,8 +790,9 @@ class _RoleRequirementsScreenState
                                                     fontWeight: FontWeight.bold,
                                                   ),
                                             ),
-                                            Text(
-                                              'Code: ${req.jobRoleCode}',
+                                            LocalizedText(
+                                              'Code: {code}',
+                                              values: {'code': req.jobRoleCode},
                                               style: Theme.of(context)
                                                   .textTheme
                                                   .bodySmall
@@ -796,10 +824,21 @@ class _RoleRequirementsScreenState
                                         ?.copyWith(fontWeight: FontWeight.w600),
                                   ),
                                   const SizedBox(height: 2),
-                                  Row(
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 4,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
                                     children: [
-                                      Text(
-                                        'v${req.versionNumber} (${req.versionStatus})',
+                                      LocalizedText(
+                                        'v{version} ({status})',
+                                        values: {
+                                          'version': req.versionNumber
+                                              .toString(),
+                                          'status': context.statusLabel(
+                                            req.versionStatus,
+                                          ),
+                                        },
                                         style: Theme.of(context)
                                             .textTheme
                                             .bodySmall
@@ -809,25 +848,32 @@ class _RoleRequirementsScreenState
                                                   .onSurfaceVariant,
                                             ),
                                       ),
-                                      const Spacer(),
-                                      Icon(
-                                        Icons.schedule_outlined,
-                                        size: 14,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        'Due in ${req.dueInDays} days',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall
-                                            ?.copyWith(
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .onSurfaceVariant,
-                                            ),
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.schedule_outlined,
+                                            size: 14,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          LocalizedText(
+                                            'Due in {days} days',
+                                            values: {
+                                              'days': req.dueInDays.toString(),
+                                            },
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.copyWith(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
+                                                ),
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),
@@ -1326,8 +1372,9 @@ class _CreateRoleRequirementDialogState
             ? Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    'Failed to load options: $_referencesError',
+                  LocalizedText(
+                    'Failed to load options: {error}',
+                    values: {'error': '$_referencesError'},
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.error,
                     ),
@@ -1384,9 +1431,9 @@ class _CreateRoleRequirementDialogState
                       DropdownButtonFormField<int>(
                         isExpanded: true,
                         initialValue: _selectedJobRoleId,
-                        decoration: const InputDecoration(
-                          labelText: 'Job role *',
-                          hintText: 'Select job role',
+                        decoration: InputDecoration(
+                          labelText: context.tr('Job role *'),
+                          hintText: context.tr('Select job role'),
                         ),
                         items: _jobRoles
                             ?.where(
@@ -1408,8 +1455,9 @@ class _CreateRoleRequirementDialogState
                             .toList(),
                         onChanged: (value) =>
                             setState(() => _selectedJobRoleId = value),
-                        validator: (val) =>
-                            val == null ? 'Job role is required' : null,
+                        validator: (val) => val == null
+                            ? context.tr('Job role is required')
+                            : null,
                       ),
                       const SizedBox(height: AppSpacing.md),
                       TextField(
@@ -1423,9 +1471,9 @@ class _CreateRoleRequirementDialogState
                       DropdownButtonFormField<int>(
                         isExpanded: true,
                         initialValue: _selectedTrainingVersionId,
-                        decoration: const InputDecoration(
-                          labelText: 'Published training version *',
-                          hintText: 'Select training version',
+                        decoration: InputDecoration(
+                          labelText: context.tr('Published training version *'),
+                          hintText: context.tr('Select training version'),
                         ),
                         items: _versions
                             ?.where(
@@ -1447,24 +1495,27 @@ class _CreateRoleRequirementDialogState
                             .toList(),
                         onChanged: (value) =>
                             setState(() => _selectedTrainingVersionId = value),
-                        validator: (val) =>
-                            val == null ? 'Training version is required' : null,
+                        validator: (val) => val == null
+                            ? context.tr('Training version is required')
+                            : null,
                       ),
                       const SizedBox(height: AppSpacing.md),
                       TextFormField(
                         initialValue: '30',
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Due in days *',
-                          helperText: 'Days after assignment before training is overdue',
+                        decoration: InputDecoration(
+                          labelText: context.tr('Due in days *'),
+                          helperText: context.tr(
+                            'Days after assignment before training is overdue',
+                          ),
                         ),
                         validator: (val) {
                           if (val == null || val.trim().isEmpty) {
-                            return 'Due days is required';
+                            return context.tr('Due days is required');
                           }
                           final days = int.tryParse(val.trim());
                           if (days == null || days < 0) {
-                            return 'Enter a non-negative number';
+                            return context.tr('Enter a non-negative number');
                           }
                           return null;
                         },
@@ -1475,8 +1526,8 @@ class _CreateRoleRequirementDialogState
                       const SizedBox(height: AppSpacing.sm),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Active requirement'),
-                        subtitle: const Text(
+                        title: const LocalizedText('Active requirement'),
+                        subtitle: const LocalizedText(
                           'Active requirements participate in role batch assignments',
                         ),
                         value: _isActive,

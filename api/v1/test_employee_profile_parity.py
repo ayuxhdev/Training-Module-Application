@@ -15,6 +15,7 @@ from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.test import APIClient
 
+from accounts.system_admin_services import EmployeeLinkConflict
 from audit.models import AuditLog
 from audit.services import AuditWriteError
 from certifications.models import Certificate
@@ -61,7 +62,7 @@ class EmployeeParityContracts(SimpleTestCase):
                 with self.subTest(language=lang, conflict=message):
                     with self.assertRaises(DevelopmentConflict):
                         api.link_operation(
-                            lambda msg=message: (_ for _ in ()).throw(DjangoValidationError({"employee": msg})),
+                            lambda msg=message: (_ for _ in ()).throw(EmployeeLinkConflict({"employee": msg})),
                         )
             for message in (
                 {"employee": "An inactive Employee cannot be linked to an active account here."},
@@ -358,7 +359,7 @@ class EmployeeParityAPITests(CurriculumTestCase):
         link_url = reverse("api:v1:management-employee-login-link", kwargs={"pk": target.pk})
         with patch(
             "api.v1.employee_login_views.create_system_user",
-            side_effect=DjangoValidationError({"employee": "This Employee already has an account link. Existing links cannot be replaced."}),
+            side_effect=EmployeeLinkConflict({"employee": "This Employee already has an account link. Existing links cannot be replaced."}),
         ):
             self.assertEqual(
                 self.client.post(create_url, {"username": "loser-user", "confirm": True}, format="json").status_code,
@@ -368,7 +369,7 @@ class EmployeeParityAPITests(CurriculumTestCase):
 
         with patch(
             "api.v1.employee_login_views.link_system_user_employee",
-            side_effect=DjangoValidationError({"employee": "This account is already linked to an Employee. Existing links cannot be replaced."}),
+            side_effect=EmployeeLinkConflict({"employee": "This account is already linked to an Employee. Existing links cannot be replaced."}),
         ):
             self.assertEqual(
                 self.client.post(link_url, {"account_id": unlinked.pk, "confirm": True}, format="json").status_code,

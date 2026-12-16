@@ -208,8 +208,8 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Discard changes?'),
-        content: const Text(
+        title: const LocalizedText('Discard changes?'),
+        content: const LocalizedText(
           'You have unsaved changes. Are you sure you want to discard them?',
         ),
         actions: [
@@ -399,13 +399,13 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
 
       return assessmentAsync.when(
         loading: () => Scaffold(
-          appBar: AppBar(title: const Text('Edit assessment')),
+          appBar: AppBar(title: const LocalizedText('Edit assessment')),
           body: const Center(
             child: CardListSkeleton(message: 'Loading assessment...'),
           ),
         ),
         error: (error, _) => Scaffold(
-          appBar: AppBar(title: const Text('Edit assessment')),
+          appBar: AppBar(title: const LocalizedText('Edit assessment')),
           body: ApiErrorView(
             error: error,
             onRetry: () => ref.refresh(
@@ -425,7 +425,7 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
             }
           });
           return Scaffold(
-            appBar: AppBar(title: const Text('Edit assessment')),
+            appBar: AppBar(title: const LocalizedText('Edit assessment')),
             body: const Center(
               child: CardListSkeleton(message: 'Initializing form...'),
             ),
@@ -633,7 +633,13 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
                               .map(
                                 (m) => DropdownMenuItem(
                                   value: m.id,
-                                  child: Text('Module ${m.order}: ${m.title}'),
+                                  child: LocalizedText(
+                                    'Module {order}: {title}',
+                                    values: {
+                                      'order': m.order.toString(),
+                                      'title': m.title,
+                                    },
+                                  ),
                                 ),
                               )
                               .toList(),
@@ -655,7 +661,7 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
                           keyboardType: TextInputType.number,
                           decoration: InputDecoration(
                             labelText: context.tr('Sequence *'),
-                            hintText: 'e.g. 1',
+                            hintText: context.tr('e.g. 1'),
                             errorText: _fieldErrors['sequence'],
                           ),
                           validator: (value) {
@@ -713,7 +719,7 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
                           labelText: _kind == 'FINAL'
                               ? context.tr('Max attempts (1 - 3) *')
                               : context.tr('Max attempts *'),
-                          hintText: 'e.g. 3',
+                          hintText: context.tr('e.g. 3'),
                           helperText: _kind == 'FINAL'
                               ? context.tr(
                                   'Final examinations allow between 1 and 3 attempts.',

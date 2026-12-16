@@ -40,7 +40,7 @@ class EmployeeForm(forms.ModelForm):
         if user and self.instance.pk and self.instance.user_id == user.pk:
             return user
         if not may_manage_linked_user(self.actor, user):
-            raise forms.ValidationError("You cannot link a privileged login account.")
+            raise forms.ValidationError(_("You cannot link a privileged login account."))
         return user
 
     class Meta:
@@ -69,13 +69,13 @@ class EmployeeRecordFormSet(BaseInlineFormSet):
             try:
                 record_id = int(raw_id) if raw_id else None
             except (TypeError, ValueError):
-                raise forms.ValidationError("An existing profile record is invalid. Reload the form.") from None
+                raise forms.ValidationError(_("An existing profile record is invalid. Reload the form.")) from None
             if index < self.initial_form_count():
                 if record_id not in allowed_ids or record_id in seen:
-                    raise forms.ValidationError("An existing profile record is invalid. Reload the form.")
+                    raise forms.ValidationError(_("An existing profile record is invalid. Reload the form."))
                 seen.add(record_id)
             elif record_id is not None:
-                raise forms.ValidationError("An existing profile record is invalid. Reload the form.")
+                raise forms.ValidationError(_("An existing profile record is invalid. Reload the form."))
 
 
 EmployeeQualificationFormSet = inlineformset_factory(
@@ -97,27 +97,27 @@ EmployeeExperienceFormSet = inlineformset_factory(
 
 class EmployeeDirectoryFilterForm(forms.Form):
     q = forms.CharField(
-        label="Search employees",
+        label=_("Search employees"),
         required=False,
         max_length=150,
         widget=forms.SearchInput(attrs={"autocomplete": "off"}),
     )
     department = forms.ModelChoiceField(
-        label="Department",
+        label=_("Department"),
         queryset=Department.objects.none(),
         required=False,
-        empty_label="All departments",
+        empty_label=_("All departments"),
     )
     job_role = forms.ModelChoiceField(
-        label="Job role",
+        label=_("Job role"),
         queryset=JobRole.objects.none(),
         required=False,
-        empty_label="All job roles",
+        empty_label=_("All job roles"),
     )
     status = forms.ChoiceField(
-        label="Employment status",
+        label=_("Employment status"),
         required=False,
-        choices=(("", "All statuses"), ("active", "Active"), ("inactive", "Inactive")),
+        choices=(("", _("All statuses")), ("active", _("Active")), ("inactive", _("Inactive"))),
     )
 
     def __init__(self, *args, employees_queryset, **kwargs):

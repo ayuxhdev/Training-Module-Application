@@ -8,6 +8,8 @@
   const form = document.getElementById("course-builder-form");
   if (!form) return;
 
+  const labels = form.dataset;
+  const numbered = (message, value) => message.replace("__value__", () => String(value));
   const payloadInput = document.getElementById("builder-payload-input");
   const lockTokenInput = document.getElementById("builder-lock-token");
   const confirmedActionInput = document.getElementById("builder-confirmed-action");
@@ -66,7 +68,7 @@
   function markDirty() {
     if (!isDirty) {
       isDirty = true;
-      if (dirtyStatus) dirtyStatus.textContent = "Unsaved edits";
+      if (dirtyStatus) dirtyStatus.textContent = (labels.labelUnsaved || "Unsaved edits");
     }
     updateReadinessSummary();
   }
@@ -279,9 +281,9 @@
     }
     if (heroBadge) {
       heroBadge.textContent = {
-        PHYSICAL: "Physical (instructor-led)",
-        HYBRID: "Hybrid (blended)",
-        DIGITAL: "Digital (self-paced)",
+        PHYSICAL: (labels.labelPhysical || "Physical (instructor-led)"),
+        HYBRID: (labels.labelHybrid || "Hybrid (blended)"),
+        DIGITAL: (labels.labelDigital || "Digital (self-paced)"),
       }[type];
     }
   }
@@ -299,7 +301,9 @@
     if (modulesEmpty) modulesEmpty.hidden = modCards.length > 0;
     const meta = document.querySelector('[data-section-meta="curriculum"]');
     if (meta) {
-      meta.textContent = `${modCards.length} module${modCards.length === 1 ? "" : "s"}`;
+      meta.textContent = numbered(modCards.length === 1
+        ? labels.labelModule || "__value__ module"
+        : labels.labelModules || "__value__ modules", modCards.length);
     }
 
     modCards.forEach((modCard, modIndex) => {
@@ -310,14 +314,14 @@
       const downBtn = modCard.querySelector('[data-move-module="down"]');
       if (upBtn) {
         upBtn.disabled = modIndex === 0;
-        upBtn.setAttribute("aria-label", `Move module ${pos} up`);
+        upBtn.setAttribute("aria-label", numbered(labels.labelModuleUp || "Move module __value__ up", pos));
       }
       if (downBtn) {
         downBtn.disabled = modIndex === modCards.length - 1;
-        downBtn.setAttribute("aria-label", `Move module ${pos} down`);
+        downBtn.setAttribute("aria-label", numbered(labels.labelModuleDown || "Move module __value__ down", pos));
       }
       const removeModBtn = modCard.querySelector("[data-remove-module]");
-      if (removeModBtn) removeModBtn.setAttribute("aria-label", `Remove module ${pos}`);
+      if (removeModBtn) removeModBtn.setAttribute("aria-label", numbered(labels.labelRemoveModule || "Remove module __value__", pos));
 
       syncLessonPositions(modCard);
     });
@@ -331,7 +335,9 @@
     if (!lessonList) return;
     const lessons = Array.from(lessonList.querySelectorAll(":scope > [data-lesson-card]"));
     if (emptyBox) emptyBox.hidden = lessons.length > 0;
-    if (countBadge) countBadge.textContent = `${lessons.length} lesson${lessons.length === 1 ? "" : "s"}`;
+    if (countBadge) countBadge.textContent = numbered(lessons.length === 1
+        ? labels.labelLesson || "__value__ lesson"
+        : labels.labelLessons || "__value__ lessons", lessons.length);
 
     lessons.forEach((lessonCard, idx) => {
       const pos = idx + 1;
@@ -341,14 +347,14 @@
       const downBtn = lessonCard.querySelector('[data-move-lesson="down"]');
       if (upBtn) {
         upBtn.disabled = idx === 0;
-        upBtn.setAttribute("aria-label", `Move lesson ${pos} up`);
+        upBtn.setAttribute("aria-label", numbered(labels.labelLessonUp || "Move lesson __value__ up", pos));
       }
       if (downBtn) {
         downBtn.disabled = idx === lessons.length - 1;
-        downBtn.setAttribute("aria-label", `Move lesson ${pos} down`);
+        downBtn.setAttribute("aria-label", numbered(labels.labelLessonDown || "Move lesson __value__ down", pos));
       }
       const removeBtn = lessonCard.querySelector("[data-remove-lesson]");
-      if (removeBtn) removeBtn.setAttribute("aria-label", `Remove lesson ${pos}`);
+      if (removeBtn) removeBtn.setAttribute("aria-label", numbered(labels.labelRemoveLesson || "Remove lesson __value__", pos));
       syncLessonTypeUI(lessonCard);
     });
   }
@@ -371,7 +377,7 @@
     if (!toggleBtn || !panel) return;
     const enabled = !panel.hidden;
     toggleBtn.setAttribute("aria-expanded", enabled ? "true" : "false");
-    toggleBtn.textContent = enabled ? "Remove module quiz" : "Include module quiz";
+    toggleBtn.textContent = enabled ? (labels.labelRemoveQuiz || "Remove module quiz") : (labels.labelIncludeQuiz || "Include module quiz");
     const quizTitle = panel.querySelector('[data-quiz-field="title"]');
     if (quizTitle) quizTitle.required = enabled;
 
@@ -396,13 +402,13 @@
     if (badge) {
       if (isFrozen && useBank) {
         badge.className = "status-badge status-badge--info";
-        badge.textContent = `Linked from Question Bank / Frozen (Rev ${revNum})`;
+        badge.textContent = numbered(labels.labelFrozenQuestion || "Linked from Question Bank / Frozen (Rev __value__)", revNum);
       } else if (isFrozen && !useBank) {
         badge.className = "status-badge status-badge--warning";
-        badge.textContent = `Customizing from Rev ${revNum} -> New Draft Revision`;
+        badge.textContent = numbered(labels.labelCustomizedQuestion || "Customizing from Rev __value__ -> New Draft Revision", revNum);
       } else {
         badge.className = "status-badge status-badge--warning";
-        badge.textContent = "Draft question";
+        badge.textContent = (labels.labelDraftQuestion || "Draft question");
       }
     }
 
@@ -450,8 +456,8 @@
     const optionLegend = card.querySelector("[data-option-legend]");
     if (optionLegend) {
       optionLegend.textContent = isMultiple
-        ? "Answer options (select all correct answers)"
-        : "Answer options (select exactly one correct answer)";
+        ? (labels.labelMultipleAnswers || "Answer options (select all correct answers)")
+        : (labels.labelSingleAnswer || "Answer options (select exactly one correct answer)");
     }
 
     const optionsWrap = card.querySelector("[data-options-wrap]");
@@ -482,7 +488,7 @@
         removeBtn.disabled = locked || optionRows.length <= 2;
       }
       const label = row.querySelector("label.visually-hidden");
-      if (label) label.textContent = `Option ${idx + 1} text`;
+      if (label) label.textContent = numbered(labels.labelOptionText || "Option __value__ text", idx + 1);
     });
   }
 
@@ -497,7 +503,7 @@
     const oldType = card.dataset.activeQuestionType;
     if (writtenQuestion(newType) && !writtenQuestion(oldType)
         && currentRows.some((row) => row.querySelector("[data-option-text]")?.value.trim())
-        && !window.confirm("Remove the existing options when saving a written question? You can switch back before saving.")) {
+        && !window.confirm((labels.labelConfirmWritten || "Remove the existing options when saving a written question? You can switch back before saving."))) {
       typeSelect.value = oldType;
       return;
     }
@@ -594,7 +600,9 @@
 
     if (isFinal) {
       const meta = document.querySelector('[data-section-meta="assessments"]');
-      if (meta) meta.textContent = `${cards.length} question${cards.length === 1 ? "" : "s"}`;
+      if (meta) meta.textContent = numbered(cards.length === 1
+        ? labels.labelQuestion || "__value__ question"
+        : labels.labelQuestions || "__value__ questions", cards.length);
     }
 
     cards.forEach((card, idx) => {
@@ -605,14 +613,14 @@
       const downBtn = card.querySelector('[data-move-question="down"]');
       if (upBtn) {
         upBtn.disabled = idx === 0;
-        upBtn.setAttribute("aria-label", `Move question ${pos} up`);
+        upBtn.setAttribute("aria-label", numbered(labels.labelQuestionUp || "Move question __value__ up", pos));
       }
       if (downBtn) {
         downBtn.disabled = idx === cards.length - 1;
-        downBtn.setAttribute("aria-label", `Move question ${pos} down`);
+        downBtn.setAttribute("aria-label", numbered(labels.labelQuestionDown || "Move question __value__ down", pos));
       }
       const removeBtn = card.querySelector("[data-remove-question]");
-      if (removeBtn) removeBtn.setAttribute("aria-label", `Remove question ${pos}`);
+      if (removeBtn) removeBtn.setAttribute("aria-label", numbered(labels.labelRemoveQuestion || "Remove question __value__", pos));
       syncQuestionCardUI(card, containerVisible);
     });
     updateReadinessSummary();
@@ -652,7 +660,7 @@
       syncModuleQuizUI(card);
       card.querySelector('[data-mod-field="title"]')?.focus();
       markDirty();
-      announceStatus(`Module ${nextNum} added.`);
+      announceStatus(numbered(labels.labelModuleAdded || "Module __value__ added.", nextNum));
       return;
     }
 
@@ -660,7 +668,7 @@
     if (moveModBtn) {
       const modCard = moveModBtn.closest("[data-module-card]");
       if (modCard && reorderCard(modCard, moveModBtn.dataset.moveModule, syncModulePositions)) {
-        announceStatus("Module order updated.");
+        announceStatus((labels.labelModuleOrder || "Module order updated."));
       }
       return;
     }
@@ -676,7 +684,7 @@
         syncModulePositions();
         nextFocus?.focus();
         markDirty();
-        announceStatus("Module removed.");
+        announceStatus((labels.labelModuleRemoved || "Module removed."));
       }
       return;
     }
@@ -697,7 +705,7 @@
       syncModulePositions();
       lessonCard.querySelector('[data-lesson-field="title"]')?.focus();
       markDirty();
-      announceStatus(`Lesson ${nextNum} added.`);
+      announceStatus(numbered(labels.labelLessonAdded || "Lesson __value__ added.", nextNum));
       return;
     }
 
@@ -706,7 +714,7 @@
       const lessonCard = moveLessonBtn.closest("[data-lesson-card]");
       const modCard = lessonCard?.closest("[data-module-card]");
       if (lessonCard && modCard && reorderCard(lessonCard, moveLessonBtn.dataset.moveLesson, () => syncLessonPositions(modCard))) {
-        announceStatus("Lesson order updated.");
+        announceStatus((labels.labelLessonOrder || "Lesson order updated."));
       }
       return;
     }
@@ -723,7 +731,7 @@
         syncModulePositions();
         nextFocus?.focus();
         markDirty();
-        announceStatus("Lesson removed.");
+        announceStatus((labels.labelLessonRemoved || "Lesson removed."));
       }
       return;
     }
@@ -742,10 +750,10 @@
         }
         syncModuleQuizUI(modCard);
         quizTitle?.focus();
-        announceStatus("Module quiz included.");
+        announceStatus((labels.labelQuizIncluded || "Module quiz included."));
       } else {
         syncModuleQuizUI(modCard);
-        announceStatus("Module quiz removed.");
+        announceStatus((labels.labelQuizRemoved || "Module quiz removed."));
       }
       markDirty();
       return;
@@ -769,7 +777,7 @@
       syncQuestionListPositions(targetList, true);
       card.querySelector('[data-q-field="prompt"]')?.focus();
       markDirty();
-      announceStatus(`Question ${nextNum} added.`);
+      announceStatus(numbered(labels.labelQuestionAdded || "Question __value__ added.", nextNum));
       return;
     }
 
@@ -778,7 +786,7 @@
       const qCard = moveQBtn.closest("[data-question-card]");
       const qList = qCard?.parentElement;
       if (qCard && qList && reorderCard(qCard, moveQBtn.dataset.moveQuestion, () => syncQuestionListPositions(qList, true))) {
-        announceStatus("Question order updated.");
+        announceStatus((labels.labelQuestionOrder || "Question order updated."));
       }
       return;
     }
@@ -795,7 +803,7 @@
         syncQuestionListPositions(qList, true);
         nextFocus?.focus();
         markDirty();
-        announceStatus("Question removed.");
+        announceStatus((labels.labelQuestionRemoved || "Question removed."));
       }
       return;
     }
@@ -892,13 +900,16 @@
       if (btn) {
         const already = existingRevIds.has(li.dataset.revisionId) || existingQuestionIds.has(li.dataset.questionId);
         btn.disabled = already;
-        btn.textContent = already ? "Already added" : "Add to Assessment";
+        btn.textContent = already ? (labels.labelAlreadyAdded || "Already added") : (labels.labelAddToAssessment || "Add to Assessment");
       }
     });
     if (bankResultsCount) {
       bankResultsCount.textContent = items.length
-        ? `Showing ${visibleCount} of ${items.length} frozen question${items.length === 1 ? "" : "s"}`
-        : "No active frozen questions in Question Bank.";
+        ? (items.length === 1
+          ? labels.labelOneFrozenQuestion || "Showing __visible__ of __total__ frozen question"
+          : labels.labelFrozenQuestions || "Showing __visible__ of __total__ frozen questions")
+          .replace("__visible__", String(visibleCount)).replace("__total__", String(items.length))
+        : (labels.labelNoBankQuestions || "No active frozen questions in Question Bank.");
     }
   }
 
@@ -973,7 +984,7 @@
       syncQuestionListPositions(activeBankTargetList, true);
       refreshBankPickerItems();
       markDirty();
-      announceStatus(`Added question ${item.code} from Question Bank.`);
+      announceStatus(numbered(labels.labelBankQuestionAdded || "Added question __value__ from Question Bank.", item.code));
     });
   }
 
@@ -1134,34 +1145,34 @@
     const type = deliveryType();
     if (type !== "DIGITAL") {
       if (!valueOf("id_physical_delivery_notes")) {
-        warnings.push("Provide physical training instructions.");
+        warnings.push((labels.labelPhysicalInstructions || "Provide physical training instructions."));
       }
       const criteria = valueOf("id_practical_evaluation_criteria");
       const maximum = Number(valueOf("id_practical_maximum_marks"));
       const passing = Number(valueOf("id_practical_passing_marks"));
       const practicalConfigured = Boolean(criteria || maximum || passing);
       if (practicalConfigured && !(criteria && maximum > 0 && passing > 0 && passing <= maximum)) {
-        warnings.push("Enter practical criteria, maximum marks and passing marks within the maximum.");
+        warnings.push((labels.labelPracticalCriteria || "Enter practical criteria, maximum marks and passing marks within the maximum."));
       } else if (!practicalConfigured && !checkedId("id_attendance_required")) {
-        warnings.push("Require attendance, a practical evaluation, or both.");
+        warnings.push((labels.labelAttendanceOrPractical || "Require attendance, a practical evaluation, or both."));
       }
     }
     if (type === "PHYSICAL") return warnings;
     const modCards = Array.from(modulesList.querySelectorAll(":scope > [data-module-card]"));
     if (modCards.length === 0) {
-      warnings.push("Add at least one module with at least one lesson before publishing.");
+      warnings.push((labels.labelModuleRequired || "Add at least one module with at least one lesson before publishing."));
     } else if (modCards.some((card) => card.querySelectorAll("[data-lesson-list] > [data-lesson-card]").length === 0)) {
-      warnings.push("Every module must contain at least one lesson before publishing.");
+      warnings.push((labels.labelLessonRequired || "Every module must contain at least one lesson before publishing."));
     }
-    if (!valueOf("id_final_time_limit")) warnings.push("Set the final assessment duration.");
+    if (!valueOf("id_final_time_limit")) warnings.push((labels.labelExamDuration || "Set the final assessment duration."));
     const finalQuestions = Array.from(finalQuestionsList.querySelectorAll("[data-question-card]"), readQuestionCard);
     if (!finalQuestions.some((question) => !writtenQuestion(question.question_type))) {
-      warnings.push("Add at least one objective question to the final assessment.");
+      warnings.push((labels.labelObjectiveRequired || "Add at least one objective question to the final assessment."));
     }
     if (finalQuestions.some((question) => question.question_type === "DESCRIPTIVE"
         && (!question.evaluation_criteria.trim() || !question.minimum_passing_points
           || Number(question.minimum_passing_points) > Number(question.points)))) {
-      warnings.push("Set valid evaluation criteria and minimum passing points for every descriptive question.");
+      warnings.push((labels.labelDescriptiveCriteria || "Set valid evaluation criteria and minimum passing points for every descriptive question."));
     }
     return warnings;
   }
@@ -1169,7 +1180,7 @@
   function updateReadinessSummary() {
     if (!readinessList) return;
     const warnings = collectPublishWarnings();
-    const items = warnings.length ? warnings : ["The server will verify the saved requirements before publication."];
+    const items = warnings.length ? warnings : [(labels.labelServerCheck || "The server will verify the saved requirements before publication.")];
     readinessList.replaceChildren(...items.map((message) => {
       const li = document.createElement("li");
       li.textContent = message;
@@ -1197,7 +1208,7 @@
         publishWarnings.innerHTML = "";
         if (warnings.length) {
           const heading = document.createElement("strong");
-          heading.textContent = "Publication readiness checks:";
+          heading.textContent = (labels.labelReadinessChecks || "Publication readiness checks:");
           const ul = document.createElement("ul");
           warnings.forEach((msg) => {
             const li = document.createElement("li");

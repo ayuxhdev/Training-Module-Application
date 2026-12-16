@@ -1,5 +1,6 @@
 """Website report fields and filters, without curriculum or employee private data."""
 
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from training.models import TrainingAssignment
@@ -21,7 +22,7 @@ class AssignmentReportQuerySerializer(serializers.Serializer):
         date_from = values.get("date_from")
         date_to = values.get("date_to")
         if date_from is not None and date_to is not None and date_from > date_to:
-            raise serializers.ValidationError({"date_to": "End date cannot precede start date."})
+            raise serializers.ValidationError({"date_to": _("End date cannot precede start date.")})
         return values
 
 

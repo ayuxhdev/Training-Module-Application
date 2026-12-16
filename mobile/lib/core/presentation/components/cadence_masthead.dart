@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../localization/app_localizations.dart';
 import '../../theme/cadence_tokens.dart';
 import 'gardens_need_logo.dart';
 
@@ -44,7 +45,7 @@ class CadenceMasthead extends StatelessWidget implements PreferredSizeWidget {
                   ),
                   const SizedBox(width: 12),
                   const Expanded(
-                    child: Text(
+                    child: LocalizedText(
                       'Training\nModule',
                       style: TextStyle(
                         color: CadenceTokens.muted,

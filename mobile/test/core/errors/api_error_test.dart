@@ -6,7 +6,7 @@ void main() {
     'JWT details stay structured while the user sees a sign-in explanation',
     () {
       final data = {
-        'detail': 'Given token not valid for any token type',
+        'detail': 'दिया गया प्रमाणीकरण प्रमाण अमान्य है।',
         'code': 'token_not_valid',
       };
       final error = ApiError.fromBackend(401, data);

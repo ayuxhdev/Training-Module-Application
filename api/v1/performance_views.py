@@ -56,12 +56,12 @@ class EvaluationWrite(ExplicitInputSerializer):
 
     def validate_draft_revision(self, value):
         if isinstance(self.initial_data.get("draft_revision"), bool):
-            raise serializers.ValidationError("A valid draft revision is required.")
+            raise serializers.ValidationError(_("A valid draft revision is required."))
         return value
 
     def validate_observations(self, observations):
         if len({item["id"] for item in observations}) != len(observations):
-            raise serializers.ValidationError("Submit each competency at most once.")
+            raise serializers.ValidationError(_("Submit each competency at most once."))
         return observations
 
 

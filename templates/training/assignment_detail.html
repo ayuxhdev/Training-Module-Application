@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ assignment.training_version.training.catalog_title }} | Assignment details | Garden's Need Training{% endblock %}
 {% load static l10n i18n training_i18n %}
+{% block title %}{{ assignment.training_version.training.catalog_title }} | {% translate "Assignment details" %} | {% translate "Garden's Need Training" %}{% endblock %}
 {% block content %}
 {% training_text learning_translation 'version' None 'title' assignment.training_version.title as version_title %}
 {% training_text learning_translation 'version' None 'title' assignment.training_version.training.catalog_title as workspace_title %}
@@ -40,7 +40,7 @@
   <section class="catalog-panel" aria-labelledby="assignment-overview-heading">
     <header class="catalog-panel-heading">
       <h2 id="assignment-overview-heading">{% translate "Assignment overview" %}</h2>
-      <p>Training, employee and key dates for this assignment.</p>
+      <p>{% translate "Training, employee and key dates for this assignment." %}</p>
     </header>
     <div class="catalog-panel-body">
       <div class="catalog-version-information">
@@ -48,13 +48,13 @@
           <h3 id="assignment-status-heading">{% translate "Status" %}</h3>
           <p><span class="status-badge status-{{ assignment.status|lower }}">{{ assignment.get_status_display }}</span>{% if assignment.is_overdue %} <span class="status-badge status-overdue">{% translate "Overdue" %}</span>{% endif %}</p>
           {% if assignment.status == 'ASSIGNED' %}
-            <p class="catalog-notice">This training has been assigned and has not been started.</p>
+            <p class="catalog-notice">{% translate "This training has been assigned and has not been started." %}</p>
           {% elif assignment.status == 'IN_PROGRESS' %}
-            <p class="catalog-notice">The learner has started this training.</p>
+            <p class="catalog-notice">{% translate "The learner has started this training." %}</p>
           {% elif assignment.status == 'COMPLETED' %}
-            <p class="catalog-notice">This assignment is complete.</p>
+            <p class="catalog-notice">{% translate "This assignment is complete." %}</p>
           {% elif assignment.status == 'CANCELLED' %}
-            <p class="catalog-notice">This assignment is cancelled and no longer accepts learning progress.</p>
+            <p class="catalog-notice">{% translate "This assignment is cancelled and no longer accepts learning progress." %}</p>
           {% endif %}
         </section>
         <section aria-labelledby="assignment-training-heading">
@@ -62,33 +62,33 @@
           <p><strong>{{ workspace_title }}</strong></p>
           <p>{{ version_title }}{% if not can_learn %} · {% translate "Version" %} {{ assignment.training_version.version_number }}{% endif %}</p>
           {% if assignment.training_version.uses_physical_delivery %}
-            <p>Delivery: {{ assignment.training_version.get_delivery_type_display }}</p>
+            <p>{% translate "Delivery" %}: {{ assignment.training_version.get_delivery_type_display }}</p>
           {% endif %}
           {% if perms.training.view_trainingversion %}
-            <p><a class="btn btn-secondary" href="{% url 'training:version-detail' assignment.training_version_id %}">View training version</a></p>
+            <p><a class="btn btn-secondary" href="{% url 'training:version-detail' assignment.training_version_id %}">{% translate "View training version" %}</a></p>
           {% endif %}
         </section>
         <section aria-labelledby="assignment-employee-heading">
           <h3 id="assignment-employee-heading">{% translate "Employee" %}</h3>
           <p><strong>{{ assignment.employee.display_name }}</strong></p>
           <dl class="detail-list">
-            <div><dt>Department at assignment</dt><dd>{{ assignment.department_at_assignment.name }}</dd></div>
-            <div><dt>Job role at assignment</dt><dd>{{ assignment.job_role_at_assignment.name }}</dd></div>
+            <div><dt>{% translate "Department at assignment" %}</dt><dd>{{ assignment.department_at_assignment.name }}</dd></div>
+            <div><dt>{% translate "Job role at assignment" %}</dt><dd>{{ assignment.job_role_at_assignment.name }}</dd></div>
           </dl>
         </section>
         <section aria-labelledby="assignment-dates-heading">
-          <h3 id="assignment-dates-heading">Dates and assignment source</h3>
+          <h3 id="assignment-dates-heading">{% translate "Dates and assignment source" %}</h3>
           <dl class="detail-list">
             <div><dt>{% translate "Assigned" %}</dt><dd><time datetime="{{ assignment.assigned_at|date:'c' }}">{{ assignment.assigned_at|date:"M j, Y, g:i A T" }}</time></dd></div>
             <div><dt>{% translate "Deadline" %}</dt><dd{% if assignment.is_overdue %} class="due-overdue"{% endif %}>{% if assignment.due_at %}<time datetime="{{ assignment.due_at|date:'c' }}">{{ assignment.due_at|date:"M j, Y, g:i A T" }}</time>{% else %}{% translate "No deadline" %}{% endif %}</dd></div>
             {% if assignment.started_at %}<div><dt>{% translate "Started" %}</dt><dd><time datetime="{{ assignment.started_at|date:'c' }}">{{ assignment.started_at|date:"M j, Y, g:i A T" }}</time></dd></div>{% endif %}
             {% if assignment.completed_at %}<div><dt>{% translate "Completed" %}</dt><dd><time datetime="{{ assignment.completed_at|date:'c' }}">{{ assignment.completed_at|date:"M j, Y, g:i A T" }}</time></dd></div>{% endif %}
             {% if assignment.cancelled_at %}<div><dt>{% translate "Cancelled" %}</dt><dd><time datetime="{{ assignment.cancelled_at|date:'c' }}">{{ assignment.cancelled_at|date:"M j, Y, g:i A T" }}</time></dd></div>{% endif %}
-            <div><dt>Assigned through</dt><dd>{{ assignment.get_source_display }}</dd></div>
-            {% if assignment.assigned_by %}<div><dt>Assigned by</dt><dd>{{ assignment.assigned_by }}</dd></div>{% endif %}
+            <div><dt>{% translate "Assigned through" %}</dt><dd>{{ assignment.get_source_display }}</dd></div>
+            {% if assignment.assigned_by %}<div><dt>{% translate "Assigned by" %}</dt><dd>{{ assignment.assigned_by }}</dd></div>{% endif %}
           </dl>
           {% if assignment.role_requirement %}
-            <p class="catalog-notice">This assignment was created using a job-role requirement for {{ assignment.role_requirement.job_role.name }}.</p>
+            <p class="catalog-notice">{% blocktranslate with role=assignment.role_requirement.job_role.name %}This assignment was created using a job-role requirement for {{ role }}.{% endblocktranslate %}</p>
           {% endif %}
         </section>
       </div>
@@ -121,14 +121,14 @@
       <section class="catalog-panel" aria-labelledby="assignment-certificate-heading">
         <header class="catalog-panel-heading"><h2 id="assignment-certificate-heading">{% translate "Certificate" %}</h2></header>
         <div class="catalog-panel-body">
-          <a class="btn btn-secondary" href="{% url 'certifications:certificate-detail' assignment.certificate.pk %}">View {% if assignment.certificate.revoked_at %}revoked {% endif %}certificate</a>
+          <a class="btn btn-secondary" href="{% url 'certifications:certificate-detail' assignment.certificate.pk %}">{% if assignment.certificate.revoked_at %}{% translate "View revoked certificate" %}{% else %}{% translate "View certificate" %}{% endif %}</a>
         </div>
       </section>
     {% elif assignment.employee.user == user and assignment.employee.is_active %}
       <section class="catalog-panel" aria-labelledby="assignment-certificate-heading">
         <header class="catalog-panel-heading"><h2 id="assignment-certificate-heading">{% translate "Certificate" %}</h2></header>
         <div class="catalog-panel-body">
-          <a class="btn btn-secondary" href="{% url 'certifications:certificate-detail' assignment.certificate.pk %}">View {% if assignment.certificate.revoked_at %}revoked {% endif %}certificate</a>
+          <a class="btn btn-secondary" href="{% url 'certifications:certificate-detail' assignment.certificate.pk %}">{% if assignment.certificate.revoked_at %}{% translate "View revoked certificate" %}{% else %}{% translate "View certificate" %}{% endif %}</a>
         </div>
       </section>
     {% endif %}
@@ -167,29 +167,29 @@
 {% if management_progress %}
   <section class="catalog-panel" aria-labelledby="management-progress-heading">
     <header class="catalog-panel-heading">
-      <h2 id="management-progress-heading">Training progress summary</h2>
-      <p>Read-only recorded results for this assignment's pinned training version. Video coverage is not the same as playback position.</p>
+      <h2 id="management-progress-heading">{% translate "Training progress summary" %}</h2>
+      <p>{% translate "Read-only recorded results for this assignment's pinned training version. Video coverage is not the same as playback position." %}</p>
     </header>
     <div class="catalog-panel-body">
       {% if assignment.training_version.uses_digital_delivery %}
       {% for module in management_progress.modules %}
         <section aria-labelledby="progress-module-{{ forloop.counter }}">
           <h3 id="progress-module-{{ forloop.counter }}">{{ module.title }}</h3>
-          <p>{{ module.completed_count }} of {{ module.lesson_count }} lessons completed</p>
+          <p>{% blocktranslate with completed=module.completed_count total=module.lesson_count %}{{ completed }} of {{ total }} lessons completed{% endblocktranslate %}</p>
           <ul>
             {% for lesson in module.lessons %}
               <li>
                 <h4>{{ lesson.title }}</h4>
                 <p>{{ lesson.type_label }} · {% if lesson.is_required %}{% translate "Required" %}{% else %}{% translate "Optional" %}{% endif %} · <strong>{{ lesson.status }}</strong></p>
-                {% if lesson.completed_at %}<p>Completed: <time datetime="{{ lesson.completed_at|date:'c' }}">{{ lesson.completed_at|date:"M j, Y, g:i A T" }}</time></p>{% endif %}
+                {% if lesson.completed_at %}<p>{% translate "Completed" %}: <time datetime="{{ lesson.completed_at|date:'c' }}">{{ lesson.completed_at|date:"M j, Y, g:i A T" }}</time></p>{% endif %}
                 {% if lesson.content_type == 'VIDEO' %}
-                  <p id="coverage-label-{{ forloop.parentloop.counter }}-{{ forloop.counter }}">Watched coverage: {{ lesson.coverage_percent|floatformat:'-2' }}% ({{ lesson.watched_seconds|floatformat:1 }} / {{ lesson.duration_seconds }} seconds)</p>
+                  <p id="coverage-label-{{ forloop.parentloop.counter }}-{{ forloop.counter }}">{% translate "Watched coverage" %}: {{ lesson.coverage_percent|floatformat:'-2' }}% ({% blocktranslate with watched=lesson.watched_seconds|floatformat:1 duration=lesson.duration_seconds %}{{ watched }} / {{ duration }} seconds{% endblocktranslate %})</p>
                   <progress max="100" value="{{ lesson.coverage_percent|unlocalize }}" aria-labelledby="coverage-label-{{ forloop.parentloop.counter }}-{{ forloop.counter }}">{{ lesson.coverage_percent|floatformat:'-2' }}%</progress>
-                  <p class="muted">Minimum watched coverage: {{ lesson.minimum_watch_percent|floatformat:'-2' }}%. Completion is recorded by the server.</p>
+                  <p class="muted">{% translate "Minimum watched coverage" %}: {{ lesson.minimum_watch_percent|floatformat:'-2' }}%. {% translate "Completion is recorded by the server." %}</p>
                 {% endif %}
               </li>
             {% empty %}
-              <li>No lessons are available in this module.</li>
+              <li>{% translate "No lessons are available in this module." %}</li>
             {% endfor %}
           </ul>
         </section>
@@ -198,17 +198,17 @@
       {% endfor %}
       <section aria-labelledby="management-assessments-heading">
         <h3 id="management-assessments-heading">{% translate "Assessment results" %}</h3>
-        <p class="muted">Latest recorded attempt for each assessment. Questions and answers are not displayed.</p>
+        <p class="muted">{% translate "Latest recorded attempt for each assessment. Questions and answers are not displayed." %}</p>
         <ul>
           {% for assessment in management_progress.assessments %}
             <li>
               <h4>{{ assessment.title }}</h4>
               <p>{{ assessment.kind }} · {% if assessment.is_required %}{% translate "Required" %}{% else %}{% translate "Optional" %}{% endif %} · {{ assessment.status }}</p>
-              {% if assessment.attempt_number %}<p>Latest attempt: {{ assessment.attempt_number }}</p>{% endif %}
+              {% if assessment.attempt_number %}<p>{% translate "Latest attempt" %}: {{ assessment.attempt_number }}</p>{% endif %}
               {% if assessment.has_score %}
-                <p>Score: {{ assessment.score_points|floatformat:2 }} / {{ assessment.maximum_points|floatformat:2 }} · {% if assessment.passed %}{% translate "Passed" %}{% else %}{% translate "Not passed" %}{% endif %}</p>
+                <p>{% translate "Score" %}: {{ assessment.score_points|floatformat:2 }} / {{ assessment.maximum_points|floatformat:2 }} · {% if assessment.passed %}{% translate "Passed" %}{% else %}{% translate "Not passed" %}{% endif %}</p>
               {% endif %}
-              {% if assessment.submitted_at %}<p>Closed: <time datetime="{{ assessment.submitted_at|date:'c' }}">{{ assessment.submitted_at|date:"M j, Y, g:i A T" }}</time></p>{% endif %}
+              {% if assessment.submitted_at %}<p>{% translate "Closed" %}: <time datetime="{{ assessment.submitted_at|date:'c' }}">{{ assessment.submitted_at|date:"M j, Y, g:i A T" }}</time></p>{% endif %}
             </li>
           {% empty %}
             <li>{% translate "No assessments are available for this training version." %}</li>
@@ -219,8 +219,8 @@
       <section aria-labelledby="management-certificate-heading">
         <h3 id="management-certificate-heading">{% translate "Certificate status" %}</h3>
         <p>{{ management_progress.certificate_status }}</p>
-        {% if management_progress.certificate_issued_at %}<p>Issued: <time datetime="{{ management_progress.certificate_issued_at|date:'c' }}">{{ management_progress.certificate_issued_at|date:"M j, Y, g:i A T" }}</time></p>{% endif %}
-        {% if management_progress.certificate_revoked_at %}<p>Revoked: <time datetime="{{ management_progress.certificate_revoked_at|date:'c' }}">{{ management_progress.certificate_revoked_at|date:"M j, Y, g:i A T" }}</time></p>{% endif %}
+        {% if management_progress.certificate_issued_at %}<p>{% translate "Issued" %}: <time datetime="{{ management_progress.certificate_issued_at|date:'c' }}">{{ management_progress.certificate_issued_at|date:"M j, Y, g:i A T" }}</time></p>{% endif %}
+        {% if management_progress.certificate_revoked_at %}<p>{% translate "Revoked" %}: <time datetime="{{ management_progress.certificate_revoked_at|date:'c' }}">{{ management_progress.certificate_revoked_at|date:"M j, Y, g:i A T" }}</time></p>{% endif %}
       </section>
     </div>
   </section>
@@ -275,15 +275,15 @@
         {% endif %}
       {% elif selected_lesson.content_type == 'VIDEO' %}
         {% if can_replay_video %}
-          <p>Read-only replay. Watching again will not change your recorded completion or watched coverage.</p>
+          <p>{% translate "Read-only replay. Watching again will not change your recorded completion or watched coverage." %}</p>
         {% else %}
-          <p>Watch at least {{ selected_lesson.minimum_watch_percent }}% of this video to complete it. Progress is recorded by the server.</p>
+          <p>{% translate "Watch at least" %} {{ selected_lesson.minimum_watch_percent }}% {% translate "of this video to complete it. Progress is recorded by the server." %}</p>
         {% endif %}
         <div class="video-coverage-card">
           <div class="coverage-row">
             <div class="coverage-meta">
               <label for="lesson-progress">{% translate "Watched coverage" %}</label>
-              <span id="lesson-resume" class="muted">Resume position: {{ selected_progress.last_position_seconds|default:0|floatformat:0 }} seconds</span>
+              <span id="lesson-resume" class="muted">{% blocktranslate with seconds=selected_progress.last_position_seconds|default:0|floatformat:0 %}Resume position: {{ seconds }} seconds{% endblocktranslate %}</span>
             </div>
             <span id="lesson-progress-label" class="coverage-value">{{ selected_progress.progress_percent|default:0|floatformat:0 }}%</span>
           </div>
@@ -291,8 +291,8 @@
         </div>
         {% if selected_lesson.video_file %}
           {% if can_record_progress or can_replay_video %}
-            <link rel="stylesheet" href="{% static 'training/video_player.css' %}?v=m16-cinematic-2" data-asset="training/video_player.css">
-            <div class="midnight-player is-controls-visible" id="video-player" role="region" aria-label="Protected video player">
+            <link rel="stylesheet" href="{% static 'training/video_player.css' %}?v=f16-12-localization" data-asset="training/video_player.css">
+            <div class="midnight-player is-controls-visible" id="video-player" role="region" aria-label="{% translate 'Protected video player' %}">
               <div class="video-top-hud">
                 <div class="lesson-badge-pill">
                   <span class="lesson-badge-tag">{{ module_title }} · {% translate "Lesson" %} {{ selected_lesson.position }}</span>
@@ -307,13 +307,45 @@
                   data-progress-url="{% url 'training:video-progress' assignment.pk selected_lesson.pk %}"
                   data-start-url="{% url 'training:video-session-start' assignment.pk selected_lesson.pk %}"
                   {% endif %}
+                  data-label-play="{% translate "Play" %}"
+                  data-label-pause="{% translate "Pause" %}"
+                  data-label-play-video="{% translate "Play video" %}"
+                  data-label-pause-video="{% translate "Pause video" %}"
+                  data-label-resume-video="{% translate "Resume video" %}"
+                  data-label-start-video="{% translate "Start video" %}"
+                  data-label-exit-fullscreen="{% translate "Exit fullscreen" %}"
+                  data-label-enter-fullscreen="{% translate "Enter fullscreen" %}"
+                  data-label-fullscreen="{% translate "Fullscreen" %}"
+                  data-label-replay-intro="{% translate "Read-only replay. Your recorded completion and coverage will not change." %}"
+                  data-label-replay-error="{% translate "Replay is unavailable. Reload the lesson or contact your training coordinator." %}"
+                  data-label-replay-ready="{% translate "Replay ready. Press Play to continue. Recorded progress will not change." %}"
+                  data-label-replay-playing="{% translate "Playing read-only replay. Recorded progress will not change." %}"
+                  data-label-replay-paused="{% translate "Paused read-only replay. Recorded progress is unchanged." %}"
+                  data-label-replay-ended="{% translate "Replay ended. Your recorded completion and coverage are unchanged." %}"
+                  data-label-progress-unavailable="{% translate "Playback progress is unavailable. Reload the lesson to try again." %}"
+                  data-label-invalid-response="{% translate "Playback response was invalid. Reload the lesson to try again." %}"
+                  data-label-completed="{% translate "Completed" %}"
+                  data-label-incomplete="{% translate "Incomplete" %}"
+                  data-label-saving="{% translate "Saving playback progress. Please wait." %}"
+                  data-label-ended="{% translate "Video ended. Your recorded progress is shown above." %}"
+                  data-label-paused="{% translate "Paused. Your progress is saved. Press Start or Resume to continue." %}"
+                  data-label-unavailable="{% translate "Video is unavailable. Please contact your training coordinator." %}"
+                  data-label-media-error="{% translate "Video is unavailable." %}"
+                  data-label-ready="{% translate "Video ready. Press play if playback does not start automatically." %}"
+                  data-label-inactive="{% translate "Playback is not active. Press Start or Resume to continue." %}"
+                  data-label-playing="{% translate "Playing. Progress is saved during playback." %}"
+                  data-label-paused-until-ready="{% translate "Paused. Playback will resume when ready." %}"
+                  data-label-seek-kept="{% translate "Move through unwatched video by playing it. Your playback position has been kept." %}"
+                  data-label-seek-restored="{% translate "Move through unwatched video by playing it. Your saved position has been restored." %}"
+                  data-label-resume-position="{% translate "Resume position: __seconds__ seconds" %}"
+                  data-label-elapsed="{% translate "__current__ of __duration__" %}"
                   data-duration-seconds="{{ selected_lesson.video_duration_seconds }}"
                   data-csrf-token="{{ csrf_token }}"
                   aria-label="{{ lesson_title }}">
-                  Your browser does not support video playback.
+                  {% translate "Your browser does not support video playback." %}
                 </video>
-                <button type="button" id="start-video" class="btn-primary-tactile" aria-label="Start video">{% translate "Start or resume video" %}</button>
-                <span id="video-start-label" class="video-start-label" aria-hidden="true">Start video</span>
+                <button type="button" id="start-video" class="btn-primary-tactile" aria-label="{% translate 'Start video' %}">{% translate "Start or resume video" %}</button>
+                <span id="video-start-label" class="video-start-label" aria-hidden="true">{% translate "Start video" %}</span>
                 <div id="video-buffering" class="video-buffering" role="status" hidden>
                   <span class="buffering-spinner" aria-hidden="true"></span>
                   <span>{% translate "Loading video\u2026" %}</span>
@@ -322,29 +354,29 @@
               <div id="video-player-controls" class="video-player-controls">
                 <div class="video-controls-deck">
                   <div class="video-timeline-container">
-                    <label class="video-timeline-label visually-hidden" for="video-timeline">Video timeline</label>
-                    <input id="video-timeline" type="range" min="0" max="100" step="0.1" value="0" data-playback-control disabled aria-label="Video timeline">
+                    <label class="video-timeline-label visually-hidden" for="video-timeline">{% translate "Video timeline" %}</label>
+                    <input id="video-timeline" type="range" min="0" max="100" step="0.1" value="0" data-playback-control disabled aria-label="{% translate 'Video timeline' %}">
                   </div>
                   <div class="video-control-row">
                     <div class="video-control-group-left">
-                      <button type="button" id="video-play-pause" data-playback-control disabled aria-label="Play video">Play</button>
-                      <output id="video-time" aria-label="Video time">0:00 / 0:00</output>
+                      <button type="button" id="video-play-pause" data-playback-control disabled aria-label="{% translate 'Play video' %}">{% translate "Play" %}</button>
+                      <output id="video-time" aria-label="{% translate 'Video time' %}">0:00 / 0:00</output>
                     </div>
                     <div class="video-control-group-right">
-                      <button type="button" id="video-fullscreen" aria-label="Enter fullscreen" aria-pressed="false">Fullscreen</button>
+                      <button type="button" id="video-fullscreen" aria-label="{% translate 'Enter fullscreen' %}" aria-pressed="false">{% translate "Fullscreen" %}</button>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
             <p id="playback-status" role="status" aria-live="polite">{% translate "Ready to play." %}</p>
-            <script src="{% static 'training/playback.js' %}?v=m16-completed-replay-1" defer></script>
-            <script src="{% static 'training/video_player_ui.js' %}?v=m16-cinematic-2" data-asset="training/video_player_ui.js" defer></script>
+            <script src="{% static 'training/playback.js' %}?v=f16-12-localization" defer></script>
+            <script src="{% static 'training/video_player_ui.js' %}?v=f16-12-localization" data-asset="training/video_player_ui.js" defer></script>
           {% else %}
-            <p class="muted">This assignment no longer accepts video progress.</p>
+            <p class="muted">{% translate "This assignment no longer accepts video progress." %}</p>
           {% endif %}
         {% else %}
-          <p role="alert">Video is unavailable.</p>
+          <p role="alert">{% translate "Video is unavailable." %}</p>
         {% endif %}
       {% endif %}
       <nav class="lesson-steps" aria-label="{% translate 'Previous and next lessons' %}">

@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}Training needs | Garden's Need Training{% endblock %}
+{% block title %}{% translate "Training needs" %} | {% translate "Garden's Need Training" %}{% endblock %}
 {% block content %}
 <div class="org-workspace management-workspace">
   <header class="page-header">
-    <div class="page-header-main"><h1>{% translate "Training needs" %}</h1><p class="muted">Training recommendations from finalized evaluations.</p></div>
+    <div class="page-header-main"><h1>{% translate "Training needs" %}</h1><p class="muted">{% translate "Training recommendations from finalized evaluations." %}</p></div>
   </header>
   {% include "organization/performance/navigation.html" %}
   {% if not page_obj.object_list %}
@@ -24,10 +24,10 @@
           <p>{% translate "No competency gaps or applicable training mappings produced recommendations in this scope." %}</p>
         {% endif %}
         {% if perms.organization.view_performanceevaluation %}
-          <a class="btn btn-secondary" href="{% url 'organization:performance-evaluations' %}">View evaluations</a>
+          <a class="btn btn-secondary" href="{% url 'organization:performance-evaluations' %}">{% translate "View evaluations" %}</a>
         {% endif %}
         {% if perms.organization.configure_performance %}
-          <a class="btn btn-secondary" href="{% url 'organization:performance-configuration' %}">Review configuration</a>
+          <a class="btn btn-secondary" href="{% url 'organization:performance-configuration' %}">{% translate "Review configuration" %}</a>
         {% endif %}
       </div>
     </section>
@@ -37,7 +37,7 @@
     <form method="get" class="form-stack org-form">
       <div class="org-fields management-fields">
         <div>
-          <label for="need-status">Review status</label>
+          <label for="need-status">{% translate "Review status" %}</label>
           <select id="need-status" name="status">
             <option value="">{% translate "All statuses" %}</option>
             {% for value, label in statuses %}<option value="{{ value }}"{% if selected_status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
@@ -63,9 +63,10 @@
             </tbody>
           </table>
         </div>
-        {% include "organization/performance/pagination.html" with label="Training need pages" %}
+        {% translate "Training need pages" as need_pages_label %}
+        {% include "organization/performance/pagination.html" with label=need_pages_label %}
       {% else %}
-        <p class="empty-state">No recommendations match this view.</p>
+        <p class="empty-state">{% translate "No recommendations match this view." %}</p>
       {% endif %}
     </div>
   </section>

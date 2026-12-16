@@ -113,7 +113,9 @@ class ManagedLessonSummaryRow extends StatelessWidget {
             const SizedBox(width: AppSpacing.xs),
             IconButton(
               icon: const Icon(Icons.edit_outlined, size: 18),
-              tooltip: isVideo ? 'Edit video lesson' : 'Edit lesson',
+              tooltip: context.tr(
+                isVideo ? 'Edit video lesson' : 'Edit lesson',
+              ),
               visualDensity: VisualDensity.compact,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
@@ -168,8 +170,12 @@ class ManagedModuleCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Module ${module.order}: ${module.title}',
+                    LocalizedText(
+                      'Module {order}: {title}',
+                      values: {
+                        'order': module.order.toString(),
+                        'title': module.title,
+                      },
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -198,7 +204,7 @@ class ManagedModuleCard extends StatelessWidget {
           if (module.lessons.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-              child: Text(
+              child: LocalizedText(
                 'No lessons currently in this module.',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,

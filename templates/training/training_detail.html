@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{{ training.catalog_title }} | Training details | Garden's Need Training{% endblock %}
+{% block title %}{{ training.catalog_title }} | {% translate "Training details" %} | {% translate "Garden's Need Training" %}{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
   <nav aria-label="{% translate 'Breadcrumb' %}"><ol class="breadcrumbs"><li><a href="{% url 'training:training-list' %}">{% translate "Training" %}</a></li><li>{{ training.catalog_title }}</li></ol></nav>
@@ -9,13 +9,13 @@
     <div class="catalog-actions">{% include "training/components/catalog_actions.html" with item=training %}</div>
   </header>
   <section class="catalog-panel" aria-labelledby="training-information-heading">
-    <header class="catalog-panel-heading"><h2 id="training-information-heading">Training information</h2>{% if training.is_active %}{% include "components/status_badge.html" with status="ACTIVE" label="Active" %}{% else %}{% include "components/status_badge.html" with status="INACTIVE" label="Inactive" %}{% endif %}</header>
-    <div class="catalog-panel-body"><p class="catalog-prose">{{ training.description|default:"No description provided." }}</p></div>
+    <header class="catalog-panel-heading"><h2 id="training-information-heading">{% translate "Training information" %}</h2>{% if training.is_active %}{% include "components/status_badge.html" with status="ACTIVE" label="Active" %}{% else %}{% include "components/status_badge.html" with status="INACTIVE" label="Inactive" %}{% endif %}</header>
+    <div class="catalog-panel-body"><p class="catalog-prose">{% if training.description %}{{ training.description }}{% else %}{% translate "No description provided." %}{% endif %}</p></div>
   </section>
   {% if perms.training.view_trainingversion %}
     <section class="catalog-panel" aria-labelledby="training-versions-heading">
       <header class="catalog-panel-heading">
-        <h2 id="training-versions-heading">Versions</h2>
+        <h2 id="training-versions-heading">{% translate "Versions" %}</h2>
       </header>
       {% translate "No versions have been created yet." as empty_message %}
       {% include "training/components/version_table.html" with versions=training.versions.all current_id=training.published_version_id empty_message=empty_message %}
@@ -27,7 +27,7 @@
         {% if version.status == 'PUBLISHED' or version.status == 'RETIRED' %}
           <section class="catalog-panel" aria-labelledby="physical-version-{{ version.pk }}">
             <header class="catalog-panel-heading">
-              <h2 id="physical-version-{{ version.pk }}">{{ version.title }} — Version {{ version.version_number }}</h2>
+              <h2 id="physical-version-{{ version.pk }}">{{ version.title }} — {% translate "Version" %} {{ version.version_number }}</h2>
               <p class="muted">
                 {% if version.delivery_type == 'PHYSICAL' %}{% translate "Physical training" %}{% else %}{% translate "Hybrid training" %}{% endif %}
               </p>

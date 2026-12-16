@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from assessments.models import Assessment, QuestionRevision
@@ -86,8 +87,8 @@ class OptionInputSerializer(ExplicitInputSerializer):
     def validate(self, attrs):
         if "id" not in attrs:
             if attrs.get("delete"):
-                raise serializers.ValidationError("Only an existing draft option can be removed.")
-            missing = {key: ["This field is required."] for key in ("text", "position") if key not in attrs}
+                raise serializers.ValidationError(_("Only an existing draft option can be removed."))
+            missing = {key: [_("This field is required.")] for key in ("text", "position") if key not in attrs}
             if missing:
                 raise serializers.ValidationError(missing)
         return attrs

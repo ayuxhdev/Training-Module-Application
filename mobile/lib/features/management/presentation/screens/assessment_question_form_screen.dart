@@ -176,8 +176,8 @@ class _AssessmentQuestionFormScreenState
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Discard changes?'),
-        content: const Text(
+        title: const LocalizedText('Discard changes?'),
+        content: const LocalizedText(
           'You have unsaved changes. Are you sure you want to discard them?',
         ),
         actions: [
@@ -414,13 +414,17 @@ class _AssessmentQuestionFormScreenState
 
       return itemAsync.when(
         loading: () => Scaffold(
-          appBar: AppBar(title: const Text('Edit question attachment')),
+          appBar: AppBar(
+            title: const LocalizedText('Edit question attachment'),
+          ),
           body: const Center(
             child: CardListSkeleton(message: 'Loading question attachment...'),
           ),
         ),
         error: (error, _) => Scaffold(
-          appBar: AppBar(title: const Text('Edit question attachment')),
+          appBar: AppBar(
+            title: const LocalizedText('Edit question attachment'),
+          ),
           body: ApiErrorView(
             error: error,
             onRetry: () => ref.refresh(
@@ -441,7 +445,9 @@ class _AssessmentQuestionFormScreenState
             }
           });
           return Scaffold(
-            appBar: AppBar(title: const Text('Edit question attachment')),
+            appBar: AppBar(
+              title: const LocalizedText('Edit question attachment'),
+            ),
             body: const Center(
               child: CardListSkeleton(message: 'Initializing form...'),
             ),
@@ -536,7 +542,7 @@ class _AssessmentQuestionFormScreenState
                               keyboardType: TextInputType.number,
                               decoration: InputDecoration(
                                 labelText: context.tr('Question revision ID *'),
-                                hintText: 'e.g. 42',
+                                hintText: context.tr('e.g. 42'),
                                 errorText:
                                     _fieldErrors['question_revision_id'] ??
                                     _fieldErrors['question_revision'],
@@ -600,7 +606,7 @@ class _AssessmentQuestionFormScreenState
                         keyboardType: TextInputType.number,
                         decoration: InputDecoration(
                           labelText: context.tr('Position in assessment *'),
-                          hintText: 'e.g. 1',
+                          hintText: context.tr('e.g. 1'),
                           errorText: _fieldErrors['position'],
                         ),
                         validator: (value) {
@@ -704,7 +710,7 @@ class _AssessmentQuestionFormScreenState
                             ),
                             decoration: InputDecoration(
                               labelText: context.tr('Minimum passing points'),
-                              hintText: 'e.g. 2.00',
+                              hintText: context.tr('e.g. 2.00'),
                               helperText: context.tr(
                                 'Must be greater than 0 and <= total points for this question.',
                               ),
@@ -800,14 +806,14 @@ class _RevisionPickerSheetState extends ConsumerState<_RevisionPickerSheet> {
     if (!canBrowse) {
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Select active question revision'),
+          title: const LocalizedText('Select active question revision'),
           leading: IconButton(
             icon: const Icon(Icons.close),
             onPressed: () => Navigator.of(context).pop(),
           ),
         ),
         body: const Center(
-          child: Text(
+          child: LocalizedText(
             'You do not have permission to browse the question bank.',
           ),
         ),
@@ -824,7 +830,7 @@ class _RevisionPickerSheetState extends ConsumerState<_RevisionPickerSheet> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Select active question revision'),
+        title: const LocalizedText('Select active question revision'),
         leading: IconButton(
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.of(context).pop(),
@@ -840,7 +846,7 @@ class _RevisionPickerSheetState extends ConsumerState<_RevisionPickerSheet> {
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: 'Search active questions...',
+                hintText: context.tr('Search active questions...'),
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
@@ -874,7 +880,10 @@ class _RevisionPickerSheetState extends ConsumerState<_RevisionPickerSheet> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('Error loading questions: $e'),
+                      LocalizedText(
+                        'Error loading questions: {error}',
+                        values: {'error': '$e'},
+                      ),
                       const SizedBox(height: AppSpacing.sm),
                       TextButton.icon(
                         icon: const Icon(Icons.refresh),
@@ -894,7 +903,7 @@ class _RevisionPickerSheetState extends ConsumerState<_RevisionPickerSheet> {
               data: (page) {
                 if (page.items.isEmpty) {
                   return const Center(
-                    child: Text('No active questions found in bank.'),
+                    child: LocalizedText('No active questions found in bank.'),
                   );
                 }
                 return ListView.builder(
@@ -907,7 +916,9 @@ class _RevisionPickerSheetState extends ConsumerState<_RevisionPickerSheet> {
                     return ExpansionTile(
                       title: Text(question.code),
                       subtitle: Text(
-                        question.topic.isNotEmpty ? question.topic : 'No topic',
+                        question.topic.isNotEmpty
+                            ? question.topic
+                            : context.tr('No topic'),
                       ),
                       children: [
                         Consumer(
@@ -928,7 +939,10 @@ class _RevisionPickerSheetState extends ConsumerState<_RevisionPickerSheet> {
                                 padding: const EdgeInsets.all(AppSpacing.sm),
                                 child: Column(
                                   children: [
-                                    Text('Error: $err'),
+                                    LocalizedText(
+                                      'Error: {error}',
+                                      values: {'error': '$err'},
+                                    ),
                                     TextButton(
                                       onPressed: () => ref.refresh(
                                         managedQuestionRevisionsProvider((
@@ -983,8 +997,13 @@ class _RevisionPickerSheetState extends ConsumerState<_RevisionPickerSheet> {
                                           leading: const Icon(
                                             Icons.lock_outline,
                                           ),
-                                          title: Text(
-                                            'Revision ${rev.revisionNumber} (${rev.questionType})',
+                                          title: LocalizedText(
+                                            'Revision {number} ({type})',
+                                            values: {
+                                              'number': rev.revisionNumber
+                                                  .toString(),
+                                              'type': rev.questionType,
+                                            },
                                           ),
                                           subtitle: Text(
                                             context.tr(
@@ -1021,16 +1040,19 @@ class _RevisionPickerSheetState extends ConsumerState<_RevisionPickerSheet> {
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: AppSpacing.sm,
                                         ),
-                                        child: Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
+                                        child: Wrap(
+                                          alignment: WrapAlignment.spaceBetween,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          spacing: 4,
+                                          runSpacing: 4,
                                           children: [
                                             TextButton.icon(
                                               icon: const Icon(
                                                 Icons.chevron_left,
                                                 size: 16,
                                               ),
-                                              label: const Text(
+                                              label: const LocalizedText(
                                                 'Prev revs',
                                                 style: TextStyle(fontSize: 12),
                                               ),
@@ -1042,8 +1064,11 @@ class _RevisionPickerSheetState extends ConsumerState<_RevisionPickerSheet> {
                                                     })
                                                   : null,
                                             ),
-                                            Text(
-                                              'Revs p. $revPageNum',
+                                            LocalizedText(
+                                              'Revs p. {page}',
+                                              values: {
+                                                'page': revPageNum.toString(),
+                                              },
                                               style: Theme.of(context)
                                                   .textTheme
                                                   .bodySmall,
@@ -1053,7 +1078,7 @@ class _RevisionPickerSheetState extends ConsumerState<_RevisionPickerSheet> {
                                                 Icons.chevron_right,
                                                 size: 16,
                                               ),
-                                              label: const Text(
+                                              label: const LocalizedText(
                                                 'Next revs',
                                                 style: TextStyle(fontSize: 12),
                                               ),
@@ -1096,8 +1121,11 @@ class _RevisionPickerSheetState extends ConsumerState<_RevisionPickerSheet> {
                       top: BorderSide(color: Theme.of(context).dividerColor),
                     ),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
                       TextButton.icon(
                         icon: const Icon(Icons.chevron_left),
@@ -1106,8 +1134,12 @@ class _RevisionPickerSheetState extends ConsumerState<_RevisionPickerSheet> {
                             ? () => setState(() => _questionPage--)
                             : null,
                       ),
-                      Text(
-                        'Page $_questionPage · ${page.count} total',
+                      LocalizedText(
+                        'Page {page} · {count} total',
+                        values: {
+                          'page': _questionPage.toString(),
+                          'count': page.count.toString(),
+                        },
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       TextButton.icon(

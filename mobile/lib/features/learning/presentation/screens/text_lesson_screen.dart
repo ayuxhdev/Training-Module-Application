@@ -271,8 +271,9 @@ class _TextLessonScreenState extends ConsumerState<TextLessonScreen> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Center(
-                            child: Text(
-                              'This ${targetLesson.type} lesson is not supported yet.',
+                            child: LocalizedText(
+                              'This {type} lesson is not supported yet.',
+                              values: {'type': targetLesson.type},
                               style: Theme.of(context).textTheme.bodyMedium,
                               textAlign: TextAlign.center,
                             ),
@@ -280,7 +281,7 @@ class _TextLessonScreenState extends ConsumerState<TextLessonScreen> {
                         ),
                       const SizedBox(height: AppSpacing.xxl),
                       if (!acceptsProgress) ...[
-                        Text(
+                        LocalizedText(
                           detail.status.toUpperCase() == 'COMPLETED'
                               ? 'This assignment is complete. You can review this lesson without changing its recorded progress.'
                               : 'This assignment no longer accepts lesson progress.',

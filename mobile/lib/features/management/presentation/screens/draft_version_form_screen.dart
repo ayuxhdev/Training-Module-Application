@@ -112,8 +112,10 @@ class _DraftVersionFormScreenState
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Discard draft version?'),
-        content: const Text('Your unsaved version details will be lost.'),
+        title: const LocalizedText('Discard draft version?'),
+        content: const LocalizedText(
+          'Your unsaved version details will be lost.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -183,7 +185,9 @@ class _DraftVersionFormScreenState
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Draft version created successfully.')),
+        const SnackBar(
+          content: LocalizedText('Draft version created successfully.'),
+        ),
       );
       if (canUseTrainingBuilder(auth.identity) &&
           canViewVersions(auth.identity)) {
@@ -239,11 +243,11 @@ class _DraftVersionFormScreenState
 
     if (!permitted) {
       return Scaffold(
-        appBar: AppBar(title: const Text('New draft version')),
+        appBar: AppBar(title: const LocalizedText('New draft version')),
         body: const Center(
           child: Padding(
             padding: EdgeInsets.all(AppSpacing.lg),
-            child: Text(
+            child: LocalizedText(
               'You do not have permission to create draft training versions.',
               textAlign: TextAlign.center,
             ),
@@ -256,17 +260,17 @@ class _DraftVersionFormScreenState
     final courseDisplay =
         widget.courseTitle != null && widget.courseTitle!.isNotEmpty
         ? widget.courseTitle!
-        : 'Course #${widget.trainingId}';
+        : context.tr('Course #{id}', {'id': widget.trainingId.toString()});
 
     return PopScope(
       canPop: !_isDirty || _isSaving,
       onPopInvokedWithResult: (didPop, result) => _onPopInvoked(didPop, result),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('New draft version'),
+          title: const LocalizedText('New draft version'),
           leading: IconButton(
             icon: const Icon(Icons.close),
-            tooltip: 'Cancel',
+            tooltip: context.tr('Cancel'),
             onPressed: _isSaving ? null : _leave,
           ),
         ),
@@ -276,10 +280,12 @@ class _DraftVersionFormScreenState
             padding: const EdgeInsets.all(AppSpacing.md),
             children: [
               CinematicHero(
-                eyebrow: 'Curriculum versioning',
-                title: 'New draft version',
-                subtitle:
-                    'Author a new DRAFT curriculum version for $courseDisplay.',
+                eyebrow: context.tr('Curriculum versioning'),
+                title: context.tr('New draft version'),
+                subtitle: context.tr(
+                  'Author a new DRAFT curriculum version for {course}.',
+                  {'course': courseDisplay},
+                ),
                 icon: Icons.post_add_outlined,
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -297,7 +303,7 @@ class _DraftVersionFormScreenState
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(
-                          _serverError!,
+                          context.tr(_serverError!),
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onErrorContainer,
                           ),
@@ -317,7 +323,7 @@ class _DraftVersionFormScreenState
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    _serverValidationError!,
+                    context.tr(_serverValidationError!),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onErrorContainer,
                     ),
@@ -338,7 +344,7 @@ class _DraftVersionFormScreenState
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
-                      child: Text(
+                      child: LocalizedText(
                         'Version numbers are allocated sequentially by the server upon creation. '
                         'New versions start in editable DRAFT status.',
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -364,19 +370,25 @@ class _DraftVersionFormScreenState
                       enabled: !_isSaving,
                       maxLength: 200,
                       decoration: InputDecoration(
-                        labelText: 'Version title *',
-                        hintText: 'e.g. Workplace Safety Fundamentals 2026',
-                        helperText: 'Display title for this version, up to 200 characters.',
+                        labelText: context.tr('Version title *'),
+                        hintText: context.tr(
+                          'e.g. Workplace Safety Fundamentals 2026',
+                        ),
+                        helperText: context.tr(
+                          'Display title for this version, up to 200 characters.',
+                        ),
                         errorText: _fieldError('title'),
                       ),
                       onChanged: (_) => _markChanged(),
                       validator: (value) {
                         final trimmed = value?.trim() ?? '';
                         if (trimmed.isEmpty) {
-                          return 'Version title is required.';
+                          return context.tr('Version title is required.');
                         }
                         if (trimmed.length > 200) {
-                          return 'Version title must be 200 characters or fewer.';
+                          return context.tr(
+                            'Version title must be 200 characters or fewer.',
+                          );
                         }
                         return null;
                       },
@@ -387,8 +399,10 @@ class _DraftVersionFormScreenState
                       enabled: !_isSaving,
                       maxLines: 3,
                       decoration: InputDecoration(
-                        labelText: 'Description',
-                        hintText: 'Detailed curriculum overview and target audience...',
+                        labelText: context.tr('Description'),
+                        hintText: context.tr(
+                          'Detailed curriculum overview and target audience...',
+                        ),
                         errorText: _fieldError('description'),
                       ),
                       onChanged: (_) => _markChanged(),
@@ -399,8 +413,10 @@ class _DraftVersionFormScreenState
                       enabled: !_isSaving,
                       maxLines: 3,
                       decoration: InputDecoration(
-                        labelText: 'Learning objectives',
-                        hintText: 'Target skills, competencies, and compliance criteria...',
+                        labelText: context.tr('Learning objectives'),
+                        hintText: context.tr(
+                          'Target skills, competencies, and compliance criteria...',
+                        ),
                         errorText: _fieldError('learning_objectives'),
                       ),
                       onChanged: (_) => _markChanged(),
@@ -411,8 +427,10 @@ class _DraftVersionFormScreenState
                       enabled: !_isSaving,
                       maxLines: 3,
                       decoration: InputDecoration(
-                        labelText: 'Change summary',
-                        hintText: 'Summary of revisions compared to earlier versions...',
+                        labelText: context.tr('Change summary'),
+                        hintText: context.tr(
+                          'Summary of revisions compared to earlier versions...',
+                        ),
                         errorText: _fieldError('change_summary'),
                       ),
                       onChanged: (_) => _markChanged(),
@@ -441,7 +459,7 @@ class _DraftVersionFormScreenState
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.add),
-                      label: const Text('Create draft version'),
+                      label: const LocalizedText('Create draft version'),
                     ),
                   ),
                 ],

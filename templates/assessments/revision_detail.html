@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{{ revision.question.code }} · Revision {{ revision.revision_number }} | Garden's Need Training{% endblock %}
+{% block title %}{{ revision.question.code }} · {% translate "Revision" %} {{ revision.revision_number }} | {% translate "Garden's Need Training" %}{% endblock %}
 {% block content %}
 <style>
   .revision-workspace { display: grid; gap: var(--space-4); min-width: 0; }
@@ -29,26 +29,26 @@
     <ol class="breadcrumbs">
       <li>{% if perms.assessments.view_question %}<a href="{% url 'assessments:question-list' %}">{% translate "Question bank" %}</a>{% else %}{% translate "Question bank" %}{% endif %}</li>
       <li>{% if perms.assessments.view_question %}<a href="{% url 'assessments:question-detail' revision.question_id %}">{{ revision.question.code }}</a>{% else %}{{ revision.question.code }}{% endif %}</li>
-      <li aria-current="page">Revision {{ revision.revision_number }}</li>
+      <li aria-current="page">{% translate "Revision" %} {{ revision.revision_number }}</li>
     </ol>
   </nav>
 
   <header class="page-heading revision-header">
     <div class="revision-header-content">
       <div class="revision-header-main">
-        <h1>{{ revision.question.code }} · Revision {{ revision.revision_number }}</h1>
+        <h1>{{ revision.question.code }} · {% translate "Revision" %} {{ revision.revision_number }}</h1>
         <div class="revision-header-meta">
           <span class="status-badge status-{{ revision.status|lower }}">{{ revision.get_status_display }}</span>
           <span class="muted">{{ revision.get_question_type_display }}</span>
-          {% if revision.question.topic %}<span class="muted">· Topic: {{ revision.question.topic }}</span>{% endif %}
+          {% if revision.question.topic %}<span class="muted">· {% translate "Topic:" %} {{ revision.question.topic }}</span>{% endif %}
         </div>
       </div>
       <div class="revision-actions">
         {% if revision.status == 'DRAFT' and perms.assessments.change_questionrevision %}
-          <a class="action-link btn btn-secondary" href="{% url 'assessments:revision-update' revision.pk %}">Edit draft</a>
+          <a class="action-link btn btn-secondary" href="{% url 'assessments:revision-update' revision.pk %}">{% translate "Edit draft" %}</a>
         {% endif %}
         {% if perms.assessments.view_question %}
-          <a class="btn btn-secondary" href="{% url 'assessments:question-detail' revision.question_id %}">Back to question</a>
+          <a class="btn btn-secondary" href="{% url 'assessments:question-detail' revision.question_id %}">{% translate "Back to question" %}</a>
         {% endif %}
       </div>
     </div>
@@ -61,24 +61,24 @@
   {% endif %}
 
   {% if revision.status == 'DRAFT' %}
-    <aside class="revision-notice" aria-label="Draft revision notice">
+    <aside class="revision-notice" aria-label="{% translate 'Draft revision notice' %}">
       <p>
-        <strong>Draft revision:</strong>
-        This revision is currently editable. You can modify prompt wording and answer options. Once finalized, freeze the revision to lock its content permanently and make it available for assessments.
+        <strong>{% translate "Draft revision:" %}</strong>
+        {% translate "This revision is currently editable. You can modify prompt wording and answer options. Once finalized, freeze the revision to lock its content permanently and make it available for assessments." %}
       </p>
     </aside>
   {% else %}
-    <aside class="revision-notice" aria-label="Frozen revision notice">
+    <aside class="revision-notice" aria-label="{% translate 'Frozen revision notice' %}">
       <p>
-        <strong>Frozen revision (Immutable):</strong>
-        This question revision was frozen on {{ revision.frozen_at|date:"Y-m-d H:i" }}. It cannot be modified or deleted, guaranteeing exam integrity and reproducible attempt history.
+        <strong>{% translate "Frozen revision (Immutable):" %}</strong>
+        {% blocktranslate with date=revision.frozen_at|date:"Y-m-d H:i" %}This question revision was frozen on {{ date }}. It cannot be modified or deleted, guaranteeing exam integrity and reproducible attempt history.{% endblocktranslate %}
       </p>
     </aside>
   {% endif %}
 
   <section class="revision-panel" aria-labelledby="question-prompt-heading">
     <div class="revision-panel-header">
-      <h2 id="question-prompt-heading">Question</h2>
+      <h2 id="question-prompt-heading">{% translate "Question" %}</h2>
     </div>
 
     <div class="revision-prompt-box">
@@ -87,15 +87,15 @@
 
     {% if revision.explanation %}
       <div class="revision-explanation-box">
-        <strong>Explanation:</strong> {{ revision.explanation|linebreaksbr }}
+        <strong>{% translate "Explanation:" %}</strong> {{ revision.explanation|linebreaksbr }}
       </div>
     {% endif %}
   </section>
 
   <section class="revision-panel" aria-labelledby="options-heading">
     <div class="revision-panel-header">
-      <h2 id="options-heading">Options</h2>
-      <span class="muted" style="font-size: var(--font-size-sm);">{{ revision.options.count }} option{{ revision.options.count|pluralize }}</span>
+      <h2 id="options-heading">{% translate "Options" %}</h2>
+      <span class="muted" style="font-size: var(--font-size-sm);">{% blocktranslate count count=revision.options.count %}{{ count }} option{% plural %}{{ count }} options{% endblocktranslate %}</span>
     </div>
 
     <ol class="revision-options-list">
@@ -104,26 +104,26 @@
           <span class="revision-option-text">
             <span>{{ option.text }}</span>
             {% if option.is_correct %}
-              <span class="status-badge status-badge--success"><strong>(correct)</strong></span>
+              <span class="status-badge status-badge--success"><strong>({% translate "correct" %})</strong></span>
             {% endif %}
           </span>
-          <span class="muted" style="font-size: var(--font-size-xs);">Position {{ option.position }}</span>
+          <span class="muted" style="font-size: var(--font-size-xs);">{% translate "Position" %} {{ option.position }}</span>
         </li>
       {% empty %}
-        <li class="empty-state" style="padding: var(--space-4); text-align: center;">No options yet.</li>
+        <li class="empty-state" style="padding: var(--space-4); text-align: center;">{% translate "No options yet." %}</li>
       {% endfor %}
     </ol>
   </section>
 
   {% if revision.status == 'DRAFT' and perms.assessments.change_questionrevision %}
     <section class="revision-panel" aria-labelledby="freeze-heading" style="border-left: 4px solid var(--color-brand-primary);">
-      <h2 id="freeze-heading" style="margin-top: 0; font-size: var(--font-size-base);">Ready to freeze this revision?</h2>
+      <h2 id="freeze-heading" style="margin-top: 0; font-size: var(--font-size-base);">{% translate "Ready to freeze this revision?" %}</h2>
       <p class="muted" style="font-size: var(--font-size-sm); margin-bottom: var(--space-3);">
-        Freezing requires at least two options and exactly one correct answer (or True and False for True/False questions). Once frozen, changes can only be made by creating a new revision.
+        {% translate "Freezing requires at least two options and exactly one correct answer (or True and False for True/False questions). Once frozen, changes can only be made by creating a new revision." %}
       </p>
       <form method="post" action="{% url 'assessments:revision-freeze' revision.pk %}">
         {% csrf_token %}
-        <button type="submit" class="btn btn-primary">Freeze revision</button>
+        <button type="submit" class="btn btn-primary">{% translate "Freeze revision" %}</button>
       </form>
     </section>
   {% endif %}

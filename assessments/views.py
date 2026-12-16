@@ -482,7 +482,7 @@ def _start_attempt_operation(request, assignment_pk, assessment_pk):
 		training_version__status__in=(TrainingVersion.Status.PUBLISHED, TrainingVersion.Status.RETIRED),
 	)
 	if assessment.is_revised_final:
-		raise AssessmentConflict("Use the revised examination to start or resume this attempt.")
+		raise AssessmentConflict(_("Use the revised examination to start or resume this attempt."))
 	state = _assessment_state(assignment, assessment)
 	if state["can_resume"]:
 		return state["ongoing"], False
@@ -563,13 +563,13 @@ def _exam_state_payload(attempt):
 
 def _exam_json(request, *, fields):
 	if request.content_type != "application/json":
-		raise ValidationError("Send examination updates as JSON.")
+		raise ValidationError(_("Send examination updates as JSON."))
 	try:
 		payload = json.loads(request.body)
 	except (ValueError, UnicodeError) as exc:
-		raise ValidationError("Send valid examination data.") from exc
+		raise ValidationError(_("Send valid examination data.")) from exc
 	if not isinstance(payload, dict) or set(payload) != fields:
-		raise ValidationError("Send the required examination fields.")
+		raise ValidationError(_("Send the required examination fields."))
 	return payload
 
 
@@ -663,9 +663,9 @@ def _posted_answers(request):
 		try:
 			payload = json.loads(request.body or "{}")
 		except (TypeError, ValueError):
-			raise ValidationError("Request body must be valid JSON.")
+			raise ValidationError(_("Request body must be valid JSON."))
 		if not isinstance(payload, dict) or not isinstance(payload.get("answers", {}), dict):
-			raise ValidationError("Answers must be an object keyed by assessment question ID.")
+			raise ValidationError(_("Answers must be an object keyed by assessment question ID."))
 		raw = payload.get("answers", {})
 		pairs = raw.items()
 	else:
@@ -674,7 +674,7 @@ def _posted_answers(request):
 			if key.startswith("answer_"):
 				values = request.POST.getlist(key)
 				if len(values) != 1:
-					raise ValidationError("Each question may have only one answer.")
+					raise ValidationError(_("Each question may have only one answer."))
 				pairs.append((key[7:], values[0]))
 	return _parse_answer_pairs(pairs)
 
@@ -684,24 +684,24 @@ def _parse_answer_pairs(pairs):
 	answers = {}
 	for question_id, option_id in pairs:
 		if isinstance(question_id, bool) or not isinstance(question_id, (str, int)):
-			raise ValidationError("Question IDs must be integers.")
+			raise ValidationError(_("Question IDs must be integers."))
 		try:
 			parsed_question = int(question_id)
 		except (TypeError, ValueError):
-			raise ValidationError("Question IDs must be integers.")
+			raise ValidationError(_("Question IDs must be integers."))
 		if parsed_question <= 0 or parsed_question in answers:
-			raise ValidationError("Question IDs must be unique positive integers.")
+			raise ValidationError(_("Question IDs must be unique positive integers."))
 		if option_id in (None, ""):
 			answers[parsed_question] = None
 			continue
 		if isinstance(option_id, bool) or not isinstance(option_id, (str, int)):
-			raise ValidationError("Option IDs must be integers.")
+			raise ValidationError(_("Option IDs must be integers."))
 		try:
 			parsed_option = int(option_id)
 		except (TypeError, ValueError):
-			raise ValidationError("Option IDs must be integers.")
+			raise ValidationError(_("Option IDs must be integers."))
 		if parsed_option <= 0:
-			raise ValidationError("Option IDs must be positive integers.")
+			raise ValidationError(_("Option IDs must be positive integers."))
 		answers[parsed_question] = parsed_option
 	return answers
 
@@ -722,15 +722,15 @@ def _submit_attempt_operation(request, pk, selected):
 		pk=attempt_ref.pk, assignment__employee__user=request.user, assignment__employee__is_active=True,
 	)
 	if attempt.assessment.is_revised_final:
-		raise AssessmentConflict("Submit the saved answers through the revised examination.")
+		raise AssessmentConflict(_("Submit the saved answers through the revised examination."))
 	if attempt.status != AssessmentAttempt.Status.IN_PROGRESS:
-		raise AssessmentConflict("This attempt is already closed.")
+		raise AssessmentConflict(_("This attempt is already closed."))
 	if assignment.status not in (TrainingAssignment.Status.ASSIGNED, TrainingAssignment.Status.IN_PROGRESS):
-		raise AssessmentConflict("This assignment no longer accepts attempts.")
+		raise AssessmentConflict(_("This assignment no longer accepts attempts."))
 	items = list(attempt.assessment.questions.select_related("question_revision"))
 	allowed_ids = {item.pk for item in items}
 	if set(selected) - allowed_ids:
-		raise ValidationError("An answer references a question outside this assessment.")
+		raise ValidationError(_("An answer references a question outside this assessment."))
 	now = timezone.now()
 	expired = bool(attempt.deadline_at and now > attempt.deadline_at)
 	score = Decimal("0")
@@ -741,7 +741,7 @@ def _submit_attempt_operation(request, pk, selected):
 				pk=selected[item.pk], question_revision_id=item.question_revision_id,
 			).first()
 			if option is None:
-				raise ValidationError("Selected option does not belong to this question revision.")
+				raise ValidationError(_("Selected option does not belong to this question revision."))
 		if expired:
 			option = None
 		correct = bool(option and option.is_correct)

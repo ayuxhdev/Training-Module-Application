@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{% if form.instance.pk %}Edit assessment question{% else %}Add question to assessment{% endif %} | Garden's Need Training{% endblock %}
+{% block title %}{% if form.instance.pk %}{% translate "Edit assessment question" %}{% else %}{% translate "Add question to assessment" %}{% endif %} | {% translate "Garden's Need Training" %}{% endblock %}
 {% block content %}
 <style>
   .assessment-workspace { display: grid; gap: var(--space-4); min-width: 0; }
@@ -17,24 +17,24 @@
     <ol class="breadcrumbs">
       <li>{% if perms.training.view_trainingversion %}<a href="{% url 'training:version-detail' form.instance.assessment.training_version_id %}">{{ form.instance.assessment.training_version.title }}</a>{% else %}{{ form.instance.assessment.training_version.title }}{% endif %}</li>
       <li>{% if perms.assessments.view_assessment %}<a href="{% url 'assessments:assessment-detail' form.instance.assessment_id %}">{{ form.instance.assessment.title }}</a>{% else %}{{ form.instance.assessment.title }}{% endif %}</li>
-      <li aria-current="page">{% if form.instance.pk %}Edit question{% else %}{% translate "Add question" %}{% endif %}</li>
+      <li aria-current="page">{% if form.instance.pk %}{% translate "Edit question" %}{% else %}{% translate "Add question" %}{% endif %}</li>
     </ol>
   </nav>
 
   <header class="page-heading assessment-header">
     <div>
-      <h1>{% if form.instance.pk %}Edit assessment question{% else %}Add assessment question{% endif %}</h1>
-      <p>Assign a frozen question revision to <strong>{{ form.instance.assessment.title }}</strong> and allocate points.</p>
+      <h1>{% if form.instance.pk %}{% translate "Edit assessment question" %}{% else %}{% translate "Add assessment question" %}{% endif %}</h1>
+      <p>{% blocktranslate with title=form.instance.assessment.title %}Assign a frozen question revision to <strong>{{ title }}</strong> and allocate points.{% endblocktranslate %}</p>
     </div>
   </header>
 
   <section class="assessment-panel" aria-labelledby="question-assignment-heading">
-    <h2 id="question-assignment-heading" style="margin-top: 0; font-size: var(--font-size-lg);">Question revision & point weighting</h2>
+    <h2 id="question-assignment-heading" style="margin-top: 0; font-size: var(--font-size-lg);">{% translate "Question revision & point weighting" %}</h2>
 
-    <aside class="assessment-notice" aria-label="Question eligibility notice">
+    <aside class="assessment-notice" aria-label="{% translate 'Question eligibility notice' %}">
       <p>
-        <strong>Eligible questions:</strong>
-        Only frozen question revisions from active questions in the Question Bank are available. Answer keys and options are strictly omitted from selector labels to maintain exam confidentiality.
+        <strong>{% translate "Eligible questions:" %}</strong>
+        {% translate "Only frozen question revisions from active questions in the Question Bank are available. Answer keys and options are strictly omitted from selector labels to maintain exam confidentiality." %}
       </p>
     </aside>
 

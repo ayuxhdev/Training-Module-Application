@@ -13,6 +13,9 @@
   const stage = player.querySelector(".video-stage");
   const deck = player.querySelector(".video-controls-deck");
   const hud = player.querySelector(".video-top-hud");
+  const labels = video.dataset || {};
+  const startText = labels.labelStartVideo || "Start video";
+  const resumeText = labels.labelResumeVideo || "Resume video";
   let fade;
   let scrubbing = false;
   function measureLayout() {
@@ -22,8 +25,9 @@
     }
     const puckHeight = parseFloat(window.getComputedStyle(start).height);
     const labelStyle = window.getComputedStyle(startLabel);
-    const labelHeight = parseFloat(labelStyle.lineHeight) + parseFloat(labelStyle.paddingTop) +
+    const singleLineHeight = parseFloat(labelStyle.lineHeight) + parseFloat(labelStyle.paddingTop) +
       parseFloat(labelStyle.paddingBottom) + 2 * parseFloat(labelStyle.borderTopWidth);
+    const labelHeight = Math.max(singleLineHeight, startLabel.getBoundingClientRect().height);
     const deckStyle = window.getComputedStyle(deck);
     const deckSpace = deck.getBoundingClientRect().height + parseFloat(deckStyle.marginBottom || 0);
     const hudSpace = hud ? hud.getBoundingClientRect().height + parseFloat(window.getComputedStyle(hud).top || 0) : 0;
@@ -60,19 +64,20 @@
     const duration = Number.isFinite(video.duration) ? video.duration : 0;
     timeline.max = String(duration || 1);
     if (!scrubbing) timeline.value = String(video.currentTime || 0);
-    timeline.setAttribute("aria-valuetext", `${format(video.currentTime)} of ${format(duration)}`);
+    timeline.setAttribute("aria-valuetext", (labels.labelElapsed || "__current__ of __duration__")
+      .replace("__current__", format(video.currentTime)).replace("__duration__", format(duration)));
     time.textContent = `${format(video.currentTime)} / ${format(duration)}`;
-    const playText = video.paused ? "Play" : "Pause";
+    const playText = video.paused ? (labels.labelPlay || "Play") : (labels.labelPause || "Pause");
     // A timeline blur occurs between mouse-down and mouse-up on Pause.
     // Replacing even identical button content there can cancel native click.
     if (play.textContent !== playText) play.textContent = playText;
-    play.setAttribute("aria-label", video.paused ? "Play video" : "Pause video");
+    play.setAttribute("aria-label", video.paused ? (labels.labelPlayVideo || "Play video") : (labels.labelPauseVideo || "Pause video"));
     if (start && Number(video.currentTime || 0) > 0) {
-      if (start.textContent !== "Resume video") start.textContent = "Resume video";
-      start.setAttribute("aria-label", "Resume video");
+      if (start.textContent !== resumeText) start.textContent = resumeText;
+      start.setAttribute("aria-label", resumeText);
     } else if (start) {
-      if (start.textContent !== "Start video") start.textContent = "Start video";
-      start.setAttribute("aria-label", "Start video");
+      if (start.textContent !== startText) start.textContent = startText;
+      start.setAttribute("aria-label", startText);
     }
     if (startLabel) {
       startLabel.textContent = start.getAttribute("aria-label");
@@ -156,8 +161,8 @@
   });
   document.addEventListener("fullscreenchange", () => {
     const active = document.fullscreenElement === player;
-    fullscreen.textContent = active ? "Exit fullscreen" : "Fullscreen";
-    fullscreen.setAttribute("aria-label", active ? "Exit fullscreen" : "Enter fullscreen");
+    fullscreen.textContent = active ? (labels.labelExitFullscreen || "Exit fullscreen") : (labels.labelFullscreen || "Fullscreen");
+    fullscreen.setAttribute("aria-label", active ? (labels.labelExitFullscreen || "Exit fullscreen") : (labels.labelEnterFullscreen || "Enter fullscreen"));
     fullscreen.setAttribute("aria-pressed", String(active));
     reveal();
   });

@@ -93,8 +93,8 @@ class _QuestionRevisionFormScreenState
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Discard revision?'),
-        content: const Text(
+        title: const LocalizedText('Discard revision?'),
+        content: const LocalizedText(
           'You have unsaved changes. Are you sure you want to discard this new revision?',
         ),
         actions: [

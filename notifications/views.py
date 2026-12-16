@@ -8,7 +8,8 @@ from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import get_language
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as lazy_gettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
@@ -24,7 +25,7 @@ from .services import mark_notifications_read
 
 class NotificationInboxFilterForm(forms.Form):
     q = forms.CharField(
-        label=_("Search notifications"),
+        label=lazy_gettext("Search notifications"),
         required=False,
         max_length=100,
         widget=forms.SearchInput(attrs={"autocomplete": "off"}),
@@ -149,7 +150,7 @@ def mark_read(request, pk):
     employee = _recipient(request)
     get_object_or_404(owned_notifications(employee), pk=pk)
     mark_notifications_read(employee, notification_id=pk)
-    messages.success(request, "Notification marked as read.")
+    messages.success(request, _("Notification marked as read."))
     return _inbox_return_redirect(request)
 
 
@@ -159,5 +160,5 @@ def mark_read(request, pk):
 def mark_all_read(request):
     employee = _recipient(request)
     mark_notifications_read(employee)
-    messages.success(request, "All your notifications are marked as read.")
+    messages.success(request, _("All your notifications are marked as read."))
     return _inbox_return_redirect(request)

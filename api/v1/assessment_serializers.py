@@ -1,5 +1,5 @@
 from django.core.exceptions import ValidationError as ModelValidationError
-from django.utils.translation import gettext, override
+from django.utils.translation import gettext as _, gettext_lazy, override
 from rest_framework import serializers
 
 from assessments import exam_services
@@ -13,12 +13,12 @@ class AssessmentSubmissionSerializer(serializers.Serializer):
 
 	def validate(self, attrs):
 		if set(self.initial_data) - {"answers"}:
-			raise serializers.ValidationError("Only answers may be submitted.")
+			raise serializers.ValidationError(_("Only answers may be submitted."))
 		return attrs
 
 	def validate_answers(self, value):
 		if not isinstance(value, dict):
-			raise serializers.ValidationError("Answers must be an object keyed by assessment question ID.")
+			raise serializers.ValidationError(_("Answers must be an object keyed by assessment question ID."))
 		try:
 			return _parse_answer_pairs(value.items())
 		except ModelValidationError as exc:
@@ -30,7 +30,7 @@ class ExamRevisionSerializer(serializers.Serializer):
 
 	def validate(self, attrs):
 		if set(self.initial_data) != set(self.fields) or type(self.initial_data.get("revision")) is not int:
-			raise serializers.ValidationError("Send the exact exam revision and permitted fields.")
+			raise serializers.ValidationError(_("Send the exact exam revision and permitted fields."))
 		return attrs
 
 

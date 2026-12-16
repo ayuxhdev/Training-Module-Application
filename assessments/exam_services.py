@@ -383,7 +383,7 @@ def attempt_payload(attempt):
 def expire_due_attempts(*, assignment_id=None, limit=100):
     """Process up to a bounded batch of due, revised attempts using idempotent transactions."""
     if type(limit) is not int or not 1 <= limit <= 1000:
-        raise ValidationError("Expiry batch limit must be between 1 and 1000.")
+        raise ValidationError(_("Expiry batch limit must be between 1 and 1000."))
     due = AssessmentAttempt.objects.filter(
         status=AssessmentAttempt.Status.IN_PROGRESS, deadline_at__lte=timezone.now(),
         assessment__kind=Assessment.Kind.FINAL, assessment__training_version__revised_final=True,

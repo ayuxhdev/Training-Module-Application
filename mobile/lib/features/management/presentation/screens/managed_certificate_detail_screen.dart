@@ -115,15 +115,17 @@ class _ManagedCertificateDetailScreenState
 
     if (result == RevocationSubmitResult.success) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Certificate revoked successfully.')),
+        const SnackBar(
+          content: LocalizedText('Certificate revoked successfully.'),
+        ),
       );
     } else if (result == RevocationSubmitResult.alreadyRevoked) {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
             alreadyRevokedMessage?.isNotEmpty == true
-                ? alreadyRevokedMessage!
-                : 'This certificate was already revoked.',
+                ? context.tr(alreadyRevokedMessage!)
+                : context.tr('This certificate was already revoked.'),
           ),
         ),
       );
@@ -137,7 +139,9 @@ class _ManagedCertificateDetailScreenState
       return Scaffold(
         appBar: AppBar(title: const LocalizedText('Certificate details')),
         body: const Center(
-          child: Text('You do not have permission to view certificates.'),
+          child: LocalizedText(
+            'You do not have permission to view certificates.',
+          ),
         ),
       );
     }
@@ -152,7 +156,7 @@ class _ManagedCertificateDetailScreenState
         title: const LocalizedText('Certificate details'),
         actions: [
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: context.tr('Refresh'),
             icon: const Icon(Icons.refresh),
             onPressed: () => ref.invalidate(
               managedCertificateDetailProvider(widget.certificateId),
@@ -293,7 +297,7 @@ class _ManagedCertificateDetailScreenState
                       minimumSize: const Size.fromHeight(48),
                     ),
                     icon: const Icon(Icons.block),
-                    label: const Text('Revoke certificate'),
+                    label: const LocalizedText('Revoke certificate'),
                     onPressed: () => _showRevokeDialog(cert),
                   ),
               ],
@@ -418,7 +422,7 @@ class _RevocationDialogState extends State<_RevocationDialog> {
     return PopScope(
       canPop: !_isRevoking,
       child: AlertDialog(
-        title: const Text('Revoke certificate'),
+        title: const LocalizedText('Revoke certificate'),
         content: SingleChildScrollView(
           child: Form(
             key: _formKey,
@@ -449,7 +453,7 @@ class _RevocationDialogState extends State<_RevocationDialog> {
                           const SizedBox(width: AppSpacing.xs),
                           Expanded(
                             child: Text(
-                              _errorMessage!,
+                              context.tr(_errorMessage!),
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: colors.onErrorContainer,
                                 fontWeight: FontWeight.w600,
@@ -461,7 +465,7 @@ class _RevocationDialogState extends State<_RevocationDialog> {
                     ),
                   ),
                 ],
-                const Text(
+                const LocalizedText(
                   'Revoking this certificate is a permanent action and cannot be undone. An authoritative audit record will be preserved.',
                   style: TextStyle(fontSize: 13),
                 ),
@@ -469,10 +473,12 @@ class _RevocationDialogState extends State<_RevocationDialog> {
                 TextFormField(
                   controller: _reasonController,
                   enabled: !_isRevoking,
-                  decoration: const InputDecoration(
-                    labelText: 'Revocation reason *',
-                    hintText: 'Enter reason for revoking this certificate',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Revocation reason *'),
+                    hintText: context.tr(
+                      'Enter reason for revoking this certificate',
+                    ),
+                    border: const OutlineInputBorder(),
                     alignLabelWithHint: true,
                   ),
                   maxLength: 1000,
@@ -480,10 +486,12 @@ class _RevocationDialogState extends State<_RevocationDialog> {
                   validator: (value) {
                     final trimmed = value?.trim() ?? '';
                     if (trimmed.isEmpty) {
-                      return 'A revocation reason is required.';
+                      return context.tr('A revocation reason is required.');
                     }
                     if (trimmed.length > 1000) {
-                      return 'Reason must be at most 1000 characters.';
+                      return context.tr(
+                        'Reason must be at most 1000 characters.',
+                      );
                     }
                     return null;
                   },
@@ -514,7 +522,7 @@ class _RevocationDialogState extends State<_RevocationDialog> {
                       color: Colors.white,
                     ),
                   )
-                : const Text('Confirm Revocation'),
+                : const LocalizedText('Confirm Revocation'),
           ),
         ],
       ),

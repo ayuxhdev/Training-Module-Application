@@ -3,7 +3,7 @@
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
-from django.utils.translation import override
+from django.utils.translation import gettext as _, override
 from rest_framework import serializers
 from rest_framework.exceptions import APIException, PermissionDenied
 from rest_framework.response import Response
@@ -221,7 +221,7 @@ class BuilderReadiness(BuilderAPI):
         self.require(*PUBLISH_PERMISSIONS)
         version = self.version(pk)
         if version.status != TrainingVersion.Status.DRAFT:
-            raise DevelopmentConflict("This version is no longer a draft.")
+            raise DevelopmentConflict(_("This version is no longer a draft."))
         issues = []
 
         def check(section, validate):
@@ -279,7 +279,7 @@ class BuilderClone(BuilderAPI):
         self.require(VIEW_VERSION, ADD_VERSION)
         self.input(ExplicitInputSerializer)
         if self.version(pk).status == TrainingVersion.Status.DRAFT:
-            raise DevelopmentConflict("Choose a published or retired version to clone.")
+            raise DevelopmentConflict(_("Choose a published or retired version to clone."))
         draft, created = self.apply(lambda: clone_published_version_to_draft(request.user, pk))
         return Response({"version": TrainingVersionSummarySerializer(draft).data, "created": created},
                         status=201 if created else 200)

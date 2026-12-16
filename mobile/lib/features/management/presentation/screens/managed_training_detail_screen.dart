@@ -25,7 +25,9 @@ class ManagedTrainingDetailScreen extends ConsumerWidget {
       return Scaffold(
         appBar: AppBar(title: const LocalizedText('Course details')),
         body: const Center(
-          child: Text('You do not have permission to view course details.'),
+          child: LocalizedText(
+            'You do not have permission to view course details.',
+          ),
         ),
       );
     }
@@ -42,7 +44,7 @@ class ManagedTrainingDetailScreen extends ConsumerWidget {
         actions: [
           if (canEditTraining(identity))
             IconButton(
-              tooltip: 'Edit course',
+              tooltip: context.tr('Edit course'),
               onPressed: () => context.push(
                 '/workspace/training/catalog/$trainingId/edit',
                 extra: asyncCourse.asData?.value,
@@ -50,7 +52,7 @@ class ManagedTrainingDetailScreen extends ConsumerWidget {
               icon: const Icon(Icons.edit_outlined),
             ),
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: context.tr('Refresh'),
             onPressed: () =>
                 ref.refresh(managedTrainingDetailProvider(trainingId).future),
             icon: const Icon(Icons.refresh),

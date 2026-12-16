@@ -1,5 +1,5 @@
 {% load i18n %}
-<div class="table-scroll catalog-table-scroll" role="region" aria-label="Training versions" tabindex="0">
+<div class="table-scroll catalog-table-scroll" role="region" aria-label="{% translate 'Training versions' %}" tabindex="0">
   <table class="catalog-table catalog-version-table">
     <thead><tr><th scope="col">{% translate "Version" %}</th><th scope="col">{% translate "Title" %}</th><th scope="col">{% translate "Status" %}</th><th scope="col">{% translate "Published" %}</th><th scope="col">{% translate "Actions" %}</th></tr></thead>
     <tbody>
@@ -14,7 +14,7 @@
           {% else %}{% translate "Retired" as version_label %}{% endif %}
           {% include "components/status_badge.html" with status=version.status label=version_label %}
         </td>
-        <td>{% if version.published_at %}<time datetime="{{ version.published_at|date:'Y-m-d' }}">{{ version.published_at|date:"Y-m-d" }}</time>{% else %}<span class="muted">Not published</span>{% endif %}</td>
+        <td>{% if version.published_at %}<time datetime="{{ version.published_at|date:'Y-m-d' }}">{{ version.published_at|date:"Y-m-d" }}</time>{% else %}<span class="muted">{% translate "Not published" %}</span>{% endif %}</td>
         <td class="catalog-table-actions"><div class="record-actions">
           {% if perms.training.view_trainingversion %}<a class="btn btn-secondary" href="{% url 'training:version-detail' version.pk %}" aria-label="{% blocktranslate with version_number=version.version_number title=version.title %}Manage curriculum for version {{ version_number }}: {{ title }}{% endblocktranslate %}">{% translate "View version" %}</a>{% endif %}
           {% if version.status == 'DRAFT' and perms.training.change_trainingversion and not perms.training.view_training %}<a class="btn btn-secondary" href="{% url 'training:version-update' version.pk %}" aria-label="{% blocktranslate with version_number=version.version_number title=version.title %}Edit details for version {{ version_number }}: {{ title }}{% endblocktranslate %}">{% translate "Edit draft" %}</a>{% endif %}

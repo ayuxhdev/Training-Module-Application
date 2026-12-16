@@ -24,12 +24,13 @@
     const inputs = control.querySelectorAll('input[name="appearance"]');
     const status = control.querySelector(".appearance-status");
     const label = control.querySelector(".appearance-current");
+    const labels = control.dataset || {};
     function sync() {
       inputs.forEach(input => { input.checked = input.value === mode; });
-      label.textContent = { system: "System", light: "Light", dark: "Dark" }[mode];
-      control.querySelector("summary").setAttribute("aria-label", `Appearance settings: ${label.textContent}`);
+      label.textContent = { system: labels.labelSystem || "System", light: labels.labelLight || "Light", dark: labels.labelDark || "Dark" }[mode];
+      control.querySelector("summary").setAttribute("aria-label", (labels.labelSettings || "Appearance settings: __mode__").replace("__mode__", () => label.textContent));
       status.textContent = storageFailed
-        ? "Your browser could not save or restore appearance. Your choice still applies to this page."
+        ? labels.labelStorageError || "Your browser could not save or restore appearance. Your choice still applies to this page."
         : "";
     }
     control.hidden = false;

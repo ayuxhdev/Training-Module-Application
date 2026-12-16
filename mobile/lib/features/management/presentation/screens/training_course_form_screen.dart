@@ -145,8 +145,10 @@ class _TrainingCourseFormScreenState
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Discard changes?'),
-        content: const Text('Your unsaved course changes will be lost.'),
+        title: const LocalizedText('Discard changes?'),
+        content: const LocalizedText(
+          'Your unsaved course changes will be lost.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -341,10 +343,10 @@ class _TrainingCourseFormScreenState
       onPopInvokedWithResult: (didPop, result) => _onPopInvoked(didPop, result),
       child: Scaffold(
         appBar: AppBar(
-          title: Text(_isEditing ? 'Edit course' : 'New course'),
+          title: LocalizedText(_isEditing ? 'Edit course' : 'New course'),
           leading: IconButton(
             icon: const Icon(Icons.close),
-            tooltip: 'Cancel',
+            tooltip: context.tr('Cancel'),
             onPressed: _isSaving ? null : _leave,
           ),
         ),
@@ -418,19 +420,23 @@ class _TrainingCourseFormScreenState
                       enabled: !_isSaving,
                       maxLength: 40,
                       decoration: InputDecoration(
-                        labelText: 'Course code *',
-                        hintText: 'e.g. TR-FORK-001',
-                        helperText: 'Unique identifier, up to 40 characters.',
+                        labelText: context.tr('Course code *'),
+                        hintText: context.tr('e.g. TR-FORK-001'),
+                        helperText: context.tr(
+                          'Unique identifier, up to 40 characters.',
+                        ),
                         errorText: _fieldError('code'),
                       ),
                       onChanged: (_) => _markChanged(),
                       validator: (value) {
                         final trimmed = value?.trim() ?? '';
                         if (trimmed.isEmpty) {
-                          return 'Course code is required.';
+                          return context.tr('Course code is required.');
                         }
                         if (trimmed.length > 40) {
-                          return 'Course code must be 40 characters or fewer.';
+                          return context.tr(
+                            'Course code must be 40 characters or fewer.',
+                          );
                         }
                         return null;
                       },
@@ -441,20 +447,25 @@ class _TrainingCourseFormScreenState
                       enabled: !_isSaving,
                       maxLength: 200,
                       decoration: InputDecoration(
-                        labelText: 'Course title *',
-                        hintText: 'e.g. Forklift Operations & Safety',
-                        helperText:
-                            'Display title in catalog, up to 200 characters.',
+                        labelText: context.tr('Course title *'),
+                        hintText: context.tr(
+                          'e.g. Forklift Operations & Safety',
+                        ),
+                        helperText: context.tr(
+                          'Display title in catalog, up to 200 characters.',
+                        ),
                         errorText: _fieldError('catalog_title'),
                       ),
                       onChanged: (_) => _markChanged(),
                       validator: (value) {
                         final trimmed = value?.trim() ?? '';
                         if (trimmed.isEmpty) {
-                          return 'Course title is required.';
+                          return context.tr('Course title is required.');
                         }
                         if (trimmed.length > 200) {
-                          return 'Course title must be 200 characters or fewer.';
+                          return context.tr(
+                            'Course title must be 200 characters or fewer.',
+                          );
                         }
                         return null;
                       },
@@ -465,8 +476,10 @@ class _TrainingCourseFormScreenState
                       enabled: !_isSaving,
                       maxLines: 3,
                       decoration: InputDecoration(
-                        labelText: 'Description',
-                        hintText: 'Course overview, prerequisites, and learning goals...',
+                        labelText: context.tr('Description'),
+                        hintText: context.tr(
+                          'Course overview, prerequisites, and learning goals...',
+                        ),
                         errorText: _fieldError('description'),
                       ),
                       onChanged: (_) => _markChanged(),
@@ -474,8 +487,8 @@ class _TrainingCourseFormScreenState
                     const SizedBox(height: AppSpacing.md),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Active for training'),
-                      subtitle: const Text(
+                      title: const LocalizedText('Active for training'),
+                      subtitle: const LocalizedText(
                         'Active courses can be assigned to employees once published.',
                       ),
                       value: _isActive,

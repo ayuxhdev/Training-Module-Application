@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{{ version.title }} | Version {{ version.version_number }} | Garden's Need Training{% endblock %}
+{% block title %}{{ version.title }} | {% blocktranslate with number=version.version_number %}Version {{ number }}{% endblocktranslate %} | {% translate "Garden's Need Training" %}{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
-  <nav aria-label="{% translate 'Breadcrumb' %}"><ol class="breadcrumbs"><li><a href="{% url 'training:training-list' %}">{% translate "Training" %}</a></li><li><a href="{% url 'training:training-detail' version.training_id %}">{{ version.training.catalog_title }}</a></li><li><a href="{% url 'training:version-list' version.training_id %}">Versions</a></li><li>Version {{ version.version_number }}</li></ol></nav>
+  <nav aria-label="{% translate 'Breadcrumb' %}"><ol class="breadcrumbs"><li><a href="{% url 'training:training-list' %}">{% translate "Training" %}</a></li><li><a href="{% url 'training:training-detail' version.training_id %}">{{ version.training.catalog_title }}</a></li><li><a href="{% url 'training:version-list' version.training_id %}">{% translate "Versions" %}</a></li><li>{% translate "Version" %} {{ version.version_number }}</li></ol></nav>
   <header class="page-header">
     <div class="page-header-main">
       <h1>{{ version.title }}</h1>
-      <p class="muted">{{ version.training.catalog_title }} <span aria-hidden="true">/</span> Version {{ version.version_number }}</p>
-      <p class="catalog-version-status"><span class="status-badge status-{{ version.status|lower }}">Status: {{ version.get_status_display }}</span></p>
+      <p class="muted">{{ version.training.catalog_title }} <span aria-hidden="true">/</span> {% translate "Version" %} {{ version.version_number }}</p>
+      <p class="catalog-version-status"><span class="status-badge status-{{ version.status|lower }}">{% translate "Status" %}: {{ version.get_status_display }}</span></p>
     </div>
     <div class="catalog-actions">
       {% if version.status == 'DRAFT' and perms.training.change_trainingversion %}
@@ -26,7 +26,7 @@
         <form method="post" action="{% url 'training:builder-version-clone' version.pk %}">{% csrf_token %}<button class="btn btn-secondary" type="submit">{% translate "Create Revision" %}</button></form>
       {% endif %}
       {% if version.status == 'PUBLISHED' and perms.training.change_trainingversion %}
-        <form method="post" action="{% url 'training:version-retire' version.pk %}">{% csrf_token %}<button class="btn btn-danger" type="submit">Retire version</button></form>
+        <form method="post" action="{% url 'training:version-retire' version.pk %}">{% csrf_token %}<button class="btn btn-danger" type="submit">{% translate "Retire version" %}</button></form>
       {% endif %}
       {% if perms.assessments.view_assessment %}<a class="btn btn-secondary" href="{% url 'assessments:assessment-list' version.pk %}">{% translate "Assessments" %}</a>{% endif %}
       {% if version.uses_physical_delivery and version.status != 'DRAFT' and perms.training.manage_physical_sessions %}
@@ -36,27 +36,27 @@
     </div>
   </header>
   {% if errors %}<div class="catalog-validation" role="alert"><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
-  {% if version.status != 'DRAFT' %}<p class="catalog-notice">This curriculum is read-only. Published and retired content cannot be edited.</p>{% endif %}
+  {% if version.status != 'DRAFT' %}<p class="catalog-notice">{% translate "This curriculum is read-only. Published and retired content cannot be edited." %}</p>{% endif %}
   {% if version.description or version.learning_objectives or version.change_summary or version.published_at %}
     <section class="catalog-panel" aria-labelledby="version-information-heading">
-      <header class="catalog-panel-heading"><h2 id="version-information-heading">Version information</h2>{% if version.published_at %}<p>{% translate "Published" %} <time datetime="{{ version.published_at|date:'Y-m-d' }}">{{ version.published_at|date:"Y-m-d" }}</time>{% if version.published_by %} by {{ version.published_by.get_username }}{% endif %}</p>{% endif %}</header>
+      <header class="catalog-panel-heading"><h2 id="version-information-heading">{% translate "Version information" %}</h2>{% if version.published_at %}<p>{% translate "Published" %} <time datetime="{{ version.published_at|date:'Y-m-d' }}">{{ version.published_at|date:"Y-m-d" }}</time>{% if version.published_by %} {% blocktranslate with actor=version.published_by.get_username %}by {{ actor }}{% endblocktranslate %}{% endif %}</p>{% endif %}</header>
       <div class="catalog-version-information">
         {% if version.description %}<section><h3>{% translate "Description" %}</h3><p class="catalog-prose">{{ version.description }}</p></section>{% endif %}
         {% if version.learning_objectives %}<section><h3>{% translate "Learning objectives" %}</h3><p class="catalog-prose">{{ version.learning_objectives|linebreaksbr }}</p></section>{% endif %}
-        {% if version.change_summary %}<section><h3>Change summary</h3><p class="catalog-prose">{{ version.change_summary|linebreaksbr }}</p></section>{% endif %}
+        {% if version.change_summary %}<section><h3>{% translate "Change summary" %}</h3><p class="catalog-prose">{{ version.change_summary|linebreaksbr }}</p></section>{% endif %}
       </div>
     </section>
   {% endif %}
   <section class="catalog-curriculum" aria-labelledby="curriculum-heading">
-    <header class="catalog-curriculum-heading"><div><h2 id="curriculum-heading">Modules</h2><p class="muted">Curriculum in learning order</p></div>{% if version.status == 'DRAFT' and perms.training.add_module %}<a class="btn btn-primary" href="{% url 'training:module-create' version.pk %}">{% translate "Add module" %}</a>{% endif %}</header>
+    <header class="catalog-curriculum-heading"><div><h2 id="curriculum-heading">{% translate "Modules" %}</h2><p class="muted">{% translate "Curriculum in learning order" %}</p></div>{% if version.status == 'DRAFT' and perms.training.add_module %}<a class="btn btn-primary" href="{% url 'training:module-create' version.pk %}">{% translate "Add module" %}</a>{% endif %}</header>
     <ol class="catalog-modules" role="list">
     {% for module in version.modules.all %}
       <li value="{{ module.position }}">
         <article class="catalog-panel">
           <header class="catalog-module-heading">
-            <div class="catalog-module-title"><span class="catalog-order">Module {{ module.position }}</span><h3>{{ module.title }}</h3></div>
+            <div class="catalog-module-title"><span class="catalog-order">{% translate "Module" %} {{ module.position }}</span><h3>{{ module.title }}</h3></div>
             <div class="catalog-actions">
-              {% if version.status == 'DRAFT' and perms.training.change_module %}<a class="btn btn-secondary" href="{% url 'training:module-update' module.pk %}">Edit module</a>{% endif %}
+              {% if version.status == 'DRAFT' and perms.training.change_module %}<a class="btn btn-secondary" href="{% url 'training:module-update' module.pk %}">{% translate "Edit module" %}</a>{% endif %}
               {% if version.status == 'DRAFT' and perms.training.add_lesson %}<a class="btn btn-secondary" href="{% url 'training:lesson-create' module.pk %}">{% translate "Add lesson" %}</a>{% endif %}
             </div>
           </header>
@@ -66,26 +66,26 @@
           {% for lesson in module.lessons.all %}
             <li value="{{ lesson.position }}">
               <div class="catalog-lesson-copy">
-                <p class="catalog-lesson-position">Lesson {{ lesson.position }}</p>
+                <p class="catalog-lesson-position">{% translate "Lesson" %} {{ lesson.position }}</p>
                 <h5>{{ lesson.title }}</h5>
                 <div class="catalog-lesson-metadata">
                   {% include "components/status_badge.html" with status=lesson.content_type label=lesson.get_content_type_display %}
                   <span>{% if lesson.is_required %}{% translate "Required" %}{% else %}{% translate "Optional" %}{% endif %}</span>
-                  {% if lesson.content_type == 'VIDEO' and lesson.video_duration_seconds %}<span>{{ lesson.video_duration_seconds }} seconds</span>{% endif %}
-                  {% if lesson.content_type == 'VIDEO' %}<span>Completion threshold: {{ lesson.minimum_watch_percent }}%</span>{% endif %}
+                  {% if lesson.content_type == 'VIDEO' and lesson.video_duration_seconds %}<span>{% blocktranslate count seconds=lesson.video_duration_seconds %}{{ seconds }} second{% plural %}{{ seconds }} seconds{% endblocktranslate %}</span>{% endif %}
+                  {% if lesson.content_type == 'VIDEO' %}<span>{% translate "Completion threshold" %}: {{ lesson.minimum_watch_percent }}%</span>{% endif %}
                 </div>
                 {% if lesson.body %}<p class="catalog-lesson-excerpt">{{ lesson.body|truncatewords:28 }}</p>{% endif %}
               </div>
-              {% if version.status == 'DRAFT' and perms.training.change_lesson %}<a class="btn btn-secondary" href="{% url 'training:lesson-update' lesson.pk %}">Edit lesson</a>{% endif %}
+              {% if version.status == 'DRAFT' and perms.training.change_lesson %}<a class="btn btn-secondary" href="{% url 'training:lesson-update' lesson.pk %}">{% translate "Edit lesson" %}</a>{% endif %}
             </li>
           {% empty %}
-            <li class="catalog-empty">No lessons in this module yet.</li>
+            <li class="catalog-empty">{% translate "No lessons in this module yet." %}</li>
           {% endfor %}
           </ol>
         </article>
       </li>
     {% empty %}
-      <li class="catalog-panel catalog-empty">No modules in this version yet.</li>
+      <li class="catalog-panel catalog-empty">{% translate "No modules in this version yet." %}</li>
     {% endfor %}
     </ol>
   </section>

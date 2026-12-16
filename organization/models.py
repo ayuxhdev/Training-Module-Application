@@ -7,6 +7,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.db.models import F, Q
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from config.model_utils import TimestampedModel, protect_delete, require
 
@@ -16,12 +17,12 @@ from . import performance_models  # noqa: F401
 
 def validate_birth_date(value):
     if value > timezone.localdate():
-        raise ValidationError("Date of birth cannot be in the future.")
+        raise ValidationError(_("Date of birth cannot be in the future."))
 
 
 def validate_award_year(value):
     if value > timezone.localdate().year:
-        raise ValidationError("Award year cannot be in the future.")
+        raise ValidationError(_("Award year cannot be in the future."))
 
 
 class Department(TimestampedModel):
@@ -168,7 +169,7 @@ class EmployeeQualification(TimestampedModel):
         super().clean()
         self.require_unchanged(self.original(), ["employee_id"])
         if isinstance(self.title, str) and not self.title.strip():
-            raise ValidationError({"title": "Enter a qualification title."})
+            raise ValidationError({"title": _("Enter a qualification title.")})
 
 
 class EmployeeExperience(TimestampedModel):

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:training_app/core/localization/app_localizations.dart';
+import 'package:training_app/core/localization/hindi_strings.dart';
 import 'package:training_app/core/presentation/components/status_badge.dart';
 
 void main() {
@@ -23,6 +24,14 @@ void main() {
       const language = AppLocalizations(Locale('hi'));
       expect(language.text('Attempt {number}', {'number': 2}), 'प्रयास 2');
       expect(language.text('Untranslated detail'), 'Untranslated detail');
+      expect(
+        language.text('Page {page} of {total} · {count} total', {
+          'page': '{total}',
+          'total': 3,
+          'count': 28,
+        }),
+        'पृष्ठ {total} / 3 · कुल 28',
+      );
       expect(
         language.text('Training title: {title}', {'title': 'Machine Safety'}),
         'Training title: Machine Safety',
@@ -113,4 +122,137 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  test('Hindi catalog entries are non-empty and preserve placeholders', () {
+    final placeholderRe = RegExp(r'\{[A-Za-z0-9_]+\}');
+    expect(hindiStrings, isNotEmpty);
+    for (final entry in hindiStrings.entries) {
+      expect(
+        entry.value.trim(),
+        isNotEmpty,
+        reason: 'Empty value for ${entry.key}',
+      );
+      final expected =
+          placeholderRe.allMatches(entry.key).map((m) => m.group(0)!).toList()
+            ..sort();
+      final actual =
+          placeholderRe.allMatches(entry.value).map((m) => m.group(0)!).toList()
+            ..sort();
+      expect(actual, expected, reason: 'Placeholder mismatch for ${entry.key}');
+    }
+  });
+
+  test('F16.12 management, authoring, validation, and recovery copy translate cleanly', () {
+    const language = AppLocalizations(Locale('hi'));
+    expect(language.text('Course code *'), 'पाठ्यक्रम कोड *');
+    expect(language.text('Module Title *'), 'मॉड्यूल शीर्षक *');
+    expect(language.text('Lesson Title *'), 'पाठ शीर्षक *');
+    expect(language.text('Revocation reason *'), 'रद्द करने का कारण *');
+    expect(
+      language.text('Training "{title}" assigned to {name}.', {
+        'title': 'Safety 101',
+        'name': 'Asha',
+      }),
+      'प्रशिक्षण "Safety 101" Asha को असाइन किया गया।',
+    );
+    expect(
+      language.text('Uploading video... {percent}%', {'percent': 45}),
+      'वीडियो अपलोड हो रहा है... 45%',
+    );
+    expect(
+      language.text('Page {page} of {total} · {count} total', {
+        'page': 2,
+        'total': 5,
+        'count': 42,
+      }),
+      'पृष्ठ 2 / 5 · कुल 42',
+    );
+  });
+
+  testWidgets(
+    'Narrow screen Hindi filter chips, input, and pagination wrap without overflow',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('hi'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(1.5)),
+                child: ListView(
+                  padding: const EdgeInsets.all(12),
+                  children: [
+                    TextFormField(
+                      decoration: InputDecoration(
+                        labelText: context.tr('Course code *'),
+                        hintText: context.tr('e.g. TR-FORK-001'),
+                        helperText: context.tr(
+                          'Unique identifier, up to 40 characters.',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        FilterChip(
+                          label: const LocalizedText('All'),
+                          selected: true,
+                          onSelected: (_) {},
+                        ),
+                        FilterChip(
+                          label: const LocalizedText('Active only'),
+                          selected: false,
+                          onSelected: (_) {},
+                        ),
+                        FilterChip(
+                          label: const LocalizedText('Inactive only'),
+                          selected: false,
+                          onSelected: (_) {},
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          context.tr('Page {page} of {total} · {count} total', {
+                            'page': '1',
+                            'total': '3',
+                            'count': '28',
+                          }),
+                        ),
+                        OutlinedButton(
+                          onPressed: () {},
+                          child: const LocalizedText('Next'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('पाठ्यक्रम कोड *'), findsOneWidget);
+      expect(find.text('केवल सक्रिय'), findsOneWidget);
+      expect(find.text('पृष्ठ 1 / 3 · कुल 28'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

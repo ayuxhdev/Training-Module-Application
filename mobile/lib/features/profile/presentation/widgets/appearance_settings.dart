@@ -27,13 +27,13 @@ class AppearanceSettings extends ConsumerWidget {
               ),
             ),
             IconButton(
-              tooltip: 'Close appearance',
+              tooltip: context.tr('Close appearance'),
               onPressed: () => Navigator.of(context).pop(),
               icon: const Icon(Icons.close),
             ),
           ],
         ),
-        Text(
+        LocalizedText(
           'Applies on this device, including the sign-in screen.',
           style: Theme.of(context).textTheme.bodySmall
               ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),

@@ -37,11 +37,11 @@ class ReadOnlyPage<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(title),
+      title: Text(context.tr(title)),
       actions: [
         ...actions,
         IconButton(
-          tooltip: 'Refresh',
+          tooltip: context.tr('Refresh'),
           onPressed: value.isLoading ? null : _refresh,
           icon: const Icon(Icons.refresh),
         ),

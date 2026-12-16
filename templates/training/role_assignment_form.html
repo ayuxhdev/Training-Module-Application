@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}Assign training by job role | Garden's Need Training{% endblock %}
+{% block title %}{% translate "Assign training by job role" %} | {% translate "Garden's Need Training" %}{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
   <nav aria-label="{% translate 'Breadcrumb' %}">
@@ -11,26 +11,26 @@
   </nav>
   <header class="page-header">
     <div class="page-header-main">
-      <h1>Assign training by job role</h1>
-      <p class="muted">Choose a saved job-role requirement to create the matching employee assignments.</p>
+      <h1>{% translate "Assign training by job role" %}</h1>
+      <p class="muted">{% translate "Choose a saved job-role requirement to create the matching employee assignments." %}</p>
     </div>
-    <a class="btn btn-secondary" href="{% url 'training:role-requirement-list' %}">View job-role requirements</a>
+    <a class="btn btn-secondary" href="{% url 'training:role-requirement-list' %}">{% translate "View job-role requirements" %}</a>
   </header>
 
   <section class="catalog-panel catalog-editor" aria-labelledby="role-assignment-heading">
     <header class="catalog-panel-heading">
-      <h2 id="role-assignment-heading">Select a requirement</h2>
-      <p>The requirement specifies a job role, published training version and due period.</p>
+      <h2 id="role-assignment-heading">{% translate "Select a requirement" %}</h2>
+      <p>{% translate "The requirement specifies a job role, published training version and due period." %}</p>
     </header>
     {% if not has_role_requirements %}
       <div class="catalog-panel-body">
-        <p class="empty-state">There are no active requirements for published training versions to select.</p>
-        <p><a class="btn btn-secondary" href="{% url 'training:role-requirement-list' %}">Review job-role requirements</a></p>
+        <p class="empty-state">{% translate "There are no active requirements for published training versions to select." %}</p>
+        <p><a class="btn btn-secondary" href="{% url 'training:role-requirement-list' %}">{% translate "Review job-role requirements" %}</a></p>
       </div>
     {% endif %}
     <form method="post" class="form-stack catalog-form">
       {% csrf_token %}
-      {% if form.errors %}<p class="catalog-validation" role="alert">Please review the information below and correct the highlighted errors.</p>{% endif %}
+      {% if form.errors %}<p class="catalog-validation" role="alert">{% translate "Please review the information below and correct the highlighted errors." %}</p>{% endif %}
       {{ form.non_field_errors }}
       <div class="catalog-fields">
         <div>
@@ -40,9 +40,9 @@
           {{ form.role_requirement.errors }}
         </div>
       </div>
-      <p class="catalog-notice">When you submit, the system creates assignments for active employees in the selected role who do not already have that training version. Employees who are inactive or already assigned are skipped. The due date is calculated from the requirement’s day period.</p>
+      <p class="catalog-notice">{% translate "When you submit, the system creates assignments for active employees in the selected role who do not already have that training version. Employees who are inactive or already assigned are skipped. The due date is calculated from the requirement’s day period." %}</p>
       <div class="catalog-form-actions">
-        {% if has_role_requirements %}<button class="btn btn-primary" type="submit">Create missing assignments</button>{% endif %}
+        {% if has_role_requirements %}<button class="btn btn-primary" type="submit">{% translate "Create missing assignments" %}</button>{% endif %}
         <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">{% translate "Cancel" %}</a>
       </div>
     </form>

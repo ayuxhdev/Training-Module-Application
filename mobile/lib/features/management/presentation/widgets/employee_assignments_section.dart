@@ -84,10 +84,12 @@ class _EmployeeAssignmentsSectionState
                   children: [
                     Icon(Icons.error_outline, color: colors.error),
                     const SizedBox(width: 8),
-                    Text(
-                      'Unable to load assignments',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: colors.error,
+                    Expanded(
+                      child: LocalizedText(
+                        'Unable to load assignments',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: colors.error,
+                        ),
                       ),
                     ),
                   ],
@@ -95,8 +97,10 @@ class _EmployeeAssignmentsSectionState
                 const SizedBox(height: 8),
                 Text(
                   error is ApiError
-                      ? error.message
-                      : 'An error occurred while loading assignments.',
+                      ? context.tr(error.message)
+                      : context.tr(
+                          'An error occurred while loading assignments.',
+                        ),
                   style: theme.textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 12),
@@ -118,7 +122,9 @@ class _EmployeeAssignmentsSectionState
             if (page.items.isEmpty) {
               return const CustomCard(
                 key: ValueKey('employee-assignments-empty'),
-                child: Text('No training assignments found for this employee.'),
+                child: LocalizedText(
+                  'No training assignments found for this employee.',
+                ),
               );
             }
 
@@ -148,8 +154,12 @@ class _EmployeeAssignmentsSectionState
                                           ),
                                     ),
                                     const SizedBox(height: 4),
-                                    Text(
-                                      'Version ${assignment.versionNumber}',
+                                    LocalizedText(
+                                      'Version {version}',
+                                      values: {
+                                        'version': assignment.versionNumber
+                                            .toString(),
+                                      },
                                       style: theme.textTheme.bodySmall
                                           ?.copyWith(
                                             color: colors.onSurfaceVariant,
@@ -185,9 +195,16 @@ class _EmployeeAssignmentsSectionState
                                     color: colors.onSurfaceVariant,
                                   ),
                                   const SizedBox(width: 6),
-                                  Text(
-                                    'Assigned: ${localDateLabel(assignment.assignedAt!)}',
-                                    style: theme.textTheme.bodySmall,
+                                  Expanded(
+                                    child: LocalizedText(
+                                      'Assigned: {date}',
+                                      values: {
+                                        'date': localDateLabel(
+                                          assignment.assignedAt!,
+                                        ),
+                                      },
+                                      style: theme.textTheme.bodySmall,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -205,15 +222,23 @@ class _EmployeeAssignmentsSectionState
                                         : colors.onSurfaceVariant,
                                   ),
                                   const SizedBox(width: 6),
-                                  Text(
-                                    'Deadline: ${assignmentDeadlineLabel(assignment.dueAt!)}',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: assignment.isOverdue
-                                          ? colors.error
-                                          : null,
-                                      fontWeight: assignment.isOverdue
-                                          ? FontWeight.w600
-                                          : null,
+                                  Expanded(
+                                    child: LocalizedText(
+                                      'Deadline: {date}',
+                                      values: {
+                                        'date': assignmentDeadlineLabel(
+                                          assignment.dueAt!,
+                                        ),
+                                      },
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: assignment.isOverdue
+                                                ? colors.error
+                                                : null,
+                                            fontWeight: assignment.isOverdue
+                                                ? FontWeight.w600
+                                                : null,
+                                          ),
                                     ),
                                   ),
                                 ],
@@ -230,9 +255,16 @@ class _EmployeeAssignmentsSectionState
                                     color: colors.primary,
                                   ),
                                   const SizedBox(width: 6),
-                                  Text(
-                                    'Completed: ${localDateLabel(assignment.completedAt!)}',
-                                    style: theme.textTheme.bodySmall,
+                                  Expanded(
+                                    child: LocalizedText(
+                                      'Completed: {date}',
+                                      values: {
+                                        'date': localDateLabel(
+                                          assignment.completedAt!,
+                                        ),
+                                      },
+                                      style: theme.textTheme.bodySmall,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -255,8 +287,18 @@ class _EmployeeAssignmentsSectionState
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(
-                              '${assignment.progressSummary!.requiredLessonsCompleted} of ${assignment.progressSummary!.requiredLessonsTotal} required lessons completed',
+                            LocalizedText(
+                              '{completed} of {total} required lessons completed',
+                              values: {
+                                'completed': assignment
+                                    .progressSummary!
+                                    .requiredLessonsCompleted
+                                    .toString(),
+                                'total': assignment
+                                    .progressSummary!
+                                    .requiredLessonsTotal
+                                    .toString(),
+                              },
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: colors.onSurfaceVariant,
                               ),
@@ -269,8 +311,11 @@ class _EmployeeAssignmentsSectionState
                 }),
                 if (page.count > 0 && (_page > 1 || page.hasMore)) ...[
                   const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
                       TextButton.icon(
                         key: const ValueKey('assignments-previous-page'),
@@ -280,7 +325,11 @@ class _EmployeeAssignmentsSectionState
                         icon: const Icon(Icons.chevron_left),
                         label: const LocalizedText('Previous'),
                       ),
-                      Text('Page $_page', style: theme.textTheme.bodyMedium),
+                      LocalizedText(
+                        'Page {page}',
+                        values: {'page': _page.toString()},
+                        style: theme.textTheme.bodyMedium,
+                      ),
                       TextButton.icon(
                         key: const ValueKey('assignments-next-page'),
                         onPressed: page.hasMore

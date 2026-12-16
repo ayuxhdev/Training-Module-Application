@@ -337,7 +337,7 @@ class _QuestionRevisionDetailScreenState
     });
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(SnackBar(content: Text(context.tr(message))));
   }
 
   bool _validateVisiblePromptBeforeFreeze() {
@@ -370,7 +370,9 @@ class _QuestionRevisionDetailScreenState
       });
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
-        ..showSnackBar(const SnackBar(content: Text('Prompt is required.')));
+        ..showSnackBar(
+          const SnackBar(content: LocalizedText('Prompt is required.')),
+        );
     }
     return false;
   }
@@ -382,7 +384,9 @@ class _QuestionRevisionDetailScreenState
     final currentAccount = managementAccount(auth) ?? '';
     if (currentAccount != _account) {
       _showValidationError(
-        'Account context changed. Please reload the revision to submit.',
+        context.tr(
+          'Account context changed. Please reload the revision to submit.',
+        ),
       );
       return false;
     }
@@ -393,11 +397,19 @@ class _QuestionRevisionDetailScreenState
     for (int i = 0; i < activeOptions.length; i++) {
       final opt = activeOptions[i];
       if (opt.text.trim().isEmpty) {
-        _showValidationError('Option ${i + 1} text cannot be empty.');
+        _showValidationError(
+          context.tr('Option {number} text cannot be empty.', {
+            'number': (i + 1).toString(),
+          }),
+        );
         return false;
       }
       if (opt.position < 1) {
-        _showValidationError('Option ${i + 1} position must be at least 1.');
+        _showValidationError(
+          context.tr('Option {number} position must be at least 1.', {
+            'number': (i + 1).toString(),
+          }),
+        );
         return false;
       }
     }
@@ -461,7 +473,7 @@ class _QuestionRevisionDetailScreenState
         _populateFromDetail(updated);
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Revision saved successfully.')),
+        const SnackBar(content: LocalizedText('Revision saved successfully.')),
       );
       return true;
     } on ApiError catch (error) {
@@ -473,7 +485,7 @@ class _QuestionRevisionDetailScreenState
       });
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text(errorMsg)));
+        ..showSnackBar(SnackBar(content: Text(context.tr(errorMsg))));
       return false;
     } catch (e) {
       if (cancelToken.isCancelled || !mounted) return false;
@@ -483,7 +495,7 @@ class _QuestionRevisionDetailScreenState
       });
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
-        ..showSnackBar(const SnackBar(content: Text(errorMsg)));
+        ..showSnackBar(SnackBar(content: Text(context.tr(errorMsg))));
       return false;
     } finally {
       if (mounted) {
@@ -856,7 +868,9 @@ class _QuestionRevisionDetailScreenState
       ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Revision frozen successfully and locked permanently.'),
+          content: LocalizedText(
+            'Revision frozen successfully and locked permanently.',
+          ),
         ),
       );
     } on ApiError catch (error) {
@@ -868,7 +882,7 @@ class _QuestionRevisionDetailScreenState
       });
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text(errorMsg)));
+        ..showSnackBar(SnackBar(content: Text(context.tr(errorMsg))));
     } catch (e) {
       if (cancelToken.isCancelled || !mounted) return;
       const errorMsg =
@@ -878,7 +892,7 @@ class _QuestionRevisionDetailScreenState
       });
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
-        ..showSnackBar(const SnackBar(content: Text(errorMsg)));
+        ..showSnackBar(SnackBar(content: Text(context.tr(errorMsg))));
     } finally {
       if (mounted) {
         setState(() {
@@ -1026,9 +1040,11 @@ class _QuestionRevisionDetailScreenState
     if (auth is! AuthAuthenticated ||
         !canViewQuestionRevisions(auth.identity)) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Revision details')),
+        appBar: AppBar(title: const LocalizedText('Revision details')),
         body: const Center(
-          child: Text('You do not have permission to view question revisions.'),
+          child: LocalizedText(
+            'You do not have permission to view question revisions.',
+          ),
         ),
       );
     }
@@ -1193,7 +1209,7 @@ class _QuestionRevisionDetailScreenState
                             const SizedBox(width: AppSpacing.sm),
                             Expanded(
                               child: Text(
-                                _serverError!,
+                                context.tr(_serverError!),
                                 style: TextStyle(
                                   color: Theme.of(context)
                                       .colorScheme
@@ -1220,7 +1236,7 @@ class _QuestionRevisionDetailScreenState
                               ),
                               const SizedBox(width: AppSpacing.sm),
                               const Expanded(
-                                child: Text(
+                                child: LocalizedText(
                                   'This revision is FROZEN. Answers and options are permanently locked and cannot be edited.',
                                 ),
                               ),
@@ -1322,7 +1338,7 @@ class _QuestionRevisionDetailScreenState
                               ),
                             ),
                           ] else ...[
-                            Text(
+                            LocalizedText(
                               'Prompt',
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(
@@ -1338,7 +1354,7 @@ class _QuestionRevisionDetailScreenState
                             ),
                             if (detail.explanation.isNotEmpty) ...[
                               const SizedBox(height: AppSpacing.md),
-                              Text(
+                              LocalizedText(
                                 'Explanation',
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(
@@ -1521,8 +1537,16 @@ class _QuestionRevisionDetailScreenState
                                                     : FontWeight.normal,
                                               ),
                                         ),
-                                        Text(
-                                          'Position ${opt.position} · ${opt.isCorrect ? context.tr("Correct answer") : context.tr("Incorrect")}',
+                                        LocalizedText(
+                                          'Position {position} · {status}',
+                                          values: {
+                                            'position': opt.position.toString(),
+                                            'status': context.tr(
+                                              opt.isCorrect
+                                                  ? 'Correct answer'
+                                                  : 'Incorrect',
+                                            ),
+                                          },
                                           style: Theme.of(context)
                                               .textTheme
                                               .bodySmall

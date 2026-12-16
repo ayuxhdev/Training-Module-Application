@@ -30,6 +30,7 @@ content_language is the attempt's frozen language, not the device language.
 """
 from collections.abc import Mapping
 
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from assessments.models import AssessmentAttempt, MAX_RESPONSE_LENGTH
@@ -40,7 +41,7 @@ from assessments.exam_services import OPEN_ASSIGNMENTS, PUBLISHED_VERSIONS
 class StrictInputSerializer(serializers.Serializer):
     def to_internal_value(self, data):
         if isinstance(data, Mapping) and set(data) - set(self.fields):
-            raise serializers.ValidationError({"non_field_errors": ["Unexpected input fields."]})
+            raise serializers.ValidationError({"non_field_errors": [_("Unexpected input fields.")]})
         return super().to_internal_value(data)
 
 
@@ -53,7 +54,7 @@ class ReviewGradeSerializer(StrictInputSerializer):
 
     def to_internal_value(self, data):
         if isinstance(data, Mapping) and "remarks" in data and not isinstance(data["remarks"], str):
-            raise serializers.ValidationError({"remarks": ["Enter remarks as text."]})
+            raise serializers.ValidationError({"remarks": [_("Enter remarks as text.")]})
         return super().to_internal_value(data)
 
 
@@ -63,7 +64,7 @@ class ReviewFinalizeSerializer(StrictInputSerializer):
     def validate_grades(self, rows):
         ids = [row["answer_id"] for row in rows]
         if len(ids) != len(set(ids)):
-            raise serializers.ValidationError("Supply each descriptive answer only once.")
+            raise serializers.ValidationError(_("Supply each descriptive answer only once."))
         return rows
 
 

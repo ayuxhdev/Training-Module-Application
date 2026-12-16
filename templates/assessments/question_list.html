@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}Question bank | Garden's Need Training{% endblock %}
+{% block title %}{% translate "Question bank" %} | {% translate "Garden's Need Training" %}{% endblock %}
 {% block content %}
 <style>
   .question-workspace { display: grid; gap: var(--space-4); min-width: 0; }
@@ -23,7 +23,7 @@
     <div class="question-header-content">
       <div class="question-header-main">
         <h1>{% translate "Question bank" %}</h1>
-        <p>Master repository of assessment questions, revision history, and topic classifications.</p>
+        <p>{% translate "Master repository of assessment questions, revision history, and topic classifications." %}</p>
       </div>
       <div>
         {% if perms.assessments.add_question %}
@@ -35,8 +35,8 @@
 
   <section class="question-panel" aria-labelledby="question-bank-heading">
     <div class="question-panel-header">
-      <h2 id="question-bank-heading">Questions repository</h2>
-      <span class="muted" style="font-size: var(--font-size-sm);">{{ questions|length }} question{{ questions|length|pluralize }}</span>
+      <h2 id="question-bank-heading">{% translate "Questions repository" %}</h2>
+      <span class="muted" style="font-size: var(--font-size-sm);">{% blocktranslate count count=questions|length %}{{ count }} question{% plural %}{{ count }} questions{% endblocktranslate %}</span>
     </div>
 
     <div class="table-scroll" role="region" aria-label="{% translate 'Question bank' %}" tabindex="0">
@@ -44,9 +44,9 @@
         <thead>
           <tr>
             <th scope="col">{% translate "Code" %}</th>
-            <th scope="col">Topic</th>
-            <th scope="col">Revisions</th>
-            <th scope="col">Latest prompt</th>
+            <th scope="col">{% translate "Topic" %}</th>
+            <th scope="col">{% translate "Revisions" %}</th>
+            <th scope="col">{% translate "Latest prompt" %}</th>
             <th scope="col">{% translate "Status" %}</th>
             <th scope="col">{% translate "Actions" %}</th>
           </tr>
@@ -57,15 +57,15 @@
               <th scope="row">
                 {{ question.code }}
               </th>
-              <td>{{ question.topic|default:"General" }}</td>
+              <td>{% if question.topic %}{{ question.topic }}{% else %}{% translate "General" %}{% endif %}</td>
               <td>
-                {{ question.revision_count }} rev{{ question.revision_count|pluralize }}
+                {% blocktranslate count count=question.revision_count %}{{ count }} rev{% plural %}{{ count }} revs{% endblocktranslate %}
               </td>
               <td style="max-width: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                 {% if question.latest_prompt %}
                   {{ question.latest_prompt|truncatechars:70 }}
                 {% else %}
-                  <span class="muted">No revisions yet</span>
+                  <span class="muted">{% translate "No revisions yet" %}</span>
                 {% endif %}
               </td>
               <td>
@@ -74,16 +74,16 @@
                 </span>
               </td>
               <td><div class="record-actions">
-                <a class="btn btn-secondary" href="{% url 'assessments:question-detail' question.pk %}" aria-label="View question: {{ question.code }}">{% translate "View" %}</a>
-                {% if perms.assessments.change_question %}<a class="btn btn-secondary" href="{% url 'assessments:question-update' question.pk %}" aria-label="Edit question: {{ question.code }}">{% translate "Edit" %}</a>{% endif %}
+                <a class="btn btn-secondary" href="{% url 'assessments:question-detail' question.pk %}" aria-label="{% blocktranslate with code=question.code %}View question: {{ code }}{% endblocktranslate %}">{% translate "View" %}</a>
+                {% if perms.assessments.change_question %}<a class="btn btn-secondary" href="{% url 'assessments:question-update' question.pk %}" aria-label="{% blocktranslate with code=question.code %}Edit question: {{ code }}{% endblocktranslate %}">{% translate "Edit" %}</a>{% endif %}
               </div></td>
             </tr>
           {% empty %}
             <tr>
               <td colspan="6">
                 <div class="empty-state" style="padding: var(--space-6) var(--space-4); text-align: center;">
-                  <h2>No questions available.</h2>
-                  <p class="muted">The question bank is currently empty. Create questions to begin building training assessments.</p>
+                  <h2>{% translate "No questions available." %}</h2>
+                  <p class="muted">{% translate "The question bank is currently empty. Create questions to begin building training assessments." %}</p>
                   {% if perms.assessments.add_question %}
                     <p style="margin-top: var(--space-3);">
                       <a class="action-link btn btn-primary" href="{% url 'assessments:question-create' %}">{% translate "Add question" %}</a>

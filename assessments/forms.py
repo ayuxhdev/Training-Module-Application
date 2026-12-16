@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from django import forms
 from django.forms import BaseInlineFormSet, inlineformset_factory
+from django.utils.translation import gettext as _, gettext_lazy
 
 from training.models import Module
 
@@ -48,18 +49,18 @@ class QuestionOptionInlineFormSet(BaseInlineFormSet):
         question_type = self.instance.question_type
         if question_type in (QuestionRevision.QuestionType.BEHAVIORAL, QuestionRevision.QuestionType.DESCRIPTIVE):
             if choices:
-                raise forms.ValidationError("Remove answer options before saving a written question.")
+                raise forms.ValidationError(_("Remove answer options before saving a written question."))
             return
         if question_type == QuestionRevision.QuestionType.MULTIPLE_CHOICE:
             return  # An incomplete draft can be edited, but freezing validates the whole option set.
         if len(choices) < 2:
-            raise forms.ValidationError("Provide at least two answer options.")
+            raise forms.ValidationError(_("Provide at least two answer options."))
         if sum(bool(choice.get("is_correct")) for choice in choices) != 1:
-            raise forms.ValidationError("Select exactly one correct answer.")
+            raise forms.ValidationError(_("Select exactly one correct answer."))
         if self.instance.question_type == QuestionRevision.QuestionType.TRUE_FALSE and (
             len(choices) != 2 or {choice["text"].strip().lower() for choice in choices} != {"true", "false"}
         ):
-            raise forms.ValidationError('True/False questions require exactly the "True" and "False" options.')
+            raise forms.ValidationError(_('True/False questions require exactly the "True" and "False" options.'))
 
 
 QuestionOptionFormSet = inlineformset_factory(
@@ -134,14 +135,14 @@ def format_question_revision_label(revision):
 class AssessmentQuestionForm(forms.ModelForm):
     evaluation_criteria = forms.CharField(
         max_length=4000, required=False, widget=forms.Textarea(attrs={"rows": 3}),
-        help_text="Private rubric for descriptive responses only.",
+        help_text=gettext_lazy("Private rubric for descriptive responses only."),
     )
 
     class Meta:
         model = AssessmentQuestion
         fields = ["question_revision", "position", "points", "evaluation_criteria", "minimum_passing_points"]
         help_texts = {
-            "minimum_passing_points": "Required for descriptive questions before publication. Points sets the maximum.",
+            "minimum_passing_points": gettext_lazy("Required for descriptive questions before publication. Points sets the maximum."),
         }
 
     def __init__(self, *args, **kwargs):

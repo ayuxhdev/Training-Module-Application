@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{% if is_edit %}{% translate "Edit" %}{% else %}Add{% endif %} configuration | Garden's Need Training{% endblock %}
+{% block title %}{% if is_edit %}{% translate "Edit configuration" %}{% else %}{% translate "Add configuration" %}{% endif %} | {% translate "Garden's Need Training" %}{% endblock %}
 {% block content %}
 <div class="org-workspace">
   <header class="page-header">
     <div class="page-header-main">
-      <h1>{% if is_edit %}Edit record{% else %}Add record{% endif %}</h1><p class="muted">{{ title }}</p>
+      <h1>{% if is_edit %}{% translate "Edit record" %}{% else %}{% translate "Add record" %}{% endif %}</h1><p class="muted">{{ title }}</p>
     </div>
-    <a class="btn btn-secondary" href="{% url 'organization:performance-configuration-section' section %}">Back to {{ title|lower }}</a>
+    <a class="btn btn-secondary" href="{% url 'organization:performance-configuration-section' section %}">{% blocktranslate with title=title|lower %}Back to {{ title }}{% endblocktranslate %}</a>
   </header>
   <section class="org-panel org-editor" aria-labelledby="configuration-form-heading">
-    <header class="org-panel-heading"><h2 id="configuration-form-heading">Configuration details</h2></header>
+    <header class="org-panel-heading"><h2 id="configuration-form-heading">{% translate "Configuration details" %}</h2></header>
     <form method="post" class="form-stack org-form">
       {% csrf_token %}
       {{ form.non_field_errors }}
@@ -19,7 +19,7 @@
           {% include "components/management_field.html" with field=field %}
         {% endfor %}
       </div>
-      <div class="org-form-actions"><button class="btn btn-primary" type="submit">Save configuration</button></div>
+      <div class="org-form-actions"><button class="btn btn-primary" type="submit">{% translate "Save configuration" %}</button></div>
     </form>
   </section>
 </div>

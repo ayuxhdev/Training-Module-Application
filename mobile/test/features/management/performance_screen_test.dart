@@ -709,7 +709,7 @@ void main() {
         if (postCalls == 2) {
           throw ApiError(
             statusCode: 400,
-            message: 'Invalid input.',
+            message: 'अमान्य इनपुट।',
             details: {
               'remarks': ['Enter clearer evidence.'],
             },
@@ -727,7 +727,7 @@ void main() {
       await tester.tap(find.text('मूल्यांकन संपादित करें'));
       await tester.pumpAndSettle();
       Future<void> tapSaveDraft() async {
-        final saveDraft = find.widgetWithText(OutlinedButton, 'Save draft');
+        final saveDraft = find.widgetWithText(OutlinedButton, 'ड्राफ्ट सहेजें');
         await Scrollable.ensureVisible(
           tester.element(saveDraft),
           alignment: 0.5,

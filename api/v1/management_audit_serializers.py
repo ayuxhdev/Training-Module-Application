@@ -5,6 +5,7 @@ from decimal import Decimal, InvalidOperation
 import re
 
 from django.utils.dateparse import parse_datetime
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from audit.templatetags.audit_presentation import (
@@ -24,7 +25,7 @@ class AuditLogQuerySerializer(serializers.Serializer):
     def validate(self, values):
         if values.get("start_date") and values.get("end_date"):
             if values["start_date"] > values["end_date"]:
-                raise serializers.ValidationError({"end_date": "End date must not precede start date."})
+                raise serializers.ValidationError({"end_date": _("End date must not precede start date.")})
         return values
 
 

@@ -168,8 +168,8 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Discard training assignment?'),
-        content: const Text(
+        title: const LocalizedText('Discard training assignment?'),
+        content: const LocalizedText(
           'Your selected training curriculum and due date will not be saved.',
         ),
         actions: [
@@ -230,8 +230,12 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
       ref.invalidate(managementDashboardProvider);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Training "${_selectedVersion!.trainingTitle}" assigned to ${employee.displayName}.',
+          content: LocalizedText(
+            'Training "{title}" assigned to {name}.',
+            values: {
+              'title': _selectedVersion!.trainingTitle,
+              'name': employee.displayName,
+            },
           ),
         ),
       );
@@ -278,7 +282,9 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
       return Scaffold(
         appBar: AppBar(title: const LocalizedText('Assign training')),
         body: const Center(
-          child: Text('You do not have permission to assign training.'),
+          child: LocalizedText(
+            'You do not have permission to assign training.',
+          ),
         ),
       );
     }
@@ -297,7 +303,7 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
           title: const LocalizedText('Assign training'),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
-            tooltip: 'Back',
+            tooltip: context.tr('Back'),
             onPressed: _isSaving ? null : _leave,
           ),
         ),
@@ -377,10 +383,13 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Recipient details',
-                      style: theme.textTheme.titleMedium,
+                    Expanded(
+                      child: LocalizedText(
+                        'Recipient details',
+                        style: theme.textTheme.titleMedium,
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -390,7 +399,7 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
                           color: colors.onSurfaceVariant,
                         ),
                         const SizedBox(width: 4),
-                        Text(
+                        LocalizedText(
                           'Read-only',
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: colors.onSurfaceVariant,
@@ -497,12 +506,12 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
       controller: _searchController,
       onChanged: _onSearchChanged,
       decoration: InputDecoration(
-        hintText: 'Search training title or code...',
+        hintText: context.tr('Search training title or code...'),
         prefixIcon: const Icon(Icons.search),
         suffixIcon: _searchController.text.isNotEmpty
             ? IconButton(
                 icon: const Icon(Icons.clear),
-                tooltip: 'Clear search',
+                tooltip: context.tr('Clear search'),
                 onPressed: _clearSearch,
               )
             : null,
@@ -657,8 +666,11 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
           );
         }),
         const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
           children: [
             TextButton.icon(
               onPressed: _page > 1 && !_isSaving
@@ -667,7 +679,11 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
               icon: const Icon(Icons.chevron_left),
               label: const LocalizedText('Previous'),
             ),
-            Text('Page $_page', style: theme.textTheme.bodyMedium),
+            LocalizedText(
+              'Page {page}',
+              values: {'page': _page.toString()},
+              style: theme.textTheme.bodyMedium,
+            ),
             TextButton.icon(
               onPressed: page.hasMore && !_isSaving
                   ? () => setState(() => _page++)
@@ -718,12 +734,12 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
           if (_dueDate != null)
             IconButton(
               icon: const Icon(Icons.clear),
-              tooltip: 'Clear due date',
+              tooltip: context.tr('Clear due date'),
               onPressed: _isSaving ? null : _clearDueDate,
             ),
           OutlinedButton(
             onPressed: _isSaving ? null : _pickDueDate,
-            child: Text(_dueDate == null ? 'Set date' : 'Change'),
+            child: LocalizedText(_dueDate == null ? 'Set date' : 'Change'),
           ),
         ],
       ),

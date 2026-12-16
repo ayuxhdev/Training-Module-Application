@@ -15,10 +15,11 @@ function element(extra = {}) {
   };
 }
 
-function appearance({ saved = null, dark = false, readFails = false, writeFails = false, hasControl = true } = {}) {
+function appearance({ saved = null, dark = false, readFails = false, writeFails = false, hasControl = true, labels = {} } = {}) {
   const inputs = ["system", "light", "dark"].map(value => element({ value }));
   const label = {}, status = {}, summary = { setAttribute(name, value) { this[name] = value; }, focus() { this.focused = true; } };
   const control = {
+    dataset: labels,
     hidden: true,
     open: false,
     querySelectorAll: () => inputs,
@@ -108,6 +109,19 @@ test("storage failures preserve usable in-page selection and accessible feedback
   assert.equal(app.theme(), "dark");
   assert.equal(app.checked(), "dark");
   assert.match(app.status.textContent, /choice still applies/);
+});
+
+test("appearance uses the page language while persisting the same preference", () => {
+  const app = appearance({ saved: "dark", writeFails: true, labels: {
+    labelDark: "डार्क", labelLight: "लाइट", labelSettings: "दिखावट: __mode__", labelStorageError: "पसंद सहेजी नहीं गई।",
+  } });
+  app.ready();
+  assert.equal(app.label.textContent, "डार्क");
+  assert.equal(app.summary["aria-label"], "दिखावट: डार्क");
+  app.choose("light");
+  assert.equal(app.theme(), "light");
+  assert.equal(app.label.textContent, "लाइट");
+  assert.equal(app.status.textContent, "पसंद सहेजी नहीं गई।");
 });
 
 test("cross-tab appearance changes synchronize without reacting to authentication storage", () => {

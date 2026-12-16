@@ -45,9 +45,10 @@ class ApiError implements Exception {
     return ApiError(
       message:
           statusCode == 401 &&
-              message is String &&
-              (message.toLowerCase().contains('token') ||
-                  message.toLowerCase().contains('jwt'))
+              (code == 'token_not_valid' ||
+                  (message is String &&
+                      (message.toLowerCase().contains('token') ||
+                          message.toLowerCase().contains('jwt'))))
           ? 'Your session has ended. Sign in again to continue.'
           : message is String && message.isNotEmpty
           ? message

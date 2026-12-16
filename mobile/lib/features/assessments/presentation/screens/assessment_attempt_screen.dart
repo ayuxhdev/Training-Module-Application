@@ -773,8 +773,8 @@ class _WrittenExamAnswerState extends State<_WrittenExamAnswer> {
     minLines: 4,
     maxLines: 8,
     maxLength: 4000,
-    decoration: const InputDecoration(
-      labelText: 'Your response',
+    decoration: InputDecoration(
+      labelText: context.tr('Your response'),
       alignLabelWithHint: true,
     ),
     onChanged: widget.onChanged,

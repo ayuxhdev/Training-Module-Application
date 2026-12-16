@@ -1,15 +1,15 @@
 """Employee-scoped access to the existing Superuser Center provisioning rules."""
 
 from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from accounts.system_admin_forms import CreateSystemUserForm, SystemUserEmployeeLinkForm
-from accounts.system_admin_services import create_system_user, link_system_user_employee
+from accounts.system_admin_services import EmployeeLinkConflict, create_system_user, link_system_user_employee
 from accounts.website_access import website_account_is_eligible
 from organization.models import Employee
 
@@ -42,7 +42,7 @@ class EmployeeLoginAPI(DevelopmentAPIView):
     def employee(self, pk):
         employee = get_object_or_404(Employee.objects.only("id", "user_id", "is_active"), pk=pk)
         if employee.user_id is not None:
-            raise DevelopmentConflict("This employee already has a login account.")
+            raise DevelopmentConflict(_("This employee already has a login account."))
         return employee
 
     def targets(self, employee):
@@ -57,18 +57,13 @@ class EmployeeLoginAPI(DevelopmentAPIView):
         form.is_valid(raise_exception=True)
         return form.validated_data
 
-    _CONFLICT_PREFIXES = (
-        "This Employee already has an account link.",
-        "This account is already linked to an Employee.",
-    )
-
     def form_values(self, form, *, employee_pk=None, target_pk=None):
         if not form.is_valid():
             if set(form.errors) == {"employee"}:
                 if employee_pk is not None and Employee.objects.filter(pk=employee_pk, user__isnull=False).exists():
-                    raise DevelopmentConflict("This employee already has a login account.")
+                    raise DevelopmentConflict(_("This employee already has a login account."))
                 if target_pk is not None and Employee.objects.filter(user_id=target_pk).exists():
-                    raise DevelopmentConflict("This account is already linked to an Employee. Reload the account.")
+                    raise DevelopmentConflict(_("This account is already linked to an Employee. Reload the account."))
             raise serializers.ValidationError({key: list(errors) for key, errors in form.errors.items()})
         return form.cleaned_data
 
@@ -76,13 +71,8 @@ class EmployeeLoginAPI(DevelopmentAPIView):
         def wrapped():
             try:
                 return callback()
-            except DjangoValidationError as exc:
-                message_dict = getattr(exc, "message_dict", None)
-                if message_dict and set(message_dict) == {"employee"}:
-                    messages = [str(item) for item in message_dict["employee"]]
-                    if any(message.startswith(self._CONFLICT_PREFIXES) for message in messages):
-                        raise DevelopmentConflict(" ".join(messages)) from exc
-                raise
+            except EmployeeLinkConflict as exc:
+                raise DevelopmentConflict(" ".join(exc.messages)) from exc
 
         return self.operation(wrapped)
 

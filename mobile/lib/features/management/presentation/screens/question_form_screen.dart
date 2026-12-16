@@ -127,8 +127,8 @@ class _QuestionFormScreenState extends ConsumerState<QuestionFormScreen> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Discard changes?'),
-        content: const Text(
+        title: const LocalizedText('Discard changes?'),
+        content: const LocalizedText(
           'You have unsaved changes. Are you sure you want to discard them?',
         ),
         actions: [
@@ -275,13 +275,13 @@ class _QuestionFormScreenState extends ConsumerState<QuestionFormScreen> {
 
       return questionAsync.when(
         loading: () => Scaffold(
-          appBar: AppBar(title: const Text('Edit question')),
+          appBar: AppBar(title: const LocalizedText('Edit question')),
           body: const Center(
             child: CardListSkeleton(message: 'Loading question...'),
           ),
         ),
         error: (error, _) => Scaffold(
-          appBar: AppBar(title: const Text('Edit question')),
+          appBar: AppBar(title: const LocalizedText('Edit question')),
           body: ApiErrorView(
             error: error,
             onRetry: () => ref.refresh(
@@ -298,7 +298,7 @@ class _QuestionFormScreenState extends ConsumerState<QuestionFormScreen> {
             }
           });
           return Scaffold(
-            appBar: AppBar(title: const Text('Edit question')),
+            appBar: AppBar(title: const LocalizedText('Edit question')),
             body: const Center(
               child: CardListSkeleton(message: 'Initializing form...'),
             ),
@@ -361,7 +361,7 @@ class _QuestionFormScreenState extends ConsumerState<QuestionFormScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      LocalizedText(
                         'Question metadata',
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.bold),
@@ -373,15 +373,19 @@ class _QuestionFormScreenState extends ConsumerState<QuestionFormScreen> {
                         controller: _codeController,
                         maxLength: 40,
                         decoration: InputDecoration(
-                          labelText: 'Question code *',
-                          hintText: 'e.g. SEC-001',
+                          labelText: context.tr('Question code *'),
+                          hintText: context.tr('e.g. SEC-001'),
                           errorText: _fieldErrors['code'],
                         ),
                         validator: (value) {
                           final v = value?.trim() ?? '';
-                          if (v.isEmpty) return 'Question code is required.';
+                          if (v.isEmpty) {
+                            return context.tr('Question code is required.');
+                          }
                           if (v.length > 40) {
-                            return 'Code cannot exceed 40 characters.';
+                            return context.tr(
+                              'Code cannot exceed 40 characters.',
+                            );
                           }
                           return null;
                         },
@@ -393,14 +397,18 @@ class _QuestionFormScreenState extends ConsumerState<QuestionFormScreen> {
                         controller: _topicController,
                         maxLength: 120,
                         decoration: InputDecoration(
-                          labelText: 'Topic (optional)',
-                          hintText: 'e.g. Chemical Handling & Safety',
+                          labelText: context.tr('Topic (optional)'),
+                          hintText: context.tr(
+                            'e.g. Chemical Handling & Safety',
+                          ),
                           errorText: _fieldErrors['topic'],
                         ),
                         validator: (value) {
                           final v = value?.trim() ?? '';
                           if (v.length > 120) {
-                            return 'Topic cannot exceed 120 characters.';
+                            return context.tr(
+                              'Topic cannot exceed 120 characters.',
+                            );
                           }
                           return null;
                         },
@@ -410,8 +418,8 @@ class _QuestionFormScreenState extends ConsumerState<QuestionFormScreen> {
                       // Is Active
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Active status'),
-                        subtitle: const Text(
+                        title: const LocalizedText('Active status'),
+                        subtitle: const LocalizedText(
                           'Only active questions can have frozen revisions attached to assessments.',
                         ),
                         value: _isActive,

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{{ version.title }} assessments | Garden's Need Training{% endblock %}
+{% block title %}{% blocktranslate with title=version.title %}{{ title }} assessments{% endblocktranslate %} | {% translate "Garden's Need Training" %}{% endblock %}
 {% block content %}
 <style>
   .assessment-workspace { display: grid; gap: var(--space-4); min-width: 0; }
@@ -62,55 +62,55 @@
   <header class="page-heading assessment-header">
     <div class="assessment-header-content">
       <div class="assessment-header-main">
-        <h1>{{ version.title }} assessments</h1>
-        <p>Curriculum assessment requirements, module quizzes, and comprehensive final examinations.</p>
+        <h1>{% blocktranslate with title=version.title %}{{ title }} assessments{% endblocktranslate %}</h1>
+        <p>{% translate "Curriculum assessment requirements, module quizzes, and comprehensive final examinations." %}</p>
         <div class="assessment-header-meta">
           <span class="status-badge {% if version.status == 'DRAFT' %}status-badge--warning{% elif version.status == 'PUBLISHED' %}status-badge--success{% else %}status-badge--neutral{% endif %}">
             {{ version.get_status_display }}
           </span>
-          <span class="assessment-tag">Version {{ version.version_number }}</span>
-          <span class="assessment-tag">{{ assessments|length }} assessment{{ assessments|length|pluralize }} configured</span>
+          <span class="assessment-tag">{% translate "Version" %} {{ version.version_number }}</span>
+          <span class="assessment-tag">{% blocktranslate count count=assessments|length %}{{ count }} assessment configured{% plural %}{{ count }} assessments configured{% endblocktranslate %}</span>
         </div>
       </div>
       <div class="assessment-actions">
         {% if version.status == 'DRAFT' and perms.assessments.add_assessment %}
-          <a class="btn btn-primary" href="{% url 'assessments:assessment-create' version.pk %}">Add assessment</a>
+          <a class="btn btn-primary" href="{% url 'assessments:assessment-create' version.pk %}">{% translate "Add assessment" %}</a>
         {% endif %}
         {% if perms.training.view_trainingversion %}
-          <a class="btn btn-secondary" href="{% url 'training:version-detail' version.pk %}">Back to version</a>
+          <a class="btn btn-secondary" href="{% url 'training:version-detail' version.pk %}">{% translate "Back to version" %}</a>
         {% endif %}
       </div>
     </div>
   </header>
 
   {% if version.status != 'DRAFT' %}
-    <aside class="assessment-notice" aria-label="Curriculum freeze notice">
+    <aside class="assessment-notice" aria-label="{% translate 'Curriculum freeze notice' %}">
       <p>
-        <strong>Curriculum is {{ version.get_status_display|lower }}:</strong>
-        Assessments are immutable to guarantee consistent training integrity and historical attempt scoring. To modify assessment requirements, create a new training version.
+        <strong>{% blocktranslate with status=version.get_status_display|lower %}Curriculum is {{ status }}:{% endblocktranslate %}</strong>
+        {% translate "Assessments are immutable to guarantee consistent training integrity and historical attempt scoring. To modify assessment requirements, create a new training version." %}
       </p>
     </aside>
   {% endif %}
 
   <section class="assessment-panel" aria-labelledby="assessments-list-heading">
     <div class="assessment-panel-header">
-      <h2 id="assessments-list-heading">Configured curriculum assessments</h2>
+      <h2 id="assessments-list-heading">{% translate "Configured curriculum assessments" %}</h2>
     </div>
 
-    <div class="table-scroll" role="region" aria-label="Version assessments" tabindex="0">
+    <div class="table-scroll" role="region" aria-label="{% translate 'Version assessments' %}" tabindex="0">
       {% if assessments %}
-        <p class="table-scroll-hint" aria-hidden="true">&larr;&rarr; Scroll horizontally to view all columns</p>
+        <p class="table-scroll-hint" aria-hidden="true">&larr;&rarr; {% translate "Scroll horizontally to view all columns" %}</p>
         <table class="assessment-table">
           <thead>
             <tr>
               <th scope="col">{% translate "Assessment" %}</th>
-              <th scope="col">Type</th>
+              <th scope="col">{% translate "Type" %}</th>
               <th scope="col">{% translate "Module" %}</th>
-              <th scope="col">Sequence</th>
+              <th scope="col">{% translate "Sequence" %}</th>
               <th scope="col">{% translate "Pass threshold" %}</th>
               <th scope="col">{% translate "Time limit" %}</th>
-              <th scope="col">Questions</th>
-              <th scope="col">Requirement</th>
+              <th scope="col">{% translate "Questions" %}</th>
+              <th scope="col">{% translate "Requirement" %}</th>
               <th scope="col">{% translate "Actions" %}</th>
             </tr>
           </thead>
@@ -121,11 +121,11 @@
                   {{ assessment.title }}
                 </th>
                 <td>{{ assessment.get_kind_display }}</td>
-                <td>{{ assessment.module.title|default:"Entire training" }}</td>
+                <td>{% if assessment.module %}{{ assessment.module.title }}{% else %}{% translate "Entire training" %}{% endif %}</td>
                 <td>{{ assessment.sequence }}</td>
                 <td>{{ assessment.pass_percentage }}%</td>
-                <td>{% if assessment.time_limit_minutes %}{{ assessment.time_limit_minutes }} min{% else %}<span class="muted">Untimed</span>{% endif %}</td>
-                <td>{{ assessment.questions.count }} question{{ assessment.questions.count|pluralize }}</td>
+                <td>{% if assessment.time_limit_minutes %}{% blocktranslate with minutes=assessment.time_limit_minutes %}{{ minutes }} min{% endblocktranslate %}{% else %}<span class="muted">{% translate "Untimed" %}</span>{% endif %}</td>
+                <td>{% blocktranslate count count=assessment.questions.count %}{{ count }} question{% plural %}{{ count }} questions{% endblocktranslate %}</td>
                 <td>
                   {% if assessment.is_required %}
                     <span class="status-badge status-badge--info">{% translate "Required" %}</span>
@@ -134,8 +134,8 @@
                   {% endif %}
                 </td>
                 <td><div class="record-actions">
-                  <a class="btn btn-secondary" href="{% url 'assessments:assessment-detail' assessment.pk %}" aria-label="View assessment: {{ assessment.title }}">{% translate "View" %}</a>
-                  {% if version.status == 'DRAFT' and perms.assessments.change_assessment %}<a class="btn btn-secondary" href="{% url 'assessments:assessment-update' assessment.pk %}" aria-label="Edit assessment: {{ assessment.title }}">{% translate "Edit" %}</a>{% endif %}
+                  <a class="btn btn-secondary" href="{% url 'assessments:assessment-detail' assessment.pk %}" aria-label="{% blocktranslate with title=assessment.title %}View assessment: {{ title }}{% endblocktranslate %}">{% translate "View" %}</a>
+                  {% if version.status == 'DRAFT' and perms.assessments.change_assessment %}<a class="btn btn-secondary" href="{% url 'assessments:assessment-update' assessment.pk %}" aria-label="{% blocktranslate with title=assessment.title %}Edit assessment: {{ title }}{% endblocktranslate %}">{% translate "Edit" %}</a>{% endif %}
                 </div></td>
               </tr>
             {% endfor %}
@@ -143,11 +143,11 @@
         </table>
       {% else %}
         <div class="empty-state assessment-empty-state">
-          <h2>No assessments in this version.</h2>
-          <p class="muted">No lesson quizzes or final assessments have been added to this training version yet.</p>
+          <h2>{% translate "No assessments in this version." %}</h2>
+          <p class="muted">{% translate "No lesson quizzes or final assessments have been added to this training version yet." %}</p>
           {% if version.status == 'DRAFT' and perms.assessments.add_assessment %}
             <p style="margin-top: var(--space-3);">
-              <a class="btn btn-primary" href="{% url 'assessments:assessment-create' version.pk %}">Add assessment</a>
+              <a class="btn btn-primary" href="{% url 'assessments:assessment-create' version.pk %}">{% translate "Add assessment" %}</a>
             </p>
           {% endif %}
         </div>

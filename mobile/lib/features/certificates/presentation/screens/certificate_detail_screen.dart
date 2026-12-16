@@ -29,7 +29,7 @@ class CertificateDetailScreen extends ConsumerWidget {
         title: const LocalizedText('Certificate'),
         actions: [
           IconButton(
-            tooltip: 'Refresh certificate',
+            tooltip: context.tr('Refresh certificate'),
             style: IconButton.styleFrom(
               minimumSize: const Size.square(48),
               tapTargetSize: MaterialTapTargetSize.padded,
@@ -230,7 +230,7 @@ class _CertificateRecord extends StatelessWidget {
                     isError: true,
                   ),
                 const Divider(height: AppSpacing.lg),
-                Text(
+                LocalizedText(
                   'Employee and training details are preserved as recorded at issuance. Refresh to check the latest certificate status.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.onSurfaceVariant,

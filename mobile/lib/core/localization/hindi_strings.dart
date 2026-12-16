@@ -1481,4 +1481,667 @@ const hindiStrings = <String, String>{
       'इस दृश्य से कोई अनुशंसा मेल नहीं खाती।',
   '{employee} has no active competency targets for the {job_role} job role.': '{employee} के पास {job_role} कार्य भूमिका के लिए कोई सक्रिय दक्षता लक्ष्य नहीं हैं।',
   'No competency targets were recorded for this evaluation. This draft cannot be finalized until active job-role targets are available.': 'इस मूल्यांकन के लिए कोई दक्षता लक्ष्य दर्ज नहीं थे। जब तक सक्रिय कार्य-भूमिका लक्ष्य उपलब्ध न हों, इसे अंतिम रूप नहीं दिया जा सकता।',
+  'A revocation reason is required.': 'रद्द करने का कारण आवश्यक है।',
+  'A selected report filter is invalid. Reopen the filters and try again.': 'चयनित रिपोर्ट फ़िल्टर अमान्य है। फ़िल्टर फिर से खोलें और पुनः प्रयास करें।',
+  'Account context changed. Please reload the revision to submit.':
+      'खाता संदर्भ बदल गया है। सबमिट करने के लिए कृपया संशोधन पुनः लोड करें।',
+  'Account: {username}': 'खाता: {username}',
+  'Action: {action}': 'क्रिया: {action}',
+  'Activate requirement': 'आवश्यकता सक्रिय करें',
+  'Active courses can be assigned to employees once published.': 'प्रकाशित होने के बाद सक्रिय पाठ्यक्रम कर्मचारियों को असाइन किए जा सकते हैं।',
+  'Active for training': 'प्रशिक्षण के लिए सक्रिय',
+  'Active only': 'केवल सक्रिय',
+  'Active requirement': 'सक्रिय आवश्यकता',
+  'Active requirements participate in role batch assignments':
+      'सक्रिय आवश्यकताएँ भूमिका बैच असाइनमेंट में शामिल होती हैं',
+  'Active status': 'सक्रिय स्थिति',
+  'Actor: {label}': 'कर्ता: {label}',
+  'Add question': 'प्रश्न जोड़ें',
+  'Add text lesson': 'पाठ्य पाठ जोड़ें',
+  'Add video lesson': 'वीडियो पाठ जोड़ें',
+  'Add {item}': '{item} जोड़ें',
+  'All roles': 'सभी भूमिकाएँ',
+  'An API error occurred.': 'API त्रुटि हुई।',
+  'An error occurred while loading assignments.':
+      'असाइनमेंट लोड करते समय त्रुटि हुई।',
+  'An unexpected error occurred. Please try again later.':
+      'एक अनपेक्षित त्रुटि हुई। कृपया बाद में पुनः प्रयास करें।',
+  'Applies on this device, including the sign-in screen.':
+      'साइन-इन स्क्रीन सहित इस डिवाइस पर लागू होता है।',
+  'Are you sure you want to activate the training requirement for {role} on "{training}"?': 'क्या आप वाकई "{training}" पर {role} के लिए प्रशिक्षण आवश्यकता सक्रिय करना चाहते हैं?',
+  'Are you sure you want to deactivate the training requirement for {role} on "{training}"?': 'क्या आप वाकई "{training}" पर {role} के लिए प्रशिक्षण आवश्यकता निष्क्रिय करना चाहते हैं?',
+  'Assignable versions are unavailable.':
+      'असाइन करने योग्य संस्करण उपलब्ध नहीं हैं।',
+  'Assigned courses and completion history.':
+      'असाइन किए गए पाठ्यक्रम और पूर्णता इतिहास।',
+  'Assigned: {date}': 'असाइन तिथि: {date}',
+  'Assignment report exported ({count} record).':
+      'असाइनमेंट रिपोर्ट निर्यात की गई ({count} रिकॉर्ड)।',
+  'Assignment report exported ({count} records).':
+      'असाइनमेंट रिपोर्ट निर्यात की गई ({count} रिकॉर्ड)।',
+  'Attached questions': 'संलग्न प्रश्न',
+  'Author a new DRAFT curriculum version for {course}.':
+      '{course} के लिए एक नया ड्राफ्ट पाठ्यक्रम संस्करण बनाएँ।',
+  'Authoritative configuration from training catalog.':
+      'प्रशिक्षण सूची से आधिकारिक विन्यास।',
+  'Batch assignment completed': 'बैच असाइनमेंट पूर्ण हुआ',
+  'Between 0.00 and 100.00. Default is 90.00%.':
+      '0.00 और 100.00 के बीच। डिफ़ॉल्ट 90.00% है।',
+  'Brief summary of module objectives and scope...':
+      'मॉड्यूल के उद्देश्यों और दायरे का संक्षिप्त सारांश...',
+  'Cancel Upload': 'अपलोड रद्द करें',
+  'Cert #: {number}': 'प्रमाणपत्र सं.: {number}',
+  'Certificate management': 'प्रमाणपत्र प्रबंधन',
+  'Certificate revoked successfully.': 'प्रमाणपत्र सफलतापूर्वक रद्द किया गया।',
+  'Change file': 'फ़ाइल बदलें',
+  'Changing your password ends other sessions. You will need to sign in again on Android.': 'पासवर्ड बदलने से अन्य सत्र समाप्त हो जाते हैं। आपको Android पर फिर से साइन इन करना होगा।',
+  'Choose Replacement Video': 'बदली जाने वाली वीडियो चुनें',
+  'Choose Video File': 'वीडियो फ़ाइल चुनें',
+  'Choose a job role and a published version.':
+      'एक कार्य भूमिका और एक प्रकाशित संस्करण चुनें।',
+  'Choose a published training version to assign.':
+      'असाइन करने के लिए एक प्रकाशित प्रशिक्षण संस्करण चुनें।',
+  'Clear all': 'सभी साफ़ करें',
+  'Close filter options': 'फ़िल्टर विकल्प बंद करें',
+  'Close filters': 'फ़िल्टर बंद करें',
+  'Code cannot exceed 40 characters.': 'कोड 40 वर्णों से अधिक नहीं हो सकता।',
+  'Code: {code}': 'कोड: {code}',
+  'Company-wide aggregate training KPIs and departmental completion.':
+      'कंपनी-व्यापी समग्र प्रशिक्षण KPI और विभागीय पूर्णता।',
+  'Completed: {date}': 'पूर्ण तिथि: {date}',
+  'Confirm Revocation': 'रद्द करने की पुष्टि करें',
+  'Course #{id}': 'पाठ्यक्रम #{id}',
+  'Course code *': 'पाठ्यक्रम कोड *',
+  'Course code is required.': 'पाठ्यक्रम कोड आवश्यक है।',
+  'Course code must be 40 characters or fewer.':
+      'पाठ्यक्रम कोड 40 वर्णों या उससे कम का होना चाहिए।',
+  'Course overview, prerequisites, and learning goals...':
+      'पाठ्यक्रम का अवलोकन, पूर्व-आवश्यकताएँ और सीखने के लक्ष्य...',
+  'Course specifications': 'पाठ्यक्रम विवरण',
+  'Course title *': 'पाठ्यक्रम शीर्षक *',
+  'Course title is required.': 'पाठ्यक्रम शीर्षक आवश्यक है।',
+  'Course title must be 200 characters or fewer.':
+      'पाठ्यक्रम शीर्षक 200 वर्णों या उससे कम का होना चाहिए।',
+  'Course: {label}': 'पाठ्यक्रम: {label}',
+  'Course: {title}. Code: {code}': 'पाठ्यक्रम: {title}। कोड: {code}',
+  'Create Video Lesson': 'वीडियो पाठ बनाएँ',
+  'Create assessment': 'आकलन बनाएँ',
+  'Create department': 'विभाग बनाएँ',
+  'Create job role': 'कार्य भूमिका बनाएँ',
+  'Create module': 'मॉड्यूल बनाएँ',
+  'Created: {count} new assignment.': 'निर्मित: {count} नया असाइनमेंट।',
+  'Current Video Attached': 'वर्तमान वीडियो संलग्न है',
+  'Curriculum authoring': 'पाठ्यक्रम निर्माण',
+  'Curriculum structure': 'पाठ्यक्रम संरचना',
+  'Curriculum versioning': 'पाठ्यक्रम संस्करणन',
+  'Date: {label}': 'तिथि: {label}',
+  'Days after assignment before training is overdue':
+      'असाइनमेंट के बाद प्रशिक्षण अतिदेय होने तक के दिन',
+  'Deactivate': 'निष्क्रिय करें',
+  'Deactivate requirement': 'आवश्यकता निष्क्रिय करें',
+  'Deactivation disables this employee’s login access. Historical training records are preserved.': 'निष्क्रिय करने से इस कर्मचारी की लॉगिन पहुँच अक्षम हो जाती है। ऐतिहासिक प्रशिक्षण रिकॉर्ड सुरक्षित रहते हैं।',
+  'Deadline: {date}': 'अंतिम तिथि: {date}',
+  'Decrease position': 'स्थिति घटाएँ',
+  'Department saved.': 'विभाग सहेजा गया।',
+  'Department summary exported ({count} department).':
+      'विभाग सारांश निर्यात किया गया ({count} विभाग)।',
+  'Department summary exported ({count} departments).':
+      'विभाग सारांश निर्यात किया गया ({count} विभाग)।',
+  'Dept: {label}': 'विभाग: {label}',
+  'Detailed curriculum overview and target audience...':
+      'विस्तृत पाठ्यक्रम अवलोकन और लक्षित दर्शक...',
+  'Discard draft version?': 'ड्राफ्ट संस्करण त्यागें?',
+  'Discard revision?': 'संशोधन त्यागें?',
+  'Discard training assignment?': 'प्रशिक्षण असाइनमेंट त्यागें?',
+  'Discard unsaved changes?': 'असहेजे परिवर्तन त्यागें?',
+  'Display title for this version, up to 200 characters.':
+      'इस संस्करण का प्रदर्शित शीर्षक, अधिकतम 200 वर्ण।',
+  'Display title in catalog, up to 200 characters.':
+      'सूची में प्रदर्शित शीर्षक, अधिकतम 200 वर्ण।',
+  'Draft version created successfully.':
+      'ड्राफ्ट संस्करण सफलतापूर्वक बनाया गया।',
+  'Due days is required': 'देय दिन आवश्यक हैं',
+  'Due in days *': 'देय अवधि (दिनों में) *',
+  'Duration: {duration}': 'अवधि: {duration}',
+  'Edit assessment': 'आकलन संपादित करें',
+  'Edit attachment': 'संलग्नक संपादित करें',
+  'Edit department': 'विभाग संपादित करें',
+  'Edit job role': 'कार्य भूमिका संपादित करें',
+  'Edit lesson': 'पाठ संपादित करें',
+  'Edit module': 'मॉड्यूल संपादित करें',
+  'Edit question': 'प्रश्न संपादित करें',
+  'Edit question attachment': 'प्रश्न संलग्नक संपादित करें',
+  'Edit text lesson': 'पाठ्य पाठ संपादित करें',
+  'Edit the curriculum before publishing.':
+      'प्रकाशित करने से पहले पाठ्यक्रम संपादित करें।',
+  'Edit video lesson': 'वीडियो पाठ संपादित करें',
+  'Edit {item}: {name}': '{item} संपादित करें: {name}',
+  'Eligible job role': 'पात्र कार्य भूमिका',
+  'Employee and training details are preserved as recorded at issuance. Refresh to check the latest certificate status.': 'जारी करने के समय दर्ज कर्मचारी और प्रशिक्षण विवरण सुरक्षित हैं। नवीनतम प्रमाणपत्र स्थिति जांचने के लिए ताज़ा करें।',
+  'Employees with incomplete training': 'अपूर्ण प्रशिक्षण वाले कर्मचारी',
+  'Enter a non-negative number': 'गैर-ऋणात्मक संख्या दर्ज करें',
+  'Enter a reason.': 'कारण दर्ज करें।',
+  'Enter a valid position (1 or greater).':
+      'मान्य स्थिति दर्ज करें (1 या अधिक)।',
+  'Enter complete training content, guidelines, and instructions...':
+      'संपूर्ण प्रशिक्षण सामग्री, दिशानिर्देश और निर्देश दर्ज करें...',
+  'Enter reason for revoking this certificate':
+      'इस प्रमाणपत्र को रद्द करने का कारण दर्ज करें',
+  'Enter the reference code, name, description and availability.':
+      'संदर्भ कोड, नाम, विवरण और उपलब्धता दर्ज करें।',
+  'Error loading assessments: {error}': 'आकलन लोड करने में त्रुटि: {error}',
+  'Error loading questions: {error}': 'प्रश्न लोड करने में त्रुटि: {error}',
+  'Error loading revisions: {error}': 'संशोधन लोड करने में त्रुटि: {error}',
+  'Error: {error}': 'त्रुटि: {error}',
+  'Existing learners can finish this version. New assignments are unavailable.': 'मौजूदा शिक्षार्थी इस संस्करण को पूरा कर सकते हैं। नए असाइनमेंट उपलब्ध नहीं हैं।',
+  'Expected': 'अपेक्षित',
+  'Explanation': 'स्पष्टीकरण',
+  'Explicit positive integer. Gaps are allowed.':
+      'स्पष्ट धनात्मक पूर्णांक। बीच में अंतराल अनुमत हैं।',
+  'Export cancelled.': 'निर्यात रद्द किया गया।',
+  'Failed to load options: {error}': 'विकल्प लोड करने में विफल: {error}',
+  'Failed to revoke certificate.': 'प्रमाणपत्र रद्द करने में विफल।',
+  'Filter assignments': 'असाइनमेंट फ़िल्टर करें',
+  'Filter assignments, {count} active':
+      'असाइनमेंट फ़िल्टर करें, {count} सक्रिय',
+  'Filter audit logs, {count} active': 'ऑडिट लॉग फ़िल्टर करें, {count} सक्रिय',
+  'Filter options could not be loaded.': 'फ़िल्टर विकल्प लोड नहीं हो सके।',
+  'From: {date}': 'आरंभ तिथि: {date}',
+  'Gap': 'अंतर',
+  'Garden\'s Need': 'Garden\'s Need',
+  'Garden\'s Need Training': 'Garden\'s Need प्रशिक्षण',
+  'ID: {code}': 'आईडी: {code}',
+  'Inactive only': 'केवल निष्क्रिय',
+  'Inactive references remain available for historical records.':
+      'ऐतिहासिक रिकॉर्ड के लिए निष्क्रिय संदर्भ उपलब्ध रहते हैं।',
+  'Increase position': 'स्थिति बढ़ाएँ',
+  'Initializing form...': 'फ़ॉर्म प्रारंभ किया जा रहा है...',
+  'Invalid ID': 'अमान्य आईडी',
+  'Invalid assessment question route parameters':
+      'अमान्य आकलन प्रश्न मार्ग पैरामीटर',
+  'Invalid assessment route parameters': 'अमान्य आकलन मार्ग पैरामीटर',
+  'Invalid assignment ID': 'अमान्य असाइनमेंट आईडी',
+  'Invalid certificate ID': 'अमान्य प्रमाणपत्र आईडी',
+  'Invalid course ID': 'अमान्य पाठ्यक्रम आईडी',
+  'Invalid employee ID': 'अमान्य कर्मचारी आईडी',
+  'Invalid lesson route parameters': 'अमान्य पाठ मार्ग पैरामीटर',
+  'Invalid module route parameters': 'अमान्य मॉड्यूल मार्ग पैरामीटर',
+  'Invalid question ID': 'अमान्य प्रश्न आईडी',
+  'Invalid question revision route parameters':
+      'अमान्य प्रश्न संशोधन मार्ग पैरामीटर',
+  'Invalid reference ID': 'अमान्य संदर्भ आईडी',
+  'Invalid response from server.': 'सर्वर से अमान्य प्रतिक्रिया मिली।',
+  'Invalid version ID': 'अमान्य संस्करण आईडी',
+  'Invalid video lesson route parameters': 'अमान्य वीडियो पाठ मार्ग पैरामीटर',
+  'Issued: {date}': 'जारी तिथि: {date}',
+  'Job role *': 'कार्य भूमिका *',
+  'Job role is required': 'कार्य भूमिका आवश्यक है',
+  'Job role saved.': 'कार्य भूमिका सहेजी गई।',
+  'Last updated': 'अंतिम अद्यतन',
+  'Learners must complete this lesson to advance.':
+      'आगे बढ़ने के लिए शिक्षार्थियों को यह पाठ पूरा करना होगा।',
+  'Learners must complete this lesson to satisfy assignment rules.': 'असाइनमेंट नियमों को पूरा करने के लिए शिक्षार्थियों को यह पाठ पूरा करना होगा।',
+  'Lesson Body (plain text) *': 'पाठ सामग्री (सादा पाठ) *',
+  'Lesson Details': 'पाठ विवरण',
+  'Lesson Settings': 'पाठ सेटिंग्स',
+  'Lesson Title *': 'पाठ शीर्षक *',
+  'Lesson title cannot exceed 200 characters.':
+      'पाठ शीर्षक 200 वर्णों से अधिक नहीं हो सकता।',
+  'Lesson title is required.': 'पाठ शीर्षक आवश्यक है।',
+  'Lifecycle status': 'जीवनचक्र स्थिति',
+  'Loading assignment reports...': 'असाइनमेंट रिपोर्ट लोड हो रही हैं...',
+  'Loading audit history...': 'ऑडिट इतिहास लोड हो रहा है...',
+  'Loading available training versions...':
+      'उपलब्ध प्रशिक्षण संस्करण लोड हो रहे हैं...',
+  'Loading certificates...': 'प्रमाणपत्र लोड हो रहे हैं...',
+  'Loading course details': 'पाठ्यक्रम विवरण लोड हो रहा है',
+  'Loading department summary...': 'विभाग सारांश लोड हो रहा है...',
+  'Loading filter choices...': 'फ़िल्टर विकल्प लोड हो रहे हैं...',
+  'Loading filter options…': 'फ़िल्टर विकल्प लोड हो रहे हैं…',
+  'Loading lesson details': 'पाठ विवरण लोड हो रहा है',
+  'Loading module details': 'मॉड्यूल विवरण लोड हो रहा है',
+  'Loading organization chart...': 'संगठन चार्ट लोड हो रहा है...',
+  'Loading question attachment...': 'प्रश्न संलग्नक लोड हो रहा है...',
+  'Loading question...': 'प्रश्न लोड हो रहा है...',
+  'Loading questions...': 'प्रश्न लोड हो रहे हैं...',
+  'Loading revision...': 'संशोधन लोड हो रहा है...',
+  'Loading role requirements...': 'भूमिका आवश्यकताएँ लोड हो रही हैं...',
+  'Managers cannot assign training to themselves.':
+      'प्रबंधक स्वयं को प्रशिक्षण असाइन नहीं कर सकते।',
+  'Max 200 characters': 'अधिकतम 200 वर्ण',
+  'Minimum Watch Percentage (%) *': 'न्यूनतम देखने का प्रतिशत (%) *',
+  'Minimum watch percentage is required.':
+      'न्यूनतम देखने का प्रतिशत आवश्यक है।',
+  'Module Details': 'मॉड्यूल विवरण',
+  'Module Settings': 'मॉड्यूल सेटिंग्स',
+  'Module Title *': 'मॉड्यूल शीर्षक *',
+  'Module quizzes and final assessments configured for this version.':
+      'इस संस्करण के लिए सेट किए गए मॉड्यूल क्विज़ और अंतिम आकलन।',
+  'Module title cannot exceed 200 characters.':
+      'मॉड्यूल शीर्षक 200 वर्णों से अधिक नहीं हो सकता।',
+  'Module title is required.': 'मॉड्यूल शीर्षक आवश्यक है।',
+  'Module {order}: {title}': 'मॉड्यूल {order}: {title}',
+  'Modules organize lessons in a strict, explicit order. Positions must be unique within this draft version.': 'मॉड्यूल पाठों को एक स्पष्ट, निश्चित क्रम में व्यवस्थित करते हैं। इस ड्राफ्ट संस्करण में स्थितियाँ अद्वितीय होनी चाहिए।',
+  'NEXT UP': 'आगे',
+  'Name or employee code': 'नाम या कर्मचारी कोड',
+  'Native CSV Save As flow is not supported or not configured on this device platform.': 'इस डिवाइस प्लेटफ़ॉर्म पर नेटिव CSV सहेजने की सुविधा समर्थित या सेट नहीं है।',
+  'Native video picker is not supported on this platform configuration.':
+      'इस प्लेटफ़ॉर्म विन्यास पर नेटिव वीडियो चयनकर्ता समर्थित नहीं है।',
+  'Network connection failed. Please check your internet connection.':
+      'नेटवर्क कनेक्शन विफल रहा। कृपया अपना इंटरनेट कनेक्शन जांचें।',
+  'New draft version': 'नया ड्राफ्ट संस्करण',
+  'New module': 'नया मॉड्यूल',
+  'New question': 'नया प्रश्न',
+  'New text lesson': 'नया पाठ्य पाठ',
+  'Newer answers were saved elsewhere. Reload the saved answers before continuing.': 'नए उत्तर कहीं और सहेजे गए थे। जारी रखने से पहले सहेजे गए उत्तर पुनः लोड करें।',
+  'Next revs': 'अगले संशोधन',
+  'No Video Attached': 'कोई वीडियो संलग्न नहीं',
+  'No active questions found in bank.': 'बैंक में कोई सक्रिय प्रश्न नहीं मिला।',
+  'No assessments configured for this version.':
+      'इस संस्करण के लिए कोई आकलन सेट नहीं है।',
+  'No assignments match the selected filters. Try adjusting or clearing your filters.': 'चयनित फ़िल्टर से कोई असाइनमेंट मेल नहीं खाता। कृपया फ़िल्टर बदलें या साफ़ करें।',
+  'No audit history events recorded.': 'कोई ऑडिट इतिहास घटना दर्ज नहीं है।',
+  'No courses match "{query}".': '"{query}" से कोई पाठ्यक्रम मेल नहीं खाता।',
+  'No departmental records': 'कोई विभागीय रिकॉर्ड नहीं',
+  'No departments or assignments match the selected period.':
+      'चयनित अवधि से कोई विभाग या असाइनमेंट मेल नहीं खाता।',
+  'No employee records matched your reporting scope and selected filters.': 'आपके रिपोर्टिंग कार्यक्षेत्र और चयनित फ़िल्टर से कोई कर्मचारी रिकॉर्ड मेल नहीं खाया।',
+  'No employees in organization chart': 'संगठन चार्ट में कोई कर्मचारी नहीं',
+  'No employees match these search and filter criteria.':
+      'इन खोज और फ़िल्टर मानदंडों से कोई कर्मचारी मेल नहीं खाता।',
+  'No employees with incomplete training in your scope.':
+      'आपके कार्यक्षेत्र में अपूर्ण प्रशिक्षण वाला कोई कर्मचारी नहीं है।',
+  'No events match the selected filters. Try adjusting or clearing your filters.': 'चयनित फ़िल्टर से कोई घटना मेल नहीं खाती। फ़िल्टर बदलकर या साफ़ करके देखें।',
+  'No lessons currently in this module.':
+      'इस मॉड्यूल में वर्तमान में कोई पाठ नहीं है।',
+  'No modules defined in this version.':
+      'इस संस्करण में कोई मॉड्यूल परिभाषित नहीं है।',
+  'No published training versions currently available.':
+      'वर्तमान में कोई प्रकाशित प्रशिक्षण संस्करण उपलब्ध नहीं है।',
+  'No published training versions match your search.':
+      'आपकी खोज से कोई प्रकाशित प्रशिक्षण संस्करण मेल नहीं खाता।',
+  'No questions attached yet.': 'अभी तक कोई प्रश्न संलग्न नहीं है।',
+  'No records available to export.':
+      'निर्यात करने के लिए कोई रिकॉर्ड उपलब्ध नहीं है।',
+  'No revisions found for this question.':
+      'इस प्रश्न के लिए कोई संशोधन नहीं मिला।',
+  'No topic': 'कोई विषय नहीं',
+  'No topic designated': 'कोई विषय निर्धारित नहीं',
+  'No training assignments found for this employee.':
+      'इस कर्मचारी के लिए कोई प्रशिक्षण असाइनमेंट नहीं मिला।',
+  'No training assignments have been recorded yet.':
+      'अभी तक कोई प्रशिक्षण असाइनमेंट दर्ज नहीं हुआ है।',
+  'No training courses currently in catalog.':
+      'वर्तमान में सूची में कोई प्रशिक्षण पाठ्यक्रम नहीं है।',
+  'No training versions found.': 'कोई प्रशिक्षण संस्करण नहीं मिला।',
+  'No versions found for this course.':
+      'इस पाठ्यक्रम के लिए कोई संस्करण नहीं मिला।',
+  'Observed': 'देखा गया स्तर',
+  'Only active questions can have frozen revisions attached to assessments.': 'केवल सक्रिय प्रश्नों के फ़्रीज़ किए गए संशोधन ही आकलनों से जोड़े जा सकते हैं।',
+  'Open in Text Lesson Editor': 'पाठ्य पाठ संपादक में खोलें',
+  'Open in Video Lesson Editor': 'वीडियो पाठ संपादक में खोलें',
+  'Option {number} position must be at least 1.':
+      'विकल्प {number} की स्थिति कम से कम 1 होनी चाहिए।',
+  'Option {number} text cannot be empty.':
+      'विकल्प {number} का पाठ खाली नहीं हो सकता।',
+  'Ordered modules and lesson summaries for this version.':
+      'इस संस्करण के लिए क्रमबद्ध मॉड्यूल और पाठ सारांश।',
+  'Owner': 'स्वामी',
+  'Page {page} of {total} · {count} total':
+      'पृष्ठ {page} / {total} · कुल {count}',
+  'Page {page} · {count} total': 'पृष्ठ {page} · कुल {count}',
+  'Pass percentage': 'उत्तीर्ण प्रतिशत',
+  'Password changed. Sign in again with your new password.':
+      'पासवर्ड बदल गया है। अपने नए पासवर्ड से फिर से साइन इन करें।',
+  'Performed by: {actor}': 'द्वारा संपादित: {actor}',
+  'Period: {label}': 'अवधि: {label}',
+  'Physical training': 'प्रत्यक्ष प्रशिक्षण',
+  'Plain text learning material. Markdown/formatting is stored and displayed as literal text. Positions are unique within this module.': 'सादा पाठ शिक्षण सामग्री। मार्कडाउन/फ़ॉर्मेटिंग को सामान्य पाठ के रूप में सहेजा और दिखाया जाता है। इस मॉड्यूल में स्थितियाँ अद्वितीय होनी चाहिए।',
+  'Position is required.': 'स्थिति आवश्यक है।',
+  'Position must be a positive integer.':
+      'स्थिति एक धनात्मक पूर्णांक होनी चाहिए।',
+  'Position value is too large.': 'स्थिति मान बहुत बड़ा है।',
+  'Position {position} · {status}': 'स्थिति {position} · {status}',
+  'Positive integer ordering within this module.':
+      'इस मॉड्यूल के भीतर धनात्मक पूर्णांक क्रम।',
+  'Positive integer ordering within this version.':
+      'इस संस्करण के भीतर धनात्मक पूर्णांक क्रम।',
+  'Prev revs': 'पिछले संशोधन',
+  'Profiles and reporting relationships available to your account.':
+      'आपके खाते के लिए उपलब्ध प्रोफ़ाइल और रिपोर्टिंग संबंध।',
+  'Prompt': 'प्रश्न पाठ',
+  'Published training version *': 'प्रकाशित प्रशिक्षण संस्करण *',
+  'QUESTION ENTRY': 'प्रश्न प्रविष्टि',
+  'QUESTION REVISION': 'प्रश्न संशोधन',
+  'Question Revision #{id}': 'प्रश्न संशोधन #{id}',
+  'Question code *': 'प्रश्न कोड *',
+  'Question code is required.': 'प्रश्न कोड आवश्यक है।',
+  'Question metadata': 'प्रश्न मेटाडेटा',
+  'Questions attached to this assessment in presentation order.':
+      'प्रस्तुति क्रम में इस आकलन से जुड़े प्रश्न।',
+  'Rating': 'रेटिंग',
+  'Read-only': 'केवल पठनीय',
+  'Read-only. Existing assignments stay linked to this version.':
+      'केवल पठनीय। मौजूदा असाइनमेंट इस संस्करण से जुड़े रहते हैं।',
+  'Reason for deactivation': 'निष्क्रिय करने का कारण',
+  'Reason must be at most 1000 characters.':
+      'कारण अधिकतम 1000 वर्णों का हो सकता है।',
+  'Recent assessment failures': 'हालिया आकलन विफलताएँ',
+  'Recipient details': 'प्राप्तकर्ता विवरण',
+  'Record: {label}': 'रिकॉर्ड: {label}',
+  'Reports are limited to 10,000 rows. Narrow the filters and try again.': 'रिपोर्ट 10,000 पंक्तियों तक सीमित हैं। फ़िल्टर संकीर्ण करें और पुनः प्रयास करें।',
+  'Reports to {manager}': '{manager} को रिपोर्ट करते हैं',
+  'Required Lesson': 'अनिवार्य पाठ',
+  'Requirement activated successfully.': 'आवश्यकता सफलतापूर्वक सक्रिय की गई।',
+  'Requirement deactivated successfully.':
+      'आवश्यकता सफलतापूर्वक निष्क्रिय की गई।',
+  'Requirement details': 'आवश्यकता विवरण',
+  'Retry departments': 'विभाग पुनः प्रयास करें',
+  'Retry filters': 'फ़िल्टर पुनः प्रयास करें',
+  'Retry job roles': 'कार्य भूमिकाएँ पुनः प्रयास करें',
+  'Returning to previous page...': 'पिछले पृष्ठ पर लौट रहे हैं...',
+  'Revision details': 'संशोधन विवरण',
+  'Revision frozen successfully and locked permanently.':
+      'संशोधन सफलतापूर्वक फ़्रीज़ किया गया और स्थायी रूप से लॉक हो गया।',
+  'Revision saved successfully.': 'संशोधन सफलतापूर्वक सहेजा गया।',
+  'Revision {number}': 'संशोधन {number}',
+  'Revision {number} ({type})': 'संशोधन {number} ({type})',
+  'Revisions are versioned, authored in draft, and frozen for immutability.': 'संशोधन संस्करणित होते हैं, ड्राफ्ट में बनाए जाते हैं और अपरिवर्तनीयता के लिए फ़्रीज़ किए जाते हैं।',
+  'Revisions history': 'संशोधन इतिहास',
+  'Revocation reason *': 'रद्द करने का कारण *',
+  'Revoke certificate': 'प्रमाणपत्र रद्द करें',
+  'Revoked: {date}': 'रद्द तिथि: {date}',
+  'Revoking this certificate is a permanent action and cannot be undone. An authoritative audit record will be preserved.': 'इस प्रमाणपत्र को रद्द करना एक स्थायी क्रिया है जिसे वापस नहीं लिया जा सकता। इसका आधिकारिक ऑडिट रिकॉर्ड सुरक्षित रहेगा।',
+  'Revs p. {page}': 'संशोधन पृ. {page}',
+  'Role requirement created successfully.':
+      'भूमिका आवश्यकता सफलतापूर्वक बनाई गई।',
+  'Role: {label}': 'भूमिका: {label}',
+  'Save Changes': 'परिवर्तन सहेजें',
+  'Save draft': 'ड्राफ्ट सहेजें',
+  'Score: {score} / {max}': 'अंक: {score} / {max}',
+  'Scoring criteria, attempt limits, and timings.':
+      'अंकन मानदंड, प्रयास सीमा और समय।',
+  'Search active questions...': 'सक्रिय प्रश्न खोजें...',
+  'Search by number, employee, or training...':
+      'संख्या, कर्मचारी या प्रशिक्षण से खोजें...',
+  'Search code or topic...': 'कोड या विषय खोजें...',
+  'Search courses by title or code...': 'शीर्षक या कोड से पाठ्यक्रम खोजें...',
+  'Search role or course title...': 'भूमिका या पाठ्यक्रम शीर्षक खोजें...',
+  'Search training title or code...': 'प्रशिक्षण शीर्षक या कोड खोजें...',
+  'Select active question revision': 'सक्रिय प्रश्न संशोधन चुनें',
+  'Select curriculum': 'पाठ्यक्रम चुनें',
+  'Select record type': 'रिकॉर्ड प्रकार चुनें',
+  'Select user': 'उपयोगकर्ता चुनें',
+  'Selected account #{id} (unavailable)': 'चयनित खाता #{id} (अनुपलब्ध)',
+  'Selected course #{id} (unavailable)': 'चयनित पाठ्यक्रम #{id} (अनुपलब्ध)',
+  'Selected department #{id} (unavailable)': 'चयनित विभाग #{id} (अनुपलब्ध)',
+  'Selected job role #{id} (unavailable)':
+      'चयनित कार्य भूमिका #{id} (अनुपलब्ध)',
+  'Selected status: {status}': 'चयनित स्थिति: {status}',
+  'Selected type: {type} (unavailable)': 'चयनित प्रकार: {type} (अनुपलब्ध)',
+  'Selected version #{id} (unavailable)': 'चयनित संस्करण #{id} (अनुपलब्ध)',
+  'Set a completion deadline for the learner.':
+      'शिक्षार्थी के लिए पूर्णता की अंतिम तिथि तय करें।',
+  'Show only assignments that have passed their deadline.':
+      'केवल वे असाइनमेंट दिखाएँ जिनकी अंतिम तिथि बीत चुकी है।',
+  'Showing up to the {limit} newest events. Narrow filters for earlier history.': 'अधिकतम {limit} नवीनतम घटनाएँ दिखाई जा रही हैं। पुराने इतिहास के लिए फ़िल्टर संकीर्ण करें।',
+  'Showing {shown} of {total}': '{total} में से {shown} दिखाए जा रहे हैं',
+  'Sign in to play this lesson.': 'यह पाठ चलाने के लिए साइन इन करें।',
+  'Sign in with the original account to keep editing.':
+      'संपादन जारी रखने के लिए मूल खाते से साइन इन करें।',
+  'Skipped: {count} employee (already assigned or inactive).':
+      'छोड़े गए: {count} कर्मचारी (पहले से असाइन या निष्क्रिय)।',
+  'Skipped: {count} employees (already assigned or inactive).':
+      'छोड़े गए: {count} कर्मचारी (पहले से असाइन या निष्क्रिय)।',
+  'Some choices could not be loaded. Other filters remain available.':
+      'कुछ विकल्प लोड नहीं हो सके। अन्य फ़िल्टर उपलब्ध हैं।',
+  'Status: {label}': 'स्थिति: {label}',
+  'Submission is not confirmed. Reload its result.':
+      'सबमिशन की पुष्टि नहीं हुई है। इसका परिणाम पुनः लोड करें।',
+  'Submitted answers': 'जमा किए गए उत्तर',
+  'Summary of revisions compared to earlier versions...':
+      'पिछले संस्करणों की तुलना में संशोधनों का सारांश...',
+  'Target employee': 'लक्षित कर्मचारी',
+  'Target skills, competencies, and compliance criteria...':
+      'लक्षित कौशल, दक्षताएँ और अनुपालन मानदंड...',
+  'Team overview': 'टीम अवलोकन',
+  'Text lessons cannot be edited through video lesson authoring.':
+      'वीडियो पाठ निर्माण के माध्यम से पाठ्य पाठ संपादित नहीं किए जा सकते।',
+  'The account changed before assessment creation completed. Reopen the form to continue.': 'आकलन निर्माण पूरा होने से पहले खाता बदल गया। जारी रखने के लिए फ़ॉर्म फिर से खोलें।',
+  'The account changed before assessment question creation completed. Reopen the form to continue.': 'आकलन प्रश्न निर्माण पूरा होने से पहले खाता बदल गया। जारी रखने के लिए फ़ॉर्म फिर से खोलें।',
+  'The account changed before assessment question update completed. Reopen the form to continue.': 'आकलन प्रश्न अद्यतन पूरा होने से पहले खाता बदल गया। जारी रखने के लिए फ़ॉर्म फिर से खोलें।',
+  'The account changed before assessment update completed. Reopen the form to continue.': 'आकलन अद्यतन पूरा होने से पहले खाता बदल गया। जारी रखने के लिए फ़ॉर्म फिर से खोलें।',
+  'The account changed before batch assignment completed. Reopen to continue.': 'बैच असाइनमेंट पूरा होने से पहले खाता बदल गया। जारी रखने के लिए फिर से खोलें।',
+  'The account changed before course creation completed. Reopen the form to continue.': 'पाठ्यक्रम निर्माण पूरा होने से पहले खाता बदल गया। जारी रखने के लिए फ़ॉर्म फिर से खोलें।',
+  'The account changed before course update completed. Reopen the form to continue.': 'पाठ्यक्रम अद्यतन पूरा होने से पहले खाता बदल गया। जारी रखने के लिए फ़ॉर्म फिर से खोलें।',
+  'The account changed before creation completed. Reopen the form to continue.': 'निर्माण पूरा होने से पहले खाता बदल गया। जारी रखने के लिए फ़ॉर्म फिर से खोलें।',
+  'The account changed before deactivation completed. Reopen the employee to continue.': 'निष्क्रिय करने की प्रक्रिया पूरी होने से पहले खाता बदल गया। जारी रखने के लिए कर्मचारी पृष्ठ फिर से खोलें।',
+  'The account changed before lesson creation completed. Reopen the form to continue.': 'पाठ निर्माण पूरा होने से पहले खाता बदल गया। जारी रखने के लिए फ़ॉर्म फिर से खोलें।',
+  'The account changed before lesson update completed. Reopen the form to continue.': 'पाठ अद्यतन पूरा होने से पहले खाता बदल गया। जारी रखने के लिए फ़ॉर्म फिर से खोलें।',
+  'The account changed before module creation completed. Reopen the form to continue.': 'मॉड्यूल निर्माण पूरा होने से पहले खाता बदल गया। जारी रखने के लिए फ़ॉर्म फिर से खोलें।',
+  'The account changed before module update completed. Reopen the form to continue.': 'मॉड्यूल अद्यतन पूरा होने से पहले खाता बदल गया। जारी रखने के लिए फ़ॉर्म फिर से खोलें।',
+  'The account changed before question creation completed. Reopen the form to continue.': 'प्रश्न निर्माण पूरा होने से पहले खाता बदल गया। जारी रखने के लिए फ़ॉर्म फिर से खोलें।',
+  'The account changed before question update completed. Reopen the form to continue.': 'प्रश्न अद्यतन पूरा होने से पहले खाता बदल गया। जारी रखने के लिए फ़ॉर्म फिर से खोलें।',
+  'The account changed before requirement creation completed. Reopen to continue.': 'आवश्यकता निर्माण पूरा होने से पहले खाता बदल गया। जारी रखने के लिए फिर से खोलें।',
+  'The account changed before requirement update completed. Reopen to continue.': 'आवश्यकता अद्यतन पूरा होने से पहले खाता बदल गया। जारी रखने के लिए फिर से खोलें।',
+  'The account changed before revision creation completed. Reopen the form to continue.': 'संशोधन निर्माण पूरा होने से पहले खाता बदल गया। जारी रखने के लिए फ़ॉर्म फिर से खोलें।',
+  'The account changed before revision freeze completed. Reopen the form to continue.': 'संशोधन फ़्रीज़ पूरा होने से पहले खाता बदल गया। जारी रखने के लिए फ़ॉर्म फिर से खोलें।',
+  'The account changed before revision update completed. Reopen the form to continue.': 'संशोधन अद्यतन पूरा होने से पहले खाता बदल गया। जारी रखने के लिए फ़ॉर्म फिर से खोलें।',
+  'The account changed before revocation completed. Reopen the certificate to continue.': 'प्रमाणपत्र रद्द करने की प्रक्रिया पूरी होने से पहले खाता बदल गया। जारी रखने के लिए प्रमाणपत्र फिर से खोलें।',
+  'The account changed before the assignment completed.':
+      'असाइनमेंट पूरा होने से पहले खाता बदल गया।',
+  'The account changed before the save completed. Reopen the form to continue.': 'सहेजने की प्रक्रिया पूरी होने से पहले खाता बदल गया। जारी रखने के लिए फ़ॉर्म फिर से खोलें।',
+  'The account changed before version creation completed. Reopen the form to continue.': 'संस्करण निर्माण पूरा होने से पहले खाता बदल गया। जारी रखने के लिए फ़ॉर्म फिर से खोलें।',
+  'The account changed. Close and reopen filters.':
+      'खाता बदल गया है। फ़िल्टर बंद करके फिर से खोलें।',
+  'The account changed. Refresh the version before continuing.':
+      'खाता बदल गया है। जारी रखने से पहले संस्करण ताज़ा करें।',
+  'The account changed. Reopen the certificate before revoking it.':
+      'खाता बदल गया है। प्रमाणपत्र रद्द करने से पहले उसे फिर से खोलें।',
+  'The connection timed out. Please try again.':
+      'कनेक्शन का समय समाप्त हो गया। कृपया पुनः प्रयास करें।',
+  'The departmental summary could not be exported. Please try again.':
+      'विभागीय सारांश निर्यात नहीं किया जा सका। कृपया पुनः प्रयास करें।',
+  'The device did not confirm a complete CSV file save. Check the destination before trying again.': 'डिवाइस ने CSV फ़ाइल के पूर्णतः सहेजे जाने की पुष्टि नहीं की। पुनः प्रयास करने से पहले गंतव्य स्थान जांचें।',
+  'The print context changed. Reopen the certificate to print.':
+      'प्रिंट संदर्भ बदल गया है। प्रिंट करने के लिए प्रमाणपत्र फिर से खोलें।',
+  'The report could not be exported. Please try again.':
+      'रिपोर्ट निर्यात नहीं की जा सकी। कृपया पुनः प्रयास करें।',
+  'The responses recorded with this attempt.':
+      'इस प्रयास में दर्ज किए गए उत्तर।',
+  'The revocation reason is too long (maximum 1000 characters).':
+      'रद्द करने का कारण बहुत लंबा है (अधिकतम 1000 वर्ण)।',
+  'The server did not return a valid CSV report. Please try again.':
+      'सर्वर ने मान्य CSV रिपोर्ट वापस नहीं की। कृपया पुनः प्रयास करें।',
+  'The video upload timed out. Check the curriculum before retrying; the lesson may have been saved.': 'वीडियो अपलोड का समय समाप्त हो गया। पुनः प्रयास करने से पहले पाठ्यक्रम जांचें; संभवतः पाठ सहेजा जा चुका है।',
+  'There are no recent assessment failures to review.':
+      'समीक्षा करने के लिए कोई हालिया आकलन विफलता नहीं है।',
+  'This account cannot assign training.':
+      'यह खाता प्रशिक्षण असाइन नहीं कर सकता।',
+  'This account cannot attach assessment questions.':
+      'यह खाता आकलन प्रश्न संलग्न नहीं कर सकता।',
+  'This account cannot create assessments.': 'यह खाता आकलन नहीं बना सकता।',
+  'This account cannot create draft training versions.':
+      'यह खाता ड्राफ्ट प्रशिक्षण संस्करण नहीं बना सकता।',
+  'This account cannot create employees.': 'यह खाता कर्मचारी नहीं बना सकता।',
+  'This account cannot create lessons.': 'यह खाता पाठ नहीं बना सकता।',
+  'This account cannot create modules.': 'यह खाता मॉड्यूल नहीं बना सकता।',
+  'This account cannot create question revisions.':
+      'यह खाता प्रश्न संशोधन नहीं बना सकता।',
+  'This account cannot create questions.': 'यह खाता प्रश्न नहीं बना सकता।',
+  'This account cannot create role requirements.':
+      'यह खाता भूमिका आवश्यकताएँ नहीं बना सकता।',
+  'This account cannot create training courses.':
+      'यह खाता प्रशिक्षण पाठ्यक्रम नहीं बना सकता।',
+  'This account cannot deactivate employees.':
+      'यह खाता कर्मचारियों को निष्क्रिय नहीं कर सकता।',
+  'This account cannot edit assessment questions.':
+      'यह खाता आकलन प्रश्न संपादित नहीं कर सकता।',
+  'This account cannot edit assessments.': 'यह खाता आकलन संपादित नहीं कर सकता।',
+  'This account cannot edit lessons.': 'यह खाता पाठ संपादित नहीं कर सकता।',
+  'This account cannot edit modules.': 'यह खाता मॉड्यूल संपादित नहीं कर सकता।',
+  'This account cannot edit question revisions.':
+      'यह खाता प्रश्न संशोधन संपादित नहीं कर सकता।',
+  'This account cannot edit questions.': 'यह खाता प्रश्न संपादित नहीं कर सकता।',
+  'This account cannot edit training courses.':
+      'यह खाता प्रशिक्षण पाठ्यक्रम संपादित नहीं कर सकता।',
+  'This account cannot execute role batch assignments.':
+      'यह खाता भूमिका बैच असाइनमेंट निष्पादित नहीं कर सकता।',
+  'This account cannot freeze question revisions.':
+      'यह खाता प्रश्न संशोधन फ़्रीज़ नहीं कर सकता।',
+  'This account cannot modify role requirements.':
+      'यह खाता भूमिका आवश्यकताओं में संशोधन नहीं कर सकता।',
+  'This account cannot publish or retire training versions.':
+      'यह खाता प्रशिक्षण संस्करण प्रकाशित या सेवानिवृत्त नहीं कर सकता।',
+  'This account cannot revoke certificates.':
+      'यह खाता प्रमाणपत्र रद्द नहीं कर सकता।',
+  'This account does not have permission to edit lessons.':
+      'इस खाते के पास पाठ संपादित करने की अनुमति नहीं है।',
+  'This account does not have permission to make this change.':
+      'इस खाते के पास यह परिवर्तन करने की अनुमति नहीं है।',
+  'This assignment is complete. You can review this lesson without changing its recorded progress.': 'यह असाइनमेंट पूर्ण है। आप दर्ज प्रगति को बदले बिना इस पाठ की समीक्षा कर सकते हैं।',
+  'This assignment no longer accepts lesson progress.':
+      'यह असाइनमेंट अब पाठ प्रगति स्वीकार नहीं करता।',
+  'This certificate was already revoked.':
+      'यह प्रमाणपत्र पहले ही रद्द किया जा चुका है।',
+  'This employee is already inactive.': 'यह कर्मचारी पहले से निष्क्रिय है।',
+  'This record could not be loaded. Return to the list and select it again.':
+      'यह रिकॉर्ड लोड नहीं हो सका। सूची पर लौटें और इसे फिर से चुनें।',
+  'This revision is FROZEN. Answers and options are permanently locked and cannot be edited.': 'यह संशोधन फ़्रीज़ है। उत्तर और विकल्प स्थायी रूप से लॉक हैं और संपादित नहीं किए जा सकते।',
+  'This {type} lesson is not supported yet.':
+      'यह {type} पाठ अभी समर्थित नहीं है।',
+  'Through date': 'समाप्ति तिथि तक',
+  'Through: {date}': 'तक: {date}',
+  'To: {date}': 'अंतिम तिथि: {date}',
+  'Topic (optional)': 'विषय (वैकल्पिक)',
+  'Topic cannot exceed 120 characters.':
+      'विषय 120 वर्णों से अधिक नहीं हो सकता।',
+  'Training\nModule': 'प्रशिक्षण\nमॉड्यूल',
+  'Training "{title}" assigned to {name}.':
+      'प्रशिक्षण "{title}" {name} को असाइन किया गया।',
+  'Training assignment': 'प्रशिक्षण असाइनमेंट',
+  'Training assignments': 'प्रशिक्षण असाइनमेंट',
+  'Training version is required': 'प्रशिक्षण संस्करण आवश्यक है',
+  'Unable to clear saved credentials. Sign in again to continue.': 'सहेजे गए प्रमाण-पत्र साफ़ करने में असमर्थ। जारी रखने के लिए फिर से साइन इन करें।',
+  'Unable to confirm the password change. Check your connection. If it was submitted, try signing in with your new password before retrying.': 'पासवर्ड परिवर्तन की पुष्टि नहीं हो सकी। अपना कनेक्शन जांचें। यदि यह सबमिट हो गया था, तो पुनः प्रयास करने से पहले अपने नए पासवर्ड से साइन इन करके देखें।',
+  'Unable to load assignments': 'असाइनमेंट लोड करने में असमर्थ',
+  'Unable to sign in. Please try again.':
+      'साइन इन करने में असमर्थ। कृपया पुनः प्रयास करें।',
+  'Unique identifier, catalog title, and descriptions.':
+      'अद्वितीय पहचानकर्ता, सूची शीर्षक और विवरण।',
+  'Unique identifier, up to 40 characters.':
+      'अद्वितीय पहचानकर्ता, अधिकतम 40 वर्ण।',
+  'Upload cancelled.': 'अपलोड रद्द किया गया।',
+  'Uploading video... {percent}%': 'वीडियो अपलोड हो रहा है... {percent}%',
+  'VERSION {version}': 'संस्करण {version}',
+  'Version numbers are allocated sequentially by the server upon creation. New versions start in editable DRAFT status.': 'बनाने पर सर्वर द्वारा संस्करण संख्याएँ क्रमिक रूप से आवंटित की जाती हैं। नए संस्करण संपादन योग्य ड्राफ्ट स्थिति में शुरू होते हैं।',
+  'Version specifications': 'संस्करण विवरण',
+  'Version status: {status}': 'संस्करण स्थिति: {status}',
+  'Version title *': 'संस्करण शीर्षक *',
+  'Version title is required.': 'संस्करण शीर्षक आवश्यक है।',
+  'Version title must be 200 characters or fewer.':
+      'संस्करण शीर्षक 200 वर्णों या उससे कम का होना चाहिए।',
+  'Version title, objectives, and changelog summary.':
+      'संस्करण शीर्षक, उद्देश्य और परिवर्तन-लॉग सारांश।',
+  'Version {version}': 'संस्करण {version}',
+  'Version: v{version}': 'संस्करण: v{version}',
+  'Video Lesson Details': 'वीडियो पाठ विवरण',
+  'Video lessons cannot be edited through text lesson authoring.':
+      'पाठ्य पाठ निर्माण के माध्यम से वीडियो पाठ संपादित नहीं किए जा सकते।',
+  'Video storage is unavailable. Contact your administrator and try again.': 'वीडियो संग्रहण अनुपलब्ध है। अपने व्यवस्थापक से संपर्क करें और पुनः प्रयास करें।',
+  'Viewing published training versions requires training version view permissions (training.view_trainingversion) or assignment authority.': 'प्रकाशित प्रशिक्षण संस्करण देखने के लिए प्रशिक्षण संस्करण देखने की अनुमति (training.view_trainingversion) या असाइनमेंट अधिकार आवश्यक है।',
+  'Workforce overview': 'कार्यबल अवलोकन',
+  'You are not authorized to save this department.':
+      'आप इस विभाग को सहेजने के लिए अधिकृत नहीं हैं।',
+  'You are not authorized to save this job role.':
+      'आप इस कार्य भूमिका को सहेजने के लिए अधिकृत नहीं हैं।',
+  'You cannot deactivate your own employee record.':
+      'आप अपना स्वयं का कर्मचारी रिकॉर्ड निष्क्रिय नहीं कर सकते।',
+  'You do not have permission to assign training.':
+      'आपके पास प्रशिक्षण असाइन करने की अनुमति नहीं है।',
+  'You do not have permission to browse the question bank.':
+      'आपके पास प्रश्न बैंक ब्राउज़ करने की अनुमति नहीं है।',
+  'You do not have permission to create draft training versions.':
+      'आपके पास ड्राफ्ट प्रशिक्षण संस्करण बनाने की अनुमति नहीं है।',
+  'You do not have permission to edit lessons.':
+      'आपके पास पाठ संपादित करने की अनुमति नहीं है।',
+  'You do not have permission to view assessments.':
+      'आपके पास आकलन देखने की अनुमति नहीं है।',
+  'You do not have permission to view assignment reports.':
+      'आपके पास असाइनमेंट रिपोर्ट देखने की अनुमति नहीं है।',
+  'You do not have permission to view audit history.':
+      'आपके पास ऑडिट इतिहास देखने की अनुमति नहीं है।',
+  'You do not have permission to view certificates.':
+      'आपके पास प्रमाणपत्र देखने की अनुमति नहीं है।',
+  'You do not have permission to view course details.':
+      'आपके पास पाठ्यक्रम विवरण देखने की अनुमति नहीं है।',
+  'You do not have permission to view question details.':
+      'आपके पास प्रश्न विवरण देखने की अनुमति नहीं है।',
+  'You do not have permission to view question revisions.':
+      'आपके पास प्रश्न संशोधन देखने की अनुमति नहीं है।',
+  'You do not have permission to view role requirements.':
+      'आपके पास भूमिका आवश्यकताएँ देखने की अनुमति नहीं है।',
+  'You do not have permission to view the question bank.':
+      'आपके पास प्रश्न बैंक देखने की अनुमति नहीं है।',
+  'You do not have permission to view the training catalog.':
+      'आपके पास प्रशिक्षण सूची देखने की अनुमति नहीं है।',
+  'You do not have permission to view training versions.':
+      'आपके पास प्रशिक्षण संस्करण देखने की अनुमति नहीं है।',
+  'You do not have permission to view version details.':
+      'आपके पास संस्करण विवरण देखने की अनुमति नहीं है।',
+  'You do not have permission to view version history.':
+      'आपके पास संस्करण इतिहास देखने की अनुमति नहीं है।',
+  'You have unsaved changes. Are you sure you want to discard them?':
+      'आपके पास असहेजे परिवर्तन हैं। क्या आप वाकई उन्हें त्यागना चाहते हैं?',
+  'You have unsaved changes. Are you sure you want to discard this new revision?': 'आपके पास असहेजे परिवर्तन हैं। क्या आप वाकई इस नए संशोधन को त्यागना चाहते हैं?',
+  'You have unsaved edits in this module form. Leaving will discard them.': 'इस मॉड्यूल फ़ॉर्म में आपके पास असहेजे संपादन हैं। बाहर जाने पर वे नष्ट हो जाएँगे।',
+  'You have unsaved edits in this text lesson form. Leaving will discard them.': 'इस पाठ्य पाठ फ़ॉर्म में आपके पास असहेजे संपादन हैं। बाहर जाने पर वे नष्ट हो जाएँगे।',
+  'You have unsaved edits in this video lesson form. Leaving will discard them.': 'इस वीडियो पाठ फ़ॉर्म में आपके पास असहेजे संपादन हैं। बाहर जाने पर वे नष्ट हो जाएँगे।',
+  'Your account changed. Reopen the form to continue.':
+      'आपका खाता बदल गया है। जारी रखने के लिए फ़ॉर्म फिर से खोलें।',
+  'Your account changed. Reopen this screen from Profile.':
+      'आपका खाता बदल गया है। प्रोफ़ाइल से इस स्क्रीन को फिर से खोलें।',
+  'Your selected training curriculum and due date will not be saved.':
+      'आपका चयनित प्रशिक्षण पाठ्यक्रम और अंतिम तिथि सहेजी नहीं जाएगी।',
+  'Your session has ended. Sign in again to continue. Your unsaved changes are still here.': 'आपका सत्र समाप्त हो गया है। जारी रखने के लिए फिर से साइन इन करें। आपके असहेजे परिवर्तन अभी भी सुरक्षित हैं।',
+  'Your unsaved course changes will be lost.':
+      'आपके असहेजे पाठ्यक्रम परिवर्तन नष्ट हो जाएँगे।',
+  'Your unsaved lesson changes will stay in this form. Saving remains a separate action.':
+      'आपके असहेजे पाठ परिवर्तन इस फ़ॉर्म में रहेंगे। सहेजना एक अलग क्रिया है।',
+  'Your unsaved version details will be lost.':
+      'आपके असहेजे संस्करण विवरण नष्ट हो जाएँगे।',
+  'e.g. 1': 'उदा. 1',
+  'e.g. 2.00': 'उदा. 2.00',
+  'e.g. 3': 'उदा. 3',
+  'e.g. 42': 'उदा. 42',
+  'e.g. 80.00': 'उदा. 80.00',
+  'e.g. Chemical Handling & Safety': 'उदा. रासायनिक प्रबंधन एवं सुरक्षा',
+  'e.g. Forklift Operations & Safety': 'उदा. फ़ोर्कलिफ़्ट संचालन एवं सुरक्षा',
+  'e.g. Pre-operation Safety Checklist': 'उदा. संचालन-पूर्व सुरक्षा जांचसूची',
+  'e.g. SEC-001': 'उदा. SEC-001',
+  'e.g. Safety Orientation Overview': 'उदा. सुरक्षा अभिविन्यास अवलोकन',
+  'e.g. TR-FORK-001': 'उदा. TR-FORK-001',
+  'e.g. Workplace Safety Fundamentals': 'उदा. कार्यस्थल सुरक्षा मूल बातें',
+  'e.g. Workplace Safety Fundamentals 2026':
+      'उदा. कार्यस्थल सुरक्षा मूल बातें 2026',
+  'e.g. created, updated, published':
+      'उदा. बनाया गया, अद्यतन किया गया, प्रकाशित',
+  'v{version} ({status})': 'v{version} ({status})',
+  '{completed} of {total} required lessons completed':
+      '{total} में से {completed} अनिवार्य पाठ पूर्ण',
+  '{count} course(s) in catalog': 'सूची में {count} पाठ्यक्रम',
+  '{count} version(s) recorded': '{count} संस्करण दर्ज',
+  '{days} days': '{days} दिन',
+  '{incomplete} incomplete · {overdue} overdue':
+      '{incomplete} अपूर्ण · {overdue} अतिदेय',
+  '{kind} · Pass: {pass}% · Max attempts: {attempts}':
+      '{kind} · उत्तीर्ण: {pass}% · अधिकतम प्रयास: {attempts}',
+  '{modules} module(s) · {lessons} lesson(s) recorded':
+      '{modules} मॉड्यूल · {lessons} पाठ दर्ज',
+  '{status} Version': '{status} संस्करण',
+  '{steps} steps': '{steps} चरण',
+  '{title} · Version {version}': '{title} · संस्करण {version}',
+  '{type} lessons are not supported yet.': '{type} पाठ अभी समर्थित नहीं हैं।',
+  'Invalid input.': 'अमान्य इनपुट।',
+  '• REQUIRED': '• अनिवार्य',
 };

@@ -61,9 +61,9 @@ class _ManagementDashboardScreenState
   ) {
     final canExportSummary =
         dashboard.canExportSummary && canExportDepartmentSummary(identity);
-    final isExporting =
-        ref.watch(assignmentReportExportControllerProvider)
-            is AssignmentReportExportInProgress;
+    final isExporting = ref.watch(
+      assignmentReportExportControllerProvider,
+    ) is AssignmentReportExportInProgress;
     return [
       const SizedBox(height: AppSpacing.md),
       SectionHeading(context.tr('Department summary')),
@@ -159,8 +159,11 @@ class _ManagementDashboardScreenState
           case AssignmentReportExportSuccess(:final itemCount):
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(
-                  'Department summary exported ($itemCount ${itemCount == 1 ? 'department' : 'departments'}).',
+                content: LocalizedText(
+                  itemCount == 1
+                      ? 'Department summary exported ({count} department).'
+                      : 'Department summary exported ({count} departments).',
+                  values: {'count': itemCount.toString()},
                 ),
                 backgroundColor: AppColors.statusSuccess,
               ),
@@ -168,7 +171,7 @@ class _ManagementDashboardScreenState
           case AssignmentReportExportError(:final message):
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(message),
+                content: Text(context.tr(message)),
                 backgroundColor: AppColors.error,
               ),
             );
@@ -214,8 +217,7 @@ class _ManagementDashboardScreenState
             const CinematicHero(
               eyebrow: 'Executive workspace',
               title: 'Executive dashboard',
-              subtitle:
-                  'Company-wide aggregate training KPIs and departmental completion.',
+              subtitle: 'Company-wide aggregate training KPIs and departmental completion.',
               icon: Icons.insights_outlined,
             ),
             const SizedBox(height: AppSpacing.md),
@@ -255,7 +257,9 @@ class _ManagementDashboardScreenState
                 : 'Team workspace',
             title: dashboard.isCompany ? 'Company dashboard' : 'Team dashboard',
             subtitle: dashboard.isCompany
-                ? (auth.identity.capabilities.contains('hr_operational_dashboard')
+                ? (auth.identity.capabilities.contains(
+                        'hr_operational_dashboard',
+                      )
                       ? 'Company-wide HR operational overview across departments.'
                       : 'Company-wide training overview.')
                 : 'Your reporting hierarchy, including your own assignments.',
@@ -296,7 +300,7 @@ class _ManagementDashboardScreenState
             const SectionHeading('Employees with incomplete training'),
             if (dashboard.incompleteEmployees.isEmpty)
               const CustomCard(
-                child: Text(
+                child: LocalizedText(
                   'No employees with incomplete training in your scope.',
                 ),
               ),
@@ -306,8 +310,12 @@ class _ManagementDashboardScreenState
                 child: Card(
                   child: ListTile(
                     title: Text(employee.employeeName),
-                    subtitle: Text(
-                      '${employee.incompleteCount} incomplete · ${employee.overdueCount} overdue',
+                    subtitle: LocalizedText(
+                      '{incomplete} incomplete · {overdue} overdue',
+                      values: {
+                        'incomplete': employee.incompleteCount.toString(),
+                        'overdue': employee.overdueCount.toString(),
+                      },
                     ),
                     trailing:
                         auth.identity.capabilities.contains(
@@ -330,7 +338,9 @@ class _ManagementDashboardScreenState
           const SectionHeading('Recent assessment failures'),
           if (dashboard.recentFailures.isEmpty)
             const CustomCard(
-              child: Text('There are no recent assessment failures to review.'),
+              child: LocalizedText(
+                'There are no recent assessment failures to review.',
+              ),
             ),
           for (final failure in dashboard.recentFailures)
             Padding(
@@ -345,10 +355,17 @@ class _ManagementDashboardScreenState
                     ),
                     const SizedBox(height: 8),
                     Text(failure.employeeName),
-                    Text(
-                      'Score: ${failure.scorePoints} / ${failure.maximumPoints}',
+                    LocalizedText(
+                      'Score: {score} / {max}',
+                      values: {
+                        'score': failure.scorePoints.toString(),
+                        'max': failure.maximumPoints.toString(),
+                      },
                     ),
-                    Text('Submitted: ${localDateLabel(failure.submittedAt)}'),
+                    LocalizedText(
+                      'Submitted: {date}',
+                      values: {'date': localDateLabel(failure.submittedAt)},
+                    ),
                     const LocalizedText('Not passed'),
                   ],
                 ),

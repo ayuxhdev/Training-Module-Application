@@ -6,7 +6,9 @@ from django.core.exceptions import NON_FIELD_ERRORS
 from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
+from django.utils.translation import gettext as gettext_now
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 
 from accounts.lifecycle_authorization import share_locked_first
 
@@ -44,7 +46,7 @@ class TrainingVersionForm(forms.ModelForm):
         if self.instance.training_id and TrainingVersion.objects.filter(
             training_id=self.instance.training_id, version_number=number
         ).exclude(pk=self.instance.pk).exists():
-            raise forms.ValidationError("This training already has that version number.")
+            raise forms.ValidationError(_("This training already has that version number."))
         return number
 
 
@@ -60,24 +62,24 @@ class ModuleForm(forms.ModelForm):
         if self.instance.training_version_id and Module.objects.filter(
             training_version_id=self.instance.training_version_id, position=position
         ).exclude(pk=self.instance.pk).exists():
-            raise forms.ValidationError("This version already has a module at that position.")
+            raise forms.ValidationError(_("This version already has a module at that position."))
         return position
 
 
 class LessonForm(forms.ModelForm):
-    position = forms.IntegerField(label="Lesson order", min_value=1, widget=forms.NumberInput(attrs={"step": "1"}))
+    position = forms.IntegerField(label=_("Lesson order"), min_value=1, widget=forms.NumberInput(attrs={"step": "1"}))
 
     class Meta:
         model = Lesson
         fields = ["title", "content_type", "video_file", "body", "position", "is_required", "minimum_watch_percent"]
-        labels = {"content_type": "Lesson type", "video_file": "Video file", "body": "Written content", "minimum_watch_percent": "Minimum watched (%)"}
+        labels = {"content_type": _("Lesson type"), "video_file": _("Video file"), "body": _("Written content"), "minimum_watch_percent": _("Minimum watched (%)")}
         help_texts = {
-            "video_file": "Choose MP4, WebM or MOV, up to 2 GB. Video length and integrity information are calculated automatically.",
-            "body": "Required for written lessons.",
-            "minimum_watch_percent": "Percentage of the video a learner must watch, confirmed by the server.",
+            "video_file": _("Choose MP4, WebM or MOV, up to 2 GB. Video length and integrity information are calculated automatically."),
+            "body": _("Required for written lessons."),
+            "minimum_watch_percent": _("Percentage of the video a learner must watch, confirmed by the server."),
         }
         widgets = {"video_file": forms.FileInput(attrs={"accept": ".mp4,.webm,.mov"})}
-        error_messages = {"video_file": {"empty": "The selected file is empty. Choose a video file.", "invalid": "Choose a readable MP4, WebM or MOV video file."}}
+        error_messages = {"video_file": {"empty": _("The selected file is empty. Choose a video file."), "invalid": _("Choose a readable MP4, WebM or MOV video file.")}}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -92,14 +94,14 @@ class LessonForm(forms.ModelForm):
         if self.instance.module_id and Lesson.objects.filter(
             module_id=self.instance.module_id, position=position
         ).exclude(pk=self.instance.pk).exists():
-            raise forms.ValidationError("This module already has a lesson at that position.")
+            raise forms.ValidationError(_("This module already has a lesson at that position."))
         return position
 
     def clean(self):
         cleaned = super().clean()
         if cleaned.get("content_type") == Lesson.ContentType.TEXT:
             if not cleaned.get("body", "").strip():
-                self.add_error("body", "Enter the written lesson content.")
+                self.add_error("body", _("Enter the written lesson content."))
             cleaned["video_file"] = ""
             self.instance.video_duration_seconds = None
             self.instance.video_checksum = ""
@@ -114,16 +116,16 @@ class LessonForm(forms.ModelForm):
                     self.instance.video_checksum = checksum
                     self.instance.video_duration_seconds = duration
             elif not self.instance.video_file and "video_file" not in self.errors:
-                self.add_error("video_file", "Choose a video file for this lesson.")
+                self.add_error("video_file", _("Choose a video file for this lesson."))
         return cleaned
 
     def _update_errors(self, errors):
         messages = {
-            "Video checksum must be a lowercase SHA-256 digest.": "The saved video's integrity information is unavailable. Upload a replacement video.",
-            "Video file size could not be determined.": "The saved video could not be read. Upload a replacement or contact your administrator.",
-            "Video files cannot exceed 2GB.": "Choose a video no larger than 2 GB.",
-            "Uploaded file must be a valid video format.": "The video could not be read as a supported format. Upload a new MP4, WebM or MOV video.",
-            "Supported video formats are MP4, WebM, and MOV.": "Choose an MP4, WebM or MOV video file.",
+            "Video checksum must be a lowercase SHA-256 digest.": _("The saved video's integrity information is unavailable. Upload a replacement video."),
+            "Video file size could not be determined.": _("The saved video could not be read. Upload a replacement or contact your administrator."),
+            "Video files cannot exceed 2GB.": _("Choose a video no larger than 2 GB."),
+            "Uploaded file must be a valid video format.": _("The video could not be read as a supported format. Upload a new MP4, WebM or MOV video."),
+            "Supported video formats are MP4, WebM, and MOV.": _("Choose an MP4, WebM or MOV video file."),
         }
         error_dict = errors.error_dict if hasattr(errors, "error_dict") else {NON_FIELD_ERRORS: errors.error_list}
         remaining = {}
@@ -258,7 +260,7 @@ class TrainingAssignmentForm(forms.ModelForm):
 class RoleTrainingAssignmentForm(forms.Form):
     role_requirement = forms.ModelChoiceField(
         queryset=RoleTrainingRequirement.objects.none(),
-        empty_label="Select a job-role requirement",
+        empty_label=_("Select a job-role requirement"),
     )
 
     def __init__(self, *args, **kwargs):
@@ -270,8 +272,16 @@ class RoleTrainingAssignmentForm(forms.Form):
         self.fields["role_requirement"].label_from_instance = lambda requirement: (
             f"{requirement.job_role.name} → "
             f"{requirement.training_version.training.catalog_title} / "
-            f"{requirement.training_version.title} (v{requirement.training_version.version_number}, "
-            f"due in {requirement.due_in_days} days)"
+            f"{requirement.training_version.title} ("
+            + gettext_now("v%(version)s, %(due)s") % {
+                "version": requirement.training_version.version_number,
+                "due": ngettext(
+                    "due in %(days)s day",
+                    "due in %(days)s days",
+                    requirement.due_in_days,
+                ) % {"days": requirement.due_in_days},
+            }
+            + ")"
         )
 
 

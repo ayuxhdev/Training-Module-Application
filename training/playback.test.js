@@ -68,6 +68,7 @@ function playback(responseFor, custom = false, options = {}) {
   if (options.replayUrl) {
     video.dataset = { replayUrl: options.replayUrl };
   }
+  Object.assign(video.dataset, options.labels);
   elements.set("lesson-video", video);
   const window = {
     setInterval(callback) { heartbeat = callback; return 1; },
@@ -108,6 +109,17 @@ function progress(sessionId = null, watched = 50.442) {
     completed: false,
   };
 }
+
+test("a network failure reports the page language without starting playback", async () => {
+  const message = "वीडियो की प्रगति उपलब्ध नहीं है।";
+  const player = playback(() => { throw new TypeError("Failed to fetch"); }, true, {
+    labels: { labelProgressUnavailable: message },
+  });
+  await settle();
+  assert.equal(player.element("playback-status").textContent, message);
+  assert.equal(player.element("start-video").disabled, true);
+  assert.equal(player.calls.length, 1);
+});
 
 test("read-only replay starts at zero and pause, seek, ended, replay never write progress", async () => {
   const url = "/assignments/1/lessons/6/replay/media/";

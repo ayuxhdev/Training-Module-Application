@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.shortcuts import get_object_or_404
 from django.utils.cache import add_never_cache_headers
+from django.utils.translation import gettext as _, gettext_lazy
 from rest_framework import serializers
 from rest_framework.exceptions import APIException
 from rest_framework.response import Response
@@ -35,7 +36,7 @@ from .learning_views import JWTActiveEmployeeAPIView, LearningConflict
 class ExamUpgradeRequired(APIException):
 	status_code = 426
 	default_code = "exam_upgrade_required"
-	default_detail = "Update the Android app to open this final assessment."
+	default_detail = gettext_lazy("Update the Android app to open this final assessment.")
 
 
 def _supports_revised_exam(request):
@@ -115,9 +116,9 @@ class AssessmentStartView(JWTActiveEmployeeAPIView):
 		if assessment.is_revised_final:
 			_require_exam_support(request)
 			if not isinstance(request.data, Mapping):
-				raise serializers.ValidationError("Submit an examination start object.")
+				raise serializers.ValidationError(_("Submit an examination start object."))
 			if not isinstance(request.data, dict) or set(request.data) - {"content_language"}:
-				raise serializers.ValidationError("Supply only the optional examination content language.")
+				raise serializers.ValidationError(_("Supply only the optional examination content language."))
 			language = request.data.get("content_language", language_for_api(request))
 			attempt, created = _revised_write(
 				exam_services.start_attempt, request.user, assignment_id, assessment_id, content_language=language,
@@ -130,7 +131,7 @@ class AssessmentStartView(JWTActiveEmployeeAPIView):
 		except ValidationError as exc:
 			raise LearningConflict(" ".join(exc.messages)) from exc
 		except IntegrityError as exc:
-			raise LearningConflict("The attempt could not be started. Reload the assessment before retrying.") from exc
+			raise LearningConflict(_("The attempt could not be started. Reload the assessment before retrying.")) from exc
 		return _private_response(
 			AttemptDetailSerializer(_employee_attempt(request, attempt.pk)).data,
 			status=201 if created else 200,
@@ -150,7 +151,7 @@ class AssessmentSaveAnswersView(JWTActiveEmployeeAPIView):
 	def post(self, request, attempt_id):
 		attempt = _employee_attempt(request, attempt_id)
 		if not attempt.assessment.is_revised_final:
-			raise LearningConflict("This assessment does not support autosave.")
+			raise LearningConflict(_("This assessment does not support autosave."))
 		_require_exam_support(request)
 		serializer = ExamAnswerSaveSerializer(data=request.data)
 		serializer.is_valid(raise_exception=True)
@@ -179,7 +180,7 @@ class AssessmentSubmitView(JWTActiveEmployeeAPIView):
 		except ValidationError as exc:
 			raise serializers.ValidationError({"answers": exc.messages}) from exc
 		except IntegrityError as exc:
-			raise LearningConflict("The attempt could not be submitted. Reload its result before retrying.") from exc
+			raise LearningConflict(_("The attempt could not be submitted. Reload its result before retrying.")) from exc
 		except (InvalidOperation, ValueError) as exc:
-			raise serializers.ValidationError("Invalid assessment answers.") from exc
+			raise serializers.ValidationError(_("Invalid assessment answers.")) from exc
 		return _private_response(AttemptDetailSerializer(_employee_attempt(request, attempt.pk)).data)
