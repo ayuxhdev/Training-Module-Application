@@ -7,6 +7,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from accounts.lifecycle_authorization import require_lifecycle_permission
 from api.capabilities import can_use_mobile
@@ -31,8 +32,10 @@ class StaleRequirementError(ValidationError):
 
 
 def check_revision(requirement, expected_updated_at):
-    if expected_updated_at is not None and requirement.updated_at != expected_updated_at:
-        raise StaleRequirementError("This role requirement changed. Refresh and review it before continuing.")
+    if expected_updated_at is None:
+        raise ValidationError({"expected_updated_at": [_("This field is required.")]})
+    if requirement.updated_at != expected_updated_at:
+        raise StaleRequirementError(_("This role requirement changed. Refresh and review it before continuing."))
 
 
 def requirement_snapshot(requirement):
@@ -83,7 +86,7 @@ def save_requirement(actor, values, requirement_id=None, *, expected_updated_at=
 
 
 @transaction.atomic
-def execute_role_batch(actor, requirement_id, *, expected_updated_at=None):
+def execute_role_batch(actor, requirement_id, *, expected_updated_at):
     reference = get_object_or_404(RoleTrainingRequirement, pk=requirement_id)
     # Employee locks precede Version/actor locks, like manual assignment and
     # hierarchy editing. Do not join FK tables into this locking query.

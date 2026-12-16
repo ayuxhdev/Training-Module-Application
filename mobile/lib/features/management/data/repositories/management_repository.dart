@@ -1926,6 +1926,9 @@ class ManagementRepository {
     if (data.isEmpty) {
       throw ArgumentError('No employee profile fields changed.');
     }
+    if (original.profileRevision case final String revision) {
+      data['profile_revision'] = revision;
+    }
     final path = '/management/employees/${original.id}/';
     try {
       final response = await apiClient.dio.patch(
@@ -2174,7 +2177,7 @@ class ManagementRepository {
     required int id,
     int? dueInDays,
     bool? isActive,
-    DateTime? expectedUpdatedAt,
+    required DateTime expectedUpdatedAt,
     CancelToken? cancelToken,
   }) async {
     if (id <= 0) throw ArgumentError.value(id, 'id');
@@ -2190,8 +2193,7 @@ class ManagementRepository {
     final payload = <String, dynamic>{
       'due_in_days': ?dueInDays,
       'is_active': ?isActive,
-      if (expectedUpdatedAt != null)
-        'expected_updated_at': expectedUpdatedAt.toUtc().toIso8601String(),
+      'expected_updated_at': expectedUpdatedAt.toUtc().toIso8601String(),
     };
     try {
       final response = await apiClient.dio.patch(
@@ -2210,7 +2212,7 @@ class ManagementRepository {
 
   Future<RoleBatchResult> executeRoleBatchAssignment(
     int id, {
-    DateTime? expectedUpdatedAt,
+    required DateTime expectedUpdatedAt,
     CancelToken? cancelToken,
   }) async {
     if (id <= 0) throw ArgumentError.value(id, 'id');
@@ -2219,8 +2221,7 @@ class ManagementRepository {
       final response = await apiClient.dio.post(
         path,
         data: <String, dynamic>{
-          if (expectedUpdatedAt != null)
-            'expected_updated_at': expectedUpdatedAt.toUtc().toIso8601String(),
+          'expected_updated_at': expectedUpdatedAt.toUtc().toIso8601String(),
         },
         cancelToken: cancelToken,
       );

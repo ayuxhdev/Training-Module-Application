@@ -1,7 +1,12 @@
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.db import models, transaction
+from rest_framework.exceptions import ValidationError as APIValidationError
 from django.contrib.auth.models import Group, Permission
 from django.test import SimpleTestCase
 from django.urls import resolve, reverse
@@ -9,10 +14,17 @@ from rest_framework.test import APIClient
 
 from audit.models import AuditLog
 from config.model_test_utils import CurriculumTestCase
+from training.builder_services import save_builder_draft
 from training.delivery_forms import draft_versions
-from training.models import TrainingVersion
+from training.delivery_models import TrainingFeedbackQuestion
+from training.localization import TranslationConflict
+from training.models import Lesson, Training, TrainingVersion
 
-from .training_builder_views import BuilderAPI, BuilderPreview, BuilderReadiness, BuilderSettingsInput
+from .development_views import DevelopmentConflict
+from .test_m21_concurrency import MySQLConcurrencyFixtures
+from .training_builder_views import (
+    BuilderAPI, BuilderPreview, BuilderPublishInput, BuilderReadiness, BuilderSettingsInput, BuilderTranslation,
+)
 
 
 def builder_url(suffix="", **kwargs):
@@ -41,9 +53,25 @@ class BuilderContractTests(SimpleTestCase):
         version = SimpleNamespace(status=TrainingVersion.Status.DRAFT, uses_digital_delivery=False,
                                   validate_publication_configuration=Mock())
         view.version = Mock(return_value=version)
-        result = view.get(SimpleNamespace(user=object()), 7)
+        with patch("api.v1.training_builder_views.builder_publication_revision", return_value="a" * 64):
+            result = view.get(SimpleNamespace(user=object()), 7)
         version.validate_publication_configuration.assert_called_once_with(before_freeze=True)
-        self.assertEqual(result.data, {"ready": True, "issues": []})
+        self.assertEqual(result.data, {"ready": True, "issues": [], "publication_revision": "a" * 64})
+        self.assertFalse(BuilderPublishInput(data={}).is_valid())
+        self.assertTrue(BuilderPublishInput(data={"publication_revision": "a" * 64}).is_valid())
+
+    def test_translation_error_class_controls_status_without_message_matching(self):
+        view = BuilderTranslation()
+        view.language = "hi"
+        for error_type, api_error_type, status in (
+            (ValidationError, APIValidationError, 400),
+            (TranslationConflict, DevelopmentConflict, 409),
+        ):
+            with self.subTest(status=status):
+                writer = Mock(side_effect=error_type("Localized detail"))
+                with self.assertRaises(api_error_type) as response:
+                    view._write(writer)
+                self.assertEqual(response.exception.status_code, status)
 
     def test_checklist_selector_uses_a_real_database_field(self):
         conditions = draft_versions("checklists").query.where.children
@@ -111,11 +139,47 @@ class TrainingBuilderAPITests(CurriculumTestCase):
         self.assertTrue(self.client.get(readiness).data["ready"])
         self.assertFalse(AuditLog.objects.filter(entity_id=str(pk), action="training.trainingversion.published").exists())
         url = builder_url("-publish", pk=pk)
-        result = self.client.post(url, {}, format="json")
+        self.assertEqual(self.client.post(url, {}, format="json").status_code, 400)
+        revision = self.client.get(readiness).data["publication_revision"]
+        self.assertEqual(self.client.post(url, {"publication_revision": "0" * 64}, format="json").status_code, 409)
+        result = self.client.post(url, {"publication_revision": revision}, format="json")
         self.assertEqual(result.status_code, 200, result.data)
         self.assertEqual(result.data["status"], "PUBLISHED")
-        self.assertEqual(self.client.post(url, {}, format="json").status_code, 409)
+        self.assertEqual(self.client.post(url, {"publication_revision": revision}, format="json").status_code, 409)
         self.assertEqual(self.client.patch(builder_url(pk=pk), {"version_lock_token": token}, format="json").status_code, 409)
+
+    def test_legacy_lesson_edit_invalidates_android_and_website_publication_review(self):
+        draft = save_builder_draft(self.author, {
+            "version": {"title": "Reviewed draft"},
+            "modules": [{"title": "Module", "lessons": [{"title": "Lesson", "content_type": "TEXT", "body": "Read"}]}],
+            "final_assessment": {
+                "title": "Final", "time_limit_minutes": 10,
+                "questions": [{"question_revision_id": self.revision.pk, "use_bank_revision": True, "points": "1.00"}],
+            },
+        }, training_id=self.training.pk)
+        pk = draft.pk
+        readiness = builder_url("-readiness", pk=pk)
+        url = builder_url("-publish", pk=pk)
+        preview = reverse("training:builder-preview", args=[pk])
+        website_publish = reverse("training:builder-publish", args=[pk])
+        self.client.force_login(self.author)
+        revision = self.client.get(readiness).data["publication_revision"]
+        self.assertContains(self.client.get(preview), revision)
+        draft = TrainingVersion.objects.get(pk=pk)
+        original_updated_at = draft.updated_at
+        lesson = Lesson.objects.filter(module__training_version=draft).first()
+        lesson.title = "Updated through the legacy lesson editor"
+        lesson.save()
+        draft.refresh_from_db()
+        self.assertEqual(draft.updated_at, original_updated_at)
+        self.assertEqual(self.client.post(url, {"publication_revision": revision}, format="json").status_code, 409)
+        self.assertEqual(self.client.post(website_publish, {"publication_revision": revision}).status_code, 409)
+        draft.refresh_from_db()
+        self.assertEqual(draft.status, TrainingVersion.Status.DRAFT)
+        self.assertFalse(AuditLog.objects.filter(action="training.trainingversion.published", entity_id=str(pk)).exists())
+        fresh = self.client.get(readiness).data["publication_revision"]
+        self.assertNotEqual(revision, fresh)
+        self.assertEqual(self.client.post(website_publish, {"publication_revision": fresh}).status_code, 302)
 
     def test_clone_reuses_draft_and_preserves_pinned_media_assessments_and_assignments(self):
         url = builder_url("-clone", pk=self.version.pk)
@@ -162,6 +226,8 @@ class TrainingBuilderAPITests(CurriculumTestCase):
         self.assertTrue(current["can_edit"])
         content = {row["key"]: "सुरक्षा" for row in current["rows"] if row["source"].strip()}
         body = {"revision": current["revision"], "source_digest": current["source_digest"], "content": content}
+        invalid = self.client.put(url, {**body, "content": {"unknown": "text"}}, format="json")
+        self.assertEqual(invalid.status_code, 400, invalid.data)
         saved = self.client.put(url, body, format="json")
         self.assertEqual(saved.status_code, 200, saved.data)
         self.assertEqual(self.client.put(url, body, format="json").status_code, 409)
@@ -194,3 +260,65 @@ class TrainingBuilderAPITests(CurriculumTestCase):
         result = self.client.post(feedback, {"position": 1, "prompt": "Was this clear?", "kind": "RATING",
                                             "maximum_rating": 5, "required": True}, format="json")
         self.assertEqual(result.status_code, 201, result.data)
+
+
+class BuilderPublicationConcurrencyTests(MySQLConcurrencyFixtures):
+    def test_publish_waits_for_a_draft_child_edit_and_rejects_its_old_revision(self):
+        actor = self.create_user("publisher", is_superuser=True)
+        training = Training.objects.create(code=self.marker, catalog_title="Race course", created_by=actor)
+        self.addCleanup(models.QuerySet(Training, using="default").filter(pk=training.pk)._raw_delete, "default")
+        draft = TrainingVersion.objects.create(
+            training=training, version_number=1, title="Race draft", created_by=actor,
+            delivery_type="PHYSICAL", physical_delivery_notes="Bring PPE.", attendance_required=True,
+        )
+        self.addCleanup(models.QuerySet(TrainingVersion, using="default").filter(pk=draft.pk)._raw_delete, "default")
+        feedback = TrainingFeedbackQuestion.objects.create(
+            training_version=draft, position=1, kind="OBSERVATION", prompt="Original prompt",
+        )
+        self.addCleanup(
+            models.QuerySet(TrainingFeedbackQuestion, using="default").filter(pk=feedback.pk)._raw_delete, "default",
+        )
+        client = APIClient()
+        client.force_authenticate(actor)
+        readiness = builder_url("-readiness", pk=draft.pk)
+        initial = client.get(readiness).data
+        self.assertTrue(initial["ready"], initial)
+        revision = initial["publication_revision"]
+        writing, waiting, release = Event(), Event(), Event()
+
+        def edit():
+            with transaction.atomic():
+                feedback.prompt = "Concurrent prompt"
+                feedback.save()
+                writing.set()
+                if not release.wait(15):
+                    raise AssertionError("Draft edit was not released")
+
+        def observe(execute, sql, params, many, context):
+            if "FOR UPDATE" in sql.upper() and "training_trainingversion" in sql.lower():
+                waiting.set()
+            return execute(sql, params, many, context)
+
+        def publish():
+            worker_client = APIClient()
+            worker_client.force_authenticate(actor)
+            return worker_client.post(
+                builder_url("-publish", pk=draft.pk), {"publication_revision": revision}, format="json",
+            )
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            edit_future = pool.submit(self.worker, edit)
+            try:
+                self.assertTrue(writing.wait(10), "Editor did not acquire the version lock")
+                publish_future = pool.submit(self.worker, publish, observe)
+                self.assertTrue(waiting.wait(10), "Publisher did not attempt the version lock")
+            finally:
+                release.set()
+            edit_future.result(timeout=15)
+            response = publish_future.result(timeout=15)
+
+        self.assertEqual(response.status_code, 409, response.data)
+        draft.refresh_from_db()
+        self.assertEqual(draft.status, TrainingVersion.Status.DRAFT)
+        self.assertNotEqual(client.get(readiness).data["publication_revision"], revision)
+        self.assertFalse(AuditLog.objects.filter(actor=actor, action="training.trainingversion.published").exists())

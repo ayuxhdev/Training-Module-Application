@@ -5,7 +5,7 @@ from hashlib import sha256
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -14,6 +14,7 @@ from django.utils.translation import gettext as _
 from accounts.lifecycle_authorization import require_lifecycle_permission, share_locked_first
 from accounts.website_access import website_account_is_eligible
 from audit.services import audit_snapshot, record_event
+from training.assignment_errors import is_mysql_unique_constraint_conflict
 from training.forms import TrainingAssignmentForm
 from training.localization import approved_hindi_content
 from training.models import Training, TrainingAssignment, TrainingVersion, latest_published_version_for_versions
@@ -390,7 +391,7 @@ def _resulting_assignment(actor, employee, version, due_date):
         if due_date is not None and (assignment.due_at is None or timezone.localdate(assignment.due_at) != due_date):
             raise ValidationError({"due_date": _("Leave the date blank to use the existing assignment deadline.")})
         return assignment
-    form = TrainingAssignmentForm(user=actor, require_active_training=True, data={
+    form = TrainingAssignmentForm(user=actor, data={
         "employee": employee.pk, "training_version": version.pk, "due_date": due_date,
     })
     if not form.is_valid():
@@ -476,7 +477,14 @@ def save_path(actor, *, title, description="", title_hi="", description_hi="", e
     path.title, path.description, path.title_hi, path.description_hi, path.eligible_role_id = (
         title, description, title_hi, description_hi, eligible_role_id,
     )
-    path.save()
+    try:
+        path.save()
+    except IntegrityError as exc:
+        if path_id or not previous_revision_id or not is_mysql_unique_constraint_conflict(
+            exc, LearningPath, "previous_revision_id",
+        ):
+            raise
+        raise StaleDevelopmentError(_("This learning path already has a newer revision.")) from exc
     record_event(current, "organization.learningpath.saved", path, after={"status": path.status})
     return path
 
@@ -566,6 +574,12 @@ def enroll_path(actor, path_id, employee_id):
     return enrollment
 
 
+def localized_path_description(path, language):
+    if language == "hi" and path.description_hi.strip():
+        return path.description_hi
+    return path.description
+
+
 def path_progress(enrollment, language="en"):
     path = enrollment.path
     steps = list(path.steps.select_related("training_version__hindi_translation").all())
@@ -594,7 +608,7 @@ def path_progress(enrollment, language="en"):
     return {
         "id": enrollment.pk, "path_id": path.pk, "employee_id": enrollment.employee_id,
         "title": path.title_hi if language == "hi" and path.title_hi else path.title,
-        "description": path.description_hi if language == "hi" and path.title_hi else path.description,
+        "description": localized_path_description(path, language),
         "status": path.status, "required_count": required, "completed_count": completed, "steps": items,
     }
 

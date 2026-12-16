@@ -90,7 +90,7 @@ class ManualAssignmentCreateView(AssignmentDirectoryMixin, AssignmentManagementM
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         values = serializer.validated_data
-        form = TrainingAssignmentForm(user=request.user, require_active_training=True, data={
+        form = TrainingAssignmentForm(user=request.user, data={
             "employee": values["employee_id"], "training_version": values["training_version_id"],
             "due_date": values.get("due_date"),
         })

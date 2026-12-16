@@ -195,6 +195,12 @@ const hindiStrings = <String, String>{
   'Submit for review': 'समीक्षा के लिए भेजें',
   'Supporting observations': 'सहायक अवलोकन',
   'Target date': 'लक्ष्य तिथि',
+  'This employee profile changed. Reload it before saving.':
+      'कर्मचारी प्रोफ़ाइल बदल गई है। सहेजने से पहले इसे फिर से लोड करें।',
+  'This configuration record already exists.':
+      'यह कॉन्फ़िगरेशन रिकॉर्ड पहले से मौजूद है।',
+  'This learning path already has a newer revision.':
+      'इस सीखने के पथ का नया संशोधन पहले से मौजूद है।',
   'This record changed. Reload the current details before saving.':
       'यह रिकॉर्ड बदल गया है। सहेजने से पहले वर्तमान विवरण फिर से लोड करें।',
   'This record is no longer available.': 'यह रिकॉर्ड अब उपलब्ध नहीं है।',

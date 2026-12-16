@@ -1625,7 +1625,7 @@ class RoleRequirementMutationController {
     required int id,
     int? dueInDays,
     bool? isActive,
-    DateTime? expectedUpdatedAt,
+    required DateTime expectedUpdatedAt,
     CancelToken? cancelToken,
   }) async {
     final initialAuth = readAuth();
@@ -1658,7 +1658,7 @@ class RoleRequirementMutationController {
 
   Future<RoleBatchResult> executeBatch({
     required int id,
-    DateTime? expectedUpdatedAt,
+    required DateTime expectedUpdatedAt,
     CancelToken? cancelToken,
   }) async {
     final initialAuth = readAuth();

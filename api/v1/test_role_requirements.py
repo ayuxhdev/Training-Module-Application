@@ -52,6 +52,10 @@ class RoleRequirementAPITests(CurriculumTestCase):
     def payload(self, **values):
         return {"job_role_id": self.other_role.pk, "training_version_id": self.version.pk, **values}
 
+    def revision(self, **values):
+        self.requirement.refresh_from_db()
+        return {"expected_updated_at": self.requirement.updated_at.isoformat(), **values}
+
     def published_option_version(self, number):
         version = TrainingVersion.objects.create(
             training=self.training, version_number=number, title=f"Safety v{number}", created_by=self.user,
@@ -79,9 +83,10 @@ class RoleRequirementAPITests(CurriculumTestCase):
         self.grant("view_roletrainingrequirement")
         self.assertEqual(self.client.get(self.url).status_code, 200)
         self.assertEqual(self.client.get(self.detail).status_code, 200)
+        self.assertEqual(self.client.get(self.detail + "revision/").status_code, 403)
         self.assertEqual(self.client.post(self.url, self.payload(), format="json").status_code, 403)
         self.assertEqual(self.client.patch(self.detail, {}, format="json").status_code, 403)
-        self.assertEqual(self.client.post(self.batch, {}, format="json").status_code, 403)
+        self.assertEqual(self.client.post(self.batch, self.revision(), format="json").status_code, 403)
 
     def test_add_only_has_workspace_and_create_without_view_or_batch(self):
         self.grant("add_roletrainingrequirement")
@@ -99,7 +104,7 @@ class RoleRequirementAPITests(CurriculumTestCase):
         event = AuditLog.objects.get(action="training.roletrainingrequirement.created")
         self.assertEqual(event.actor_id, self.actor.pk)
         self.assertEqual(event.after_data["job_role_id"], self.other_role.pk)
-        self.assertEqual(self.client.post(self.batch, {}, format="json").status_code, 403)
+        self.assertEqual(self.client.post(self.batch, self.revision(), format="json").status_code, 403)
 
     def test_add_only_options_are_minimal_read_only_and_do_not_grant_generic_access(self):
         self.grant("add_roletrainingrequirement")
@@ -144,7 +149,7 @@ class RoleRequirementAPITests(CurriculumTestCase):
         manager.groups.add(Group.objects.get(name="Employee"))
         self.grant("add_roletrainingrequirement", user=manager)
         self.assertEqual(self.client.get(self.options_url, {"kind": "job_roles"}).status_code, 200)
-        self.assertEqual(self.client.post(self.batch, {}, format="json").status_code, 403)
+        self.assertEqual(self.client.post(self.batch, self.revision(), format="json").status_code, 403)
 
     def test_options_deny_anonymous_inactive_user_and_inactive_linked_employee(self):
         self.assertEqual(self.client.get(self.options_url, {"kind": "job_roles"}).status_code, 401)
@@ -318,8 +323,13 @@ class RoleRequirementAPITests(CurriculumTestCase):
     def test_change_only_preserves_references_and_records_exact_changes(self):
         self.grant("change_roletrainingrequirement")
         self.assertEqual(self.client.get(self.detail).status_code, 403)
+        revision = self.client.get(self.detail + "revision/")
+        self.assertEqual(revision.status_code, 200, revision.data)
+        self.assertEqual(set(revision.data), {"expected_updated_at"})
         with self.captureOnCommitCallbacks(execute=True):
-            response = self.client.patch(self.detail, {"due_in_days": 12, "is_active": False}, format="json")
+            response = self.client.patch(self.detail, {
+                **revision.data, "due_in_days": 12, "is_active": False,
+            }, format="json")
         self.assertEqual(response.status_code, 200, response.data)
         self.requirement.refresh_from_db()
         self.assertEqual(self.requirement.job_role_id, self.role.pk)
@@ -335,7 +345,7 @@ class RoleRequirementAPITests(CurriculumTestCase):
         before = self.requirement.updated_at
         for payload in ({}, {"due_in_days": 30, "is_active": True}):
             with self.captureOnCommitCallbacks(execute=True):
-                self.assertEqual(self.client.patch(self.detail, payload, format="json").status_code, 200)
+                self.assertEqual(self.client.patch(self.detail, self.revision(**payload), format="json").status_code, 200)
         self.requirement.refresh_from_db()
         self.assertEqual(self.requirement.updated_at, before)
         self.assertFalse(AuditLog.objects.exists())
@@ -344,7 +354,7 @@ class RoleRequirementAPITests(CurriculumTestCase):
         self.grant("change_roletrainingrequirement")
         for field in ("job_role_id", "training_version_id", "created_by", "created_by_id", "id", "created_at"):
             with self.subTest(field=field):
-                response = self.client.patch(self.detail, {field: 123}, format="json")
+                response = self.client.patch(self.detail, self.revision(**{field: 123}), format="json")
                 self.assertEqual(response.status_code, 400, response.data)
         self.assertFalse(AuditLog.objects.exists())
 
@@ -386,10 +396,10 @@ class RoleRequirementAPITests(CurriculumTestCase):
         self.grant("change_roletrainingrequirement")
         self.version.status, self.version.retired_at = "RETIRED", timezone.now()
         self.version.save()
-        response = self.client.patch(self.detail, {"is_active": False, "due_in_days": 4}, format="json")
+        response = self.client.patch(self.detail, self.revision(is_active=False, due_in_days=4), format="json")
         self.assertEqual(response.status_code, 200, response.data)
-        self.assertEqual(self.client.patch(self.detail, {"due_in_days": 5}, format="json").status_code, 200)
-        self.assertEqual(self.client.patch(self.detail, {"is_active": True}, format="json").status_code, 400)
+        self.assertEqual(self.client.patch(self.detail, self.revision(due_in_days=5), format="json").status_code, 200)
+        self.assertEqual(self.client.patch(self.detail, self.revision(is_active=True), format="json").status_code, 400)
 
     def test_list_filters_pagination_and_safe_contract_without_mutation(self):
         self.grant("view_roletrainingrequirement")
@@ -430,16 +440,16 @@ class RoleRequirementAPITests(CurriculumTestCase):
         manager.groups.add(Group.objects.get(name="Manager"))
         self.recipient("MANAGER", user=manager)
         self.grant("assign_team_trainingassignment", user=manager)
-        self.assertEqual(self.client.post(self.batch, {}, format="json").status_code, 403)
+        self.assertEqual(self.client.post(self.batch, self.revision(), format="json").status_code, 403)
         self.grant(user=self.employee_user)
         self.assertEqual(self.client.get(self.url).status_code, 403)
-        self.assertEqual(self.client.post(self.batch, {}, format="json").status_code, 403)
+        self.assertEqual(self.client.post(self.batch, self.revision(), format="json").status_code, 403)
 
     def test_inactive_user_or_linked_employee_denied(self):
         self.grant("add_trainingassignment")
         self.actor.is_active = False
         self.actor.save()
-        self.assertEqual(self.client.post(self.batch, {}, format="json").status_code, 401)
+        self.assertEqual(self.client.post(self.batch, self.revision(), format="json").status_code, 401)
         self.actor.is_active = True
         self.actor.save()
         linked = self.recipient("DISABLED", user=self.actor)
@@ -447,14 +457,14 @@ class RoleRequirementAPITests(CurriculumTestCase):
         linked.save()
         # Even a forged still-active User cannot bypass an inactive employee link.
         get_user_model().objects.filter(pk=self.actor.pk).update(is_active=True)
-        self.assertEqual(self.client.post(self.batch, {}, format="json").status_code, 403)
+        self.assertEqual(self.client.post(self.batch, self.revision(), format="json").status_code, 403)
 
     def test_global_assignment_permission_does_not_grant_requirement_mutation(self):
         self.grant("add_trainingassignment")
         self.assertEqual(self.client.get(self.url).status_code, 403)
         self.assertEqual(self.client.post(self.url, self.payload(), format="json").status_code, 403)
         self.assertEqual(self.client.patch(self.detail, {}, format="json").status_code, 403)
-        self.assertEqual(self.client.post(self.batch, {}, format="json").status_code, 200)
+        self.assertEqual(self.client.post(self.batch, self.revision(), format="json").status_code, 200)
 
     def test_global_role_batches_preserve_existing_and_skip_inactive_or_other_roles(self):
         self.grant("add_trainingassignment")
@@ -465,7 +475,7 @@ class RoleRequirementAPITests(CurriculumTestCase):
         foreign.save()
         before = dict(TrainingAssignment.objects.filter(pk=self.assignment.pk).values().get())
         with self.captureOnCommitCallbacks(execute=True):
-            response = self.client.post(self.batch, {}, format="json")
+            response = self.client.post(self.batch, self.revision(), format="json")
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(response.data, {"role_requirement_id": self.requirement.pk, "job_role_id": self.role.pk,
                                          "training_version_id": self.version.pk, "created_count": 1, "skipped_count": 2})
@@ -478,7 +488,7 @@ class RoleRequirementAPITests(CurriculumTestCase):
         self.assertEqual(Notification.objects.filter(assignment=created, event_type="ASSIGNED").count(), 1)
         self.assertEqual(AuditLog.objects.filter(action="training.role_assignment.batch_created").count(), 1)
         with self.captureOnCommitCallbacks(execute=True):
-            repeat = self.client.post(self.batch, {}, format="json")
+            repeat = self.client.post(self.batch, self.revision(), format="json")
         self.assertEqual((repeat.data["created_count"], repeat.data["skipped_count"]), (0, 3))
         self.assertEqual(Notification.objects.count(), 1)
         self.assertEqual(AuditLog.objects.count(), 1)
@@ -488,7 +498,7 @@ class RoleRequirementAPITests(CurriculumTestCase):
         self.complete_assignment()
         before = list(TrainingAssignment.objects.values())
         progress = list(self.assignment.lesson_progress.values())
-        response = self.client.post(self.batch, {}, format="json")
+        response = self.client.post(self.batch, self.revision(), format="json")
         self.assertEqual(response.data["created_count"], 0)
         self.assertEqual(list(TrainingAssignment.objects.values()), before)
         self.assertEqual(list(self.assignment.lesson_progress.values()), progress)
@@ -500,20 +510,25 @@ class RoleRequirementAPITests(CurriculumTestCase):
         self.requirement.save()
         self.training.is_active = False
         self.training.save()
-        response = self.client.post(self.batch, {}, format="json")
+        response = self.client.post(self.batch, self.revision(), format="json")
         self.assertEqual(response.status_code, 200, response.data)
         created = TrainingAssignment.objects.get(source="ROLE")
         self.assertEqual(created.due_at, created.assigned_at)
 
     def test_ineligible_requirement_or_overflow_does_not_write(self):
-        self.grant("add_trainingassignment")
+        self.grant("add_trainingassignment", "change_roletrainingrequirement")
+        self.assertEqual(self.client.post(self.batch, {}, format="json").status_code, 400)
+        self.assertEqual(self.client.patch(self.detail, {"due_in_days": 7}, format="json").status_code, 400)
+        stale = self.revision()
         self.recipient("ELIGIBLE")
         self.requirement.is_active = False
         self.requirement.save()
-        self.assertEqual(self.client.post(self.batch, {}, format="json").status_code, 400)
+        self.assertEqual(self.client.post(self.batch, stale, format="json").status_code, 409)
+        self.assertEqual(self.client.patch(self.detail, {**stale, "is_active": True}, format="json").status_code, 409)
+        self.assertEqual(self.client.post(self.batch, self.revision(), format="json").status_code, 400)
         self.requirement.is_active, self.requirement.due_in_days = True, 4294967295
         self.requirement.save()
-        self.assertEqual(self.client.post(self.batch, {}, format="json").status_code, 400)
+        self.assertEqual(self.client.post(self.batch, self.revision(), format="json").status_code, 400)
         self.assertEqual(TrainingAssignment.objects.count(), 1)
         self.assertFalse(Notification.objects.exists())
         self.assertFalse(AuditLog.objects.exists())
@@ -524,7 +539,7 @@ class RoleRequirementAPITests(CurriculumTestCase):
             self.assertEqual(self.client.post(self.batch, payload, format="json").status_code, 400)
         self.version.status, self.version.retired_at = "RETIRED", timezone.now()
         self.version.save()
-        self.assertEqual(self.client.post(self.batch, {}, format="json").status_code, 400)
+        self.assertEqual(self.client.post(self.batch, self.revision(), format="json").status_code, 400)
         self.assertEqual(TrainingAssignment.objects.count(), 1)
 
     def test_notification_failure_rolls_back_entire_batch_and_success_audit(self):
@@ -543,7 +558,7 @@ class RoleRequirementAPITests(CurriculumTestCase):
 
         with self.captureOnCommitCallbacks(execute=True), patch.object(services, "create_assignment_notification", fail_second):
             with self.assertRaisesRegex(RuntimeError, "Controlled notification failure"):
-                self.client.post(self.batch, {}, format="json")
+                self.client.post(self.batch, self.revision(), format="json")
         self.assertEqual(TrainingAssignment.objects.count(), 1)
         self.assertFalse(Notification.objects.exists())
         self.assertFalse(AuditLog.objects.exists())
@@ -564,7 +579,7 @@ class RoleRequirementAPITests(CurriculumTestCase):
             actor.groups.add(Group.objects.get(name=name))
             self.grant(user=actor)
             with self.captureOnCommitCallbacks(execute=True):
-                response = self.client.post(f"{self.url}{empty.pk}/assignments/", {}, format="json")
+                response = self.client.post(f"{self.url}{empty.pk}/assignments/", {"expected_updated_at": empty.updated_at.isoformat()}, format="json")
             self.assertEqual(response.status_code, 200, response.data)
             self.assertEqual((response.data["created_count"], response.data["skipped_count"]), (0, 0))
         self.assertEqual(TrainingAssignment.objects.count(), 1)

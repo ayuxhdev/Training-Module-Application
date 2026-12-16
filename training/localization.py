@@ -159,6 +159,10 @@ def validate_hindi_publication(version):
     validate_content(translation.content, rows, complete=True)
 
 
+class TranslationConflict(ValidationError):
+    """The source, revision, or lifecycle changed before a translation write."""
+
+
 def _checked_draft(actor, version_pk, permission):
     if not website_account_is_eligible(actor) or not actor.has_perm(permission):
         raise PermissionDenied
@@ -167,7 +171,7 @@ def _checked_draft(actor, version_pk, permission):
     if not website_account_is_eligible(current):
         raise PermissionDenied
     if version.status != TrainingVersion.Status.DRAFT:
-        raise ValidationError(_("Published translations are locked. Work from a new draft."))
+        raise TranslationConflict(_("Published translations are locked. Work from a new draft."))
     return version, current
 
 
@@ -179,7 +183,7 @@ def save_translation(actor, version_pk, *, content, expected_revision, expected_
     rows, digest = translation_source(version)
     translation = TrainingVersionTranslation.objects.filter(training_version=version).first()
     if digest != expected_source_digest or (translation.revision if translation else 0) != expected_revision:
-        raise ValidationError(_("The draft changed. Reload before saving your translation."))
+        raise TranslationConflict(_("The draft changed. Reload before saving your translation."))
     validate_content(content, rows)
     if translation is None:
         translation = TrainingVersionTranslation(training_version=version, source_digest=digest, content=content)
@@ -204,7 +208,7 @@ def review_translation(actor, version_pk, *, expected_revision):
     translation = get_object_or_404(TrainingVersionTranslation, training_version=version)
     rows, digest = translation_source(version)
     if expected_revision != translation.revision or translation.source_digest != digest:
-        raise ValidationError(_("The translation or source curriculum changed. Save and review the current draft."))
+        raise TranslationConflict(_("The translation or source curriculum changed. Save and review the current draft."))
     validate_content(translation.content, rows, complete=True)
     if translation.approved_at is not None:
         return translation

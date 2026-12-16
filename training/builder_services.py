@@ -1,6 +1,8 @@
 """Backend services for the unified training builder, cloning, preview, and publication."""
 
 from decimal import Decimal, InvalidOperation
+from hashlib import sha256
+import json
 import re
 import secrets
 
@@ -23,11 +25,13 @@ from assessments.builder_services import (
     sync_version_assessments_locked,
     validate_builder_assessment_payload,
 )
+from assessments.models import AssessmentQuestion, Question, QuestionOption, QuestionRevision
 from audit.services import audit_snapshot, record_event
 from organization.models import JobRole
 
 from .assignment_errors import is_mysql_unique_constraint_conflict
 from .localization import copy_draft_translation
+from .localization_models import TrainingVersionTranslation
 from .models import Lesson, Module, Training, TrainingVersion
 from .video_uploads import OwnedVideoUpload, VideoStorageUnavailable, video_upload_metadata
 
@@ -55,7 +59,7 @@ class BuilderConflictError(ValidationError):
 
     def __init__(self, message=None, code="conflict"):
         super().__init__(
-            message or "This draft has changed since you loaded it. Refresh the builder and try again.",
+            message or _("This draft has changed since you loaded it. Refresh the builder and try again."),
             code=code,
         )
 
@@ -775,6 +779,37 @@ def _serialize_lesson_for_builder(lesson):
     }
 
 
+def builder_publication_revision(version, *, lock_questions=False):
+    """Fingerprint the saved authoring inputs for publication."""
+    using = version._state.db
+    items = AssessmentQuestion.objects.using(using).filter(assessment__training_version=version)
+    revisions = QuestionRevision.objects.using(using).filter(pk__in=items.values("question_revision_id"))
+    questions = Question.objects.using(using).filter(pk__in=revisions.values("question_id"))
+    if lock_questions:
+        # Hold legacy question-bank writers out through validation and freeze.
+        # This is the same Question -> QuestionRevision order as freezing.
+        questions = questions.select_for_update()
+        revisions = revisions.select_for_update()
+
+    def versions(rows):
+        return list(rows.order_by("pk").values_list("pk", "updated_at"))
+
+    question_state = versions(questions)
+    revision_state = versions(revisions)
+    snapshot = [
+        version.pk, version.updated_at, version.training.updated_at,
+        list(version.training.target_job_roles.order_by("pk").values_list("pk", flat=True)),
+        versions(version.modules),
+        versions(Lesson.objects.using(using).filter(module__training_version=version)),
+        versions(version.assessments), versions(items), question_state, revision_state,
+        versions(QuestionOption.objects.using(using).filter(question_revision_id__in=[pk for pk, _ in revision_state])),
+        versions(version.practical_checklist), versions(version.feedback_questions),
+        versions(TrainingVersionTranslation.objects.using(using).filter(training_version=version)),
+    ]
+    encoded = json.dumps(snapshot, default=lambda timestamp: timestamp.isoformat())
+    return sha256(encoded.encode()).hexdigest()
+
+
 def load_builder_state(version, *, include_question_bank=True) -> dict:
     """Hydrate a TrainingVersion and its catalog/modules/lessons/assessments for the builder."""
     training = version.training
@@ -1106,6 +1141,7 @@ def _save_and_maybe_publish(
     version_id=None,
     using=None,
     publish=False,
+    publication_revision=None,
 ):
     _require_actor(actor)
     if training_id is not None:
@@ -1170,7 +1206,7 @@ def _save_and_maybe_publish(
                     TrainingVersion, version_id, using=using, select_for_update=True, training_id=training.pk,
                 )
                 if version.status != TrainingVersion.Status.DRAFT:
-                    raise BuilderConflictError("This training version is no longer a draft and cannot be modified.")
+                    raise BuilderConflictError(_("This training version is no longer a draft and cannot be modified."))
             elif training_id is not None:
                 training = get_object_or_404_using(Training, training_id, using=using, select_for_update=True)
                 version = None
@@ -1210,6 +1246,13 @@ def _save_and_maybe_publish(
             else:
                 existing_modules = {}
                 existing_lessons = {}
+
+            if publish and version is not None:
+                if not publication_revision:
+                    raise BuilderValidationError({"publication_revision": [_("Refresh the draft before publishing.")]})
+                version.training = training
+                if publication_revision != builder_publication_revision(version, lock_questions=True):
+                    raise BuilderConflictError()
 
             # Publish-only path when payload is None (no edits, just publish existing draft).
             if normalized is None:
@@ -2024,6 +2067,7 @@ def publish_builder_version(
     training_id=None,
     version_id=None,
     using=None,
+    publication_revision=None,
 ) -> TrainingVersion:
     """Atomically save any edits, freeze draft revisions, validate readiness, and publish."""
     return _save_and_maybe_publish(
@@ -2034,6 +2078,7 @@ def publish_builder_version(
         version_id=version_id,
         using=using,
         publish=True,
+        publication_revision=publication_revision,
     )
 
 

@@ -972,6 +972,19 @@ class RoleTrainingRequirementUpdateView(ContentPermissionMixin, UpdateView):
 	form_class = RoleTrainingRequirementUpdateForm
 	template_name = "training/role_requirement_form.html"
 
+	def get_form_kwargs(self):
+		return {**super().get_form_kwargs(), "check_revision": True}
+
+	@transaction.atomic
+	def post(self, request, *args, **kwargs):
+		reference = get_object_or_404(RoleTrainingRequirement, pk=kwargs["pk"])
+		get_object_or_404(TrainingVersion.objects.select_for_update(), pk=reference.training_version_id)
+		return super().post(request, *args, **kwargs)
+
+	def get_queryset(self):
+		queryset = super().get_queryset()
+		return queryset.select_for_update() if self.request.method == "POST" else queryset
+
 	def get_success_url(self):
 		return reverse("training:role-requirement-list")
 

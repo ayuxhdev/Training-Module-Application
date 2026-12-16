@@ -154,6 +154,7 @@ from training.builder_services import (
     BuilderPermissionError,
     BuilderValidationError,
     build_course_preview_context,
+    builder_publication_revision,
     build_empty_builder_state,
     clone_published_version_to_draft,
     load_builder_state,
@@ -1572,7 +1573,10 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
             },
         }
 
-        published = publish_builder_version(self.coordinator, publish_payload, version_id=version.pk)
+        published = publish_builder_version(
+            self.coordinator, publish_payload, version_id=version.pk,
+            publication_revision=builder_publication_revision(version),
+        )
         published.refresh_from_db()
         self.assertEqual(published.status, TrainingVersion.Status.PUBLISHED)
         self.assertIsNotNone(published.published_at)
@@ -1988,7 +1992,10 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
                 )
                 self.assertEqual(draft_ver.status, TrainingVersion.Status.DRAFT)
                 with self.assertRaises(BuilderValidationError):
-                    publish_builder_version(self.coordinator, version_id=draft_ver.pk)
+                    publish_builder_version(
+                        self.coordinator, version_id=draft_ver.pk,
+                        publication_revision=builder_publication_revision(draft_ver),
+                    )
                 draft_ver.refresh_from_db()
                 self.assertEqual(draft_ver.status, TrainingVersion.Status.DRAFT)
 
@@ -2294,6 +2301,7 @@ class UnifiedBuilderSecurityAndViewsDBTests(CurriculumTestCase):
             reverse("training:builder-version", args=[self.draft_version.pk]),
             {
                 "submit_action": "publish",
+                "publication_revision": builder_publication_revision(self.draft_version),
                 "builder_payload": json.dumps({
                     "training": fresh_state["training"],
                     "version": fresh_state["version"],

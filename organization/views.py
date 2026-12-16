@@ -390,6 +390,9 @@ class EmployeeCreateView(EmployeeWriteMixin, CreateView):
 
 
 class EmployeeUpdateView(EmployeeWriteMixin, UpdateView):
+	def get_form_kwargs(self):
+		return {**super().get_form_kwargs(), "check_profile_revision": True}
+
 	model = Employee
 	form_class = EmployeeForm
 	template_name = "organization/employee_form.html"

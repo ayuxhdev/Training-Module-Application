@@ -120,9 +120,20 @@ class RequirementDetailView(TrainingManagementMixin, generics.RetrieveAPIView):
         serializer = RequirementUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         values = dict(serializer.validated_data)
-        token = values.pop("expected_updated_at", None)
+        token = values.pop("expected_updated_at")
         instance = write_operation(lambda: services.save_requirement(request.user, values, pk, expected_updated_at=token))
         return Response(RequirementSerializer(instance).data)
+
+
+class RequirementRevisionView(TrainingManagementMixin, generics.GenericAPIView):
+    http_method_names = ["get", "head", "options"]
+    method_permissions = {method: "training.change_roletrainingrequirement" for method in ("GET", "HEAD", "OPTIONS")}
+
+    def get(self, request, pk):
+        requirement = get_object_or_404(RoleTrainingRequirement.objects.only("updated_at"), pk=pk)
+        response = Response({"expected_updated_at": serializers.DateTimeField().to_representation(requirement.updated_at)})
+        add_never_cache_headers(response)
+        return response
 
 
 class RoleBatchCreateView(TrainingManagementMixin, generics.GenericAPIView):

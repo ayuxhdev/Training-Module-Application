@@ -333,7 +333,7 @@ def path_detail(request, pk):
     enrollments = services.visible_enrollments(request.user).filter(path=path)
     return render(request, TEMPLATES + "path_detail.html", {
         "path": path, "title": path.title_hi if use_hindi else path.title,
-        "description": path.description_hi if use_hindi else path.description,
+        "description": services.localized_path_description(path, language),
         "steps": path.steps.select_related("training_version"),
         "can_enroll": path.status == LearningPath.Status.PUBLISHED and services.enrollment_subjects(request.user).exists(),
         "enrollment_page": _page(request, enrollments),

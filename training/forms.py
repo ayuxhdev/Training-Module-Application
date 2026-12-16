@@ -156,10 +156,9 @@ class TrainingAssignmentForm(forms.ModelForm):
         model = TrainingAssignment
         fields = ["employee", "training_version", "due_date"]
 
-    def __init__(self, *args, user=None, require_active_training=False, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
-        self.require_active_training = require_active_training
         self.fields["employee"].queryset = assignable_employees(user).select_related("department", "job_role")
         self.fields["employee"].label = _("Employee")
         self.fields["training_version"].label = _("Published training version")
@@ -170,10 +169,8 @@ class TrainingAssignmentForm(forms.ModelForm):
             self.fields["employee"].help_text = _("Only active employees in your authorized reporting scope can be assigned training.")
         self.fields["employee"].empty_label = _("Select an employee")
         versions = TrainingVersion.objects.filter(
-            status=TrainingVersion.Status.PUBLISHED,
+            status=TrainingVersion.Status.PUBLISHED, training__is_active=True,
         ).select_related("training")
-        if require_active_training:
-            versions = versions.filter(training__is_active=True)
         self.fields["training_version"].empty_label = _("Select a published training version")
         configure_latest_version_field(
             self.fields["training_version"],
@@ -230,8 +227,8 @@ class TrainingAssignmentForm(forms.ModelForm):
                 # Existing assignment inserts lock the version before the actor's
                 # User FK. Preserve that order to avoid a manual/role lock cycle.
                 version = TrainingVersion.objects.select_for_update().get(pk=assignment.training_version_id)
-                lock_prerequisite_catalog(version.training_id, using=version._state.db)
-                if self.require_active_training and not Training.objects.filter(pk=version.training_id, is_active=True).exists():
+                catalog = lock_prerequisite_catalog(version.training_id, using=version._state.db)
+                if not catalog.is_active:
                     raise forms.ValidationError({"training_version": _("Choose published training from an active catalog entry.")})
                 # Batch assignment locks JobRole before User. Take the role FK
                 # lock in the same order, even if the batch has other employees.
@@ -310,6 +307,21 @@ class RoleTrainingRequirementCreateForm(forms.ModelForm):
 
 
 class RoleTrainingRequirementUpdateForm(forms.ModelForm):
+    expected_updated_at = forms.DateTimeField(widget=forms.HiddenInput)
+
+    def __init__(self, *args, check_revision=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if check_revision:
+            self.initial["expected_updated_at"] = self.instance.updated_at.isoformat()
+        else:
+            self.fields.pop("expected_updated_at")
+
+    def clean_expected_updated_at(self):
+        expected = self.cleaned_data["expected_updated_at"]
+        if expected != self.instance.updated_at:
+            raise forms.ValidationError(_("This role requirement changed. Refresh and review it before continuing."))
+        return expected
+
     class Meta:
         model = RoleTrainingRequirement
         fields = ["due_in_days", "is_active"]

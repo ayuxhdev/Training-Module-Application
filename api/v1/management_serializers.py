@@ -3,7 +3,7 @@ from collections.abc import Mapping
 from django.utils.translation import gettext as _
 from rest_framework import serializers
 
-from organization.forms import may_manage_linked_user
+from organization.forms import employee_profile_revision, may_manage_linked_user
 from organization.models import Department, Employee, JobRole
 
 from .employee_private_profiles import PrivateProfileInput
@@ -59,6 +59,10 @@ class EmployeeDirectoryDetailSerializer(EmployeeDirectorySerializer):
     reporting_manager_id = serializers.IntegerField(read_only=True, allow_null=True)
     date_joined = serializers.DateField()
     login_status = serializers.SerializerMethodField()
+    profile_revision = serializers.SerializerMethodField()
+
+    def get_profile_revision(self, employee):
+        return employee_profile_revision(employee)
 
     def get_login_status(self, employee):
         if employee.user_id is None:
@@ -203,10 +207,11 @@ class EmployeeDirectoryFilterSerializer(serializers.Serializer):
 
 class EmployeeProfileWriteSerializer(serializers.ModelSerializer):
     private_profile = PrivateProfileInput(required=False, write_only=True)
+    profile_revision = serializers.RegexField(r"\A[a-f0-9]{64}\Z", write_only=True)
 
     class Meta:
         model = Employee
-        fields = ("display_name", "department", "job_role", "reporting_manager", "date_joined", "designation", "private_profile")
+        fields = ("display_name", "department", "job_role", "reporting_manager", "date_joined", "designation", "private_profile", "profile_revision")
 
     def to_internal_value(self, data):
         if isinstance(data, Mapping):

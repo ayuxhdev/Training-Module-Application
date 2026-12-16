@@ -53,7 +53,7 @@ class DirectoryEmployee {
   final String? reportingManager;
   final int? reportingManagerId;
   final bool isActive;
-  final String? dateJoined, loginStatus;
+  final String? dateJoined, loginStatus, profileRevision;
   final EmployeeProfile? profile;
 
   const DirectoryEmployee({
@@ -69,6 +69,7 @@ class DirectoryEmployee {
     this.designation,
     this.dateJoined,
     this.loginStatus,
+    this.profileRevision,
     this.profile,
   });
 
@@ -93,6 +94,7 @@ class DirectoryEmployee {
       // Date-only employment dates must not be shifted through a device timezone.
       dateJoined: json['date_joined'] as String?,
       loginStatus: json['login_status'] as String?,
+      profileRevision: json['profile_revision'] as String?,
       profile: profileJson is Map<String, dynamic>
           ? EmployeeProfile.fromJson(profileJson)
           : null,

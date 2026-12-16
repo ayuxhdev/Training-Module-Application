@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:training_app/core/errors/api_error.dart';
 import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/router/app_router.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
@@ -128,6 +129,88 @@ void main() {
     expect(find.text('Enter physical training instructions.'), findsOneWidget);
     expect(find.text('Publish training'), findsNothing);
   });
+
+  for (final recovery in [true, false]) {
+    testWidgets(
+      'publish sends the reviewed revision and handles 401 recovery=$recovery',
+      (tester) async {
+        final revision = 'a' * 64;
+        read('${_api}readiness/', {
+          'ready': true,
+          'issues': [],
+          'publication_revision': revision,
+        });
+        final message =
+            'Your sign-in was renewed. Check the current status before trying your action again.';
+        when(
+          () => repository.builderRequest(
+            '${_api}publish/',
+            method: 'POST',
+            data: {'publication_revision': revision},
+            cancelToken: any(named: 'cancelToken'),
+            language: any(named: 'language'),
+          ),
+        ).thenThrow(
+          ApiError(
+            statusCode: 401,
+            code: recovery
+                ? 'authentication_retry_required'
+                : 'token_not_valid',
+            message: message,
+          ),
+        );
+        await launch(tester, '$_path/readiness');
+        await tester.tap(find.text('Publish training'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Publish training').last,
+        );
+        await tester.pumpAndSettle();
+        verify(
+          () => repository.builderRequest(
+            '${_api}publish/',
+            method: 'POST',
+            data: {'publication_revision': revision},
+            cancelToken: any(named: 'cancelToken'),
+            language: any(named: 'language'),
+          ),
+        ).called(1);
+        if (recovery) {
+          expect(find.text(message), findsOneWidget);
+          final publish = tester.widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Publish training'),
+          );
+          expect(publish.onPressed, isNull);
+          await tester.tap(find.text('Reload current status'));
+          await tester.pumpAndSettle();
+          verify(
+            () => repository.builderRequest(
+              '${_api}readiness/',
+              page: any(named: 'page'),
+              language: any(named: 'language'),
+              cancelToken: any(named: 'cancelToken'),
+            ),
+          ).called(greaterThanOrEqualTo(2));
+          verifyNever(
+            () => repository.builderRequest(
+              '${_api}publish/',
+              method: 'POST',
+              data: any(named: 'data'),
+              cancelToken: any(named: 'cancelToken'),
+              language: any(named: 'language'),
+            ),
+          );
+        } else {
+          expect(
+            find.text('Your session has ended. Sign in again to continue.'),
+            findsOneWidget,
+          );
+          expect(find.text('Sign in'), findsOneWidget);
+          expect(find.text('Reload current status'), findsNothing);
+        }
+      },
+    );
+  }
 
   testWidgets(
     'switching a draft from digital to hybrid shows physical fields and saves without a readiness gate',

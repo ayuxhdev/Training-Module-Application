@@ -165,6 +165,9 @@ class EmployeeQualification(TimestampedModel):
             ),
         ]
 
+    def lock_parents(self, using):
+        Employee.objects.using(using).select_for_update().get(pk=self.employee_id)
+
     def clean(self):
         super().clean()
         self.require_unchanged(self.original(), ["employee_id"])
@@ -188,6 +191,9 @@ class EmployeeExperience(TimestampedModel):
                 name="employee_experience_date_order",
             ),
         ]
+
+    def lock_parents(self, using):
+        Employee.objects.using(using).select_for_update().get(pk=self.employee_id)
 
     def clean(self):
         super().clean()

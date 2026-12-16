@@ -6,6 +6,7 @@ from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.test import SimpleTestCase
+from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -249,8 +250,8 @@ class AssignmentManagementAPITests(CurriculumTestCase):
                 self.assertIn("training_version_id", response.data["error"]["fields"])
         self.assert_no_assignment_writes()
 
-    def test_active_catalog_is_rechecked_after_validation_and_website_default_is_unchanged(self):
-        form = TrainingAssignmentForm(user=self.manager, require_active_training=True, data={
+    def test_active_catalog_is_rechecked_after_validation_and_website_rejects_inactive_training(self):
+        form = TrainingAssignmentForm(user=self.manager, data={
             "employee": self.direct.pk, "training_version": self.version.pk,
         })
         self.assertTrue(form.is_valid(), form.errors)
@@ -259,8 +260,16 @@ class AssignmentManagementAPITests(CurriculumTestCase):
         with self.assertRaises(ValidationError):
             form.save(assigned_by=self.manager)
         website_form = TrainingAssignmentForm(user=self.manager, data={"employee": self.direct.pk, "training_version": self.version.pk})
-        self.assertFalse(website_form.require_active_training)
-        self.assertTrue(website_form.is_valid(), website_form.errors)
+        self.assertFalse(website_form.is_valid())
+        self.assertIn("training_version", website_form.errors)
+        self.client.force_login(self.admin)
+        website = self.client.post(reverse("training:assignment-create"), {
+            "employee": self.direct.pk, "training_version": self.version.pk,
+        })
+        self.assertEqual(website.status_code, 200)
+        self.assertIn("training_version", website.context["form"].errors)
+        self.assignment.refresh_from_db()
+        self.assertEqual(self.assignment.training_version_id, self.version.pk)
         self.assert_no_assignment_writes()
 
     def test_duplicate_requests_create_one_assignment_notification_and_audit(self):

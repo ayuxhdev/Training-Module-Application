@@ -243,6 +243,7 @@
           data-version-id="{{ builder_state.version.id|default:'' }}">
       {% csrf_token %}
       <input type="hidden" name="builder_payload" id="builder-payload-input" value="">
+      <input type="hidden" name="publication_revision" value="{{ publication_revision }}">
       <input type="hidden" name="version_lock_token" id="builder-lock-token" value="{{ builder_state.version_lock_token|default:'' }}">
       <input type="hidden" name="is_active_present" value="1">
       <input type="hidden" name="target_job_role_ids_present" value="1">

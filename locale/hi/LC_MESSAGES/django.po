@@ -5659,3 +5659,24 @@ msgstr "__value__ प्रश्न"
 
 msgid "__value__ questions"
 msgstr "__value__ प्रश्न"
+
+msgid "Refresh the draft before publishing."
+msgstr "प्रकाशित करने से पहले मसौदा फिर से लोड करें।"
+
+msgid "This configuration record already exists."
+msgstr "यह कॉन्फ़िगरेशन रिकॉर्ड पहले से मौजूद है।"
+
+msgid "This draft has changed since you loaded it. Refresh the builder and try again."
+msgstr "आपके खोलने के बाद मसौदा बदल गया है। बिल्डर फिर से लोड करके कोशिश करें।"
+
+msgid "This employee profile changed. Reload it before saving."
+msgstr "कर्मचारी प्रोफ़ाइल बदल गई है। सहेजने से पहले इसे फिर से लोड करें।"
+
+msgid "This learning path already has a newer revision."
+msgstr "इस सीखने के पथ का नया संशोधन पहले से मौजूद है।"
+
+msgid "This role requirement changed. Refresh and review it before continuing."
+msgstr "यह प्रशिक्षण आवश्यकता बदल गई है। आगे बढ़ने से पहले इसे फिर से लोड करके जाँचें।"
+
+msgid "This training version is no longer a draft and cannot be modified."
+msgstr "यह प्रशिक्षण संस्करण अब मसौदा नहीं है और बदला नहीं जा सकता।"

@@ -5,6 +5,8 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.cache import add_never_cache_headers
+from django.utils.translation import gettext as _
 from rest_framework import generics, serializers
 from rest_framework.exceptions import APIException, PermissionDenied
 from rest_framework.permissions import BasePermission, IsAuthenticated
@@ -16,7 +18,7 @@ from api.pagination import StandardResultsSetPagination
 from api.permissions import IsMobileAccount
 from audit.services import audit_snapshot, record_event
 from certifications.models import Certificate
-from organization.forms import PRIVATE_EMPLOYEE_FIELDS, may_manage_linked_user
+from organization.forms import PRIVATE_EMPLOYEE_FIELDS, employee_profile_revision, may_manage_linked_user
 from organization.profile_access import can_edit_private_profile
 from organization.models import Department, Employee, JobRole
 from organization.org_chart import (
@@ -165,6 +167,23 @@ class EmployeeDirectoryView(EmployeeDirectoryMixin, generics.ListCreateAPIView):
             raise
 
 
+class EmployeeProfileRevisionView(EmployeeDirectoryMixin, generics.GenericAPIView):
+    http_method_names = ["get", "head", "options"]
+    required_permission = "organization.change_employee"
+
+    def get(self, request, pk):
+        employee = get_object_or_404(self.get_queryset().select_related(None).only("updated_at"), pk=pk)
+        response = Response({"profile_revision": employee_profile_revision(employee)})
+        add_never_cache_headers(response)
+        return response
+
+
+class EmployeeProfileConflict(APIException):
+    status_code = 409
+    default_code = "profile_conflict"
+    default_detail = "This employee profile changed. Reload it before saving."
+
+
 class EmployeeDirectoryDetailView(EmployeeDirectoryMixin, generics.RetrieveUpdateAPIView):
     http_method_names = ["get", "patch", "head", "options"]
     serializer_class = EmployeeDirectoryDetailSerializer
@@ -200,6 +219,7 @@ class EmployeeDirectoryDetailView(EmployeeDirectoryMixin, generics.RetrieveUpdat
                 employee = self.get_object()
                 serializer = self.get_serializer(employee, data=data, partial=True)
                 serializer.is_valid(raise_exception=True)
+                revision = serializer.validated_data.pop("profile_revision", None)
                 private = private_inputs(serializer)
                 changed = [field for field, value in serializer.validated_data.items()
                            if getattr(employee, field) != value]
@@ -219,6 +239,10 @@ class EmployeeDirectoryDetailView(EmployeeDirectoryMixin, generics.RetrieveUpdat
                 if disables_login:
                     if target is None or (target.is_active and not may_manage_linked_user(actor, target)):
                         raise PermissionDenied("You cannot disable this privileged login account.")
+                if revision is None:
+                    raise serializers.ValidationError({"profile_revision": [_("This field is required.")]})
+                if revision != employee_profile_revision(employee):
+                    raise EmployeeProfileConflict(_("This employee profile changed. Reload it before saving."))
                 if changed:
                     before = audit_snapshot(employee)
                     employee = serializer.save()  # Includes the existing model full_clean()/cycle checks.

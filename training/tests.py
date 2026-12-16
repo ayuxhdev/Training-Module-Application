@@ -1003,7 +1003,10 @@ class AssignmentViewTests(CurriculumTestCase):
         other_role = JobRole.objects.create(code="OTHER-REQ", name="Other role")
         other_version = self.new_version()
         edit_url = f"/assignments/requirements/{requirement.pk}/edit/"
+        revision = requirement.updated_at.isoformat()
+        self.assertEqual(client.post(edit_url, {"due_in_days": 99}).status_code, 200)
         update = client.post(edit_url, {
+            "expected_updated_at": revision,
             "job_role": other_role.pk, "training_version": other_version.pk,
             "due_in_days": 7, "is_active": "on", "created_by": self.manager_user.pk,
         })
@@ -1012,6 +1015,9 @@ class AssignmentViewTests(CurriculumTestCase):
         self.assertEqual((requirement.job_role_id, requirement.training_version_id, requirement.created_by_id),
                          (self.role.pk, self.version.pk, self.admin.pk))
         self.assertEqual(requirement.due_in_days, 7)
+        stale = client.post(edit_url, {"expected_updated_at": revision, "due_in_days": 5, "is_active": "on"})
+        self.assertFormError(stale.context["form"], "expected_updated_at",
+                             "This role requirement changed. Refresh and review it before continuing.")
         self.assertEqual(client.post("/assignments/role/new/", {"role_requirement": requirement.pk}).status_code, 302)
         historical_ids = set(TrainingAssignment.objects.filter(role_requirement=requirement).values_list("pk", flat=True))
         self.assertTrue(historical_ids)

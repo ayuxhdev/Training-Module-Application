@@ -7,6 +7,7 @@ from django.test import TestCase
 
 from audit.models import AuditLog
 from config.model_test_utils import CurriculumTestCase
+from organization.forms import employee_profile_revision
 from .models import Department, Employee, JobRole
 
 
@@ -180,6 +181,7 @@ class OrganizationViewTests(TestCase):
         client = Client()
         self.assertTrue(client.login(username="admin", password="password"))
         edit_data = {
+            "profile_revision": employee_profile_revision(self.report),
             "employee_code": self.report.employee_code,
             "display_name": "Updated Report Name",
             "department": self.report.department_id,
@@ -202,6 +204,7 @@ class OrganizationViewTests(TestCase):
         self.assertFalse(self.report.is_active)
 
         reactivate_data = {
+            "profile_revision": employee_profile_revision(self.report),
             "employee_code": self.report.employee_code,
             "display_name": "Reactivated Name Attempt",
             "department": self.report.department_id,
@@ -319,6 +322,7 @@ class OrganizationViewTests(TestCase):
         employee = Employee.objects.get(employee_code="ORG-UI-01")
         self.assertEqual(employee.reporting_manager_id, self.manager.pk)
         data["display_name"] = "Updated employee presentation fixture"
+        data["profile_revision"] = employee_profile_revision(employee)
         self.assertEqual(client.post(f"/employees/{employee.pk}/edit/", data).status_code, 302)
         employee.refresh_from_db()
         self.assertEqual(employee.display_name, data["display_name"])
@@ -424,7 +428,7 @@ class OrganizationViewTests(TestCase):
         employee = Employee.objects.create(employee_code="GN-UNLINKED", display_name="Unlinked",
             department=self.department, job_role=self.role, date_joined="2026-01-01")
         self.client.force_login(self.coordinator_user)
-        response = self.client.post(f"/employees/{employee.pk}/edit/", self.employee_data(employee.employee_code, superuser))
+        response = self.client.post(f"/employees/{employee.pk}/edit/", {**self.employee_data(employee.employee_code, superuser), "profile_revision": employee_profile_revision(employee)})
         self.assertEqual(response.status_code, 200)
         self.assertIn("user", response.context["form"].errors)
         employee.refresh_from_db()

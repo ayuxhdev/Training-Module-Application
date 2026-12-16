@@ -12,6 +12,7 @@ from accounts.system_admin_services import update_system_user_groups
 from audit.models import AuditLog
 from config.model_test_utils import CurriculumTestCase
 from organization.forms import EmployeeForm
+from organization.forms import employee_profile_revision
 from organization.models import (
     Department, Employee, EmployeeExperience, EmployeeQualification, JobRole,
 )
@@ -59,7 +60,10 @@ class EmployeeProfileAPITests(CurriculumTestCase):
     def update(self, data, *, user=None, employee=None):
         self.authenticate(user or self.admin)
         with self.captureOnCommitCallbacks(execute=True):
-            return self.client.patch(self.url(employee), data, format="json")
+            return self.client.patch(self.url(employee), {
+                "profile_revision": employee_profile_revision(Employee.objects.get(pk=(employee or self.employee).pk)),
+                **data,
+            }, format="json")
 
     def assert_error(self, response, status, field=None):
         self.assertEqual(response.status_code, status, response.data)
@@ -190,9 +194,16 @@ class EmployeeProfileAPITests(CurriculumTestCase):
         writer = get_user_model().objects.create_user(username="profile-direct-writer")
         permission = Permission.objects.get(content_type__app_label="organization", codename="change_employee")
         writer.user_permissions.add(permission)
-        self.assertEqual(self.update({"display_name": "Direct edit"}, user=writer).status_code, 200)
+        self.authenticate(writer)
+        revision = self.client.get(self.url() + "revision/")
+        self.assertEqual(revision.status_code, 200, revision.data)
+        self.assertEqual(set(revision.data), {"profile_revision"})
+        self.assertEqual(self.client.patch(
+            self.url(), {**revision.data, "display_name": "Direct edit"}, format="json",
+        ).status_code, 200)
         self.assert_error(self.client.get(self.url()), 403)
         writer.user_permissions.remove(permission)
+        self.assert_error(self.client.get(self.url() + "revision/"), 403)
         # Retain the JWT; every request must evaluate current effective grants.
         self.assert_error(self.client.patch(self.url(), {"display_name": "Denied"}, format="json"), 403)
 
@@ -357,7 +368,9 @@ class EmployeeProfileAPITests(CurriculumTestCase):
         with self.captureOnCommitCallbacks(execute=True) as callbacks:
             with self.assertRaises(RuntimeError):
                 with transaction.atomic():
-                    response = self.client.patch(self.url(), {"display_name": "Rollback"}, format="json")
+                    response = self.client.patch(self.url(), {
+                        "display_name": "Rollback", "profile_revision": employee_profile_revision(self.employee),
+                    }, format="json")
                     self.assertEqual(response.status_code, 200)
                     raise RuntimeError("Rollback fixture")
         self.assertEqual(callbacks, [])

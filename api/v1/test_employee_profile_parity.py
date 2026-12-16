@@ -20,6 +20,7 @@ from audit.models import AuditLog
 from audit.services import AuditWriteError
 from certifications.models import Certificate
 from config.model_test_utils import CurriculumTestCase
+from organization.forms import employee_profile_revision
 from organization.models import (
     Department, Employee, EmployeeExperience, EmployeeQualification, JobRole,
 )
@@ -90,6 +91,10 @@ class EmployeeParityAPITests(CurriculumTestCase):
         return {"employee_code": code, "display_name": "New employee", "department": self.department.pk,
                 "job_role": self.role.pk, "date_joined": self.now.date().isoformat()}
 
+    def profile_patch(self, values):
+        revision = self.client.get(self.url).data["profile_revision"]
+        return self.client.patch(self.url, {"profile_revision": revision, **values}, format="json")
+
     def test_private_write_requires_both_grants_and_preserves_omissions(self):
         actor = get_user_model().objects.create_user(username="private-editor")
         self.employee.personal_email = "original@example.test"
@@ -104,7 +109,8 @@ class EmployeeParityAPITests(CurriculumTestCase):
         group.permissions.add(Permission.objects.get(content_type__app_label="organization", codename="change_employee_private_profile"))
         actor.groups.add(group)
         self.client.force_authenticate(get_user_model().objects.get(pk=actor.pk))
-        updated = self.client.patch(self.url, values, format="json")
+        stale_revision = self.client.get(self.url).data["profile_revision"]
+        updated = self.profile_patch(values)
         self.assertEqual(updated.status_code, 200, updated.data)
         detail = self.client.get(self.url).data["profile"]["private_profile"]
         self.assertEqual(detail["personal_email"], "original@example.test")
@@ -112,18 +118,22 @@ class EmployeeParityAPITests(CurriculumTestCase):
         self.assertIn(kept.pk, [row["id"] for row in detail["qualifications"]])
         audit = AuditLog.objects.get(action="organization.employee.private_profile_updated")
         self.assertEqual(audit.after_data, {"changed_fields": ["personal_phone", "qualifications"]})
-        self.assertEqual(self.client.patch(self.url, {"private_profile": {"qualifications": [
+        self.assertEqual(self.client.patch(self.url, {
+            "profile_revision": stale_revision, "display_name": "Stale edit",
+        }, format="json").status_code, 409)
+        self.assertEqual(self.client.patch(self.url, {"display_name": "Missing token"}, format="json").status_code, 400)
+        self.assertEqual(self.profile_patch({"private_profile": {"qualifications": [
             {"id": kept.pk, "delete": True},
-        ]}}, format="json").status_code, 200)
+        ]}}).status_code, 200)
         self.assertFalse(EmployeeQualification.objects.filter(pk=kept.pk).exists())
 
     def test_inline_errors_roll_back_employee_and_private_audit(self):
         foreign = Employee.objects.create(employee_code="FOREIGN", display_name="Outside profile",
                                           department=self.department, job_role=self.role, date_joined=self.now.date())
         item = EmployeeQualification.objects.create(employee=foreign, kind="EDUCATION", title="Original")
-        error = self.client.patch(self.url, {"display_name": "Must roll back", "private_profile": {"qualifications": [
+        error = self.profile_patch({"display_name": "Must roll back", "private_profile": {"qualifications": [
             {"id": item.pk, "title": "Forged"},
-        ]}}, format="json")
+        ]}})
         self.assertEqual(error.status_code, 400, error.data)
         self.employee.refresh_from_db()
         self.assertEqual(self.employee.display_name, "Employee One")
@@ -272,28 +282,20 @@ class EmployeeParityAPITests(CurriculumTestCase):
         foreign_exp = EmployeeExperience.objects.create(
             employee=foreign, employer="Other Co", job_title="Tech", started_on="2021-01-01",
         )
-        res = self.client.patch(
-            self.url,
-            {"private_profile": {"experiences": [{"id": foreign_exp.pk, "delete": True}]}},
-            format="json",
-        )
+        res = self.profile_patch({"private_profile": {"experiences": [{"id": foreign_exp.pk, "delete": True}]}})
         self.assertEqual(res.status_code, 400)
         self.assertTrue(EmployeeExperience.objects.filter(pk=foreign_exp.pk).exists())
 
         before_audit = AuditLog.objects.count()
         with patch("api.v1.employee_private_profiles.record_event", side_effect=AuditWriteError("injected")):
             with self.assertRaises(AuditWriteError):
-                self.client.patch(
-                    self.url,
-                    {
+                self.profile_patch({
                         "display_name": "Rolled Back Name",
                         "private_profile": {
                             "personal_email": "rolledback@example.test",
                             "qualifications": [{"kind": "EDUCATION", "title": "Should Roll Back"}],
                         },
-                    },
-                    format="json",
-                )
+                })
         self.employee.refresh_from_db()
         self.assertEqual(self.employee.display_name, "Employee One")
         self.assertEqual(self.employee.personal_email, "")
@@ -334,11 +336,9 @@ class EmployeeParityAPITests(CurriculumTestCase):
         )
         today = timezone.localdate()
         dob = date(today.year - 30, today.month, today.day)
-        res = self.client.patch(
-            self.url,
-            {"designation": "Senior Operator", "private_profile": {"date_of_birth": dob.isoformat()}},
-            format="json",
-        )
+        res = self.profile_patch({
+            "designation": "Senior Operator", "private_profile": {"date_of_birth": dob.isoformat()},
+        })
         self.assertEqual(res.status_code, 200, res.data)
         detail = self.client.get(self.url).data
         self.assertEqual(detail["profile"]["private_profile"]["age"], 30)
@@ -494,15 +494,17 @@ class EmployeeProfileConcurrencyTests(SimpleTestCase):
             1,
         )
 
-    def test_concurrent_qualification_and_experience_updates_serialize_cleanly(self):
+    def test_concurrent_profile_edits_reject_the_stale_revision_and_can_retry(self):
         url = reverse("api:v1:management-employee-detail", kwargs={"pk": self.emp_a.pk})
         barrier = Barrier(2)
+
+        revision = employee_profile_revision(self.emp_a)
 
         def patch_worker(actor, payload):
             client = APIClient()
             client.force_authenticate(actor)
             barrier.wait(timeout=5)
-            return client.patch(url, {"private_profile": payload}, format="json")
+            return client.patch(url, {"profile_revision": revision, "private_profile": payload}, format="json")
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             f1 = pool.submit(
@@ -515,7 +517,16 @@ class EmployeeProfileConcurrencyTests(SimpleTestCase):
             )
             r1, r2 = f1.result(timeout=15), f2.result(timeout=15)
 
-        self.assertEqual(r1.status_code, 200, r1.data)
-        self.assertEqual(r2.status_code, 200, r2.data)
+        self.assertEqual(sorted([r1.status_code, r2.status_code]), [200, 409], (r1.data, r2.data))
+        client = APIClient()
+        client.force_authenticate(self.superuser)
+        current = client.get(url).data["profile_revision"]
+        missing = (
+            {"qualifications": [{"kind": "EDUCATION", "title": "Thread One"}]}
+            if r1.status_code == 409 else
+            {"experiences": [{"employer": "Plant B", "job_title": "Lead", "started_on": "2023-01-01"}]}
+        )
+        retry = client.patch(url, {"profile_revision": current, "private_profile": missing}, format="json")
+        self.assertEqual(retry.status_code, 200, retry.data)
         self.assertEqual(EmployeeQualification.objects.filter(employee_id=self.emp_a.pk, title="Thread One").count(), 1)
         self.assertEqual(EmployeeExperience.objects.filter(employee_id=self.emp_a.pk, employer="Plant B").count(), 1)

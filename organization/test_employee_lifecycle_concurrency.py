@@ -18,6 +18,7 @@ from audit.models import AuditLog
 from config.role_requirement_test_config import ENGINE
 from config.role_requirement_test_runner import require_authorized_connection
 
+from organization.forms import employee_profile_revision
 from .models import Department, Employee, JobRole
 from .views import EmployeeCreateView, EmployeeUpdateView, deactivate_employee
 
@@ -98,6 +99,8 @@ class WebsiteEmployeeLifecycleMySQLTests(SimpleTestCase):
                 "display_name": "Linked profile", "user": self.target.pk, "reporting_manager": "",
                 "department": self.department_id, "job_role": self.role_id, "date_joined": "2026-01-01",
             }
+            if not creating:
+                data["profile_revision"] = employee_profile_revision(employee)
         request = RequestFactory().post(url, data)
         request.user = self.user_model.objects.get(pk=self.actor.pk)
         try:

@@ -12,13 +12,13 @@ from accounts.website_access import website_account_is_eligible
 from assessments.models import AssessmentQuestion, QuestionRevision
 from organization.models import JobRole
 from training.builder_services import (
-    BuilderConflictError, build_course_preview_context, clone_published_version_to_draft,
+    BuilderConflictError, build_course_preview_context, builder_publication_revision, clone_published_version_to_draft,
     publish_builder_version, save_builder_draft, validate_saved_builder_assessments,
 )
 from training.delivery_forms import draft_versions
 from training.delivery_services import CHECKLIST_CONFIGURE, FEEDBACK_CONFIGURE, question_configuration, save_version_question
 from training.localization import (
-    APPROVE_TRANSLATION, AUTHOR_TRANSLATION, MAX_TRANSLATION_LENGTH, review_translation, save_translation,
+    APPROVE_TRANSLATION, AUTHOR_TRANSLATION, MAX_TRANSLATION_LENGTH, TranslationConflict, review_translation, save_translation,
     translation_source, validate_content,
 )
 from training.localization_models import TrainingVersionTranslation
@@ -58,6 +58,10 @@ class CourseSettings(ExplicitInputSerializer):
 
 class BuilderLockInput(ExplicitInputSerializer):
     version_lock_token = serializers.CharField(max_length=48)
+
+
+class BuilderPublishInput(ExplicitInputSerializer):
+    publication_revision = serializers.RegexField(r"\A[a-f0-9]{64}\Z")
 
 
 class BuilderSettingsInput(BuilderLockInput):
@@ -222,6 +226,7 @@ class BuilderReadiness(BuilderAPI):
         version = self.version(pk)
         if version.status != TrainingVersion.Status.DRAFT:
             raise DevelopmentConflict(_("This version is no longer a draft."))
+        publication_revision = builder_publication_revision(version)
         issues = []
 
         def check(section, validate):
@@ -239,7 +244,7 @@ class BuilderReadiness(BuilderAPI):
                 if pending_freeze and not request.user.has_perm("assessments.change_questionrevision"):
                     issues.append({"section": "freeze", "messages": []})
             check("curriculum", lambda: version.validate_publication_configuration(before_freeze=True))
-        return Response({"ready": not issues, "issues": issues})
+        return Response({"ready": not issues, "issues": issues, "publication_revision": publication_revision})
 
 
 class BuilderPreview(BuilderAPI):
@@ -288,8 +293,8 @@ class BuilderClone(BuilderAPI):
 class BuilderPublish(BuilderAPI):
     def post(self, request, pk):
         self.require(*PUBLISH_PERMISSIONS)
-        self.input(ExplicitInputSerializer)
-        version = self.apply(lambda: publish_builder_version(request.user, version_id=pk))
+        fields = self.input(BuilderPublishInput)
+        version = self.apply(lambda: publish_builder_version(request.user, version_id=pk, **fields))
         return Response(TrainingVersionSummarySerializer(version).data)
 
 
@@ -344,11 +349,13 @@ class BuilderTranslation(BuilderAPI):
         return self.get(request, pk)
 
     def _write(self, action):
-        with override(self.language):
+        def write():
             try:
                 action()
-            except ValidationError as exc:
+            except TranslationConflict as exc:
                 raise DevelopmentConflict(" ".join(exc.messages)) from exc
+
+        self.operation(write)
 
 
 class BuilderTranslationApproval(BuilderTranslation):

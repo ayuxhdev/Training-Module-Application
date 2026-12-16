@@ -14,6 +14,7 @@
       {% csrf_token %}
       {% if form.errors %}<p class="org-validation" role="alert">{% translate "Please correct the errors below. Your entries have been preserved." %}</p>{% endif %}
       {{ form.non_field_errors }}
+      {{ form.profile_revision.errors }}
       {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
       <fieldset class="management-form-section">
         <legend>{% translate "Identity and account" %}</legend>

@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
-from django.db import models
+from django.db import IntegrityError, models
 from django.test import SimpleTestCase
 from django.urls import resolve, reverse
 from django.utils import timezone
@@ -21,12 +21,15 @@ from audit.services import AuditWriteError
 from notifications.models import Notification
 from organization.competency_models import DevelopmentFollowUp
 from organization.development_models import LearningPath, LearningPathEnrollment, TrainingRequest
-from organization.development_services import path_version_token, save_path
+from organization.development_services import localized_path_description, path_version_token, save_path
 from organization.models import Employee
 from organization.performance_models import (
     Competency, JobRoleCompetencyTarget, RatingLevel, RatingScale, TrainingCompetencyMapping, TrainingNeed,
 )
-from organization.performance_services import create_evaluation, save_observations
+from organization.performance_services import (
+    ConfigurationConflictError, create_evaluation, save_configuration, save_observations,
+)
+from organization import development_services, performance_services
 
 from .development_serializers import (
     FeedbackSerializer, MilestoneRemoveSerializer, PathDraftEditSerializer, PathDraftSerializer,
@@ -41,6 +44,46 @@ def development_url(route, *args):
 
 
 class DevelopmentPayloadTests(SimpleTestCase):
+    def test_hindi_learning_path_description_falls_back_independently_of_title(self):
+        path = SimpleNamespace(title_hi="हिन्दी शीर्षक", description_hi="", description="English description")
+        self.assertEqual(localized_path_description(path, "hi"), "English description")
+        path.title_hi, path.description_hi = "", "हिन्दी विवरण"
+        self.assertEqual(localized_path_description(path, "hi"), "हिन्दी विवरण")
+        self.assertEqual(localized_path_description(path, "en"), "English description")
+
+    def test_only_the_expected_configuration_duplicate_is_translated(self):
+        actor = Mock()
+        form = Mock()
+        form._meta.model = Competency
+        form.save.return_value.pk = None
+        for key, outcome in (("organization_competency.name", ConfigurationConflictError), ("another_key", IntegrityError)):
+            with (
+                self.subTest(key=key),
+                patch.object(performance_services, "website_account_is_eligible", return_value=True),
+                patch.object(performance_services, "_lock_actor", return_value=actor),
+                patch.object(performance_services, "record_event") as audit,
+            ):
+                form.save.return_value.save.side_effect = IntegrityError(1062, f"Duplicate entry 'same' for key '{key}'")
+                # Skip only the wrapper that opens the real database transaction.
+                with self.assertRaises(outcome):
+                    save_configuration.__wrapped__(actor, form)
+                audit.assert_not_called()
+
+    def test_only_the_expected_path_revision_duplicate_is_translated(self):
+        actor = get_user_model()(pk=1, username="path-test")
+        for key, outcome in (("previous_revision_id", development_services.StaleDevelopmentError),
+                             ("another_key", IntegrityError)):
+            with (
+                self.subTest(key=key),
+                patch.object(development_services, "_can_use", return_value=True),
+                patch.object(development_services, "_require_actor", return_value=actor),
+                patch.object(development_services, "record_event") as audit,
+                patch.object(LearningPath, "save", side_effect=IntegrityError(1062, f"Duplicate entry '1' for key '{key}'")),
+            ):
+                with self.assertRaises(outcome):
+                    save_path.__wrapped__(actor, title="Next revision", previous_revision_id=1)
+                audit.assert_not_called()
+
     def test_new_write_contracts_require_revision_on_edit(self):
         token = "a" * 24
         plan = {"title": "Plan", "objectives": "Practice"}
@@ -338,3 +381,58 @@ class DevelopmentManagementConcurrencyTests(MySQLConcurrencyFixtures):
         self.assertEqual(AuditLog.objects.filter(
             actor=owner, action="organization.learningpath.saved", entity_id=str(path.pk),
         ).count(), 2)
+
+    def race_creates_after_validation(self, model, selected, url, payload):
+        first = self.create_user("race-first", is_superuser=True)
+        second = self.create_user("race-second", is_superuser=True)
+        barrier = Barrier(2, timeout=10)
+        full_clean = model.full_clean
+
+        def synchronize(instance, *args, **kwargs):
+            full_clean(instance, *args, **kwargs)
+            if selected(instance) and kwargs.get("validate_unique", True):
+                barrier.wait()
+
+        def post(actor):
+            client = APIClient()
+            client.force_authenticate(actor)
+            return client.post(url, payload, format="json")
+
+        with patch.object(model, "full_clean", synchronize), ThreadPoolExecutor(max_workers=2) as pool:
+            pending = [pool.submit(self.worker, lambda actor=actor: post(actor)) for actor in (first, second)]
+            responses = [future.result(timeout=25) for future in pending]
+        self.assertCountEqual([response.status_code for response in responses], [201, 409])
+        loser = next(response for response in responses if response.status_code == 409)
+        self.assertEqual(loser.data["error"]["code"], "conflict")
+
+    def test_concurrent_duplicate_competency_uses_exact_mysql_unique_key(self):
+        name = f"{self.marker} competency"
+        queryset = models.QuerySet(Competency, using="default").filter(name=name)
+        self.addCleanup(queryset._raw_delete, "default")
+        self.race_creates_after_validation(
+            Competency, lambda row: row.name == name, development_url("competency-config", "competencies"),
+            {"name": name, "is_active": True},
+        )
+        self.assertEqual(queryset.count(), 1)
+        self.assertEqual(AuditLog.objects.filter(
+            actor_id__in=self.users, action="organization.performance_configuration.saved",
+        ).count(), 1)
+
+    def test_concurrent_learning_path_successors_create_one_revision(self):
+        owner = self.create_user("previous", is_superuser=True)
+        predecessor = save_path(owner, title=f"{self.marker} previous")
+        previous = models.QuerySet(LearningPath, using="default").filter(pk=predecessor.pk)
+        successors = models.QuerySet(LearningPath, using="default").filter(previous_revision=predecessor)
+        self.addCleanup(previous._raw_delete, "default")
+        self.addCleanup(successors._raw_delete, "default")
+        # The retired fixture has no steps because the race only exercises
+        # uniqueness of the link to a previous revision.
+        previous.update(status=LearningPath.Status.RETIRED)
+        self.race_creates_after_validation(
+            LearningPath, lambda row: row.previous_revision_id == predecessor.pk, development_url("path-catalog"),
+            {"title": f"{self.marker} next", "previous_revision_id": predecessor.pk},
+        )
+        self.assertEqual(successors.count(), 1)
+        self.assertEqual(AuditLog.objects.filter(
+            actor_id__in=self.users, action="organization.learningpath.saved",
+        ).exclude(entity_id=str(predecessor.pk)).count(), 1)

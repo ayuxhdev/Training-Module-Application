@@ -6,7 +6,7 @@ from hashlib import sha256
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import OperationalError, transaction
+from django.db import IntegrityError, OperationalError, transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -14,6 +14,7 @@ from django.utils.translation import gettext as _
 from accounts.lifecycle_authorization import require_lifecycle_permission, share_locked_first
 from accounts.website_access import website_account_is_eligible
 from audit.services import audit_snapshot, record_event
+from training.assignment_errors import is_mysql_unique_constraint_conflict
 from training.forms import TrainingAssignmentForm
 from training.models import Training, TrainingAssignment, TrainingVersion, latest_published_version_for_versions
 from training.permissions import (
@@ -37,6 +38,13 @@ REVIEW = "organization.review_training_needs"
 VIEW_COMPANY = "organization.view_company_performance"
 CONFIGURE = "organization.configure_performance"
 CONFIGURATION_MODELS = (RatingScale, RatingLevel, Competency, JobRoleCompetencyTarget, TrainingCompetencyMapping)
+CONFIGURATION_UNIQUE_KEYS = {
+    RatingScale: "name",
+    RatingLevel: "perf_unique_rating_value",
+    Competency: "name",
+    JobRoleCompetencyTarget: "perf_unique_role_target",
+    TrainingCompetencyMapping: "perf_unique_training_mapping",
+}
 
 
 def _may_view(actor):
@@ -405,7 +413,7 @@ def review_training_need(actor, need_id, *, approve, remarks="", due_date=None):
             raise ValidationError({"due_date": _("A rejected training need has no assignment deadline.")})
     else:
         if assignment is None:
-            form = TrainingAssignmentForm(user=current, require_active_training=True, data={
+            form = TrainingAssignmentForm(user=current, data={
                 "employee": employee.pk, "training_version": version.pk, "due_date": due_date,
             })
             if not form.is_valid():
@@ -458,6 +466,11 @@ def save_configuration(actor, form, *, expected_token=None):
     current = _lock_actor(actor, CONFIGURE)
     if expected_token is not None and locked is not None and configuration_version_token(locked) != expected_token:
         raise ConfigurationConflictError(_("This configuration record changed since you opened it. Reload before saving."))
-    instance.save()
+    try:
+        instance.save()
+    except IntegrityError as exc:
+        if not is_mysql_unique_constraint_conflict(exc, model, CONFIGURATION_UNIQUE_KEYS[model]):
+            raise
+        raise ConfigurationConflictError(_("This configuration record already exists.")) from exc
     record_event(current, "organization.performance_configuration.saved", instance)
     return instance

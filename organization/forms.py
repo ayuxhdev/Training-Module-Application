@@ -1,3 +1,5 @@
+from hashlib import sha256
+
 from django import forms
 from django.forms import BaseInlineFormSet, inlineformset_factory
 from django.utils.translation import gettext_lazy as _
@@ -19,11 +21,34 @@ def may_manage_linked_user(actor, target):
     return True
 
 
+def employee_profile_revision(employee):
+    """Revision for the employee fields and the records edited with them."""
+    parts = [str(employee.pk), employee.updated_at.isoformat()]
+    for relation in PRIVATE_EMPLOYEE_FORMSETS:
+        rows = getattr(employee, relation).order_by("pk").values_list("pk", "updated_at")
+        parts.extend(f"{relation}:{pk}:{updated_at.isoformat()}" for pk, updated_at in rows)
+    return sha256("|".join(parts).encode()).hexdigest()
+
+
 class EmployeeForm(forms.ModelForm):
+    profile_revision = forms.CharField(max_length=64, widget=forms.HiddenInput)
+
+    def clean_profile_revision(self):
+        revision = self.cleaned_data["profile_revision"]
+        if revision != employee_profile_revision(self.instance):
+            raise forms.ValidationError(_("This employee profile changed. Reload it before saving."), code="stale")
+        return revision
+
     def __init__(self, *args, **kwargs):
         self.actor = kwargs.pop("actor", None)
         self.private_profile = kwargs.pop("private_profile", False)
+        check_profile_revision = kwargs.pop("check_profile_revision", False)
         super().__init__(*args, **kwargs)
+        if check_profile_revision:
+            if not self.is_bound:
+                self.initial["profile_revision"] = employee_profile_revision(self.instance)
+        else:
+            self.fields.pop("profile_revision")
         if self.is_bound and self.add_prefix("designation") not in self.data:
             # Legacy edit posts omit the new optional field.
             self.fields.pop("designation")

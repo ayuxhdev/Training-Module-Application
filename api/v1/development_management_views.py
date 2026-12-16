@@ -285,7 +285,7 @@ def _path_card_payload(actor, path, language):
     return {
         "id": path.pk,
         "title": path.title_hi if use_hi else path.title,
-        "description": path.description_hi if use_hi else path.description,
+        "description": development.localized_path_description(path, language),
         "raw_title": path.title,
         "raw_description": path.description,
         "title_hi": path.title_hi,

@@ -756,54 +756,57 @@ void main() {
     );
   });
 
-  test(
-    'employee profile PATCH sends changed relationship IDs and explicit null',
-    () async {
-      final response = employeeDetailJson()
-        ..['display_name'] = 'Updated employee'
-        ..['department'] = {'id': 2, 'code': 'D2', 'name': 'Department 2'}
-        ..['reporting_manager'] = null
-        ..['reporting_manager_id'] = null
-        ..['date_joined'] = '2020-01-02';
-      when(
-        () => dio.patch(
-          '/management/employees/1/',
-          data: any(named: 'data'),
-          cancelToken: any(named: 'cancelToken'),
-        ),
-      ).thenAnswer(
-        (_) async => Response(
-          requestOptions: RequestOptions(path: '/management/employees/1/'),
-          data: response,
-        ),
-      );
+  test('employee profile PATCH sends the reviewed revision, changed relationship IDs and explicit null', () async {
+    final revision = 'a' * 64;
+    final response = employeeDetailJson()
+      ..['profile_revision'] = 'b' * 64
+      ..['display_name'] = 'Updated employee'
+      ..['department'] = {'id': 2, 'code': 'D2', 'name': 'Department 2'}
+      ..['reporting_manager'] = null
+      ..['reporting_manager_id'] = null
+      ..['date_joined'] = '2020-01-02';
+    when(
+      () => dio.patch(
+        '/management/employees/1/',
+        data: any(named: 'data'),
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    ).thenAnswer(
+      (_) async => Response(
+        requestOptions: RequestOptions(path: '/management/employees/1/'),
+        data: response,
+      ),
+    );
 
-      final updated = await repository.updateEmployeeProfile(
-        DirectoryEmployee.fromJson(employeeDetailJson()),
-        displayName: 'Updated employee',
-        departmentId: 2,
-        jobRoleId: 1,
-        dateJoined: '2020-01-02',
-        updateReportingManager: true,
-        reportingManagerId: null,
-      );
-      expect(updated.displayName, 'Updated employee');
-      expect(updated.department.id, 2);
-      expect(updated.reportingManager, isNull);
-      expect(updated.reportingManagerId, isNull);
-      verify(
-        () => dio.patch(
-          '/management/employees/1/',
-          data: {
-            'display_name': 'Updated employee',
-            'department': 2,
-            'reporting_manager': null,
-          },
-          cancelToken: null,
-        ),
-      ).called(1);
-    },
-  );
+    final updated = await repository.updateEmployeeProfile(
+      DirectoryEmployee.fromJson(
+        employeeDetailJson()..['profile_revision'] = revision,
+      ),
+      displayName: 'Updated employee',
+      departmentId: 2,
+      jobRoleId: 1,
+      dateJoined: '2020-01-02',
+      updateReportingManager: true,
+      reportingManagerId: null,
+    );
+    expect(updated.displayName, 'Updated employee');
+    expect(updated.profileRevision, 'b' * 64);
+    expect(updated.department.id, 2);
+    expect(updated.reportingManager, isNull);
+    expect(updated.reportingManagerId, isNull);
+    verify(
+      () => dio.patch(
+        '/management/employees/1/',
+        data: {
+          'display_name': 'Updated employee',
+          'department': 2,
+          'reporting_manager': null,
+          'profile_revision': revision,
+        },
+        cancelToken: null,
+      ),
+    ).called(1);
+  });
 
   test(
     'employee profile PATCH only sends changed fields and matches returned ID',

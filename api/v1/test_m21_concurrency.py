@@ -17,7 +17,7 @@ from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, Ou
 
 from audit.models import AuditLog
 from organization.models import Department, Employee, JobRole
-from organization.forms import EmployeeForm
+from organization.forms import employee_profile_revision, EmployeeForm
 from organization.views import EmployeeUpdateView, deactivate_employee
 
 
@@ -167,6 +167,7 @@ class RefreshConcurrencyTests(MySQLConcurrencyFixtures):
 class EmployeeEditConcurrencyTests(MySQLConcurrencyFixtures):
     def setUp(self):
         super().setUp()
+        self.revision = employee_profile_revision(self.employee)
         self.actor = self.create_user("administrator", is_superuser=True)
 
     def request(self, action):
@@ -175,6 +176,7 @@ class EmployeeEditConcurrencyTests(MySQLConcurrencyFixtures):
             request.user = get_user_model().objects.get(pk=self.actor.pk)
             return deactivate_employee(request, pk=self.employee.pk)
         request = RequestFactory().post("/employees/edit/", {
+            "profile_revision": self.revision,
             "employee_code": self.employee.employee_code, "display_name": "Edited profile",
             "user": self.user.pk, "department": self.department_id, "job_role": self.role_id,
             "date_joined": "2026-01-01", "reporting_manager": "",
@@ -225,7 +227,10 @@ class EmployeeEditConcurrencyTests(MySQLConcurrencyFixtures):
             finally:
                 release.set()
             responses = first.result(20), second.result(20)
-        self.assertEqual([r.status_code for r in responses], [302, 302])
+        expected = [302, 200] if first_action == "deactivate" else [302, 302]
+        self.assertEqual([r.status_code for r in responses], expected)
+        if first_action == "deactivate":
+            self.assertIn("profile_revision", responses[1].context_data["form"].errors)
         self.assertFalse(saved_before_commit)
         if first_action == "deactivate":
             self.assertFalse(validated_before_lock, "The edit validated a stale Employee before acquiring its lock")
@@ -234,7 +239,7 @@ class EmployeeEditConcurrencyTests(MySQLConcurrencyFixtures):
         self.assertFalse(self.employee.is_active)
         self.assertIsNotNone(self.employee.deactivated_at)
         self.assertEqual(self.employee.deactivation_reason, "Isolated M21 deactivation")
-        self.assertEqual(self.employee.display_name, "Edited profile")
+        self.assertEqual(self.employee.display_name, "Isolated learner" if first_action == "deactivate" else "Edited profile")
         self.assertFalse(self.user.is_active)
         self.assertEqual(AuditLog.objects.filter(actor=self.actor, action="organization.employee.deactivated").count(), 1)
 
@@ -246,6 +251,7 @@ class EmployeeEditConcurrencyTests(MySQLConcurrencyFixtures):
 
     def test_hierarchy_locks_precede_target_lock_and_cycle_validation(self):
         request = RequestFactory().post("/employees/edit/", {
+            "profile_revision": self.revision,
             "employee_code": self.employee.employee_code, "display_name": "Invalid cycle",
             "user": self.user.pk, "department": self.department_id, "job_role": self.role_id,
             "date_joined": "2026-01-01", "reporting_manager": self.employee.pk,

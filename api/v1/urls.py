@@ -21,7 +21,7 @@ from .assignment_management_views import AssignableEmployeeListView, AssignableT
 from .assignment_monitoring_views import EmployeeAssignmentListView, ManagedAssignmentDetailView
 from .feedback_review_views import FeedbackReviewDetailView, FeedbackReviewListView, FeedbackReviewOptionsView
 from .role_requirement_views import (
-    RequirementCreationOptionsView, RequirementListView, RequirementDetailView,
+    RequirementCreationOptionsView, RequirementListView, RequirementDetailView, RequirementRevisionView,
     RoleBatchCreateView, RoleBatchOptionsView, RoleBatchPreviewView,
 )
 from .curriculum_management_views import (
@@ -46,7 +46,7 @@ from .training_builder_views import (
 )
 from .management_views import (
     DepartmentReferenceUpdateView, DepartmentReferenceView, EmployeeDeactivationView,
-    EmployeeDirectoryDetailView, EmployeeDirectoryView,
+    EmployeeDirectoryDetailView, EmployeeDirectoryView, EmployeeProfileRevisionView,
     JobRoleReferenceUpdateView, JobRoleReferenceView, ManagementDashboardView, OrganizationChartView,
 )
 from .certificate_views import AssignmentCertificateView, CertificateDetailView, CertificateListView, CertificatePDFView
@@ -153,6 +153,7 @@ urlpatterns = [
     path("management/role-requirements/creation-options/", RequirementCreationOptionsView.as_view(), name="management-role-requirement-creation-options"),
     path("management/role-requirements/batch-options/", RoleBatchOptionsView.as_view(), name="management-role-batch-options"),
     path("management/role-requirements/<int:pk>/", RequirementDetailView.as_view(), name="management-role-requirement-detail"),
+    path("management/role-requirements/<int:pk>/revision/", RequirementRevisionView.as_view(), name="management-role-requirement-revision"),
     path("management/role-requirements/<int:pk>/assignments/", RoleBatchCreateView.as_view(), name="management-role-requirement-assign"),
     path("management/role-requirements/<int:pk>/preview/", RoleBatchPreviewView.as_view(), name="management-role-requirement-preview"),
     path("management/assignments/", ManualAssignmentCreateView.as_view(), name="management-assignment-create"),
@@ -163,6 +164,7 @@ urlpatterns = [
     path("management/feedback-reviews/<int:pk>/", FeedbackReviewDetailView.as_view(), name="management-feedback-review-detail"),
     path("management/employees/", EmployeeDirectoryView.as_view(), name="management-employees"),
     path("management/employees/<int:pk>/", EmployeeDirectoryDetailView.as_view(), name="management-employee-detail"),
+    path("management/employees/<int:pk>/revision/", EmployeeProfileRevisionView.as_view(), name="management-employee-profile-revision"),
     path("management/employees/<int:employee_id>/assignments/", EmployeeAssignmentListView.as_view(), name="management-employee-assignments"),
     path("management/employees/<int:pk>/deactivate/", EmployeeDeactivationView.as_view(), name="management-employee-deactivate"),
     path("management/employees/<int:pk>/login-account/options/", EmployeeLoginChoicesView.as_view(), name="management-employee-login-options"),

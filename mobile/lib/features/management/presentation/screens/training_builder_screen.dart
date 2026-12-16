@@ -44,9 +44,21 @@ final trainingBuilderData = FutureProvider.autoDispose
           );
     }, retry: (_, _) => null);
 
+bool _retryRequired(Object? error) =>
+    error is ApiError &&
+    error.statusCode == 401 &&
+    error.code == 'authentication_retry_required';
+
+bool _unauthorized(Object? error) =>
+    error is ApiError && error.statusCode == 401;
+
 String _error(Object error) =>
     switch (error is ApiError ? error.statusCode : null) {
       400 => 'Check the entered values and try again.',
+      401 =>
+        _retryRequired(error)
+            ? (error as ApiError).message
+            : 'Your session has ended. Sign in again to continue.',
       403 => 'You do not have permission for this builder action.',
       404 => 'This builder section is no longer available.',
       409 => 'The draft or translation changed. Refresh before trying again.',
@@ -82,11 +94,12 @@ Widget _load(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              LocalizedText(_error(error)),
-              TextButton(
-                onPressed: () => ref.invalidate(query),
-                child: const LocalizedText('Retry'),
-              ),
+              _Failure(error: error, onReload: () => ref.invalidate(query)),
+              if (error is! ApiError || error.statusCode != 401)
+                TextButton(
+                  onPressed: () => ref.invalidate(query),
+                  child: const LocalizedText('Retry'),
+                ),
             ],
           ),
         ),
@@ -443,10 +456,12 @@ class _Readiness extends ConsumerWidget {
         icon: const Icon(Icons.refresh),
         label: const LocalizedText('Refresh'),
       ),
-      if (data['ready'] == true)
+      if (data['publication_revision'] case final String revision
+          when data['ready'] == true && revision.isNotEmpty)
         _BuilderAction(
           versionId: versionId,
           action: 'publish',
+          data: {'publication_revision': revision},
           label: 'Publish training',
           question: 'Publish this version?',
           explanation: 'Publishing locks the version. Existing assignments keep their original version.',
@@ -482,9 +497,30 @@ class _BuilderActionState extends ConsumerState<_BuilderAction> {
     super.dispose();
   }
 
+  Future<void> _reload() async {
+    final section = switch (widget.action) {
+      'publish' => 'readiness/',
+      'translation/approve' => 'translation/',
+      _ => '',
+    };
+    final query = trainingBuilderData((
+      path: _api(widget.versionId, section),
+      page: null,
+    ));
+    ref.invalidate(query);
+    try {
+      await ref.read(query.future);
+      if (mounted) setState(() => _failure = null);
+    } catch (_) {
+      // The section displays the read failure. Keep the write blocked until
+      // the current status is fetched successfully.
+    }
+  }
+
   Future<void> _submit() async {
     final account = managementAccount(ref.read(authControllerProvider));
-    if (!await _confirm(
+    if (account == null ||
+        !await _confirm(
           context,
           widget.question,
           widget.explanation,
@@ -537,9 +573,12 @@ class _BuilderActionState extends ConsumerState<_BuilderAction> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (_failure case final failure?) _Failure(error: failure),
+      if (_failure case final failure?)
+        _Failure(error: failure, onReload: _reload),
       FilledButton(
-        onPressed: _request == null ? _submit : null,
+        onPressed: _request == null && !_unauthorized(_failure)
+            ? _submit
+            : null,
         child: LocalizedText(widget.label),
       ),
       if (_request != null) const LinearProgressIndicator(),
@@ -547,17 +586,39 @@ class _BuilderActionState extends ConsumerState<_BuilderAction> {
   );
 }
 
-class _Failure extends StatelessWidget {
-  const _Failure({required this.error});
+class _Failure extends ConsumerWidget {
+  const _Failure({required this.error, this.onReload});
   final Object error;
+  final VoidCallback? onReload;
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context, WidgetRef ref) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       LocalizedText(_error(error)),
-      if (error case ApiError(statusCode: 400, :final details))
-        for (final message in _messages(details)) LocalizedText(message),
+      if (error case ApiError(
+        statusCode: 400,
+        :final details,
+        :final message,
+      )) ...[
+        for (final fieldMessage in _messages(details))
+          LocalizedText(fieldMessage),
+        if (_messages(details).isEmpty &&
+            message != 'Invalid input.' &&
+            message != context.tr('Invalid input.') &&
+            message != 'An API error occurred.')
+          LocalizedText(message),
+      ],
+      if (_retryRequired(error) && onReload != null)
+        TextButton(
+          onPressed: onReload,
+          child: const LocalizedText('Reload current status'),
+        ),
+      if (error case ApiError(statusCode: 401) when !_retryRequired(error))
+        TextButton(
+          onPressed: () => ref.read(authControllerProvider.notifier).logout(),
+          child: const LocalizedText('Sign in'),
+        ),
     ],
   );
 }
@@ -685,7 +746,7 @@ class _FormState extends ConsumerState<_BuilderForm> {
     super.dispose();
   }
 
-  Future<void> _leave() async {
+  Future<void> _leave({bool reload = false}) async {
     if (_request != null || _discarding) return;
     _discarding = true;
     final confirmed = await _confirm(
@@ -696,6 +757,7 @@ class _FormState extends ConsumerState<_BuilderForm> {
     );
     _discarding = false;
     if (mounted && confirmed) {
+      if (reload) _refreshBuilder(ref, widget.versionId);
       if (context.canPop()) {
         context.pop();
       } else {
@@ -756,7 +818,8 @@ class _FormState extends ConsumerState<_BuilderForm> {
         child: ListView(
           padding: AppSpacing.pagePadding,
           children: [
-            if (_failure case final failure?) _Failure(error: failure),
+            if (_failure case final failure?)
+              _Failure(error: failure, onReload: () => _leave(reload: true)),
             if (_request != null) const LinearProgressIndicator(),
             AbsorbPointer(
               absorbing: _request != null,
@@ -774,7 +837,12 @@ class _FormState extends ConsumerState<_BuilderForm> {
             ),
             const SizedBox(height: 12),
             FilledButton(
-              onPressed: _request == null ? _save : null,
+              onPressed:
+                  _request == null &&
+                      !(_failure is ApiError &&
+                          (_failure as ApiError).statusCode == 401)
+                  ? _save
+                  : null,
               child: const LocalizedText('Save changes'),
             ),
           ],

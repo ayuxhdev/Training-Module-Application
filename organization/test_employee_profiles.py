@@ -22,6 +22,7 @@ from training.models import (
     TrainingAssignment, TrainingVersion,
 )
 
+from organization.forms import employee_profile_revision
 from .models import Employee, EmployeeExperience, EmployeeQualification
 from .profile_history import _practical_history, employee_learning_history
 from .scopes import employee_scope
@@ -110,7 +111,9 @@ class ExpandedEmployeeProfileTests(CurriculumTestCase):
         return reverse("organization:employee-update", args=[self.employee.pk])
 
     def employee_fields(self, **changes):
+        self.employee.refresh_from_db()
         return {
+            "profile_revision": employee_profile_revision(self.employee),
             "employee_code": self.employee.employee_code,
             "display_name": self.employee.display_name,
             "designation": self.employee.designation,

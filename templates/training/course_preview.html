@@ -59,6 +59,7 @@
         {% if can_publish_draft %}
           <form method="post" action="{% url 'training:builder-publish' version.pk %}">
             {% csrf_token %}
+            <input type="hidden" name="publication_revision" value="{{ publication_revision }}">
             <button type="submit" class="btn btn-primary">{% translate "Publish Version" %}</button>
           </form>
         {% endif %}
