@@ -20,6 +20,7 @@ from config.model_test_utils import CurriculumTestCase
 from config.role_requirement_test_config import ENGINE, IntegrationConfig, validate_settings
 from config.role_requirement_test_runner import require_authorized_connection
 from organization.models import Employee
+from training.builder_services import builder_publication_revision
 from training.models import (
     Lesson,
     Module,
@@ -300,7 +301,9 @@ class AuditWorkflowTests(CurriculumTestCase):
         before_count = AuditLog.objects.count()
         self.assertEqual(client.get(f"/versions/{version.pk}/publish/").status_code, 404)
         self.assertEqual(AuditLog.objects.count(), before_count)
-        self.assertEqual(self.audited_post(client, f"/versions/{version.pk}/publish/").status_code, 302)
+        self.assertEqual(self.audited_post(client, f"/versions/{version.pk}/publish/", {
+            "publication_revision": builder_publication_revision(version),
+        }).status_code, 302)
         self.assertTrue(AuditLog.objects.filter(
             action="training.trainingversion.published", entity_id=str(version.pk),
             before_data__status=TrainingVersion.Status.DRAFT,

@@ -98,11 +98,11 @@ class LifecycleEntrypointTests(SimpleTestCase):
         request.user = MagicMock(is_authenticated=True, pk=71)
         instance = MagicMock(_state=SimpleNamespace(db="default"), status="DRAFT")
         cases = (
-            (training_views, "get_object_or_404", training_views.publish_version, (request, 1), {}),
+            (training_views, "lock_builder_version", training_views.publish_version, (request, 1), {}),
             (training_views, "get_object_or_404", training_views.retire_version, (request, 1), {}),
             (assessment_views, "_locked_draft_revision", assessment_views.freeze_question_revision, (request, 1), {}),
             (assessment_views, "_locked_draft_revision", assessment_views.edit_question_revision, (request, 1), {}),
-            (training_management_services, "get_object_or_404", training_management_services.transition_version,
+            (training_management_services, "lock_builder_version", training_management_services.transition_version,
              (request.user, 1), {"publish": True}),
             (assessment_management_services, "_locked_revision", assessment_management_services.freeze_revision,
              (request.user, 1, 1, {}), {}),

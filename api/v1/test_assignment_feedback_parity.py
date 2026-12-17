@@ -28,7 +28,12 @@ class AssignmentFeedbackContractTests(SimpleTestCase):
         self.assertFalse(AssignmentDirectoryQuery(data={"employee_id": 2**63}).is_valid())
         self.assertFalse(FeedbackReviewQuery(data={"session_id": 0}).is_valid())
         self.assertFalse(RoleBatchInputSerializer(data={"expected_updated_at": "invalid"}).is_valid())
-        self.assertTrue(RoleBatchInputSerializer(data={}).is_valid())
+        missing_revision = RoleBatchInputSerializer(data={})
+        self.assertFalse(missing_revision.is_valid())
+        self.assertIn("expected_updated_at", missing_revision.errors)
+        self.assertTrue(
+            RoleBatchInputSerializer(data={"expected_updated_at": "2026-01-01T00:00:00Z"}).is_valid()
+        )
         path = reverse("api:v1:management-assignment-detail", kwargs={"pk": 12})
         self.assertIs(resolve(path).func.cls, ManagedAssignmentDetailView)
         self.assertNotIn("post", ManagedAssignmentDetailView.http_method_names)

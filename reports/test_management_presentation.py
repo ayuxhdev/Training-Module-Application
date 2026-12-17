@@ -172,10 +172,12 @@ class ManagementPresentationTests(SimpleTestCase):
                     title="Safety", version_number=2, status=status, get_status_display=status,
                     modules=SimpleNamespace(all=lambda: []),
                 )
-                html = self.render("training/version_detail.html", version=version)
+                revision = "a" * 64 if status == "DRAFT" else None
+                html = self.render("training/version_detail.html", version=version, publication_revision=revision)
                 if status == "DRAFT":
                     self.assertIn("Edit draft", html)
                     self.assertIn("Publish training", html)
+                    self.assertIn(f'name="publication_revision" value="{revision}"', html)
                     self.assertIn("Add module", html)
                 else:
                     self.assertNotIn("Edit draft", html)

@@ -91,7 +91,7 @@ class AssessmentOverviewSerializer(serializers.Serializer):
 				)
 		if data.get("blocking_reason"):
 			with override(self.context.get("language", "en")):
-				data["blocking_reason"] = gettext(data["blocking_reason"])
+				data["blocking_reason"] = _(data["blocking_reason"])
 		return data
 
 	def get_attempts(self, obj):
