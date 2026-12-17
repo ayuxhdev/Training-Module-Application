@@ -17,6 +17,7 @@ import 'package:training_app/features/auth/presentation/controllers/auth_control
 import 'package:training_app/features/dashboard/data/repositories/dashboard_repository.dart';
 import 'package:training_app/features/dashboard/domain/models/dashboard_data.dart';
 import 'package:training_app/features/dashboard/presentation/controllers/dashboard_controller.dart';
+import 'package:training_app/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:training_app/features/development/data/development_repository.dart';
 import 'package:training_app/features/learning/data/repositories/learning_repository.dart';
 import 'package:training_app/features/learning/presentation/controllers/learning_controller.dart';
@@ -26,6 +27,10 @@ import 'package:training_app/features/certificates/data/repositories/certificate
 import 'package:training_app/features/certificates/presentation/controllers/certificate_controller.dart';
 import 'package:training_app/features/assessments/data/repositories/assessment_repository.dart';
 import 'package:training_app/features/assessments/presentation/controllers/assessment_controller.dart';
+import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
+import 'package:training_app/features/management/presentation/screens/management_dashboard_screen.dart';
+
+import '../../features/management/management_fixtures.dart' show dashboardFixture;
 
 class RoleAuth extends AuthController {
   final AuthState initial;
@@ -95,6 +100,9 @@ void main() {
         authControllerProvider.overrideWith(() => auth),
         languageControllerProvider.overrideWith(_TestLanguageController.new),
         dashboardDataProvider.overrideWith((_) async => emptyDashboard()),
+        managementDashboardProvider.overrideWith(
+          (_) async => dashboardFixture(),
+        ),
         notificationUnreadCountProvider.overrideWith(() => ZeroUnread()),
         developmentDataProvider(
           developmentQuery('practical-participants', page: 1),
@@ -169,6 +177,7 @@ void main() {
       expect(find.text('Dashboard'), findsNothing);
       for (final path in [
         '/dashboard',
+        '/workspace/dashboard',
         '/learning',
         '/learning/assignments/96',
         '/notifications',
@@ -189,6 +198,102 @@ void main() {
       }
     },
   );
+
+  for (final linked in [true, false]) {
+    testWidgets(
+      '${linked ? 'Linked' : 'Unlinked'} administrator has one authorized Dashboard destination',
+      (tester) async {
+        final admin = AuthenticatedIdentity(
+          username: 'admin',
+          displayName: 'Administrator',
+          employee: linked ? learner : null,
+          capabilities: {
+            'personal_learning',
+            'management_workspace',
+            'company_dashboard',
+          },
+        );
+        final (auth, router) = await app(tester, admin);
+        final home = linked ? '/dashboard' : '/workspace/dashboard';
+        final dashboardTab = find.widgetWithText(
+          NavigationDestination,
+          'Dashboard',
+        );
+        expect(router.routerDelegate.currentConfiguration.uri.path, home);
+        expect(
+          find.byType(DashboardScreen),
+          linked ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.byType(ManagementDashboardScreen),
+          linked ? findsNothing : findsOneWidget,
+        );
+        expect(dashboardTab, findsOneWidget);
+        expect(find.text('My Learning'), linked ? findsOneWidget : findsNothing);
+        expect(
+          tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+          0,
+        );
+
+        await tester.tap(
+          find.widgetWithText(NavigationDestination, 'Management'),
+        );
+        await tester.pumpAndSettle();
+        expect(router.routerDelegate.currentConfiguration.uri.path, '/workspace');
+        expect(
+          find.text('Company dashboard'),
+          linked ? findsOneWidget : findsNothing,
+        );
+        if (linked) {
+          await tester.tap(find.text('Company dashboard'));
+          await tester.pumpAndSettle();
+          expect(find.byType(ManagementDashboardScreen), findsOneWidget);
+          final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+          expect(
+            (bar.destinations[bar.selectedIndex] as NavigationDestination).label,
+            'Management',
+          );
+        }
+        await tester.tap(dashboardTab);
+        await tester.pumpAndSettle();
+        expect(router.routerDelegate.currentConfiguration.uri.path, home);
+
+        if (!linked) {
+          for (final path in [
+            '/dashboard',
+            '/learning',
+            '/profile/certificates',
+          ]) {
+            router.go(path);
+            await tester.pumpAndSettle();
+            expect(
+              router.routerDelegate.currentConfiguration.uri.path,
+              home,
+              reason: path,
+            );
+            expect(find.byType(DashboardScreen), findsNothing);
+          }
+          auth.setAuth(
+            AuthAuthenticated.identity(
+              AuthenticatedIdentity(
+                username: admin.username,
+                displayName: admin.displayName,
+                capabilities: {'management_workspace'},
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            router.routerDelegate.currentConfiguration.uri.path,
+            '/workspace',
+          );
+          expect(dashboardTab, findsNothing);
+          expect(find.byType(ManagementDashboardScreen), findsNothing);
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets(
     'management Profile has account data, appearance and no employee-only actions',
@@ -218,9 +323,11 @@ void main() {
         tester,
         AuthenticatedIdentity.fromEmployee(learner),
       );
-      router.go('/workspace');
-      await tester.pumpAndSettle();
-      expect(router.routerDelegate.currentConfiguration.uri.path, '/dashboard');
+      for (final path in ['/workspace', '/workspace/dashboard']) {
+        router.go(path);
+        await tester.pumpAndSettle();
+        expect(router.routerDelegate.currentConfiguration.uri.path, '/dashboard');
+      }
       final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
       expect(nav.destinations.length, 4);
       expect(find.text('Development'), findsOneWidget);

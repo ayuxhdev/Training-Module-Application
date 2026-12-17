@@ -23,7 +23,8 @@ class WorkspaceScreen extends ConsumerWidget {
       WorkspaceGroup(
         title: 'Overview',
         links: [
-          if (canViewManagementDashboard(identity))
+          if (canViewManagementDashboard(identity) &&
+              identity.dashboardPath != '/workspace/dashboard')
             workspaceLink(
               capabilities.contains('company_dashboard')
                   ? 'Company dashboard'

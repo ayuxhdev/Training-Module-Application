@@ -50,15 +50,16 @@ class AppShell extends ConsumerWidget {
     if (authState is! AuthAuthenticated) return const SizedBox.shrink();
     final identity = authState.identity;
     final canAccessWorkspace = canOpenManagementWorkspace(identity);
+    final dashboardPath = identity.dashboardPath;
     final paths = [
-      if (identity.canLearn) '/dashboard',
+      ?dashboardPath,
       if (identity.canLearn) '/learning',
       if (identity.canLearn) '/development',
       if (canAccessWorkspace) '/workspace',
       '/profile',
     ];
     final destinations = [
-      if (identity.canLearn)
+      if (dashboardPath != null)
         NavigationDestination(
           icon: const Icon(Icons.dashboard_outlined),
           selectedIcon: const Icon(Icons.dashboard_rounded),

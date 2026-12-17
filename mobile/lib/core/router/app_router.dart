@@ -306,7 +306,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (authState is AuthAuthenticated) {
         final identity = authState.identity;
         final hasWorkspace = canOpenManagementWorkspace(identity);
-        final home = !identity.canLearn && hasWorkspace
+        final home = identity.dashboardPath == null && hasWorkspace
             ? '/workspace'
             : identity.homePath;
         if (isLoggingIn || state.matchedLocation == '/') {
