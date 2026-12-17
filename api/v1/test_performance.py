@@ -32,10 +32,12 @@ from organization.performance_services import (
 )
 from organization.test_development_workflows import physical_training
 from organization.test_performance_workflow import grant
+from training.builder_services import builder_publication_revision
 from training.models import TrainingAssignment, TrainingVersion
 from training.permissions import TEAM_ASSIGNMENT_PERMISSION
 
 from .performance_views import EvaluationWrite, NeedDecision, PerformanceAPI
+from .training_management_services import transition_version
 
 
 def url(suffix, **kwargs):
@@ -356,19 +358,37 @@ class PerformanceAPITests(CurriculumTestCase):
         self.assertEqual(need.status, TrainingNeed.Status.PENDING)
 
         # Retiring the only published version prevents approval without leaving partial state.
-        TrainingVersion.objects.filter(pk=self.version.pk).update(status=TrainingVersion.Status.RETIRED)
+        grant(self.user, "training.view_trainingversion", "training.change_trainingversion")
+        retired = transition_version(self.user, self.version.pk, publish=False)
+        self.assertEqual(retired.status, TrainingVersion.Status.RETIRED)
+        self.assertTrue(AuditLog.objects.filter(
+            actor=self.user, action="training.trainingversion.retired", entity_id=str(retired.pk),
+        ).exists())
         no_version = self.client.post(url("need", pk=need.pk), {"action": "approve"}, format="json")
-        self.assertEqual(no_version.status_code, 400)
+        self.assertEqual(no_version.status_code, 400, no_version.data)
         need.refresh_from_db()
         self.assertEqual(need.status, TrainingNeed.Status.PENDING)
+        self.assertIsNone(need.assignment_id)
+        self.assertFalse(AuditLog.objects.filter(
+            action="organization.trainingneed.reviewed", entity_id=str(need.pk),
+        ).exists())
 
-        # Restoring published version allows approval and pins assignment to published version.
-        TrainingVersion.objects.filter(pk=self.version.pk).update(status=TrainingVersion.Status.PUBLISHED)
+        # Publish a successor because a retired version cannot be republished.
+        successor = TrainingVersion.objects.create(
+            training=self.training, version_number=retired.version_number + 1, title="Safety v2",
+            created_by=self.user, delivery_type=TrainingVersion.DeliveryType.PHYSICAL,
+            physical_delivery_notes="Bring protective equipment.", attendance_required=True,
+        )
+        published = transition_version(
+            self.user, successor.pk, publish=True, publication_revision=builder_publication_revision(successor),
+        )
         future = (timezone.localdate() + timedelta(days=7)).isoformat()
         ok = self.client.post(url("need", pk=need.pk), {"action": "approve", "due_date": future}, format="json")
         self.assertEqual(ok.status_code, 200, ok.data)
-        self.assertEqual(ok.data["assignment"]["version_id"], self.version.pk)
+        self.assertEqual(ok.data["assignment"]["version_id"], published.pk)
         self.assertIsNotNone(ok.data["assignment"]["due_at"])
+        self.assignment.refresh_from_db()
+        self.assertEqual(self.assignment.training_version_id, retired.pk)
 
 
 @skipUnless(connection.vendor == "mysql", "MySQL transaction concurrency tests require the test MySQL database.")
