@@ -1,8 +1,9 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from threading import Barrier
+from types import SimpleNamespace
 from unittest import skipUnless
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
 from django.contrib.auth import get_user_model
@@ -13,12 +14,14 @@ from django.test import SimpleTestCase
 from django.urls import resolve, reverse
 from django.utils import timezone
 from rest_framework import serializers
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.test import APIClient
 
 from accounts.system_admin_services import EmployeeLinkConflict
+from api.capabilities import mobile_capabilities
 from audit.models import AuditLog
 from audit.services import AuditWriteError
-from certifications.models import Certificate
+from certifications.services import issue_completed_assignment_certificate
 from config.model_test_utils import CurriculumTestCase
 from organization.forms import employee_profile_revision
 from organization.models import (
@@ -65,6 +68,33 @@ class EmployeeParityContracts(SimpleTestCase):
         for route in ("options", "create", "link"):
             url = reverse(f"api:v1:management-employee-login-{route}", kwargs={"pk": 7})
             self.assertTrue(issubclass(resolve(url).func.cls, EmployeeLoginAPI))
+
+    def test_login_capability_and_endpoint_require_superuser_and_effective_account_grants(self):
+        grants = {"auth.add_user", "auth.change_user"}
+        actor = SimpleNamespace(pk=7, is_active=True, is_authenticated=True, is_superuser=True,
+                                groups=Mock())
+        actor.groups.filter.return_value.exists.return_value = False
+        request = SimpleNamespace(user=actor)
+        for superuser, permissions, eligible, allowed in (
+            (True, set(), True, False),
+            (True, {"auth.add_user"}, True, False),
+            (True, {"auth.change_user"}, True, False),
+            (False, grants, True, False),
+            (True, grants, False, False),
+            (True, grants, True, True),
+        ):
+            with self.subTest(superuser=superuser, permissions=permissions, eligible=eligible):
+                actor.is_superuser = superuser
+                actor.employee = None if eligible else SimpleNamespace(is_active=False)
+                actor.has_perm = permissions.__contains__
+                self.assertEqual("manage_employee_login" in mobile_capabilities(actor), allowed)
+                with (patch("api.v1.development_views.DevelopmentAPIView.initial"),
+                      patch("api.v1.employee_login_views.website_account_is_eligible", return_value=eligible)):
+                    if allowed:
+                        EmployeeLoginAPI().initial(request)
+                    else:
+                        with self.assertRaises(PermissionDenied):
+                            EmployeeLoginAPI().initial(request)
 
     def test_link_operation_maps_linkage_conflicts_to_409_and_keeps_400_validation(self):
         api = EmployeeLoginAPI()
@@ -331,18 +361,26 @@ class EmployeeParityAPITests(CurriculumTestCase):
             "view_employee_private_profile", "change_employee_private_profile",
         )
         url = reverse("api:v1:management-employee-detail", kwargs={"pk": inactive_emp.pk})
-        res = self.client.patch(url, {"private_profile": {"personal_phone": "5550100"}}, format="json")
-        self.assertEqual(res.status_code, 403)
+        # Saving an inactive employee disables the linked login. Recreate an
+        # independently re-enabled login to exercise the privileged-target guard.
+        get_user_model().objects.filter(pk=privileged.pk).update(is_active=True)
+        before = AuditLog.objects.count()
+        res = self.client.patch(url, {
+            "profile_revision": employee_profile_revision(inactive_emp),
+            "private_profile": {"personal_phone": "5550100"},
+        }, format="json")
+        self.assertEqual(res.status_code, 403, res.data)
         privileged.refresh_from_db()
+        inactive_emp.refresh_from_db()
         self.assertTrue(privileged.is_active)
+        self.assertEqual(inactive_emp.personal_phone, "")
+        self.assertEqual(AuditLog.objects.count(), before)
 
     def test_private_update_recomputes_age_and_preserves_history(self):
         attempt = self.complete_assignment()
-        cert = Certificate.objects.create(
-            assignment=self.assignment, employee_name_snapshot=self.employee.display_name,
-            training_title_snapshot=self.training.catalog_title, training_version_snapshot=self.version.version_number,
-            certificate_number="CERT-PARITY-1", issued_at=self.now,
-        )
+        cert = issue_completed_assignment_certificate(self.assignment.pk, actor=self.admin)
+        self.assertIsNotNone(cert)
+        self.assertEqual(cert.qualifying_final_attempt_id, attempt.pk)
         kept_qual = EmployeeQualification.objects.create(
             employee=self.employee, kind="EDUCATION", title="Kept Cert",
         )

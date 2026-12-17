@@ -408,7 +408,9 @@ class DevelopmentManagementConcurrencyTests(MySQLConcurrencyFixtures):
         with patch.object(model, "full_clean", synchronize), ThreadPoolExecutor(max_workers=2) as pool:
             pending = [pool.submit(self.worker, lambda actor=actor: post(actor)) for actor in (first, second)]
             responses = [future.result(timeout=25) for future in pending]
-        self.assertCountEqual([response.status_code for response in responses], [201, 409])
+        # These catalog POSTs use the established 200 success contract for
+        # writes. The duplicate must still be a conflict with exactly one row.
+        self.assertCountEqual([response.status_code for response in responses], [200, 409])
         loser = next(response for response in responses if response.status_code == 409)
         self.assertEqual(loser.data["error"]["code"], "conflict")
 

@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from accounts.system_admin_forms import CreateSystemUserForm, SystemUserEmployeeLinkForm
 from accounts.system_admin_services import EmployeeLinkConflict, create_system_user, link_system_user_employee
 from accounts.website_access import website_account_is_eligible
+from api.capabilities import can_manage_employee_login
 from organization.models import Employee
 
 from .development_serializers import identifier
@@ -36,7 +37,7 @@ class LinkEmployeeLoginInput(AccountConfirmation):
 class EmployeeLoginAPI(DevelopmentAPIView):
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)
-        if not request.user.is_superuser or not website_account_is_eligible(request.user):
+        if not can_manage_employee_login(request.user) or not website_account_is_eligible(request.user):
             raise PermissionDenied
 
     def employee(self, pk):

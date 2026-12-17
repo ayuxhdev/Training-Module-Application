@@ -89,6 +89,12 @@ REFERENCE_PERMISSIONS = {
 }
 
 
+def can_manage_employee_login(user):
+    return getattr(user, "is_superuser", False) and all(
+        user.has_perm(permission) for permission in ("auth.add_user", "auth.change_user")
+    )
+
+
 def mobile_capabilities(user):
     if not user or not user.is_authenticated or not user.is_active or is_unsaved_model(user):
         return []
@@ -117,7 +123,7 @@ def mobile_capabilities(user):
         "organization.view_competency_development",
     )):
         capabilities.add("record_training_observations")
-    if getattr(user, "is_superuser", False):
+    if can_manage_employee_login(user):
         capabilities.add("manage_employee_login")
     if employee is not None:
         capabilities.add("personal_learning")

@@ -399,8 +399,9 @@ class EmployeeProfileAPITests(CurriculumTestCase):
         self.assertEqual(set(response.data), {
             "id", "employee_code", "display_name", "department", "job_role", "reporting_manager",
             "reporting_manager_id", "is_active", "date_joined", "login_status", "designation",
-            "initials", "profile",
+            "initials", "profile", "profile_revision",
         })
+        self.assertEqual(response.data["profile_revision"], employee_profile_revision(self.descendant))
         self.assertEqual(response.data["initials"], "D")
         self.assertEqual(set(response.data["profile"]), {
             "private_profile", "can_view_assignments", "assignments", "assessments",
@@ -425,7 +426,10 @@ class EmployeeProfileAPITests(CurriculumTestCase):
                     "login_status": "ACTIVE" if employee.user_id else "NOT_LINKED",
                 }
                 detail = EmployeeDirectoryDetailSerializer(employee).data
-                self.assertEqual(detail, {**legacy, "reporting_manager_id": manager_id, "designation": employee.designation})
+                self.assertEqual(detail, {
+                    **legacy, "reporting_manager_id": manager_id, "designation": employee.designation,
+                    "profile_revision": employee_profile_revision(employee),
+                })
                 self.authenticate(self.admin)
                 response = self.client.get(self.url(employee))
                 self.assertEqual(response.status_code, 200)

@@ -1007,7 +1007,11 @@ class AssignmentViewTests(CurriculumTestCase):
         other_version = self.new_version()
         edit_url = f"/assignments/requirements/{requirement.pk}/edit/"
         revision = requirement.updated_at.isoformat()
-        self.assertEqual(client.post(edit_url, {"due_in_days": 99}).status_code, 200)
+        missing_revision = client.post(edit_url, {"due_in_days": 99})
+        self.assertEqual(missing_revision.status_code, 200)
+        self.assertEqual(missing_revision.context["form"].errors.as_data()["expected_updated_at"][0].code, "required")
+        requirement.refresh_from_db()
+        self.assertEqual(requirement.due_in_days, 14)
         update = client.post(edit_url, {
             "expected_updated_at": revision,
             "job_role": other_role.pk, "training_version": other_version.pk,
@@ -1024,7 +1028,9 @@ class AssignmentViewTests(CurriculumTestCase):
         self.assertEqual(client.post("/assignments/role/new/", {"role_requirement": requirement.pk}).status_code, 302)
         historical_ids = set(TrainingAssignment.objects.filter(role_requirement=requirement).values_list("pk", flat=True))
         self.assertTrue(historical_ids)
-        self.assertEqual(client.post(edit_url, {"due_in_days": 7}).status_code, 302)
+        self.assertEqual(client.post(edit_url, {
+            "due_in_days": 7, "expected_updated_at": requirement.updated_at.isoformat(),
+        }).status_code, 302)
         requirement.refresh_from_db()
         self.assertFalse(requirement.is_active)
         self.assertEqual(set(TrainingAssignment.objects.filter(role_requirement=requirement).values_list("pk", flat=True)), historical_ids)

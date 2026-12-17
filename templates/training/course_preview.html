@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n training_i18n %}
 {% load static %}
 {% block title %}{% blocktranslate with title=training.catalog_title num=version.version_number %}Preview: {{ title }} (v{{ num }}){% endblocktranslate %} | {% translate "Garden's Need Training" %}{% endblock %}
 
@@ -200,7 +200,7 @@
                             <div class="preview-question-meta">
                               <strong>Q{{ q.position }}</strong>
                               <span>{{ q.question_type_label|default:q.question_type }}</span>
-                              <span>{% blocktranslate count count=q.points %}{{ count }} pt{% plural %}{{ count }} pts{% endblocktranslate %}</span>
+                              <span>{% blocktranslate count points_count=q.points|points_plural_count with count=q.points %}{{ count }} pt{% plural %}{{ count }} pts{% endblocktranslate %}</span>
                             </div>
                             <p style="margin: 0; font-weight: 600;">{{ q.prompt }}</p>
                             {% if q.options %}
@@ -269,7 +269,7 @@
                 <div class="preview-question-meta">
                   <strong>{% translate "Question" %} {{ q.position }}</strong>
                   <span>{{ q.question_type_label|default:q.question_type }}</span>
-                  <span>{% blocktranslate count count=q.points %}{{ count }} pt{% plural %}{{ count }} pts{% endblocktranslate %}</span>
+                  <span>{% blocktranslate count points_count=q.points|points_plural_count with count=q.points %}{{ count }} pt{% plural %}{{ count }} pts{% endblocktranslate %}</span>
                   {% if q.code %}<span>{% translate "Code:" %} {{ q.code }}</span>{% endif %}
                 </div>
                 <p style="margin: 0; font-weight: 600;">{{ q.prompt }}</p>

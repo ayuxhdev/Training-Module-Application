@@ -81,7 +81,7 @@ class BuilderContractTests(SimpleTestCase):
     def test_preview_projects_prompt_and_option_text_only(self):
         assessment = {"title": "Final", "questions": [{
             "prompt": "Choose", "question_revision_id": 4, "evaluation_criteria": "private",
-            "options": [{"text": "A", "is_correct": True, "id": 9}],
+            "points": "2.50", "options": [{"text": "A", "is_correct": True, "id": 9}],
         }]}
         self.assertEqual(BuilderPreview.assessment_preview(assessment), {
             "title": "Final", "questions": [{"prompt": "Choose", "options": [{"text": "A"}]}],

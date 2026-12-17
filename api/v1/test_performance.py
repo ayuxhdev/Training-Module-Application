@@ -30,6 +30,7 @@ from organization.performance_services import (
     EVALUATE, REVIEW, VIEW_COMPANY, VIEW_EVALUATIONS, DraftConflictError, create_evaluation, review_training_need,
     save_observations,
 )
+from organization.test_development_workflows import physical_training
 from organization.test_performance_workflow import grant
 from training.models import TrainingAssignment, TrainingVersion
 from training.permissions import TEAM_ASSIGNMENT_PERMISSION
@@ -305,12 +306,18 @@ class PerformanceAPITests(CurriculumTestCase):
             }, format="json").status_code,
             404,
         )
-        # Unauthorized reviewer ID rejected in create_evaluation.
-        with self.assertRaises(ValidationError):
+        # The API rejects a forged reviewer choice. The service also denies a
+        # direct call when the locked nominee lacks reviewer authority.
+        self.client.force_authenticate(self.author)
+        rejected = self.create(reviewer_id=self.outsider.pk)
+        self.assertEqual(rejected.status_code, 400, rejected.data)
+        self.assertIn("reviewer", rejected.data["error"]["fields"])
+        with self.assertRaises(PermissionDenied):
             create_evaluation(
                 self.author, employee_id=self.subject.pk, reviewer_id=self.outsider.pk,
                 period_start=self.now.date(), period_end=self.now.date(),
             )
+        self.assertEqual(PerformanceEvaluation.objects.filter(employee=self.subject).count(), 1)
         # Foreign observation ID rejected without modifying existing observation.
         item = EvaluationCompetency.objects.get(evaluation_id=draft["id"])
         item.observed_value = 2
@@ -375,14 +382,12 @@ class PerformanceConcurrencyTests(SimpleTestCase):
     def _setup_fixture(self):
         self._require_disposable_mysql()
         from organization.models import Department, JobRole
-        from training.models import Training
         suffix = uuid4().hex[:8]
         users = get_user_model().objects
         author = users.create_user(username=f"conc-eval-{suffix}")
         reviewer_a = users.create_user(username=f"conc-rev-a-{suffix}", is_superuser=True)
         reviewer_b = users.create_user(username=f"conc-rev-b-{suffix}", is_superuser=True)
         subject_user = users.create_user(username=f"conc-subj-{suffix}")
-        author.groups.add(Group.objects.get(name="Manager"))
         grant(author, VIEW_EVALUATIONS, EVALUATE, REVIEW, VIEW_COMPANY)
         dept = Department.objects.create(code=f"CD{suffix[:4]}", name=f"Dept {suffix}")
         role = JobRole.objects.create(code=f"CR{suffix[:4]}", name=f"Role {suffix}")
@@ -399,11 +404,7 @@ class PerformanceConcurrencyTests(SimpleTestCase):
             employee_code=f"CSJ{suffix[:4]}", display_name="Subject", user=subject_user,
             reporting_manager=author_emp, department=dept, job_role=role, date_joined=today,
         )
-        training = Training.objects.create(code=f"CT{suffix[:5]}", catalog_title="Safety Course", created_by=reviewer_a)
-        TrainingVersion.objects.create(
-            training=training, version_number=1, title="Safety v1",
-            status=TrainingVersion.Status.PUBLISHED, published_at=timezone.now(),
-        )
+        training, _ = physical_training(f"CT{suffix}", reviewer_a)
         scale = RatingScale.objects.create(name=f"Scale {suffix}")
         RatingLevel.objects.create(scale=scale, value=1, label="Low")
         high = RatingLevel.objects.create(scale=scale, value=3, label="High")
@@ -479,6 +480,7 @@ class PerformanceConcurrencyTests(SimpleTestCase):
             lambda: review_training_need(reviewer_b, need.pk, approve=True),
         )
         self.assertEqual([kind for kind, _ in outcomes].count("ok"), 1, outcomes)
+        self.assertIsInstance(next(value for kind, value in outcomes if kind == "err"), ValidationError)
         need.refresh_from_db()
         self.assertEqual(need.status, TrainingNeed.Status.APPROVED)
         self.assertEqual(TrainingAssignment.objects.filter(employee=subject).count(), 1)
@@ -503,6 +505,7 @@ class PerformanceConcurrencyTests(SimpleTestCase):
             lambda: review_training_need(reviewer_b, need.pk, approve=False, remarks="Not needed"),
         )
         self.assertEqual([kind for kind, _ in outcomes].count("ok"), 1, outcomes)
+        self.assertIsInstance(next(value for kind, value in outcomes if kind == "err"), ValidationError)
         need.refresh_from_db()
         if need.status == TrainingNeed.Status.APPROVED:
             self.assertEqual(TrainingAssignment.objects.filter(employee=subject).count(), 1)

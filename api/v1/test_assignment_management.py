@@ -339,9 +339,21 @@ class AssignmentManagementAPITests(CurriculumTestCase):
         response = self.post(self.payload(training_version_id=999999))
         self.assertEqual(response.status_code, 400)
         self.assertIn("training_version_id", response.data["error"]["fields"])
-        self.assertEqual(self.client.get(self.create_url).status_code, 405)
         self.assertEqual(self.client.post(self.versions_url, {}, format="json").status_code, 405)
         self.assertEqual(self.client.patch(self.create_url, {}, format="json").status_code, 405)
+        self.assert_no_assignment_writes()
+
+    def test_assignment_directory_get_respects_monitoring_scope(self):
+        self.authenticate(self.manager)
+        scoped = self.client.get(self.create_url, {"employee_id": self.employee.pk})
+        self.assertEqual(scoped.status_code, 200, scoped.data)
+        self.assertEqual(scoped.data["results"], [])
+        self.authenticate(self.admin)
+        visible = self.client.get(self.create_url, {"employee_id": self.employee.pk})
+        self.assertEqual(visible.status_code, 200, visible.data)
+        self.assertEqual([row["id"] for row in visible.data["results"]], [self.assignment.pk])
+        self.authenticate(self.employee_user)
+        self.assertEqual(self.client.get(self.create_url).status_code, 403)
         self.assert_no_assignment_writes()
 
     def test_failure_creates_no_assignment_notification_or_success_audit(self):

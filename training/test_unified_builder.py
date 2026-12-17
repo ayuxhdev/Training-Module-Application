@@ -1023,6 +1023,26 @@ class UnifiedBuilderUnitTests(unittest.TestCase):
             )
         self.assertIn("quiz_mod-9", quiz_ctx.exception.section_errors)
 
+    def test_course_preview_renders_serialized_quiz_and_final_question_points(self):
+        from django.template.loader import render_to_string
+        from django.utils.translation import override
+
+        training = SimpleNamespace(pk=1, catalog_title="Safety")
+        version = TrainingVersion(pk=2, version_number=1, title="Safety v1")
+        quiz_question = {"position": 1, "question_type": "SINGLE_CHOICE", "points": "1.00"}
+        final_question = {"position": 1, "question_type": "DESCRIPTIVE", "points": "2.50"}
+        with override("en"):
+            html = render_to_string("training/course_preview.html", {
+                "training": training, "version": version, "preview_mode": "learner",
+                "lesson_count": 0, "modules": [{
+                    "title": "Practice", "lessons": [],
+                    "quiz": {"title": "Quiz", "questions": [quiz_question]},
+                }],
+                "final_assessment": {"title": "Final", "questions": [final_question]},
+            })
+        self.assertIn("1.00 pt<", html)
+        self.assertIn("2.50 pts<", html)
+
     def test_scrub_assessment_for_learner_preview_strips_answers_and_deep_copies(self):
         original = {
             "final_assessment": {

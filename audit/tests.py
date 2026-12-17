@@ -19,6 +19,7 @@ from certifications.services import issue_completed_assignment_certificate
 from config.model_test_utils import CurriculumTestCase
 from config.role_requirement_test_config import ENGINE, IntegrationConfig, validate_settings
 from config.role_requirement_test_runner import require_authorized_connection
+from organization.forms import employee_profile_revision
 from organization.models import Employee
 from training.builder_services import builder_publication_revision
 from training.models import (
@@ -192,7 +193,10 @@ class AuditWorkflowTests(CurriculumTestCase):
         self.assertNotIn("request-secret", str(created.before_data) + str(created.after_data))
         self.assertNotIn("password", str(created.before_data) + str(created.after_data))
 
-        payload = self.employee_data(employee.employee_code, "Updated audit employee")
+        payload = {
+            **self.employee_data(employee.employee_code, "Updated audit employee"),
+            "profile_revision": employee_profile_revision(employee),
+        }
         self.assertEqual(self.audited_post(client, f"/employees/{employee.pk}/edit/", payload).status_code, 302)
         updated = AuditLog.objects.get(action="organization.employee.updated", entity_id=str(employee.pk))
         self.assertEqual(updated.before_data["display_name"], "Audit employee")
