@@ -1,6 +1,7 @@
 """Read-only report API. Filters narrow the website reporting scope, never expand it."""
 
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from rest_framework import generics, serializers
 from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.response import Response
@@ -179,9 +180,9 @@ class AssignmentReportFiltersView(AssignmentReportMixin, generics.GenericAPIView
         choices = assignment_report_options(request.user)
         kind = request.query_params.get("kind")
         if kind is not None and kind not in choices:
-            raise serializers.ValidationError({"kind": "Unknown filter collection."})
+            raise serializers.ValidationError({"kind": _("Unknown filter collection.")})
         if kind is None and request.query_params.get("page", "1") != "1":
-            raise serializers.ValidationError({"kind": "Select a collection before paging."})
+            raise serializers.ValidationError({"kind": _("Select a collection before paging.")})
         result = {"statuses": [
             {"value": value, "label": label} for value, label in TrainingAssignment.Status.choices
         ], "pagination": {}}

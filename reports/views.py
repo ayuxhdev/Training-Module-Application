@@ -4,7 +4,7 @@ import unicodedata
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db.models import BooleanField, Case, Value, When
+from django.db.models import BooleanField, Case, Count, Q, Value, When
 from django.http import StreamingHttpResponse
 from django.shortcuts import render
 from django.utils import timezone
@@ -191,6 +191,25 @@ def _dashboard_action_flags(user):
     }
 
 
+def _personal_learning_summary(user):
+    employee = Employee.objects.filter(user_id=user.pk, is_active=True).only("pk").first()
+    if employee is None:
+        return None
+
+    now = timezone.now()
+    assignments = TrainingAssignment.objects.filter(employee_id=employee.pk)
+    counts = assignments.aggregate(
+        total=Count("pk"),
+        completed=Count("pk", filter=Q(status=TrainingAssignment.Status.COMPLETED)),
+        in_progress=Count("pk", filter=Q(status=TrainingAssignment.Status.IN_PROGRESS)),
+    )
+    next_due = assignments.filter(
+        status__in=(TrainingAssignment.Status.ASSIGNED, TrainingAssignment.Status.IN_PROGRESS),
+        due_at__gte=now,
+    ).order_by("due_at", "pk").values_list("due_at", flat=True).first()
+    return {**counts, "next_due": next_due}
+
+
 def _period_filter_form(request):
     return PeriodFilterForm(request.GET)
 
@@ -321,6 +340,7 @@ def _render_md_dashboard(request):
         "certificates_issued": Certificate.objects.count(),
         "department_summaries": department_summaries,
         "due_development_followups": _due_followups(request.user, now),
+        "personal_learning_summary": _personal_learning_summary(request.user),
         **_dashboard_action_flags(request.user),
     }, status=200 if valid else 400)
 
@@ -350,6 +370,7 @@ def _render_hr_dashboard(request):
         "incomplete_employees": incomplete_employee_rows(Employee.objects.all(), now),
         "recent_attempts": recent_attempts(assignments, failures_only=True),
         "due_development_followups": _due_followups(request.user, now),
+        "personal_learning_summary": _personal_learning_summary(request.user),
         **_dashboard_action_flags(request.user),
     }, status=200 if valid else 400)
 
@@ -387,6 +408,8 @@ def dashboard(request):
         "due_development_followups": _due_followups(request.user, now),
         **_dashboard_action_flags(request.user),
     }
+    if role in ("company", "manager"):
+        context["personal_learning_summary"] = _personal_learning_summary(request.user)
 
     if role == "company":
         context.update({

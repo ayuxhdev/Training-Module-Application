@@ -1,22 +1,22 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}Job-role training requirements | Garden's Need Training{% endblock %}
+{% block title %}{% translate "Job-role training requirements" %} | {% translate "Garden's Need Training" %}{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
   <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
       <li><a href="{% url 'training:assignment-list' %}">{% translate "Assignments" %}</a></li>
-      <li aria-current="page">Job-role requirements</li>
+      <li aria-current="page">{% translate "Job-role requirements" %}</li>
     </ol>
   </nav>
   <header class="page-header">
     <div class="page-header-main">
-      <h1>Job-role training requirements</h1>
-      <p class="muted">Link a job role to a published training version and a due period.</p>
+      <h1>{% translate "Job-role training requirements" %}</h1>
+      <p class="muted">{% translate "Link a job role to a published training version and a due period." %}</p>
     </div>
     {% if perms.training.add_trainingassignment %}
-      <nav class="catalog-actions" aria-label="Job-role requirement actions">
-        <a class="btn btn-primary" href="{% url 'training:role-requirement-create' %}">Add requirement</a>
+      <nav class="catalog-actions" aria-label="{% translate 'Job-role requirement actions' %}">
+        <a class="btn btn-primary" href="{% url 'training:role-requirement-create' %}">{% translate "Add requirement" %}</a>
         <a class="btn btn-secondary" href="{% url 'training:role-assignment-create' %}">{% translate "Assign by job role" %}</a>
       </nav>
     {% endif %}
@@ -24,17 +24,17 @@
 
   <section class="catalog-panel" aria-labelledby="requirements-heading">
     <header class="catalog-panel-heading">
-      <h2 id="requirements-heading">Requirements</h2>
-      <p>A requirement is selected when an authorized user starts the role-based assignment workflow; creating one does not itself create employee assignments.</p>
+      <h2 id="requirements-heading">{% translate "Requirements" %}</h2>
+      <p>{% translate "A requirement is selected when an authorized user starts the role-based assignment workflow; creating one does not itself create employee assignments." %}</p>
     </header>
-    <div class="table-scroll catalog-table-scroll" role="region" aria-label="Job-role training requirements" tabindex="0">
+    <div class="table-scroll catalog-table-scroll" role="region" aria-label="{% translate 'Job-role training requirements' %}" tabindex="0">
       <table class="catalog-table">
         <thead>
           <tr>
             <th scope="col">{% translate "Job role" %}</th>
-            <th scope="col">Training version</th>
-            <th scope="col">Due period</th>
-            <th scope="col">Availability</th>
+            <th scope="col">{% translate "Training version" %}</th>
+            <th scope="col">{% translate "Due period" %}</th>
+            <th scope="col">{% translate "Availability" %}</th>
             <th scope="col">{% translate "Action" %}</th>
           </tr>
         </thead>
@@ -44,27 +44,27 @@
             <th scope="row">{{ requirement.job_role.name }}</th>
             <td>
               <strong>{{ requirement.training_version.training.catalog_title }}</strong>
-              <span class="catalog-description">{{ requirement.training_version.title }} · Version {{ requirement.training_version.version_number }}</span>
+              <span class="catalog-description">{{ requirement.training_version.title }} · {% blocktranslate with number=requirement.training_version.version_number %}Version {{ number }}{% endblocktranslate %}</span>
             </td>
-            <td>{{ requirement.due_in_days }} day{{ requirement.due_in_days|pluralize }}</td>
+            <td>{% blocktranslate count days=requirement.due_in_days %}{{ days }} day{% plural %}{{ days }} days{% endblocktranslate %}</td>
             <td>
               {% if requirement.is_active %}
                 <span class="status-badge status-completed">{% translate "Active" %}</span>
                 {% if requirement.training_version.status != 'PUBLISHED' %}
-                  <span class="catalog-description">Cannot be selected for a new role-based assignment while this version is not published.</span>
+                  <span class="catalog-description">{% translate "Cannot be selected for a new role-based assignment while this version is not published." %}</span>
                 {% elif not requirement.job_role.is_active %}
-                  <span class="catalog-description">The job role is inactive.</span>
+                  <span class="catalog-description">{% translate "The job role is inactive." %}</span>
                 {% endif %}
               {% else %}
                 <span class="status-badge status-inactive">{% translate "Inactive" %}</span>
               {% endif %}
             </td>
             <td class="catalog-table-actions">
-              <a class="btn btn-secondary" href="{% url 'training:role-requirement-update' requirement.pk %}" aria-label="Edit requirement for {{ requirement.job_role.name }}: {{ requirement.training_version.training.catalog_title }}">{% translate "Edit" %}</a>
+              <a class="btn btn-secondary" href="{% url 'training:role-requirement-update' requirement.pk %}" aria-label="{% blocktranslate with role=requirement.job_role.name title=requirement.training_version.training.catalog_title %}Edit requirement for {{ role }}: {{ title }}{% endblocktranslate %}">{% translate "Edit" %}</a>
             </td>
           </tr>
         {% empty %}
-          <tr><td class="catalog-empty" colspan="5">No job-role training requirements have been created yet.</td></tr>
+          <tr><td class="catalog-empty" colspan="5">{% translate "No job-role training requirements have been created yet." %}</td></tr>
         {% endfor %}
         </tbody>
       </table>

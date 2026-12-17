@@ -46,6 +46,7 @@ function ui(options = {}) {
 
   const player = elements["video-player"], video = elements["lesson-video"];
   const start = elements["start-video"], startLabel = elements["video-start-label"];
+  startLabel.rect = { height: 26 };
   const play = elements["video-play-pause"];
   player.children = new Set([...Object.values(elements), stage, deck, hud]);
 
@@ -638,7 +639,9 @@ test("browser geometry, focus, first-click Pause and faded pointer targets", { s
   const template = fs.readFileSync(path.join(__dirname, "../templates/training/assignment_detail.html"), "utf8");
   const begin = template.indexOf('<div class="midnight-player');
   const end = template.indexOf('<p id="playback-status"', begin);
-  const markup = template.slice(begin, end).replace(/\{%[\s\S]*?%\}/g, "/qa/").replace(/\{\{[\s\S]*?\}\}/g, "QA lesson");
+  const markup = template.slice(begin, end)
+    .replace(/\{% translate (["'])(.*?)\1 %\}/g, (_, quote, label) => label)
+    .replace(/\{%[\s\S]*?%\}/g, "/qa/").replace(/\{\{[\s\S]*?\}\}/g, "QA lesson");
   const css = fs.readFileSync(path.join(__dirname, "static/training/video_player.css"), "utf8");
   const shell = fs.readFileSync(path.join(__dirname, "../accounts/static/accounts/shell.css"), "utf8");
   await page.setContent(`<style>${shell}\n${css}\nhtml { scrollbar-gutter: stable; } body { min-height: 1500px; }</style><div class="application-shell"><div class="app-main"><main class="page-content"><button id="outside">Outside player</button>${markup}</main></div></div>`);

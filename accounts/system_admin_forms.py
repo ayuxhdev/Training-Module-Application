@@ -4,6 +4,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UsernameField
 from django.contrib.auth.models import Group
+from django.utils.translation import gettext_lazy as _
 
 from organization.models import Employee
 
@@ -26,28 +27,28 @@ class ExplicitFieldsMixin:
         cleaned = super().clean()
         unexpected = set(self.data) - set(self.fields) - {"csrfmiddlewaretoken"}
         if unexpected:
-            raise forms.ValidationError("This form contains unsupported fields. Reload the page and try again.")
+            raise forms.ValidationError(_("This form contains unsupported fields. Reload the page and try again."))
         if hasattr(self.data, "getlist"):
             for name, field in self.fields.items():
                 if not isinstance(field, forms.ModelMultipleChoiceField) and len(self.data.getlist(name)) > 1:
-                    raise forms.ValidationError("Submit only one value for each account field.")
+                    raise forms.ValidationError(_("Submit only one value for each account field."))
         return cleaned
 
 
 class CreateSystemUserForm(ExplicitFieldsMixin, forms.ModelForm):
     username = UsernameField(
         max_length=150,
-        help_text="Required. Use letters, digits and @/./+/-/_ only.",
+        help_text=_("Required. Use letters, digits and @/./+/-/_ only."),
     )
     groups = forms.ModelMultipleChoiceField(
-        label="Business Groups", queryset=Group.objects.none(), required=False,
-        help_text="Optional. Hold Ctrl (Command on macOS) to select multiple Groups. No technical access is granted.",
+        label=_("Business Groups"), queryset=Group.objects.none(), required=False,
+        help_text=_("Optional. Hold Ctrl (Command on macOS) to select multiple Groups. No technical access is granted."),
     )
     employee = forms.ModelChoiceField(
-        label="Existing Employee", queryset=Employee.objects.none(), required=False,
-        help_text="Optional. Only Employees without an account link are available. Existing links cannot be replaced.",
+        label=_("Existing Employee"), queryset=Employee.objects.none(), required=False,
+        help_text=_("Optional. Only Employees without an account link are available. Existing links cannot be replaced."),
     )
-    confirm = forms.BooleanField(label="I confirm creation of an inactive account with password sign-in disabled.")
+    confirm = forms.BooleanField(label=_("I confirm creation of an inactive account with password sign-in disabled."))
 
     class Meta:
         model = get_user_model()
@@ -61,10 +62,10 @@ class CreateSystemUserForm(ExplicitFieldsMixin, forms.ModelForm):
 
 class SystemUserGroupsForm(ExplicitFieldsMixin, forms.Form):
     groups = forms.ModelMultipleChoiceField(
-        label="Business Groups", queryset=Group.objects.none(), required=False,
-        help_text="Select the business Groups to retain. An empty selection removes these business memberships only. Other memberships and direct permissions are preserved.",
+        label=_("Business Groups"), queryset=Group.objects.none(), required=False,
+        help_text=_("Select the business Groups to retain. An empty selection removes these business memberships only. Other memberships and direct permissions are preserved."),
     )
-    confirm = forms.BooleanField(label="I confirm these business Group changes.")
+    confirm = forms.BooleanField(label=_("I confirm these business Group changes."))
 
     def __init__(self, *args, target, **kwargs):
         super().__init__(*args, **kwargs)
@@ -74,10 +75,10 @@ class SystemUserGroupsForm(ExplicitFieldsMixin, forms.Form):
 
 class SystemUserEmployeeLinkForm(ExplicitFieldsMixin, forms.Form):
     employee = forms.ModelChoiceField(
-        label="Existing Employee", queryset=Employee.objects.none(),
-        help_text="This creates a permanent account link. Existing links cannot be replaced or removed here.",
+        label=_("Existing Employee"), queryset=Employee.objects.none(),
+        help_text=_("This creates a permanent account link. Existing links cannot be replaced or removed here."),
     )
-    confirm = forms.BooleanField(label="I confirm this Employee and account should be permanently linked.")
+    confirm = forms.BooleanField(label=_("I confirm this Employee and account should be permanently linked."))
 
     def __init__(self, *args, target, **kwargs):
         super().__init__(*args, **kwargs)

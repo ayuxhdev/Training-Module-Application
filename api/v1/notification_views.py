@@ -3,6 +3,7 @@ from typing import Any, cast
 
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext as _
 
 from rest_framework import generics, serializers
 from rest_framework.permissions import IsAuthenticated
@@ -10,6 +11,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
+from accounts.language_preferences import language_for_api
 from api.permissions import IsActiveEmployee
 from notifications.models import Notification
 from notifications.services import mark_notifications_read
@@ -31,7 +33,7 @@ def _owned_notifications(request):
 def _require_empty_payload(request):
     if request.data != {}:
         raise serializers.ValidationError(
-            "This action does not accept any fields."
+            _("This action does not accept any fields.")
         )
 
 
@@ -39,6 +41,11 @@ class NotificationListView(generics.ListAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated, IsActiveEmployee]
     serializer_class = NotificationSerializer
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context["language"] = language_for_api(self.request)
+        return context
 
     def get_queryset(self) -> Any:
         request = cast(Request, self.request)
@@ -54,7 +61,7 @@ class NotificationListView(generics.ListAPIView):
             if status_param not in VALID_READ_STATUSES:
                 raise serializers.ValidationError(
                     {
-                        "status": (
+                        "status": _(
                             "Invalid notification read status filter. "
                             "Valid options are all, unread, or read."
                         )
@@ -133,7 +140,10 @@ class NotificationReadView(JWTActiveEmployeeAPIView):
         )
 
         return Response(
-            NotificationSerializer(notification).data
+            NotificationSerializer(
+                notification,
+                context={"language": language_for_api(request)},
+            ).data
         )
 
 

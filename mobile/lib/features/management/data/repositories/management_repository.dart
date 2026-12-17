@@ -240,14 +240,26 @@ class ManagementRepository {
     }
   }
 
+  Future<Map<String, dynamic>> managementRecords(
+    String path, {
+    Map<String, Object>? filters,
+    String? language,
+    CancelToken? cancelToken,
+  }) => _get(
+    path,
+    (json) => json,
+    additionalQueryParameters: filters,
+    headers: language == null ? null : {'Accept-Language': language},
+    cancelToken: cancelToken,
+  );
+
   Future<ManagementDashboard> dashboard({
     DashboardPeriodQuery? periodQuery,
     CancelToken? cancelToken,
   }) {
-    final params =
-        periodQuery != null && !periodQuery.isDefault
-            ? periodQuery.toQueryParameters()
-            : null;
+    final params = periodQuery != null && !periodQuery.isDefault
+        ? periodQuery.toQueryParameters()
+        : null;
     return _get(
       'dashboard/',
       ManagementDashboard.fromJson,
@@ -260,10 +272,9 @@ class ManagementRepository {
     DashboardPeriodQuery? periodQuery,
     CancelToken? cancelToken,
   }) {
-    final params =
-        periodQuery != null && !periodQuery.isDefault
-            ? periodQuery.toQueryParameters()
-            : null;
+    final params = periodQuery != null && !periodQuery.isDefault
+        ? periodQuery.toQueryParameters()
+        : null;
     return _get(
       'reports/departments/',
       DepartmentSummaryPage.fromJson,
@@ -449,6 +460,41 @@ class ManagementRepository {
     );
   }
 
+  Future<Map<String, dynamic>> builderRequest(
+    String path, {
+    String method = 'GET',
+    Map<String, Object?>? data,
+    int? page,
+    String? language,
+    CancelToken? cancelToken,
+  }) async {
+    final generation = apiClient.session.generation;
+    try {
+      final response = await apiClient.dio.request<Map<String, dynamic>>(
+        '/management/$path',
+        data: data,
+        queryParameters: {'page': ?page},
+        cancelToken: cancelToken,
+        options: Options(
+          method: method,
+          headers: {'Accept-Language': ?language},
+        ),
+      );
+      if (cancelToken?.cancelError case final error?) throw error;
+      if (generation != apiClient.session.generation ||
+          !apiClient.session.canAuthorize) {
+        throw ApiError(
+          message: 'Your session has ended. Sign in again to continue.',
+          statusCode: 401,
+        );
+      }
+      return response.data ??
+          (throw const FormatException('Missing builder response.'));
+    } catch (error) {
+      throw apiClient.mapExceptionToApiError(error);
+    }
+  }
+
   Future<ManagedTraining> createTraining({
     required String code,
     required String catalogTitle,
@@ -572,8 +618,14 @@ class ManagementRepository {
 
   Future<ManagedTrainingVersionItem> publishVersion(
     int versionId, {
+    required String publicationRevision,
     CancelToken? cancelToken,
-  }) => _transitionVersion(versionId, 'publish', cancelToken: cancelToken);
+  }) => _transitionVersion(
+    versionId,
+    'publish',
+    data: {'publication_revision': publicationRevision},
+    cancelToken: cancelToken,
+  );
 
   Future<ManagedTrainingVersionItem> retireVersion(
     int versionId, {
@@ -583,6 +635,7 @@ class ManagementRepository {
   Future<ManagedTrainingVersionItem> _transitionVersion(
     int versionId,
     String action, {
+    Map<String, Object?> data = const {},
     CancelToken? cancelToken,
   }) async {
     if (versionId <= 0) throw ArgumentError.value(versionId, 'versionId');
@@ -590,7 +643,7 @@ class ManagementRepository {
       // A lifecycle POST is never automatically replayed by ApiClient.
       final response = await apiClient.dio.post(
         '/management/versions/$versionId/$action/',
-        data: <String, Object?>{},
+        data: data,
         cancelToken: cancelToken,
       );
       if (cancelToken?.cancelError case final error?) throw error;
@@ -1052,6 +1105,8 @@ class ManagementRepository {
     int? maxAttempts,
     int? timeLimitMinutes,
     bool? isRequired,
+    bool? shuffleQuestions,
+    bool? shuffleOptions,
     CancelToken? cancelToken,
   }) async {
     if (versionId <= 0) throw ArgumentError.value(versionId, 'versionId');
@@ -1073,6 +1128,8 @@ class ManagementRepository {
       'max_attempts': ?maxAttempts,
       'time_limit_minutes': ?timeLimitMinutes,
       'is_required': ?isRequired,
+      'shuffle_questions': ?shuffleQuestions,
+      'shuffle_options': ?shuffleOptions,
     };
     try {
       final response = await apiClient.dio.post(
@@ -1105,6 +1162,8 @@ class ManagementRepository {
     int? timeLimitMinutes,
     bool clearTimeLimit = false,
     bool? isRequired,
+    bool? shuffleQuestions,
+    bool? shuffleOptions,
     CancelToken? cancelToken,
   }) async {
     if (versionId <= 0) throw ArgumentError.value(versionId, 'versionId');
@@ -1143,6 +1202,12 @@ class ManagementRepository {
     }
     if (isRequired != null) {
       data['is_required'] = isRequired;
+    }
+    if (shuffleQuestions != null) {
+      data['shuffle_questions'] = shuffleQuestions;
+    }
+    if (shuffleOptions != null) {
+      data['shuffle_options'] = shuffleOptions;
     }
     if (data.isEmpty) {
       throw ArgumentError('At least one field must be provided for update.');
@@ -1210,6 +1275,8 @@ class ManagementRepository {
     required int questionRevisionId,
     required int position,
     double? points,
+    String? evaluationCriteria,
+    double? minimumPassingPoints,
     CancelToken? cancelToken,
   }) async {
     if (versionId <= 0) throw ArgumentError.value(versionId, 'versionId');
@@ -1224,6 +1291,10 @@ class ManagementRepository {
       'question_revision_id': questionRevisionId,
       'position': position,
       if (points != null) 'points': points.toStringAsFixed(2),
+      if (evaluationCriteria != null)
+        'evaluation_criteria': evaluationCriteria.trim(),
+      if (minimumPassingPoints != null)
+        'minimum_passing_points': minimumPassingPoints.toStringAsFixed(2),
     };
     try {
       final response = await apiClient.dio.post(
@@ -1252,6 +1323,9 @@ class ManagementRepository {
     int? questionRevisionId,
     int? position,
     double? points,
+    String? evaluationCriteria,
+    double? minimumPassingPoints,
+    bool clearMinimumPassingPoints = false,
     CancelToken? cancelToken,
   }) async {
     if (versionId <= 0) throw ArgumentError.value(versionId, 'versionId');
@@ -1272,6 +1346,14 @@ class ManagementRepository {
     }
     if (points != null) {
       data['points'] = points.toStringAsFixed(2);
+    }
+    if (evaluationCriteria != null) {
+      data['evaluation_criteria'] = evaluationCriteria.trim();
+    }
+    if (clearMinimumPassingPoints) {
+      data['minimum_passing_points'] = null;
+    } else if (minimumPassingPoints != null) {
+      data['minimum_passing_points'] = minimumPassingPoints.toStringAsFixed(2);
     }
     if (data.isEmpty) {
       throw ArgumentError('At least one field must be provided for update.');
@@ -1824,6 +1906,8 @@ class ManagementRepository {
     required String dateJoined,
     required bool updateReportingManager,
     int? reportingManagerId,
+    String? designation,
+    Map<String, Object?> privateProfile = const {},
     CancelToken? cancelToken,
   }) async {
     if (original.id <= 0) throw ArgumentError.value(original.id, 'employeeId');
@@ -1842,9 +1926,15 @@ class ManagementRepository {
       if (jobRoleId != original.jobRole.id) 'job_role': jobRoleId,
       if (dateJoined != original.dateJoined) 'date_joined': dateJoined,
       if (updateReportingManager) 'reporting_manager': reportingManagerId,
+      if (designation != null && designation != (original.designation ?? ''))
+        'designation': designation,
+      if (privateProfile.isNotEmpty) 'private_profile': privateProfile,
     };
     if (data.isEmpty) {
       throw ArgumentError('No employee profile fields changed.');
+    }
+    if (original.profileRevision case final String revision) {
+      data['profile_revision'] = revision;
     }
     final path = '/management/employees/${original.id}/';
     try {
@@ -1873,6 +1963,8 @@ class ManagementRepository {
     required int jobRoleId,
     required String dateJoined,
     int? reportingManagerId,
+    String? designation,
+    Map<String, Object?> privateProfile = const {},
     CancelToken? cancelToken,
   }) async {
     if (departmentId <= 0) {
@@ -1889,6 +1981,8 @@ class ManagementRepository {
       'job_role': jobRoleId,
       'date_joined': dateJoined,
       'reporting_manager': reportingManagerId,
+      'designation': ?designation,
+      if (privateProfile.isNotEmpty) 'private_profile': privateProfile,
     };
     try {
       final response = await apiClient.dio.post(
@@ -1909,6 +2003,46 @@ class ManagementRepository {
         throw const FormatException('Invalid created employee identity.');
       }
       return created;
+    } catch (error) {
+      throw apiClient.mapExceptionToApiError(error);
+    }
+  }
+
+  Future<Map<String, dynamic>> employeeLoginRequest(
+    int employeeId,
+    String operation, {
+    Map<String, Object?>? data,
+    int? page,
+    String? search,
+    CancelToken? cancelToken,
+  }) async {
+    if (employeeId <= 0 || !['options', 'create', 'link'].contains(operation)) {
+      throw ArgumentError('Invalid employee login operation.');
+    }
+    final generation = apiClient.session.generation;
+    final path = '/management/employees/$employeeId/login-account/$operation/';
+    try {
+      final response = data == null
+          ? await apiClient.dio.get<Map<String, dynamic>>(
+              path,
+              queryParameters: {'page': ?page, 'search': ?search},
+              cancelToken: cancelToken,
+            )
+          : await apiClient.dio.post<Map<String, dynamic>>(
+              path,
+              data: data,
+              cancelToken: cancelToken,
+            );
+      if (cancelToken?.cancelError case final error?) throw error;
+      if (generation != apiClient.session.generation ||
+          !apiClient.session.canAuthorize) {
+        throw ApiError(
+          statusCode: 401,
+          message: 'Your session has ended. Sign in again to continue.',
+        );
+      }
+      return response.data ??
+          (throw const FormatException('Missing employee login response.'));
     } catch (error) {
       throw apiClient.mapExceptionToApiError(error);
     }
@@ -2050,6 +2184,7 @@ class ManagementRepository {
     required int id,
     int? dueInDays,
     bool? isActive,
+    required DateTime expectedUpdatedAt,
     CancelToken? cancelToken,
   }) async {
     if (id <= 0) throw ArgumentError.value(id, 'id');
@@ -2065,6 +2200,7 @@ class ManagementRepository {
     final payload = <String, dynamic>{
       'due_in_days': ?dueInDays,
       'is_active': ?isActive,
+      'expected_updated_at': expectedUpdatedAt.toUtc().toIso8601String(),
     };
     try {
       final response = await apiClient.dio.patch(
@@ -2083,6 +2219,7 @@ class ManagementRepository {
 
   Future<RoleBatchResult> executeRoleBatchAssignment(
     int id, {
+    required DateTime expectedUpdatedAt,
     CancelToken? cancelToken,
   }) async {
     if (id <= 0) throw ArgumentError.value(id, 'id');
@@ -2090,7 +2227,9 @@ class ManagementRepository {
     try {
       final response = await apiClient.dio.post(
         path,
-        data: <String, dynamic>{},
+        data: <String, dynamic>{
+          'expected_updated_at': expectedUpdatedAt.toUtc().toIso8601String(),
+        },
         cancelToken: cancelToken,
       );
       if (cancelToken?.cancelError case final error?) throw error;
@@ -2427,10 +2566,9 @@ class ManagementRepository {
     });
     try {
       if (cancelToken?.cancelError case final cancelled?) throw cancelled;
-      final params =
-          periodQuery != null && !periodQuery.isDefault
-              ? periodQuery.toQueryParameters()
-              : null;
+      final params = periodQuery != null && !periodQuery.isDefault
+          ? periodQuery.toQueryParameters()
+          : null;
       final response = await apiClient.dio
           .get<List<int>>(
             '/management/reports/departments/export/',

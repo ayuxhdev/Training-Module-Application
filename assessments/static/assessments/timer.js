@@ -134,6 +134,7 @@
 
     const timerEl = banner.querySelector("#assessment-timer");
     const alertEl = banner.querySelector("#assessment-timer-alert");
+    const message = (key, fallback) => banner.dataset[key] || fallback;
 
     function tick() {
       if (stopped) return true;
@@ -142,7 +143,9 @@
       const formatted = formatRemainingTime(remainingMs);
 
       if (timerEl) {
-        timerEl.textContent = formatted.text;
+        timerEl.textContent = formatted.expired
+          ? message("messageTimeExpired", formatted.text)
+          : formatted.text;
       }
 
       if (formatted.expired) {
@@ -150,7 +153,7 @@
         banner.classList.remove("is-warning", "is-critical");
         banner.classList.add("is-expired");
         if (alertEl) {
-          const msg = "The deadline for this assessment has passed. Answers submitted now will be recorded as expired.";
+          const msg = message("messageDeadlinePassed", "The deadline for this assessment has passed. Answers submitted now will be recorded as expired.");
           if (alertEl.textContent !== msg) {
             alertEl.textContent = msg;
           }
@@ -161,7 +164,7 @@
         banner.classList.remove("is-warning");
         banner.classList.add("is-critical");
         if (alertEl) {
-          const msg = "Less than 1 minute remaining. Prepare to submit your answers.";
+          const msg = message("messageOneMinute", "Less than 1 minute remaining. Prepare to submit your answers.");
           if (alertEl.textContent !== msg) {
             alertEl.textContent = msg;
           }
@@ -171,7 +174,7 @@
         banner.classList.add("is-warning");
         banner.classList.remove("is-critical");
         if (alertEl) {
-          const msg = "Less than 2 minutes remaining.";
+          const msg = message("messageTwoMinutes", "Less than 2 minutes remaining.");
           if (alertEl.textContent !== msg) {
             alertEl.textContent = msg;
           }

@@ -5,13 +5,16 @@ from datetime import date
 from threading import Barrier
 from unittest import skipUnless
 from unittest.mock import patch
+from contextlib import ExitStack
+from types import SimpleNamespace
 from uuid import uuid4
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import close_old_connections, connection, models, transaction
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, RequestFactory
 from django.urls import reverse
 from django.utils import timezone
 
@@ -56,6 +59,32 @@ class PrerequisiteGraphTests(SimpleTestCase):
         self.assertFalse(would_create_cycle(edges, 5, 1))
 
 
+class DevelopmentEntryTests(SimpleTestCase):
+    def test_read_only_and_competency_capabilities_reach_their_workspace(self):
+        from .development_views import index
+        cases = (
+            ({"organization.review_development_plans"}, "development:plan-list"),
+            ({"organization.view_company_development"}, "development:plan-list"),
+            ({"organization.review_training_requests"}, "development:request-list"),
+            ({"organization.enroll_learning_paths"}, "development:path-list"),
+            ({"organization.configure_learning_paths"}, "development:path-list"),
+            ({"organization.view_competency_development"}, "competency:matrix"),
+            ({"organization.review_development_followups"}, "competency:followups"),
+        )
+        for permissions, destination in cases:
+            with self.subTest(permissions=permissions), ExitStack() as stack:
+                for method in ("visible_plans", "request_subjects", "visible_requests", "visible_paths"):
+                    query = stack.enter_context(patch("organization.development_views.services." + method))
+                    query.return_value.exists.return_value = False
+                request = RequestFactory().get(reverse("development:index"))
+                request.user = SimpleNamespace(is_authenticated=True,
+                    has_perm=lambda name: name in permissions,
+                    has_perms=lambda names: all(name in permissions for name in names))
+                response = index(request)
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(response.url, reverse(destination))
+
+
 class DevelopmentWorkflowTests(CurriculumTestCase):
     @classmethod
     def setUpTestData(cls):
@@ -65,6 +94,48 @@ class DevelopmentWorkflowTests(CurriculumTestCase):
         cls.reviewer = users.create_user(username="p02-reviewer", is_superuser=True)
         cls.outside = users.create_user(username="p02-outside")
         cls.target, cls.target_version = physical_training("P02-TARGET", cls.owner)
+
+    def test_development_index_and_navigation_are_permission_aware(self):
+        self.client.force_login(self.employee_user)
+        response = self.client.get(reverse("development:index"))
+        self.assertRedirects(response, reverse("development:request-list"))
+
+        self.client.force_login(self.outside)
+        response = self.client.get(reverse("development:index"))
+        self.assertEqual(response.status_code, 403)
+
+    def test_competency_only_users_reach_their_authorized_workspace(self):
+        user = get_user_model().objects.create_user(username="p02-competency")
+        permission = Permission.objects.get(
+            content_type__app_label="organization", codename="view_competency_development",
+        )
+        user.user_permissions.add(permission)
+        self.client.force_login(user)
+        response = self.client.get(reverse("development:index"))
+        self.assertRedirects(response, reverse("competency:matrix"))
+
+    def test_plan_detail_explains_missing_milestone_prerequisite(self):
+        plan = create_plan(
+            self.owner, employee_id=self.employee.pk, reviewer_id=self.reviewer.pk,
+            title="Connected development", objectives="Improve practical capability.",
+            period_start=date(2026, 1, 1), period_end=date(2027, 1, 1),
+        )
+        self.client.force_login(self.owner)
+        response = self.client.get(reverse("development:plan-detail", args=[plan.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Add at least one milestone before sending")
+
+    def test_request_detail_explains_waiting_without_assignment(self):
+        item = submit_request(
+            self.employee_user, employee_id=self.employee.pk,
+            requested_title="Future course", justification="Required for a future assignment.",
+        )
+        held = review_request(self.reviewer, item.pk, approve=True, reason="Find a suitable course.")
+        self.client.force_login(self.reviewer)
+        response = self.client.get(reverse("development:request-detail", args=[held.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "waiting for an available training course")
+        self.assertContains(response, "No assignment has been created")
 
     def test_learner_requests_are_private_and_retried_without_duplicate_rows(self):
         arguments = {

@@ -23,6 +23,7 @@ from .builder_services import (
     BuilderValidationError,
     build_course_preview_context,
     build_empty_builder_state,
+    builder_publication_revision,
     clone_published_version_to_draft,
     load_builder_state,
     publish_builder_version,
@@ -507,6 +508,7 @@ def _builder_template_context(
     read_only_published_mode=False,
     read_only_version_mode=False,
     empty_training_entry_mode=False,
+    publication_reload_url='',
 ):
     metadata = get_builder_metadata()
     attached_bank_ids = []
@@ -518,6 +520,11 @@ def _builder_template_context(
     return {
         "builder_state": builder_state,
         "builder_mode": builder_mode,
+        "publication_reload_url": publication_reload_url,
+        "publication_revision": (
+            request.POST.get("publication_revision", "") if request.method == "POST"
+            else builder_state.get("publication_revision", "")
+        ),
         "training": training,
         "version": version,
         "source_version": source_version,
@@ -531,7 +538,7 @@ def _builder_template_context(
         "empty_training_entry_mode": empty_training_entry_mode,
         "is_read_only": bool(read_only_published_mode or read_only_version_mode or empty_training_entry_mode),
         "can_publish": request.user.has_perm("training.change_trainingversion"),
-        "can_clone_to_draft": request.user.has_perm("training.add_trainingversion"),
+        "can_clone_to_draft": request.user.has_perms(("training.add_trainingversion", "training.change_trainingversion")),
         "job_roles": metadata["job_roles"],
         "delivery_types": metadata["delivery_types"],
         "lesson_content_types": metadata["lesson_content_types"],
@@ -790,9 +797,11 @@ class CourseBuilderVersionView(BuilderAccessMixin, View):
     def get(self, request, version_pk):
         version = get_object_or_404(TrainingVersion.objects.select_related("training"), pk=version_pk)
         is_draft = version.status == TrainingVersion.Status.DRAFT
+        publication_revision = builder_publication_revision(version) if is_draft else ""
         builder_state = _normalize_builder_state_for_ui(
             load_builder_state(version, include_question_bank=is_draft)
         )
+        builder_state["publication_revision"] = publication_revision
         if not is_draft:
             context = _builder_template_context(
                 request,
@@ -861,6 +870,7 @@ class CourseBuilderVersionView(BuilderAccessMixin, View):
                 payload=parsed_payload,
                 uploaded_files=uploaded_files,
                 version_id=version.pk,
+                publication_revision=request.POST.get("publication_revision"),
             )
             messages.success(request, f"Published {published.title} (v{published.version_number}).")
             return redirect("training:version-detail", pk=published.pk)
@@ -901,6 +911,7 @@ class CourseBuilderVersionView(BuilderAccessMixin, View):
                 errors=summary,
                 section_errors=section_errors,
                 reselect_videos_notice=bool(uploaded_files),
+                publication_reload_url=submit_url,
             )
             return render(request, "training/course_builder.html", context, status=409)
         except (BuilderValidationError, ValidationError) as exc:
@@ -1005,6 +1016,7 @@ def course_builder_preview_view(request, version_pk):
     )
     mode = "author" if requested_mode == "author" and can_author_preview else "learner"
 
+    publication_revision = builder_publication_revision(version) if version.status == TrainingVersion.Status.DRAFT else ""
     try:
         preview_context = build_course_preview_context(version, mode=mode, actor=request.user)
     except BuilderPermissionError:
@@ -1016,8 +1028,9 @@ def course_builder_preview_view(request, version_pk):
     preview_context.pop("question_bank", None)
     preview_context.update({
         "preview_mode": mode,
+        "publication_revision": publication_revision,
         "can_author_preview": can_author_preview,
-        "can_clone_to_draft": request.user.has_perm("training.add_trainingversion"),
+        "can_clone_to_draft": request.user.has_perms(("training.add_trainingversion", "training.change_trainingversion")),
         "can_publish_draft": (
             version.status == TrainingVersion.Status.DRAFT
             and request.user.has_perm("training.change_trainingversion")
@@ -1038,7 +1051,9 @@ def course_builder_publish_view(request, version_pk):
 
     version = get_object_or_404(TrainingVersion.objects.select_related("training"), pk=version_pk)
     try:
-        published = publish_builder_version(request.user, version_id=version.pk)
+        published = publish_builder_version(
+            request.user, version_id=version.pk, publication_revision=request.POST.get("publication_revision"),
+        )
         messages.success(request, f"Published {published.title} (v{published.version_number}).")
         return redirect("training:version-detail", pk=published.pk)
     except BuilderPermissionError:
@@ -1062,6 +1077,7 @@ def course_builder_publish_view(request, version_pk):
             errors=summary,
             section_errors=section_errors,
             read_only_version_mode=not is_draft,
+            publication_reload_url=reverse("training:builder-preview", args=[version.pk]) if is_draft else "",
         )
         return render(request, "training/course_builder.html", context, status=409)
     except (BuilderValidationError, ValidationError) as exc:

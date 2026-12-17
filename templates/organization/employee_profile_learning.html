@@ -3,7 +3,7 @@
   <section class="org-panel" aria-labelledby="employee-training-nav-heading">
     <header class="org-panel-heading">
       <h2 id="employee-training-nav-heading">{% translate "Training & assignments" as training_assignments_heading %}{{ training_assignments_heading|force_escape }}</h2>
-      {% if learning.can_view_assignments %}<p>Most recent {{ learning.limit }} assignments</p>{% endif %}
+      {% if learning.can_view_assignments %}<p>{% blocktranslate with limit=learning.limit %}Most recent {{ limit }} assignments{% endblocktranslate %}</p>{% endif %}
     </header>
     <div class="org-panel-body">
       {% if learning.can_view_assignments %}
@@ -13,7 +13,7 @@
           {% include "components/kpi_card.html" with label="Overdue" value=learning.metrics.overdue only %}
         </div>
         {% if learning.metrics.eligible %}
-          <p class="muted"><strong>{{ learning.metrics.completion_percent|floatformat:1 }}% complete</strong> across {{ learning.metrics.eligible }} eligible assignment{{ learning.metrics.eligible|pluralize }}.</p>
+          <p class="muted"><strong>{{ learning.metrics.completion_percent|floatformat:1 }}% {% translate "complete" %}</strong> {% blocktranslate count count=learning.metrics.eligible %}across {{ count }} eligible assignment.{% plural %}across {{ count }} eligible assignments.{% endblocktranslate %}</p>
         {% else %}
           <p class="muted">{% translate "No eligible assignments yet." %}</p>
         {% endif %}
@@ -59,7 +59,7 @@
 {% endif %}
 {% if learning.can_view_assignments %}
   <section class="org-panel" aria-labelledby="employee-assessments-heading">
-    <header class="org-panel-heading"><h2 id="employee-assessments-heading">{% translate "Assessment results" %}</h2><p>Most recent {{ learning.limit }} results</p></header>
+    <header class="org-panel-heading"><h2 id="employee-assessments-heading">{% translate "Assessment results" %}</h2><p>{% blocktranslate with limit=learning.limit %}Most recent {{ limit }} results{% endblocktranslate %}</p></header>
     <div class="org-panel-body">
       {% if learning.attempts %}
         <div class="table-scroll" role="region" aria-label="{% translate 'Recent assessment results' %}" tabindex="0">
@@ -94,9 +94,47 @@
     </div>
   </section>
 {% endif %}
+{% if learning.can_view_assignments %}
+  <section class="org-panel" aria-labelledby="employee-practical-heading">
+    <header class="org-panel-heading"><h2 id="employee-practical-heading">{% translate "Practical evaluations" %}</h2></header>
+    <div class="org-panel-body">
+      {% if learning.practical_evaluations %}
+        <div class="table-scroll" role="region" aria-label="{% translate 'Practical evaluations' %}" tabindex="0">
+          <table class="org-table">
+            <thead><tr><th scope="col">{% translate "Training" %}</th><th scope="col">{% translate "Date" %}</th><th scope="col">{% translate "Attendance" %}</th><th scope="col">{% translate "Result" %}</th></tr></thead>
+            <tbody>
+              {% for evaluation in learning.practical_evaluations %}
+                <tr>
+                  <th scope="row">{{ evaluation.training }}{% if evaluation.training_version %} · {{ evaluation.training_version }}{% endif %}</th>
+                  <td>{{ evaluation.scheduled_at|date:"Y-m-d" }}</td>
+                  <td>
+                    {% if evaluation.attendance == "PRESENT" %}{% translate "Present" %}
+                    {% elif evaluation.attendance == "ABSENT" %}{% translate "Absent" %}
+                    {% else %}{% translate "Not recorded" %}{% endif %}
+                  </td>
+                  <td>
+                    {% if evaluation.status == "PENDING" %}
+                      {% translate "Pending evaluation" %}
+                    {% elif evaluation.passed %}
+                      {% translate "Passed" %}
+                    {% else %}
+                      {% translate "Not passed" %}
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">{% translate "No practical evaluations recorded." %}</p>
+      {% endif %}
+    </div>
+  </section>
+{% endif %}
 {% if learning.can_view_certificates %}
   <section class="org-panel" aria-labelledby="employee-certificates-heading">
-    <header class="org-panel-heading"><h2 id="employee-certificates-heading">{% translate "Certificates" %}</h2><p>Most recent {{ learning.limit }} certificates</p></header>
+    <header class="org-panel-heading"><h2 id="employee-certificates-heading">{% translate "Certificates" %}</h2><p>{% blocktranslate with limit=learning.limit %}Most recent {{ limit }} certificates{% endblocktranslate %}</p></header>
     <div class="org-panel-body">
       {% if learning.certificates %}
         <div class="table-scroll" role="region" aria-label="{% translate 'Recent certificates' %}" tabindex="0">

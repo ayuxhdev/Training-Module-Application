@@ -12,7 +12,7 @@ from django.urls import reverse
 from audit.models import AuditLog
 from audit.services import AuditWriteError
 
-from .forms import EmployeeForm
+from .forms import employee_profile_revision, EmployeeForm
 from .models import Department, Employee, JobRole
 from .views import _lock_employee_mutation_users
 
@@ -91,6 +91,7 @@ class WebsiteEmployeeLifecycleTests(TestCase):
     def profile_data(self, *, code=None, user=None):
         return {
             "employee_code": code or self.employee.employee_code,
+            "profile_revision": employee_profile_revision(Employee.objects.get(pk=self.employee.pk)),
             "display_name": "Edited profile",
             "department": self.department.pk,
             "job_role": self.role.pk,

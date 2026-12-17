@@ -92,6 +92,48 @@ def validate_content(content, rows, *, complete=False):
         raise ValidationError(_("Translate every field that contains English source text before approval."))
 
 
+def _remap_cloned_content(content, source_rows, draft_rows, cloned_ids):
+    validate_content(content, source_rows)
+    source_text = {row.key: row.source for row in source_rows}
+    draft_text = {row.key: row.source for row in draft_rows}
+    remapped = {}
+    for key, text in content.items():
+        parts = key.split(".")
+        ids = cloned_ids.get(parts[0])
+        if ids is not None:
+            target_id = ids.get(int(parts[1]))
+            if target_id is None:
+                raise ValidationError(_("A translation contains fields outside the selected training version."))
+            parts[1] = str(target_id)
+        # Option IDs stay pinned to the same frozen question revision.
+        draft_key = ".".join(parts)
+        if draft_key in remapped or draft_text.get(draft_key) != source_text[key]:
+            raise ValidationError(_("A translation contains fields outside the selected training version."))
+        remapped[draft_key] = text
+    return remapped
+
+
+def copy_draft_translation(actor, source, draft, cloned_ids, *, using):
+    """Carry current text into an authorized version clone without carrying approval."""
+    from .localization_models import TrainingVersionTranslation
+
+    translation = TrainingVersionTranslation.objects.using(using).filter(training_version=source).first()
+    if translation is None or not translation.content:
+        return
+    source_rows, source_digest = translation_source(source)
+    if source_digest != translation.source_digest:
+        # An older digest cannot identify which fields still match the source.
+        return
+    draft_rows, draft_digest = translation_source(draft)
+    content = _remap_cloned_content(translation.content, source_rows, draft_rows, cloned_ids)
+    copied = TrainingVersionTranslation.objects.using(using).create(
+        training_version=draft, content=content, source_digest=draft_digest,
+    )
+    record_event(actor, "training.hindi_translation.copied", copied, after={
+        "revision": copied.revision, "cloned_from_version_id": source.pk,
+    })
+
+
 def approved_hindi_content(version):
     if version.status not in (TrainingVersion.Status.PUBLISHED, TrainingVersion.Status.RETIRED):
         return None
@@ -117,6 +159,10 @@ def validate_hindi_publication(version):
     validate_content(translation.content, rows, complete=True)
 
 
+class TranslationConflict(ValidationError):
+    """The source, revision, or lifecycle changed before a translation write."""
+
+
 def _checked_draft(actor, version_pk, permission):
     if not website_account_is_eligible(actor) or not actor.has_perm(permission):
         raise PermissionDenied
@@ -125,7 +171,7 @@ def _checked_draft(actor, version_pk, permission):
     if not website_account_is_eligible(current):
         raise PermissionDenied
     if version.status != TrainingVersion.Status.DRAFT:
-        raise ValidationError(_("Published translations are locked. Work from a new draft."))
+        raise TranslationConflict(_("Published translations are locked. Work from a new draft."))
     return version, current
 
 
@@ -137,7 +183,7 @@ def save_translation(actor, version_pk, *, content, expected_revision, expected_
     rows, digest = translation_source(version)
     translation = TrainingVersionTranslation.objects.filter(training_version=version).first()
     if digest != expected_source_digest or (translation.revision if translation else 0) != expected_revision:
-        raise ValidationError(_("The draft changed. Reload before saving your translation."))
+        raise TranslationConflict(_("The draft changed. Reload before saving your translation."))
     validate_content(content, rows)
     if translation is None:
         translation = TrainingVersionTranslation(training_version=version, source_digest=digest, content=content)
@@ -162,7 +208,7 @@ def review_translation(actor, version_pk, *, expected_revision):
     translation = get_object_or_404(TrainingVersionTranslation, training_version=version)
     rows, digest = translation_source(version)
     if expected_revision != translation.revision or translation.source_digest != digest:
-        raise ValidationError(_("The translation or source curriculum changed. Save and review the current draft."))
+        raise TranslationConflict(_("The translation or source curriculum changed. Save and review the current draft."))
     validate_content(translation.content, rows, complete=True)
     if translation.approved_at is not None:
         return translation

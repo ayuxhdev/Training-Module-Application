@@ -1,17 +1,22 @@
 """Scoped evaluation, deterministic recommendation and atomic review services."""
 
+import json
+from hashlib import sha256
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import OperationalError, transaction
+from django.db import IntegrityError, OperationalError, transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from accounts.lifecycle_authorization import require_lifecycle_permission, share_locked_first
 from accounts.website_access import website_account_is_eligible
 from audit.services import audit_snapshot, record_event
+from training.assignment_errors import is_mysql_unique_constraint_conflict
 from training.forms import TrainingAssignmentForm
-from training.models import Training, TrainingAssignment, TrainingVersion
+from training.models import Training, TrainingAssignment, TrainingVersion, latest_published_version_for_versions
 from training.permissions import (
     COMPANY_ASSIGNMENT_PERMISSION,
     TEAM_ASSIGNMENT_PERMISSION,
@@ -33,6 +38,13 @@ REVIEW = "organization.review_training_needs"
 VIEW_COMPANY = "organization.view_company_performance"
 CONFIGURE = "organization.configure_performance"
 CONFIGURATION_MODELS = (RatingScale, RatingLevel, Competency, JobRoleCompetencyTarget, TrainingCompetencyMapping)
+CONFIGURATION_UNIQUE_KEYS = {
+    RatingScale: "name",
+    RatingLevel: "perf_unique_rating_value",
+    Competency: "name",
+    JobRoleCompetencyTarget: "perf_unique_role_target",
+    TrainingCompetencyMapping: "perf_unique_training_mapping",
+}
 
 
 def _may_view(actor):
@@ -64,6 +76,28 @@ def visible_evaluations(actor):
 
 def visible_training_needs(actor):
     return TrainingNeed.objects.filter(evaluation_item__evaluation__in=visible_evaluations(actor))
+
+
+def needs_readiness_summary(actor):
+    no_finalized = not PerformanceEvaluation.objects.filter(
+        pk__in=visible_evaluations(actor).filter(
+            status=PerformanceEvaluation.Status.FINALIZED,
+        ).values("pk"),
+    ).exists()
+    no_mappings = not TrainingCompetencyMapping.objects.filter(is_active=True).exists()
+    no_published_training = not TrainingVersion.objects.filter(
+        status=TrainingVersion.Status.PUBLISHED,
+        training__is_active=True,
+    ).exists()
+    return {
+        "no_finalized_evaluations": no_finalized,
+        "no_active_mappings": no_mappings,
+        "no_published_training": no_published_training,
+    }
+
+
+class DraftConflictError(ValidationError):
+    """Raised when an evaluation draft revision no longer matches the stored record."""
 
 
 def _scope_contains(actor, employee):
@@ -161,24 +195,24 @@ def create_evaluation(actor, *, employee_id, period_start, period_end, reviewer_
         raise PermissionDenied
     role = share_locked_first(JobRole.objects.filter(pk=employee.job_role_id))
     if role is None:
-        raise ValidationError("The employee's job role is no longer available.")
+        raise ValidationError(_("The employee's job role is no longer available."))
     if reviewer_id is not None:
         if reviewer_id in {actor.pk, employee.user_id}:
-            raise ValidationError("Choose a different authorized reviewer.")
+            raise ValidationError(_("Choose a different authorized reviewer."))
         # Keep User lock order consistent when two people nominate each other.
         locked_users = {}
         for user_id in sorted((actor.pk, reviewer_id)):
             locked_users[user_id] = share_locked_first(get_user_model().objects.filter(pk=user_id))
         reviewer = locked_users[reviewer_id]
         if reviewer is None:
-            raise ValidationError("Choose an available reviewer.")
+            raise ValidationError(_("Choose an available reviewer."))
         reviewer = _lock_actor(reviewer, REVIEW)
         _require_subject_authority(reviewer, employee)
     current = _lock_actor(actor, EVALUATE)
     _require_subject_authority(current, employee)
     criteria = _criteria_snapshot(employee)
     if not criteria:
-        raise ValidationError("Configure active competency targets for the employee's job role first.")
+        raise ValidationError(_("Configure active competency targets for the employee's job role first."))
     evaluation = PerformanceEvaluation.objects.create(
         employee=employee, evaluator=current, reviewer_id=reviewer_id, period_start=period_start,
         period_end=period_end, remarks=remarks, job_role_name_snapshot=role.name,
@@ -206,8 +240,24 @@ def _create_training_needs(evaluation, items):
         )
 
 
+def _matches_finalized_submission(evaluation, items, *, observations, remarks):
+    if evaluation.remarks != remarks:
+        return False
+    for item in items:
+        submitted = observations.get(item.pk)
+        if submitted is None:
+            continue
+        if (
+            submitted["observed_value"] != item.observed_value
+            or submitted["evidence"] != item.evidence
+            or submitted["remarks"] != item.remarks
+        ):
+            return False
+    return True
+
+
 @transaction.atomic
-def save_observations(actor, evaluation_id, *, observations, remarks, finalize=False):
+def save_observations(actor, evaluation_id, *, observations, remarks, expected_revision, finalize=False):
     if not _may_view(actor) or not actor.has_perm(EVALUATE):
         raise PermissionDenied
     _lock_hierarchy()
@@ -217,15 +267,32 @@ def save_observations(actor, evaluation_id, *, observations, remarks, finalize=F
     current = _lock_actor(actor, EVALUATE)
     employee = evaluation.employee
     _require_subject_authority(current, employee)
-    if evaluation.status == PerformanceEvaluation.Status.FINALIZED:
-        if finalize:
-            return evaluation
-        raise ValidationError("Finalized evaluations cannot be edited.")
-    if not employee.is_active:
-        raise ValidationError("Only active employees can be evaluated.")
+    if type(expected_revision) is not int or expected_revision < 1:
+        raise ValidationError(_("Reload the evaluation draft before saving."))
     items = list(evaluation.items.select_for_update().order_by("pk"))
     if not set(observations).issubset({item.pk for item in items}):
-        raise ValidationError("An observation did not belong to this evaluation.")
+        raise ValidationError(_("An observation did not belong to this evaluation."))
+    if evaluation.status == PerformanceEvaluation.Status.FINALIZED:
+        if finalize:
+            if (
+                expected_revision == evaluation.draft_revision - 1
+                and _matches_finalized_submission(evaluation, items, observations=observations, remarks=remarks)
+            ):
+                return evaluation
+            raise DraftConflictError(
+                _("This evaluation has changed since you loaded it. Reload the current evaluation before trying again.")
+            )
+        if expected_revision != evaluation.draft_revision:
+            raise DraftConflictError(
+                _("This evaluation has changed since you loaded it. Reload the current evaluation before trying again.")
+            )
+        raise ValidationError(_("Finalized evaluations cannot be edited."))
+    if expected_revision != evaluation.draft_revision:
+        raise DraftConflictError(
+            _("This evaluation draft changed since you opened it. Reload the current evaluation before saving.")
+        )
+    if not employee.is_active:
+        raise ValidationError(_("Only active employees can be evaluated."))
     for item in items:
         if item.pk in observations:
             values = observations[item.pk]
@@ -234,6 +301,7 @@ def save_observations(actor, evaluation_id, *, observations, remarks, finalize=F
             item.remarks = values["remarks"]
             item.save()
     evaluation.remarks = remarks
+    evaluation.draft_revision += 1
     if finalize:
         evaluation.status = PerformanceEvaluation.Status.FINALIZED
         evaluation.finalized_at = timezone.now()
@@ -242,7 +310,7 @@ def save_observations(actor, evaluation_id, *, observations, remarks, finalize=F
         _create_training_needs(evaluation, items)
     record_event(current, "organization.performanceevaluation.finalized" if finalize
                  else "organization.performanceevaluation.updated", evaluation,
-                 after={"status": evaluation.status})
+                 after={"status": evaluation.status, "draft_revision": evaluation.draft_revision})
     return evaluation
 
 
@@ -262,23 +330,20 @@ def _lock_assignment_authority(actor, employee, training_id, evaluation):
     except OperationalError as exc:
         if not exc.args or exc.args[0] != 3572:  # MySQL ER_LOCK_NOWAIT
             raise
-        raise ValidationError("Training is being edited. Reload and retry.") from exc
+        raise ValidationError(_("Training is being edited. Reload and retry.")) from exc
     if not training.is_active:
-        raise ValidationError("This training is no longer active.")
+        raise ValidationError(_("This training is no longer active."))
     if [item.pk for item in locked_versions] != list(versions.values_list("pk", flat=True)):
-        raise ValidationError("The available versions changed. Reload and retry.")
+        raise ValidationError(_("The available versions changed. Reload and retry."))
     assignment_id = linked[0] if linked else None
     if linked:
         version = next((item for item in locked_versions if item.pk == linked[1]), None)
     else:
-        version = max(
-            (item for item in locked_versions if item.status == TrainingVersion.Status.PUBLISHED),
-            key=lambda item: item.version_number, default=None,
-        )
+        version = latest_published_version_for_versions(locked_versions)
     if version is None:
-        raise ValidationError("Publish an eligible version of the recommended training first.")
+        raise ValidationError(_("Publish an eligible version of the recommended training first."))
     if share_locked_first(JobRole.objects.filter(pk=employee.job_role_id)) is None:
-        raise ValidationError("The employee's job role is no longer available.")
+        raise ValidationError(_("The employee's job role is no longer available."))
     # The assignment form takes an exclusive User lock. Take it before
     # permission checks to avoid a shared-to-exclusive upgrade.
     current = get_user_model().objects.select_for_update().filter(pk=actor.pk).first()
@@ -298,7 +363,7 @@ def _lock_assignment_authority(actor, employee, training_id, evaluation):
     if assignment_id is not None:
         assignment = TrainingAssignment.objects.select_for_update().get(pk=assignment_id)
         if assignment.status == TrainingAssignment.Status.CANCELLED:
-            raise ValidationError("The existing training need assignment was cancelled.")
+            raise ValidationError(_("The existing training need assignment was cancelled."))
         return version, assignment
     return version, None
 
@@ -308,7 +373,7 @@ def review_training_need(actor, need_id, *, approve, remarks="", due_date=None):
     if not _may_view(actor) or not actor.has_perm(REVIEW):
         raise PermissionDenied
     if type(approve) is not bool:
-        raise ValidationError("Choose whether to approve or reject this training need.")
+        raise ValidationError(_("Choose whether to approve or reject this training need."))
     desired_status = TrainingNeed.Status.APPROVED if approve else TrainingNeed.Status.REJECTED
     _lock_hierarchy()
     # Lock the evaluation before its recommendation, without locking
@@ -328,7 +393,7 @@ def review_training_need(actor, need_id, *, approve, remarks="", due_date=None):
     version = None
     if approve and need.status == TrainingNeed.Status.PENDING:
         if not employee.is_active:
-            raise ValidationError("Only active employees can receive a training assignment.")
+            raise ValidationError(_("Only active employees can receive a training assignment."))
         version, assignment = _lock_assignment_authority(actor, employee, need.training_id, evaluation)
 
     current = _lock_actor(actor, REVIEW)
@@ -340,15 +405,15 @@ def review_training_need(actor, need_id, *, approve, remarks="", due_date=None):
     if need.status != TrainingNeed.Status.PENDING:
         if need.status == desired_status and need.reviewed_by_id == current.pk:
             return need
-        raise ValidationError("This training need already has a recorded decision.")
+        raise ValidationError(_("This training need already has a recorded decision."))
     if not approve:
         if not remarks.strip():
-            raise ValidationError({"remarks": "Enter a reason for rejecting this training need."})
+            raise ValidationError({"remarks": _("Enter a reason for rejecting this training need.")})
         if due_date is not None:
-            raise ValidationError({"due_date": "A rejected training need has no assignment deadline."})
+            raise ValidationError({"due_date": _("A rejected training need has no assignment deadline.")})
     else:
         if assignment is None:
-            form = TrainingAssignmentForm(user=current, require_active_training=True, data={
+            form = TrainingAssignmentForm(user=current, data={
                 "employee": employee.pk, "training_version": version.pk, "due_date": due_date,
             })
             if not form.is_valid():
@@ -358,7 +423,7 @@ def review_training_need(actor, need_id, *, approve, remarks="", due_date=None):
         elif due_date is not None and (
             assignment.due_at is None or due_date != timezone.localtime(assignment.due_at).date()
         ):
-            raise ValidationError("This training need shares an existing assignment. Leave the due date blank to use it.")
+            raise ValidationError(_("This training need shares an existing assignment. Leave the due date blank to use it."))
     need.status = desired_status
     need.reviewed_by = current
     need.reviewed_at = timezone.now()
@@ -371,21 +436,41 @@ def review_training_need(actor, need_id, *, approve, remarks="", due_date=None):
     return need
 
 
+class ConfigurationConflictError(DraftConflictError):
+    """Raised when a performance configuration record changed before saving."""
+
+
+def configuration_version_token(record):
+    values = {}
+    for field in record._meta.concrete_fields:
+        if field.name == "created_at":
+            continue
+        value = getattr(record, field.attname)
+        values[field.attname] = value.isoformat() if hasattr(value, "isoformat") else value
+    return sha256(json.dumps(values, sort_keys=True).encode("utf-8")).hexdigest()[:24]
+
+
 @transaction.atomic
-def save_configuration(actor, form):
+def save_configuration(actor, form, *, expected_token=None):
     if not website_account_is_eligible(actor) or not actor.has_perm(CONFIGURE):
         raise PermissionDenied
     model = form._meta.model
     if model not in CONFIGURATION_MODELS or not form.is_valid():
-        raise ValidationError("Choose valid performance configuration values.")
+        raise ValidationError(_("Choose valid performance configuration values."))
     instance = form.save(commit=False)
     # Lock referenced catalog rows before authorization so an assignment
     # or catalog edit cannot invert the Training / User order.
     if model is TrainingCompetencyMapping:
         share_locked_first(Training.objects.filter(pk=instance.training_id))
-    if instance.pk is not None:
-        model.objects.select_for_update().get(pk=instance.pk)
+    locked = model.objects.select_for_update().get(pk=instance.pk) if instance.pk is not None else None
     current = _lock_actor(actor, CONFIGURE)
-    instance.save()
+    if expected_token is not None and locked is not None and configuration_version_token(locked) != expected_token:
+        raise ConfigurationConflictError(_("This configuration record changed since you opened it. Reload before saving."))
+    try:
+        instance.save()
+    except IntegrityError as exc:
+        if not is_mysql_unique_constraint_conflict(exc, model, CONFIGURATION_UNIQUE_KEYS[model]):
+            raise
+        raise ConfigurationConflictError(_("This configuration record already exists.")) from exc
     record_event(current, "organization.performance_configuration.saved", instance)
     return instance

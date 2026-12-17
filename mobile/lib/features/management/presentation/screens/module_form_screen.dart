@@ -155,8 +155,8 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Discard unsaved changes?'),
-        content: const Text(
+        title: const LocalizedText('Discard unsaved changes?'),
+        content: const LocalizedText(
           'You have unsaved edits in this module form. Leaving will discard them.',
         ),
         actions: [
@@ -330,7 +330,7 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
       );
       return asyncDetail.when(
         loading: () => Scaffold(
-          appBar: AppBar(title: const Text('Edit module')),
+          appBar: AppBar(title: const LocalizedText('Edit module')),
           body: const Center(
             child: CardListSkeleton(
               message: 'Loading module details',
@@ -339,7 +339,7 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
           ),
         ),
         error: (error, _) => Scaffold(
-          appBar: AppBar(title: const Text('Edit module')),
+          appBar: AppBar(title: const LocalizedText('Edit module')),
           body: ApiErrorView(
             error: error,
             onRetry: () => ref.refresh(
@@ -373,7 +373,9 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(_isEditing ? 'Edit module' : 'New module')),
+        appBar: AppBar(
+          title: LocalizedText(_isEditing ? 'Edit module' : 'New module'),
+        ),
         body: ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
@@ -389,7 +391,7 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
-                        child: Text(
+                        child: LocalizedText(
                           _isEditing ? 'Module Settings' : 'Module Details',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
@@ -399,7 +401,7 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  Text(
+                  LocalizedText(
                     'Modules organize lessons in a strict, explicit order. Positions must be unique within this draft version.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
@@ -445,8 +447,10 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
                   TextFormField(
                     controller: _titleController,
                     decoration: InputDecoration(
-                      labelText: 'Module Title *',
-                      hintText: 'e.g. Workplace Safety Fundamentals',
+                      labelText: context.tr('Module Title *'),
+                      hintText: context.tr(
+                        'e.g. Workplace Safety Fundamentals',
+                      ),
                       errorText: _fieldErrors['title'],
                       border: const OutlineInputBorder(),
                     ),
@@ -462,9 +466,13 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
                     },
                     validator: (val) {
                       final trimmed = val?.trim() ?? '';
-                      if (trimmed.isEmpty) return 'Module title is required.';
+                      if (trimmed.isEmpty) {
+                        return context.tr('Module title is required.');
+                      }
                       if (trimmed.length > 200) {
-                        return 'Module title cannot exceed 200 characters.';
+                        return context.tr(
+                          'Module title cannot exceed 200 characters.',
+                        );
                       }
                       return null;
                     },
@@ -477,9 +485,11 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
                         child: TextFormField(
                           controller: _positionController,
                           decoration: InputDecoration(
-                            labelText: 'Position *',
+                            labelText: context.tr('Position *'),
                             hintText: '1, 2, 3...',
-                            helperText: 'Positive integer ordering within this version.',
+                            helperText: context.tr(
+                              'Positive integer ordering within this version.',
+                            ),
                             errorText: _fieldErrors['position'],
                             border: const OutlineInputBorder(),
                           ),
@@ -495,13 +505,17 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
                           },
                           validator: (val) {
                             final trimmed = val?.trim() ?? '';
-                            if (trimmed.isEmpty) return 'Position is required.';
+                            if (trimmed.isEmpty) {
+                              return context.tr('Position is required.');
+                            }
                             final parsed = int.tryParse(trimmed);
                             if (parsed == null || parsed < 1) {
-                              return 'Position must be a positive integer.';
+                              return context.tr(
+                                'Position must be a positive integer.',
+                              );
                             }
                             if (parsed > 2147483647) {
-                              return 'Position value is too large.';
+                              return context.tr('Position value is too large.');
                             }
                             return null;
                           },
@@ -509,7 +523,7 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       IconButton.outlined(
-                        tooltip: 'Decrease position',
+                        tooltip: context.tr('Decrease position'),
                         icon: const Icon(Icons.remove),
                         onPressed: _isSubmitting
                             ? null
@@ -525,7 +539,7 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
                       ),
                       const SizedBox(width: AppSpacing.xs),
                       IconButton.outlined(
-                        tooltip: 'Increase position',
+                        tooltip: context.tr('Increase position'),
                         icon: const Icon(Icons.add),
                         onPressed: _isSubmitting
                             ? null
@@ -542,9 +556,10 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
                   TextFormField(
                     controller: _descriptionController,
                     decoration: InputDecoration(
-                      labelText: 'Description (optional)',
-                      hintText:
-                          'Brief summary of module objectives and scope...',
+                      labelText: context.tr('Description (optional)'),
+                      hintText: context.tr(
+                        'Brief summary of module objectives and scope...',
+                      ),
                       errorText: _fieldErrors['description'],
                       border: const OutlineInputBorder(),
                     ),

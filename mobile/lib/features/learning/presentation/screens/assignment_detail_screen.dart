@@ -176,6 +176,18 @@ class AssignmentDetailScreen extends ConsumerWidget {
                             assignmentId: assignmentId,
                           ),
                         ],
+                        if (detail.feedbackAvailable) ...[
+                          AppSpacing.gapMd,
+                          OutlinedButton.icon(
+                            onPressed: () => context.push(
+                              '/development/feedback-assignments/$assignmentId',
+                            ),
+                            icon: const Icon(Icons.feedback_outlined),
+                            label: const LocalizedText(
+                              'Open training feedback',
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

@@ -301,8 +301,14 @@ void main() {
   }
 
   Future<void> fillEmployeeCreationForm(WidgetTester tester) async {
-    await tester.enterText(find.byType(TextFormField).at(0), 'NEW-42');
-    await tester.enterText(find.byType(TextFormField).at(1), 'New employee');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Employee code'),
+      'NEW-42',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Display name'),
+      'New employee',
+    );
     for (final (index, label) in [(0, 'Operations'), (1, 'Operator')]) {
       final field = find.byType(DropdownButtonFormField<int>).at(index);
       await tester.ensureVisible(field);
@@ -1205,7 +1211,11 @@ void main() {
       identity: managementIdentity(capabilities: {'organization.add_employee'}),
     );
     await fillEmployeeCreationForm(tester);
-    await tester.enterText(find.byType(TextFormField).at(0), 'DUPLICATE');
+    final code = find.widgetWithText(TextFormField, 'Employee code');
+    await tester.ensureVisible(code);
+    await tester.enterText(code, 'DUPLICATE');
+    await tester.ensureVisible(find.text('Create employee'));
+    await tester.pumpAndSettle();
     await tap(tester, 'Create employee');
     expect(find.text('This employee code is already in use.'), findsOneWidget);
     expect(find.text('Employee could not be created.'), findsOneWidget);
@@ -1253,7 +1263,11 @@ void main() {
       );
 
       await fillEmployeeCreationForm(tester);
-      await tester.enterText(find.byType(TextFormField).at(0), 'DUPLICATE');
+      final code = find.widgetWithText(TextFormField, 'Employee code');
+      await tester.ensureVisible(code);
+      await tester.enterText(code, 'DUPLICATE');
+      await tester.ensureVisible(find.text('Create employee'));
+      await tester.pumpAndSettle();
       await tap(tester, 'Create employee');
 
       expect(
@@ -1426,7 +1440,10 @@ void main() {
       expect(managerField.initialValue, 9);
       expect(find.text('Team Manager (current)'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextFormField), 'Updated employee');
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Display name'),
+        'Updated employee',
+      );
       await tester.tap(find.byType(DropdownButtonFormField<int>).at(0));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Archived Department (inactive)').last);
@@ -1435,7 +1452,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Lead (inactive)').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownButtonFormField<int>).at(2));
+      final managerChoice = find.byType(DropdownButtonFormField<int>).at(2);
+      await tester.ensureVisible(managerChoice);
+      await tester.pumpAndSettle();
+      await tester.tap(managerChoice);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Manager Two · EMP2'));
       await tester.pumpAndSettle();
@@ -1499,7 +1519,10 @@ void main() {
     );
     await tester.tap(find.byTooltip('Edit employee'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField), 'Duplicate employee');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Display name'),
+      'Duplicate employee',
+    );
     await tester.drag(find.byType(ListView).last, const Offset(0, -600));
     await tester.pumpAndSettle();
     final saveButton = find.widgetWithText(FilledButton, 'Save');
@@ -1542,7 +1565,10 @@ void main() {
     );
     await tester.tap(find.byTooltip('Edit employee'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField), 'Changed employee');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Display name'),
+      'Changed employee',
+    );
     await tester.drag(find.byType(ListView).last, const Offset(0, -600));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
@@ -1588,7 +1614,10 @@ void main() {
     );
     await tester.tap(find.byTooltip('Edit employee'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField), 'Changed employee');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Display name'),
+      'Changed employee',
+    );
     await tester.drag(find.byType(ListView).last, const Offset(0, -600));
     await tester.pumpAndSettle();
     final saveButton = find.widgetWithText(FilledButton, 'Save');
@@ -1620,41 +1649,68 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('employee edit route without a loaded record fails safely', (
-    tester,
-  ) async {
-    await launch(
-      tester,
-      path: '/workspace/employees/1/edit',
-      identity: managementIdentity(
-        capabilities: {
-          'organization.view_employee',
-          'organization.change_employee',
-        },
-      ),
-    );
-    expect(find.byType(EmployeeProfileFormScreen), findsOneWidget);
-    expect(
-      find.text(
-        'Employee details are unavailable. Return to the directory and open the record again.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.byType(TextFormField), findsNothing);
-    expect(find.widgetWithText(FilledButton, 'Save'), findsNothing);
-    verifyNever(
-      () => repository.updateEmployeeProfile(
-        any(),
-        displayName: any(named: 'displayName'),
-        departmentId: any(named: 'departmentId'),
-        jobRoleId: any(named: 'jobRoleId'),
-        dateJoined: any(named: 'dateJoined'),
-        updateReportingManager: any(named: 'updateReportingManager'),
-        reportingManagerId: any(named: 'reportingManagerId'),
-        cancelToken: any(named: 'cancelToken'),
-      ),
-    );
-  });
+  testWidgets(
+    'employee edit route without preloaded extra hydrates authoritative record',
+    (tester) async {
+      await launch(
+        tester,
+        path: '/workspace/employees/1/edit',
+        identity: managementIdentity(
+          capabilities: {
+            'organization.view_employee',
+            'organization.change_employee',
+          },
+        ),
+      );
+      expect(find.byType(EmployeeProfileFormScreen), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, 'Employee 1'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Save'), findsOneWidget);
+      verify(
+        () => repository.employee(1, cancelToken: any(named: 'cancelToken')),
+      ).called(1);
+    },
+  );
+
+  testWidgets(
+    'employee edit route without a loaded record fails safely when unavailable or denied',
+    (tester) async {
+      when(
+        () =>
+            repository.employee(any(), cancelToken: any(named: 'cancelToken')),
+      ).thenThrow(ApiError(message: 'Not found.', statusCode: 404));
+      await launch(
+        tester,
+        path: '/workspace/employees/1/edit',
+        identity: managementIdentity(
+          capabilities: {
+            'organization.view_employee',
+            'organization.change_employee',
+          },
+        ),
+      );
+      expect(find.byType(EmployeeProfileFormScreen), findsOneWidget);
+      expect(
+        find.text(
+          'Employee details are unavailable. Return to the directory and open the record again.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(TextFormField), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'Save'), findsNothing);
+      verifyNever(
+        () => repository.updateEmployeeProfile(
+          any(),
+          displayName: any(named: 'displayName'),
+          departmentId: any(named: 'departmentId'),
+          jobRoleId: any(named: 'jobRoleId'),
+          dateJoined: any(named: 'dateJoined'),
+          updateReportingManager: any(named: 'updateReportingManager'),
+          reportingManagerId: any(named: 'reportingManagerId'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      );
+    },
+  );
 
   testWidgets('unchanged employee edit cannot be submitted', (tester) async {
     await launch(
@@ -1680,7 +1736,7 @@ void main() {
 
     await tester.drag(find.byType(ListView).last, const Offset(0, 600));
     await tester.pumpAndSettle();
-    final nameField = find.byType(TextFormField);
+    final nameField = find.widgetWithText(TextFormField, 'Display name');
     await tester.enterText(nameField, 'Changed Name');
     await tester.pump();
 
@@ -1731,7 +1787,7 @@ void main() {
       await tester.tap(find.byTooltip('Edit employee'));
       await tester.pumpAndSettle();
 
-      final nameField = find.byType(TextFormField);
+      final nameField = find.widgetWithText(TextFormField, 'Display name');
       await tester.enterText(nameField, 'Changed Name');
       await tester.pump();
 
@@ -1855,7 +1911,10 @@ void main() {
       await tester.tap(find.byTooltip('Edit employee'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextFormField), 'Updated Name');
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Display name'),
+        'Updated Name',
+      );
       await tester.pumpAndSettle();
 
       final saveButton = find.widgetWithText(FilledButton, 'Save');
@@ -1881,7 +1940,7 @@ void main() {
   );
 
   testWidgets(
-    'Employee keeps three tabs and opens only its authorized reference lists',
+    'Employee keeps four personal tabs and opens only its authorized reference lists',
     (tester) async {
       final employee = managementIdentity(
         team: true,
@@ -1899,8 +1958,8 @@ void main() {
       final navigation = tester.widget<NavigationBar>(
         find.byType(NavigationBar),
       );
-      expect(navigation.destinations.length, 3);
-      expect(navigation.selectedIndex, 2);
+      expect(navigation.destinations.length, 4);
+      expect(navigation.selectedIndex, 3);
       router.go('/workspace/employees');
       await tester.pumpAndSettle();
       expect(router.routerDelegate.currentConfiguration.uri.path, '/dashboard');

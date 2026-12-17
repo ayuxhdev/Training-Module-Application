@@ -85,9 +85,12 @@ class _ReauthenticationDialogState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Account: $username'),
+              LocalizedText(
+                'Account: {username}',
+                values: {'username': username},
+              ),
               const SizedBox(height: 12),
-              const Text(
+              const LocalizedText(
                 'Your unsaved lesson changes will stay in this form. Saving remains a separate action.',
               ),
               const SizedBox(height: 12),
@@ -97,8 +100,8 @@ class _ReauthenticationDialogState
                 obscureText: true,
                 enabled: !_busy,
                 decoration: InputDecoration(
-                  labelText: 'Password',
-                  errorText: _error,
+                  labelText: context.tr('Password'),
+                  errorText: _error == null ? null : context.tr(_error!),
                 ),
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _signIn(),

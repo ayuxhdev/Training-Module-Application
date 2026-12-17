@@ -57,6 +57,7 @@ urlpatterns = [
     path("assignments/<int:assignment_pk>/lessons/<int:lesson_pk>/sessions/<int:session_pk>/end/", end_video_session, name="video-session-end"),
     path("physical-sessions/", physical_views.session_list, name="physical-session-list"),
     path("physical-sessions/new/", physical_views.session_create, name="physical-session-create"),
+    path("physical-sessions/trainer-options/", physical_views.trainer_options, name="physical-trainer-options"),
     path("physical-sessions/<int:pk>/", physical_views.session_detail, name="physical-session-detail"),
     path("physical-sessions/<int:pk>/edit/", physical_views.session_edit, name="physical-session-edit"),
     path("physical-sessions/<int:pk>/status/", physical_views.session_status, name="physical-session-status"),

@@ -167,7 +167,7 @@ class QuestionEditorTests(SimpleTestCase):
         message = "Question prompt must be updated from the default placeholder before freezing."
         revision = SimpleNamespace(pk=7, question_id=1, question=SimpleNamespace(pk=1, code="QA"),
                                    _state=SimpleNamespace(db="default"),
-                                   options=SimpleNamespace(all=lambda: []), status="DRAFT",
+                                   options=SimpleNamespace(all=lambda: [], count=lambda: 0), status="DRAFT",
                                    save=Mock(side_effect=ValidationError({"prompt": [message, "<script>bad</script>"]})),
                                    refresh_from_db=Mock())
         request = RequestFactory().post("/revisions/7/freeze/")

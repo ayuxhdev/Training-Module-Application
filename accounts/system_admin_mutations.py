@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils.translation import gettext as _, gettext_lazy
 from django.views.generic import FormView
 
 from .system_admin import ActiveSuperuserRequiredMixin, account_directory_queryset
@@ -44,8 +45,8 @@ class SystemAccountFormView(ActiveSuperuserRequiredMixin, FormView):
 
 class SystemUserCreateView(SystemAccountFormView):
     form_class = CreateSystemUserForm
-    screen_title = "Create user account"
-    submit_label = "Create inactive account"
+    screen_title = gettext_lazy("Create user account")
+    submit_label = gettext_lazy("Create inactive account")
 
     def form_valid(self, form):
         try:
@@ -54,7 +55,7 @@ class SystemUserCreateView(SystemAccountFormView):
             return self.invalid_operation(form, error)
         messages.success(
             self.request,
-            "Account created inactive, with password sign-in disabled. Credential setup and activation are not available in this stage.",
+            _("Account created inactive, with password sign-in disabled. Credential setup and activation are not available in this stage."),
         )
         return super().form_valid(form)
 
@@ -73,8 +74,8 @@ class SystemTargetFormView(SystemAccountFormView):
 
 class SystemUserGroupsView(SystemTargetFormView):
     form_class = SystemUserGroupsForm
-    screen_title = "Edit business Groups"
-    submit_label = "Save business Groups"
+    screen_title = gettext_lazy("Edit business Groups")
+    submit_label = gettext_lazy("Save business Groups")
 
     def form_valid(self, form):
         try:
@@ -82,21 +83,21 @@ class SystemUserGroupsView(SystemTargetFormView):
         except ValidationError as error:
             return self.invalid_operation(form, error)
         if changed:
-            messages.success(self.request, "Business Group memberships updated. Other memberships and direct permissions were preserved.")
+            messages.success(self.request, _("Business Group memberships updated. Other memberships and direct permissions were preserved."))
         else:
-            messages.info(self.request, "No business Group memberships changed.")
+            messages.info(self.request, _("No business Group memberships changed."))
         return super().form_valid(form)
 
 
 class SystemUserEmployeeLinkView(SystemTargetFormView):
     form_class = SystemUserEmployeeLinkForm
-    screen_title = "Link existing Employee"
-    submit_label = "Confirm Employee link"
+    screen_title = gettext_lazy("Link existing Employee")
+    submit_label = gettext_lazy("Confirm Employee link")
 
     def form_valid(self, form):
         try:
             link_system_user_employee(self.request.user, self.target.pk, form.cleaned_data["employee"].pk)
         except ValidationError as error:
             return self.invalid_operation(form, error)
-        messages.success(self.request, "Employee linked. Account status, reporting hierarchy and business Groups were preserved.")
+        messages.success(self.request, _("Employee linked. Account status, reporting hierarchy and business Groups were preserved."))
         return super().form_valid(form)

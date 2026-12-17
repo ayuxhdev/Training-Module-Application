@@ -22,6 +22,7 @@ from audit.services import AuditWriteError, record_event
 from config.role_requirement_test_config import ENGINE, IntegrationConfig, validate_settings
 from config.role_requirement_test_runner import require_authorized_connection
 from organization.models import Department, Employee, JobRole
+from training.builder_services import builder_publication_revision
 from training.models import Lesson, Module, Training, TrainingAssignment, TrainingVersion
 
 from . import training_management_services
@@ -96,13 +97,14 @@ class LifecycleAuthorizationMySQLTests(TransactionTestCase):
 
     def version_request(self, action, *, api=False, actor=None):
         actor = actor or self.actor
+        data = {"publication_revision": builder_publication_revision(self.version)} if action == "publish" else {}
         if api:
             client = APIClient()
             client.force_authenticate(actor)
-            return client.post(reverse(f"api:v1:management-version-{action}", args=[self.version.pk]), {}, format="json")
+            return client.post(reverse(f"api:v1:management-version-{action}", args=[self.version.pk]), data, format="json")
         client = Client()
         client.force_login(actor)
-        return client.post(reverse(f"training:version-{action}", args=[self.version.pk]))
+        return client.post(reverse(f"training:version-{action}", args=[self.version.pk]), data)
 
     def freeze_request(self, *, api=False):
         if api:
@@ -212,7 +214,9 @@ class LifecycleAuthorizationMySQLTests(TransactionTestCase):
         self.actor.user_permissions.remove(grant)
         self.assertTrue(self.actor.has_perm(VERSION_PERMISSION))
         with self.assertRaises(PermissionDenied):
-            training_management_services.transition_version(self.actor, self.version.pk, publish=True)
+            training_management_services.transition_version(
+                self.actor, self.version.pk, publish=True, publication_revision=builder_publication_revision(self.version),
+            )
         self.version.refresh_from_db()
         self.assertEqual(self.version.status, TrainingVersion.Status.DRAFT)
         self.assert_no_success("training.trainingversion.published", self.version)
@@ -384,9 +388,11 @@ class LifecycleAuthorizationMySQLTests(TransactionTestCase):
             record_event(*args, **kwargs)
             raise AuditWriteError("Test failure")
 
-        with patch.object(training_management_services, "record_event", side_effect=write_then_fail):
+        with patch("training.builder_services.record_event", side_effect=write_then_fail):
             with self.assertRaises(AuditWriteError):
-                training_management_services.transition_version(self.actor, self.version.pk, publish=True)
+                training_management_services.transition_version(
+                    self.actor, self.version.pk, publish=True, publication_revision=builder_publication_revision(self.version),
+                )
         self.version.refresh_from_db()
         self.assertEqual(self.version.status, TrainingVersion.Status.DRAFT)
         self.assert_no_success("training.trainingversion.published", self.version)

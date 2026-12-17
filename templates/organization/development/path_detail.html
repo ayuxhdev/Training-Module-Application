@@ -19,6 +19,11 @@
     <header class="org-panel-heading"><h2 id="path-steps">{% translate "Learning steps" %}</h2></header>
     <div class="org-panel-body">
       <p>{{ path.get_status_display }}</p>
+      {% if path.eligible_role %}
+        <p class="muted">{% translate "Eligible job role" %}: {{ path.eligible_role.name }}</p>
+      {% else %}
+        <p class="muted">{% translate "Eligible for all roles permitted to enroll." %}</p>
+      {% endif %}
       {% if description %}{{ description|linebreaks }}{% endif %}
       <ol>
         {% for step in steps %}

@@ -259,6 +259,10 @@ def feedback_questions(actor, assignment_id):
     }
 
 
+def feedback_question_count(actor, assignment_id):
+    return _own_feedback_assignment(actor, assignment_id).training_version.feedback_questions.count()
+
+
 @transaction.atomic
 def submit_training_feedback(actor, assignment_id, *, answers):
     ref = _own_feedback_assignment(actor, assignment_id)
@@ -288,7 +292,11 @@ def visible_feedback(actor):
 
 def feedback_aggregates(actor, version_id):
     """Aggregate ratings and written response totals without exposing employee data."""
-    submissions = visible_feedback(actor).filter(assignment__training_version_id=version_id)
+    return summarize_feedback(visible_feedback(actor).filter(assignment__training_version_id=version_id))
+
+
+def summarize_feedback(submissions):
+    """Summarize an already authorized feedback queryset."""
     counters = {}
     total = 0
     for answers in submissions.values_list("answers", flat=True).iterator(chunk_size=200):

@@ -1,5 +1,5 @@
 {% load i18n %}
-<nav class="page-header-actions" aria-label="Performance workspace">
+<nav class="page-header-actions" aria-label="{% translate 'Performance workspace' %}">
   <a class="btn btn-secondary" href="{% url 'organization:employee-list' %}">{% translate "Employees" %}</a>
   {% if perms.organization.view_performanceevaluation %}
     <a class="btn btn-secondary" href="{% url 'organization:performance-evaluations' %}">{% translate "Evaluations" %}</a>

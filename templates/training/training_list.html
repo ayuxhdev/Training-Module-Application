@@ -1,19 +1,19 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}Training catalog | Garden's Need Training{% endblock %}
+{% block title %}{% translate "Training catalog" %} | {% translate "Garden's Need Training" %}{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
   <header class="page-header">
-    <div class="page-header-main"><h1>{% translate "Training" %}</h1><p class="muted">Training catalog and version management</p></div>
+    <div class="page-header-main"><h1>{% translate "Training" %}</h1><p class="muted">{% translate "Training catalog and version management" %}</p></div>
     {% if perms.training.add_training %}
       <div class="catalog-actions">
-        {% if perms.training.add_trainingversion %}<a class="btn btn-secondary" href="{% url 'training:builder-create' %}">{% translate "New Training (Builder)" %}</a>{% endif %}
-        <a class="btn btn-primary" href="{% url 'training:training-create' %}">{% translate "Add training" %}</a>
+        {% if perms.training.add_trainingversion %}<a class="btn btn-primary" href="{% url 'training:builder-create' %}">{% translate "Create Training" %}</a>
+        {% else %}<a class="btn btn-primary" href="{% url 'training:training-create' %}">{% translate "Create Training" %}</a>{% endif %}
       </div>
     {% endif %}
   </header>
   <section class="catalog-panel" aria-labelledby="catalog-heading">
-    <header class="catalog-panel-heading"><h2 id="catalog-heading">{% translate "Training catalog" %}</h2><p>Catalog records and current availability</p></header>
+    <header class="catalog-panel-heading"><h2 id="catalog-heading">{% translate "Training catalog" %}</h2><p>{% translate "Catalog records and current availability" %}</p></header>
     <div class="table-scroll catalog-table-scroll" role="region" aria-label="{% translate 'Training catalog' %}" tabindex="0">
       <table class="catalog-table">
         <thead><tr><th scope="col">{% translate "Code" %}</th><th scope="col">{% translate "Training" %}</th><th scope="col">{% translate "Description" %}</th><th scope="col">{% translate "Status" %}</th><th scope="col">{% translate "Actions" %}</th></tr></thead>
@@ -22,16 +22,15 @@
           <tr>
             <td class="catalog-code">{{ item.code }}</td>
             <th scope="row">{{ item.catalog_title }}</th>
-            <td class="catalog-description">{{ item.description|default:"Not provided"|truncatewords:18 }}</td>
+            <td class="catalog-description">{% if item.description %}{{ item.description|truncatewords:18 }}{% else %}{% translate "Not provided" %}{% endif %}</td>
             <td>{% if item.is_active %}{% include "components/status_badge.html" with status="ACTIVE" label="Active" %}{% else %}{% include "components/status_badge.html" with status="INACTIVE" label="Inactive" %}{% endif %}</td>
             <td class="catalog-table-actions"><div class="record-actions">
-              <a class="btn btn-secondary" href="{% url 'training:training-detail' item.pk %}" aria-label="View training: {{ item.catalog_title }}">{% translate "View" %}</a>
-              {% if perms.training.change_training %}<a class="btn btn-secondary" href="{% url 'training:training-update' item.pk %}" aria-label="Edit training: {{ item.catalog_title }}">{% translate "Edit" %}</a>{% endif %}
-              {% if perms.training.view_trainingversion and perms.training.change_trainingversion %}<a class="btn btn-secondary" href="{% url 'training:builder-training' item.pk %}" aria-label="Open in Unified Builder: {{ item.catalog_title }}">Open in Unified Builder</a>{% endif %}
+              <a class="btn btn-secondary" href="{% url 'training:training-detail' item.pk %}" aria-label="{% blocktranslate with title=item.catalog_title %}View training: {{ title }}{% endblocktranslate %}">{% translate "View Training" %}</a>
+              {% include "training/components/catalog_actions.html" %}
             </div></td>
           </tr>
         {% empty %}
-          <tr><td class="catalog-empty" colspan="5">No training has been added yet.</td></tr>
+          <tr><td class="catalog-empty" colspan="5">{% translate "No training has been added yet." %}</td></tr>
         {% endfor %}
         </tbody>
       </table>

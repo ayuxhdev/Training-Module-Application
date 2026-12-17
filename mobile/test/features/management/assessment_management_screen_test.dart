@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:training_app/core/errors/api_error.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/router/app_router.dart';
 import 'package:training_app/core/theme/app_theme.dart';
 import 'package:training_app/features/auth/domain/models/authenticated_identity.dart';
@@ -149,6 +151,7 @@ void main() {
     AuthenticatedIdentity? identity,
     String path = '/workspace/training/versions/20/assessments/new',
     ThemeMode themeMode = ThemeMode.light,
+    Locale? locale,
     Size size = const Size(800, 2400),
     Object? extra,
   }) async {
@@ -192,6 +195,14 @@ void main() {
         container: container,
         child: MaterialApp.router(
           routerConfig: router,
+          locale: locale,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: themeMode,
@@ -261,11 +272,20 @@ void main() {
           maxAttempts: any(named: 'maxAttempts'),
           timeLimitMinutes: any(named: 'timeLimitMinutes'),
           isRequired: any(named: 'isRequired'),
+          shuffleQuestions: any(named: 'shuffleQuestions'),
+          shuffleOptions: any(named: 'shuffleOptions'),
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenAnswer(
         (_) async => ManagedAssessment.fromJson(
-          managedAssessmentJson(id: 42, title: 'Safety Final Exam'),
+          managedAssessmentJson(
+            id: 42,
+            kind: 'FINAL',
+            title: 'Safety Final Exam',
+            passPercentage: '100.00',
+            shuffleQuestions: true,
+            shuffleOptions: true,
+          ),
         ),
       );
 
@@ -295,10 +315,12 @@ void main() {
           title: 'Safety Final Exam',
           moduleId: null,
           sequence: 1,
-          passPercentage: 80.0,
+          passPercentage: 100.0,
           maxAttempts: 3,
           timeLimitMinutes: null,
           isRequired: true,
+          shuffleQuestions: true,
+          shuffleOptions: true,
           cancelToken: any(named: 'cancelToken'),
         ),
       ).called(1);
@@ -346,6 +368,8 @@ void main() {
           timeLimitMinutes: any(named: 'timeLimitMinutes'),
           clearTimeLimit: any(named: 'clearTimeLimit'),
           isRequired: any(named: 'isRequired'),
+          shuffleQuestions: any(named: 'shuffleQuestions'),
+          shuffleOptions: any(named: 'shuffleOptions'),
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenAnswer(
@@ -389,6 +413,8 @@ void main() {
           timeLimitMinutes: null,
           clearTimeLimit: true,
           isRequired: true,
+          shuffleQuestions: false,
+          shuffleOptions: false,
           cancelToken: any(named: 'cancelToken'),
         ),
       ).called(1);
@@ -427,6 +453,8 @@ void main() {
           questionRevisionId: any(named: 'questionRevisionId'),
           position: any(named: 'position'),
           points: any(named: 'points'),
+          evaluationCriteria: any(named: 'evaluationCriteria'),
+          minimumPassingPoints: any(named: 'minimumPassingPoints'),
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenAnswer(
@@ -468,6 +496,8 @@ void main() {
           questionRevisionId: 10,
           position: 1,
           points: 1.0,
+          evaluationCriteria: null,
+          minimumPassingPoints: null,
           cancelToken: any(named: 'cancelToken'),
         ),
       ).called(1);
@@ -495,6 +525,8 @@ void main() {
                 timeLimitMinutes: any(named: 'timeLimitMinutes'),
                 isRequired: any(named: 'isRequired'),
                 moduleId: any(named: 'moduleId'),
+                shuffleQuestions: any(named: 'shuffleQuestions'),
+                shuffleOptions: any(named: 'shuffleOptions'),
                 cancelToken: any(named: 'cancelToken'),
               ),
             ).thenAnswer(
@@ -564,11 +596,13 @@ void main() {
                 kind: 'FINAL',
                 title: 'Final Exam',
                 sequence: 1,
-                passPercentage: 80.0,
+                passPercentage: 100.0,
                 maxAttempts: 3,
                 timeLimitMinutes: null,
                 isRequired: true,
                 moduleId: null,
+                shuffleQuestions: true,
+                shuffleOptions: true,
                 cancelToken: any(named: 'cancelToken'),
               ),
             ).called(1);
@@ -1181,6 +1215,8 @@ void main() {
               questionRevisionId: any(named: 'questionRevisionId'),
               position: any(named: 'position'),
               points: any(named: 'points'),
+              evaluationCriteria: any(named: 'evaluationCriteria'),
+              minimumPassingPoints: any(named: 'minimumPassingPoints'),
               cancelToken: any(named: 'cancelToken'),
             ),
           ).thenAnswer(
@@ -1223,6 +1259,8 @@ void main() {
               questionRevisionId: 42,
               position: 1,
               points: 1.0,
+              evaluationCriteria: null,
+              minimumPassingPoints: null,
               cancelToken: any(named: 'cancelToken'),
             ),
           ).called(1);
@@ -1257,6 +1295,11 @@ void main() {
               questionRevisionId: any(named: 'questionRevisionId'),
               position: any(named: 'position'),
               points: any(named: 'points'),
+              evaluationCriteria: any(named: 'evaluationCriteria'),
+              minimumPassingPoints: any(named: 'minimumPassingPoints'),
+              clearMinimumPassingPoints: any(
+                named: 'clearMinimumPassingPoints',
+              ),
               cancelToken: any(named: 'cancelToken'),
             ),
           ).thenAnswer(
@@ -1300,6 +1343,9 @@ void main() {
               questionRevisionId: 10,
               position: 1,
               points: 3.0,
+              evaluationCriteria: null,
+              minimumPassingPoints: null,
+              clearMinimumPassingPoints: false,
               cancelToken: any(named: 'cancelToken'),
             ),
           ).called(1);
@@ -1350,6 +1396,8 @@ void main() {
               questionRevisionId: any(named: 'questionRevisionId'),
               position: any(named: 'position'),
               points: any(named: 'points'),
+              evaluationCriteria: any(named: 'evaluationCriteria'),
+              minimumPassingPoints: any(named: 'minimumPassingPoints'),
               cancelToken: any(named: 'cancelToken'),
             ),
           );
@@ -1573,6 +1621,342 @@ void main() {
           // Picker is closed and selected revision ID 202 is populated in the form field
           expect(find.text('Select active question revision'), findsNothing);
           expect(find.widgetWithText(TextFormField, '202'), findsOneWidget);
+        },
+      );
+    });
+
+    group('F16.4 Revised Final Exam & Written Question Configuration', () {
+      testWidgets(
+        'FINAL assessment enforces 100% objective pass, <=3 attempts and locked shuffles',
+        (tester) async {
+          await launch(tester);
+
+          // Switch to FINAL
+          await tester.tap(find.text('Module quiz (QUIZ)'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Final assessment (FINAL)').last);
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byKey(const ValueKey('final-rules-banner')),
+            findsOneWidget,
+          );
+          expect(find.widgetWithText(TextFormField, '100.00'), findsOneWidget);
+
+          final shuffleQ = tester.widget<SwitchListTile>(
+            find.byKey(const ValueKey('shuffle-questions-switch')),
+          );
+          final shuffleO = tester.widget<SwitchListTile>(
+            find.byKey(const ValueKey('shuffle-options-switch')),
+          );
+          expect(shuffleQ.value, isTrue);
+          expect(shuffleQ.onChanged, isNull);
+          expect(shuffleO.value, isTrue);
+          expect(shuffleO.onChanged, isNull);
+
+          // Enter title and invalid max attempts > 3 for FINAL
+          await tester.enterText(
+            find.widgetWithText(TextFormField, '').first,
+            'Annual Safety Final',
+          );
+          await tester.enterText(find.widgetWithText(TextFormField, '3'), '4');
+          await tester.pumpAndSettle();
+
+          await tester.tap(
+            find.widgetWithText(FilledButton, 'Create assessment'),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.text('Final examinations allow at most 3 attempts.'),
+            findsOneWidget,
+          );
+        },
+      );
+
+      testWidgets(
+        'QUIZ assessment sends optional shuffle toggles and Hindi labels localize cleanly',
+        (tester) async {
+          await launch(tester, locale: const Locale('hi'));
+
+          expect(find.text('मॉड्यूल क्विज़ (QUIZ)'), findsOneWidget);
+          expect(find.text('प्रश्नों का क्रम बदलें'), findsOneWidget);
+          expect(find.text('उत्तर विकल्पों का क्रम बदलें'), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'DESCRIPTIVE and BEHAVIORAL attachments adapt form and ManagedAssessmentDetailScreen renders criteria',
+        (tester) async {
+          when(
+            () => repository.assessmentDetail(
+              20,
+              1,
+              cancelToken: any(named: 'cancelToken'),
+            ),
+          ).thenAnswer(
+            (_) async => ManagedAssessment.fromJson(
+              managedAssessmentJson(
+                id: 1,
+                trainingVersionId: 20,
+                moduleId: null,
+                kind: 'FINAL',
+                title: 'Final Exam',
+                passPercentage: '100.00',
+                shuffleQuestions: true,
+                shuffleOptions: true,
+              ),
+            ),
+          );
+          when(
+            () => repository.questions(
+              page: any(named: 'page'),
+              search: any(named: 'search'),
+              isActive: any(named: 'isActive'),
+              cancelToken: any(named: 'cancelToken'),
+            ),
+          ).thenAnswer(
+            (_) async => ManagementPage<ManagedQuestion>(
+              count: 1,
+              hasMore: false,
+              items: [
+                ManagedQuestion.fromJson(
+                  managedQuestionJson(
+                    id: 77,
+                    code: 'WRT-01',
+                    topic: 'Emergency Response',
+                  ),
+                ),
+              ],
+            ),
+          );
+          when(
+            () => repository.questionRevisions(
+              77,
+              page: any(named: 'page'),
+              pageSize: any(named: 'pageSize'),
+              cancelToken: any(named: 'cancelToken'),
+            ),
+          ).thenAnswer(
+            (_) async => ManagementPage<ManagedQuestionRevisionSummary>(
+              count: 2,
+              hasMore: false,
+              items: [
+                ManagedQuestionRevisionSummary.fromJson(
+                  managedQuestionRevisionSummaryJson(
+                    id: 701,
+                    questionId: 77,
+                    revisionNumber: 1,
+                    questionType: 'DESCRIPTIVE',
+                    status: 'FROZEN',
+                  ),
+                ),
+                ManagedQuestionRevisionSummary.fromJson(
+                  managedQuestionRevisionSummaryJson(
+                    id: 702,
+                    questionId: 77,
+                    revisionNumber: 2,
+                    questionType: 'BEHAVIORAL',
+                    status: 'FROZEN',
+                  ),
+                ),
+              ],
+            ),
+          );
+          when(
+            () => repository.createAssessmentQuestion(
+              any(),
+              any(),
+              questionRevisionId: any(named: 'questionRevisionId'),
+              position: any(named: 'position'),
+              points: any(named: 'points'),
+              evaluationCriteria: any(named: 'evaluationCriteria'),
+              minimumPassingPoints: any(named: 'minimumPassingPoints'),
+              cancelToken: any(named: 'cancelToken'),
+            ),
+          ).thenAnswer(
+            (_) async => ManagedAssessmentQuestion.fromJson(
+              managedAssessmentQuestionJson(
+                id: 88,
+                assessmentId: 1,
+                questionRevisionId: 701,
+                position: 1,
+                points: '5.00',
+                evaluationCriteria: 'Must list 3 containment actions',
+                minimumPassingPoints: '3.00',
+              ),
+            ),
+          );
+
+          await launch(
+            tester,
+            identity: managementIdentity(
+              capabilities: {
+                'management_workspace',
+                'training.view_trainingversion',
+                'assessments.view_assessment',
+                'assessments.add_assessmentquestion',
+                'assessments.view_question',
+                'assessments.view_questionrevision',
+              },
+            ),
+            path: '/workspace/training/versions/20/assessments/1/questions/new',
+          );
+
+          // Open picker and pick DESCRIPTIVE revision
+          await tester.tap(find.byTooltip('Browse question bank'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('WRT-01'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Revision 1 (DESCRIPTIVE)'));
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byKey(const ValueKey('evaluation-criteria-field')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey('minimum-passing-points-field')),
+            findsOneWidget,
+          );
+
+          // Test min passing > total points validation
+          await tester.enterText(
+            find.widgetWithText(TextFormField, '1.00'),
+            '5.00',
+          );
+          await tester.enterText(
+            find.byKey(const ValueKey('evaluation-criteria-field')),
+            'Must list 3 containment actions',
+          );
+          await tester.enterText(
+            find.byKey(const ValueKey('minimum-passing-points-field')),
+            '6.00',
+          );
+          await tester.pumpAndSettle();
+
+          await tester.tap(
+            find.widgetWithText(FilledButton, 'Attach question'),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.text('Minimum passing points cannot exceed total points.'),
+            findsOneWidget,
+          );
+
+          // Fix minimum passing points and save
+          await tester.enterText(
+            find.byKey(const ValueKey('minimum-passing-points-field')),
+            '3.00',
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.widgetWithText(FilledButton, 'Attach question'),
+          );
+          await tester.pumpAndSettle();
+
+          verify(
+            () => repository.createAssessmentQuestion(
+              20,
+              1,
+              questionRevisionId: 701,
+              position: 1,
+              points: 5.0,
+              evaluationCriteria: 'Must list 3 containment actions',
+              minimumPassingPoints: 3.0,
+              cancelToken: any(named: 'cancelToken'),
+            ),
+          ).called(1);
+        },
+      );
+
+      testWidgets(
+        'picker hides FINAL-only question types when attaching to a QUIZ',
+        (tester) async {
+          when(
+            () => repository.questions(
+              page: any(named: 'page'),
+              search: any(named: 'search'),
+              isActive: any(named: 'isActive'),
+              cancelToken: any(named: 'cancelToken'),
+            ),
+          ).thenAnswer(
+            (_) async => ManagementPage<ManagedQuestion>(
+              count: 1,
+              hasMore: false,
+              items: [
+                ManagedQuestion.fromJson(
+                  managedQuestionJson(
+                    id: 77,
+                    code: 'MIX-01',
+                    topic: 'Mixed Bank',
+                  ),
+                ),
+              ],
+            ),
+          );
+          when(
+            () => repository.questionRevisions(
+              77,
+              page: any(named: 'page'),
+              pageSize: any(named: 'pageSize'),
+              cancelToken: any(named: 'cancelToken'),
+            ),
+          ).thenAnswer(
+            (_) async => ManagementPage<ManagedQuestionRevisionSummary>(
+              count: 2,
+              hasMore: false,
+              items: [
+                ManagedQuestionRevisionSummary.fromJson(
+                  managedQuestionRevisionSummaryJson(
+                    id: 701,
+                    questionId: 77,
+                    revisionNumber: 1,
+                    questionType: 'MULTIPLE_CHOICE',
+                    status: 'FROZEN',
+                  ),
+                ),
+                ManagedQuestionRevisionSummary.fromJson(
+                  managedQuestionRevisionSummaryJson(
+                    id: 702,
+                    questionId: 77,
+                    revisionNumber: 2,
+                    questionType: 'SINGLE_CHOICE',
+                    status: 'FROZEN',
+                  ),
+                ),
+              ],
+            ),
+          );
+
+          await launch(
+            tester,
+            identity: managementIdentity(
+              capabilities: {
+                'management_workspace',
+                'training.view_trainingversion',
+                'assessments.view_assessment',
+                'assessments.add_assessmentquestion',
+                'assessments.view_question',
+                'assessments.view_questionrevision',
+              },
+            ),
+            path: '/workspace/training/versions/20/assessments/1/questions/new',
+          );
+
+          await tester.tap(find.byTooltip('Browse question bank'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('MIX-01'));
+          await tester.pumpAndSettle();
+
+          expect(find.text('Revision 1 (MULTIPLE_CHOICE)'), findsNothing);
+          expect(find.text('Revision 2 (SINGLE_CHOICE)'), findsOneWidget);
+          expect(
+            find.text(
+              'Some frozen revisions use Final-only question types and are hidden for module quizzes.',
+            ),
+            findsOneWidget,
+          );
         },
       );
     });

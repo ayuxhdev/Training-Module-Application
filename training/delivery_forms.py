@@ -83,7 +83,7 @@ class TrainerProfileForm(forms.Form):
 def draft_versions(mode):
     versions = TrainingVersion.objects.filter(status=TrainingVersion.Status.DRAFT)
     if mode == "checklists":
-        versions = versions.filter(requires_practical_evaluation=True)
+        versions = versions.filter(practical_maximum_marks__isnull=False)
     return versions.select_related("training")
 
 

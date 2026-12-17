@@ -16,6 +16,32 @@ bool canViewManagementDashboard(AuthenticatedIdentity identity) =>
     identity.capabilities.contains('company_dashboard') ||
     identity.canViewTeam;
 
+bool canReviewExaminations(AuthenticatedIdentity identity) =>
+    identity.capabilities.contains('exam_reviews');
+
+bool canViewPhysicalSessions(AuthenticatedIdentity identity) =>
+    identity.capabilities.contains('physical_sessions');
+
+bool canSchedulePhysicalSessions(AuthenticatedIdentity identity) =>
+    identity.capabilities.contains('schedule_physical_sessions');
+
+bool canUseTrainingBuilder(AuthenticatedIdentity identity) =>
+    identity.capabilities.contains('training_builder');
+
+bool canOpenManagementWorkspace(AuthenticatedIdentity identity) =>
+    identity.canManage ||
+    canReviewExaminations(identity) ||
+    canUseTrainingBuilder(identity) ||
+    canViewPhysicalSessions(identity) ||
+    (!identity.canLearn && identity.canUseDevelopment) ||
+    canViewManagementDashboard(identity) ||
+    canManageTraining(identity) ||
+    canViewAssignmentReports(identity) ||
+    canViewDepartmentSummary(identity) ||
+    canViewOrganizationChart(identity) ||
+    canViewCertificates(identity) ||
+    canViewAuditLogs(identity);
+
 String? managementAccount(AuthState auth) {
   if (auth is! AuthAuthenticated) return null;
   final identity = auth.identity;
@@ -35,6 +61,12 @@ bool canEditOrganizationReference(
 
 bool canEditEmployee(AuthenticatedIdentity identity) =>
     identity.capabilities.contains('organization.change_employee');
+
+bool canEditEmployeePrivateProfile(AuthenticatedIdentity identity) =>
+    identity.capabilities.contains('edit_employee_private_profile');
+
+bool canManageEmployeeLogin(AuthenticatedIdentity identity) =>
+    identity.capabilities.contains('manage_employee_login');
 
 bool canCreateEmployee(AuthenticatedIdentity identity) =>
     identity.capabilities.contains('organization.add_employee');
@@ -83,7 +115,9 @@ bool canManageTraining(AuthenticatedIdentity identity) =>
     canManageRoleRequirements(identity);
 
 bool canManageRoleRequirements(AuthenticatedIdentity identity) =>
-    canViewRoleRequirements(identity) || canCreateRoleRequirement(identity);
+    canViewRoleRequirements(identity) ||
+    canCreateRoleRequirement(identity) ||
+    canExecuteRoleBatchAssignment(identity);
 
 bool canViewRoleRequirements(AuthenticatedIdentity identity) =>
     identity.capabilities.contains('training.view_roletrainingrequirement');
@@ -254,11 +288,15 @@ class EmployeeProfileMutationController {
     required String dateJoined,
     required bool updateReportingManager,
     int? reportingManagerId,
+    String? designation,
+    Map<String, Object?> privateProfile = const {},
     CancelToken? cancelToken,
   }) async {
     final initialAuth = readAuth();
     if (initialAuth is! AuthAuthenticated ||
-        !canEditEmployee(initialAuth.identity)) {
+        !canEditEmployee(initialAuth.identity) ||
+        (privateProfile.isNotEmpty &&
+            !canEditEmployeePrivateProfile(initialAuth.identity))) {
       throw ApiError(
         message: 'This account cannot edit employee profiles.',
         statusCode: 403,
@@ -273,6 +311,8 @@ class EmployeeProfileMutationController {
       dateJoined: dateJoined,
       updateReportingManager: updateReportingManager,
       reportingManagerId: reportingManagerId,
+      designation: designation,
+      privateProfile: privateProfile,
       cancelToken: cancelToken,
     );
     final currentAuth = readAuth();
@@ -304,11 +344,15 @@ class EmployeeCreationMutationController {
     required int jobRoleId,
     required String dateJoined,
     int? reportingManagerId,
+    String? designation,
+    Map<String, Object?> privateProfile = const {},
     CancelToken? cancelToken,
   }) async {
     final initialAuth = readAuth();
     if (initialAuth is! AuthAuthenticated ||
-        !canCreateEmployee(initialAuth.identity)) {
+        !canCreateEmployee(initialAuth.identity) ||
+        (privateProfile.isNotEmpty &&
+            !canEditEmployeePrivateProfile(initialAuth.identity))) {
       throw ApiError(
         message: 'This account cannot create employees.',
         statusCode: 403,
@@ -322,6 +366,8 @@ class EmployeeCreationMutationController {
       jobRoleId: jobRoleId,
       dateJoined: dateJoined,
       reportingManagerId: reportingManagerId,
+      designation: designation,
+      privateProfile: privateProfile,
       cancelToken: cancelToken,
     );
     final currentAuth = readAuth();
@@ -774,6 +820,7 @@ class VersionLifecycleController {
   Future<ManagedTrainingVersionItem> transition({
     required int versionId,
     required bool publish,
+    String? publicationRevision,
     CancelToken? cancelToken,
   }) async {
     final initial = readAuth();
@@ -784,8 +831,18 @@ class VersionLifecycleController {
       );
     }
     final account = managementAccount(initial);
+    if (publish &&
+        (publicationRevision == null || publicationRevision.isEmpty)) {
+      throw ApiError(
+        message: 'Reload and review the saved draft before publishing.',
+      );
+    }
     final result = publish
-        ? await repository.publishVersion(versionId, cancelToken: cancelToken)
+        ? await repository.publishVersion(
+            versionId,
+            publicationRevision: publicationRevision!,
+            cancelToken: cancelToken,
+          )
         : await repository.retireVersion(versionId, cancelToken: cancelToken);
     final current = readAuth();
     if (current is! AuthAuthenticated ||
@@ -1117,6 +1174,8 @@ class AssessmentMutationController {
     int? maxAttempts,
     int? timeLimitMinutes,
     bool? isRequired,
+    bool? shuffleQuestions,
+    bool? shuffleOptions,
     CancelToken? cancelToken,
   }) async {
     final initialAuth = readAuth();
@@ -1138,6 +1197,8 @@ class AssessmentMutationController {
       maxAttempts: maxAttempts,
       timeLimitMinutes: timeLimitMinutes,
       isRequired: isRequired,
+      shuffleQuestions: shuffleQuestions,
+      shuffleOptions: shuffleOptions,
       cancelToken: cancelToken,
     );
     final currentAuth = readAuth();
@@ -1165,6 +1226,8 @@ class AssessmentMutationController {
     int? timeLimitMinutes,
     bool clearTimeLimit = false,
     bool? isRequired,
+    bool? shuffleQuestions,
+    bool? shuffleOptions,
     CancelToken? cancelToken,
   }) async {
     final initialAuth = readAuth();
@@ -1189,6 +1252,8 @@ class AssessmentMutationController {
       timeLimitMinutes: timeLimitMinutes,
       clearTimeLimit: clearTimeLimit,
       isRequired: isRequired,
+      shuffleQuestions: shuffleQuestions,
+      shuffleOptions: shuffleOptions,
       cancelToken: cancelToken,
     );
     final currentAuth = readAuth();
@@ -1226,6 +1291,8 @@ class AssessmentQuestionMutationController {
     required int questionRevisionId,
     required int position,
     double? points,
+    String? evaluationCriteria,
+    double? minimumPassingPoints,
     CancelToken? cancelToken,
   }) async {
     final initialAuth = readAuth();
@@ -1243,6 +1310,8 @@ class AssessmentQuestionMutationController {
       questionRevisionId: questionRevisionId,
       position: position,
       points: points,
+      evaluationCriteria: evaluationCriteria,
+      minimumPassingPoints: minimumPassingPoints,
       cancelToken: cancelToken,
     );
     final currentAuth = readAuth();
@@ -1264,6 +1333,9 @@ class AssessmentQuestionMutationController {
     int? questionRevisionId,
     int? position,
     double? points,
+    String? evaluationCriteria,
+    double? minimumPassingPoints,
+    bool clearMinimumPassingPoints = false,
     CancelToken? cancelToken,
   }) async {
     final initialAuth = readAuth();
@@ -1282,6 +1354,9 @@ class AssessmentQuestionMutationController {
       questionRevisionId: questionRevisionId,
       position: position,
       points: points,
+      evaluationCriteria: evaluationCriteria,
+      minimumPassingPoints: minimumPassingPoints,
+      clearMinimumPassingPoints: clearMinimumPassingPoints,
       cancelToken: cancelToken,
     );
     final currentAuth = readAuth();
@@ -1561,6 +1636,7 @@ class RoleRequirementMutationController {
     required int id,
     int? dueInDays,
     bool? isActive,
+    required DateTime expectedUpdatedAt,
     CancelToken? cancelToken,
   }) async {
     final initialAuth = readAuth();
@@ -1576,6 +1652,7 @@ class RoleRequirementMutationController {
       id: id,
       dueInDays: dueInDays,
       isActive: isActive,
+      expectedUpdatedAt: expectedUpdatedAt,
       cancelToken: cancelToken,
     );
     final currentAuth = readAuth();
@@ -1592,6 +1669,7 @@ class RoleRequirementMutationController {
 
   Future<RoleBatchResult> executeBatch({
     required int id,
+    required DateTime expectedUpdatedAt,
     CancelToken? cancelToken,
   }) async {
     final initialAuth = readAuth();
@@ -1605,6 +1683,7 @@ class RoleRequirementMutationController {
     final account = managementAccount(initialAuth);
     final result = await repository.executeRoleBatchAssignment(
       id,
+      expectedUpdatedAt: expectedUpdatedAt,
       cancelToken: cancelToken,
     );
     final currentAuth = readAuth();

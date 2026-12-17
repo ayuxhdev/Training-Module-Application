@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}Assign training to one employee | Garden's Need Training{% endblock %}
+{% block title %}{% translate "Assign training to one employee" %} | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
   <nav aria-label="{% translate 'Breadcrumb' %}">
@@ -11,8 +11,8 @@
   </nav>
   <header class="page-header">
     <div class="page-header-main">
-      <h1>Assign training to one employee</h1>
-      <p class="muted">Create an individual assignment for an active employee.</p>
+      <h1>{% translate "Assign training to one employee" %}</h1>
+      <p class="muted">{% translate "Create an individual assignment for an active employee." %}</p>
     </div>
     <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">{% translate "Back to assignments" %}</a>
   </header>
@@ -20,13 +20,13 @@
   <section class="catalog-panel catalog-editor" aria-labelledby="manual-assignment-heading">
     <header class="catalog-panel-heading">
       <h2 id="manual-assignment-heading">{% translate "Assignment details" %}</h2>
-      <p>Choose a published training version for the employee.</p>
+      <p>{% translate "Choose a published training version for the employee." %}</p>
     </header>
     <form method="post" class="form-stack catalog-form">
       {% csrf_token %}
-      {% if form.errors %}<p class="catalog-validation" role="alert">Please review the information below and correct the highlighted errors.</p>{% endif %}
+      {% if form.errors %}<p class="catalog-validation" role="alert">{% translate "Please review the information below and correct the highlighted errors." %}</p>{% endif %}
       {{ form.non_field_errors }}
-      <p class="catalog-notice">Manual assignment selects one employee and one published training version. An employee cannot receive a duplicate assignment for the same version.</p>
+      <p class="catalog-notice">{% translate "This assigns one published training version to one employee. An employee cannot receive the same version more than once." %}</p>
       <div class="catalog-fields">
         <div>
           {{ form.employee.label_tag }}
@@ -48,7 +48,7 @@
         </div>
       </div>
       <div class="catalog-form-actions">
-        <button class="btn btn-primary" type="submit">Create assignment</button>
+        <button class="btn btn-primary" type="submit">{% translate "Create assignment" %}</button>
         <a class="btn btn-secondary" href="{% url 'training:assignment-list' %}">{% translate "Cancel" %}</a>
       </div>
     </form>

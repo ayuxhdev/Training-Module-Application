@@ -20,7 +20,7 @@ class LearningScreen extends ConsumerWidget {
     final assignmentsAsync = ref.watch(assignmentListProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const LocalizedText('Learning')),
+      appBar: AppBar(title: const LocalizedText('My Learning')),
       body: assignmentsAsync.when(
         skipLoadingOnRefresh: false,
         skipLoadingOnReload: false,
@@ -100,15 +100,10 @@ class _AssignmentCard extends StatelessWidget {
     final formattedDate = dueDate != null
         ? assignmentDeadlineLabel(dueDate, context: context)
         : context.tr('No due date');
-    final version = context.tr('Version: {number}', {
-      'number': context.number(assignment.versionNumber),
-    });
 
     return LearningCard(
       title: assignment.trainingTitle,
-      subtitle: assignment.deliveryType == TrainingDelivery.digital
-          ? version
-          : '$version · ${context.tr(assignment.deliveryType.label)}',
+      subtitle: context.tr(assignment.deliveryType.label),
       status: assignment.status,
       badgeStatus: _getStatusBadge(assignment.status),
       onTap: () => context.go('/learning/assignments/${assignment.id}'),

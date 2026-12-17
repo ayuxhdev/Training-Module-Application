@@ -25,7 +25,9 @@ class ManagedTrainingDetailScreen extends ConsumerWidget {
       return Scaffold(
         appBar: AppBar(title: const LocalizedText('Course details')),
         body: const Center(
-          child: Text('You do not have permission to view course details.'),
+          child: LocalizedText(
+            'You do not have permission to view course details.',
+          ),
         ),
       );
     }
@@ -34,6 +36,7 @@ class ManagedTrainingDetailScreen extends ConsumerWidget {
     final identity = auth.identity;
     final canVersions = canViewVersions(identity);
     final canCreateVersion = canCreateVersions(identity);
+    final useBuilder = canUseTrainingBuilder(identity);
 
     return Scaffold(
       appBar: AppBar(
@@ -41,7 +44,7 @@ class ManagedTrainingDetailScreen extends ConsumerWidget {
         actions: [
           if (canEditTraining(identity))
             IconButton(
-              tooltip: 'Edit course',
+              tooltip: context.tr('Edit course'),
               onPressed: () => context.push(
                 '/workspace/training/catalog/$trainingId/edit',
                 extra: asyncCourse.asData?.value,
@@ -49,7 +52,7 @@ class ManagedTrainingDetailScreen extends ConsumerWidget {
               icon: const Icon(Icons.edit_outlined),
             ),
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: context.tr('Refresh'),
             onPressed: () =>
                 ref.refresh(managedTrainingDetailProvider(trainingId).future),
             icon: const Icon(Icons.refresh),
@@ -152,6 +155,42 @@ class ManagedTrainingDetailScreen extends ConsumerWidget {
               if (canVersions || canCreateVersion) ...[
                 const SizedBox(height: AppSpacing.lg),
                 const SectionHeading('Version history'),
+                if (useBuilder &&
+                    canVersions &&
+                    course.latestVersionStatus == 'DRAFT')
+                  Consumer(
+                    builder: (context, ref, _) {
+                      final versions = ref.watch(
+                        managedTrainingVersionsProvider((
+                          trainingId: trainingId,
+                          page: 1,
+                        )),
+                      );
+                      final draft = versions.asData?.value.items
+                          .where((version) => version.status == 'DRAFT')
+                          .firstOrNull;
+                      if (draft == null) return const SizedBox.shrink();
+                      return ListTile(
+                        leading: const Icon(Icons.edit_note_outlined),
+                        title: const LocalizedText('Continue draft'),
+                        onTap: () => context.push(
+                          '/workspace/training/versions/${draft.id}',
+                        ),
+                      );
+                    },
+                  ),
+                if (useBuilder &&
+                    canVersions &&
+                    canCreateVersion &&
+                    course.latestVersionStatus != 'DRAFT')
+                  ListTile(
+                    leading: const Icon(Icons.add),
+                    title: const LocalizedText('Create draft version'),
+                    onTap: () => context.push(
+                      '/workspace/training/catalog/$trainingId/versions/new',
+                      extra: course,
+                    ),
+                  ),
                 if (canVersions)
                   TrainingNavigationCard(
                     title: 'View version history',

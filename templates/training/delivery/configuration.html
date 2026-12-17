@@ -5,7 +5,13 @@
 <div class="catalog-workspace">
   <header class="page-header">
     <h1>{{ title }}</h1>
-    <a class="btn btn-primary" href="{% url 'delivery:question-create' mode %}">{% translate "Add item" %}</a>
+    {% if configuration_version %}<p>{{ configuration_version }}</p>{% endif %}
+    <div class="catalog-actions">
+      {% if configuration_version and perms.training.view_training and perms.training.view_trainingversion and perms.training.change_trainingversion %}
+        <a class="btn btn-secondary" href="{% url 'training:builder-version' configuration_version.pk %}">{% translate "Continue Draft" %}</a>
+      {% endif %}
+      <a class="btn btn-primary" href="{% url 'delivery:question-create' mode %}{% if configuration_version %}?version={{ configuration_version.pk }}{% endif %}">{% translate "Add item" %}</a>
+    </div>
   </header>
   <section class="catalog-panel">
     <div class="table-scroll catalog-table-scroll" role="region" aria-label="{{ title }}" tabindex="0">
@@ -16,7 +22,7 @@
             <tr>
               <th scope="row">{{ item.training_version }}</th>
               <td>{{ item.position }}</td><td>{{ item.prompt }}</td><td>{{ item.get_kind_display }}</td>
-              <td><a class="btn btn-secondary" href="{% url 'delivery:question-edit' mode item.pk %}">{% translate "Edit" %}</a></td>
+              <td><a class="btn btn-secondary" href="{% url 'delivery:question-edit' mode item.pk %}{% if configuration_version %}?version={{ configuration_version.pk }}{% endif %}">{% translate "Edit" %}</a></td>
             </tr>
           {% empty %}
             <tr><td class="catalog-empty" colspan="5">{% translate "No draft items have been configured." %}</td></tr>

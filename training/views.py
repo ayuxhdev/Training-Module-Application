@@ -9,7 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import BooleanField, Case, Prefetch, Value, When
+from django.db.models import BooleanField, Case, OuterRef, Prefetch, Subquery, Value, When, prefetch_related_objects
 from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
@@ -29,6 +29,10 @@ from organization.models import Employee, JobRole
 from organization.views import employee_scope
 
 from .assignment_errors import is_duplicate_assignment
+from .builder_services import (
+	BuilderConflictError, builder_publication_revision, lock_builder_version,
+	publish_locked_version, require_publication_revision,
+)
 from .forms import (LessonForm, ModuleForm, RoleTrainingAssignmentForm,
 					RoleTrainingRequirementCreateForm, RoleTrainingRequirementUpdateForm,
 					TrainingAssignmentForm, TrainingForm, TrainingVersionForm)
@@ -701,7 +705,8 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 			add_never_cache_headers(response)
 		return response
 
-	def management_progress(self, assignment):
+	@staticmethod
+	def management_progress(assignment):
 		"""Read stored results for the already-scoped assignment; never start learning."""
 		from assessments.models import Assessment, AssessmentAttempt
 		from certifications.models import Certificate
@@ -893,6 +898,13 @@ class TrainingAssignmentCreateView(AuditedFormMixin, LoginRequiredMixin, Permiss
 		kwargs["user"] = self.request.user
 		return kwargs
 
+	def get_initial(self):
+		initial = super().get_initial()
+		employee_id = self.request.GET.get("employee", "")
+		if employee_id.isascii() and employee_id.isdigit() and len(employee_id) <= 19:
+			initial["employee"] = employee_id
+		return initial
+
 	@transaction.atomic
 	def form_valid(self, form):
 		try:
@@ -963,6 +975,19 @@ class RoleTrainingRequirementUpdateView(ContentPermissionMixin, UpdateView):
 	model = RoleTrainingRequirement
 	form_class = RoleTrainingRequirementUpdateForm
 	template_name = "training/role_requirement_form.html"
+
+	def get_form_kwargs(self):
+		return {**super().get_form_kwargs(), "check_revision": True}
+
+	@transaction.atomic
+	def post(self, request, *args, **kwargs):
+		reference = get_object_or_404(RoleTrainingRequirement, pk=kwargs["pk"])
+		get_object_or_404(TrainingVersion.objects.select_for_update(), pk=reference.training_version_id)
+		return super().post(request, *args, **kwargs)
+
+	def get_queryset(self):
+		queryset = super().get_queryset()
+		return queryset.select_for_update() if self.request.method == "POST" else queryset
 
 	def get_success_url(self):
 		return reverse("training:role-requirement-list")
@@ -1068,7 +1093,15 @@ class TrainingListView(ContentPermissionMixin, ListView):
 	context_object_name = "trainings"
 
 	def get_queryset(self):
-		return Training.objects.order_by("catalog_title", "code", "pk")
+		return _with_catalog_version_ids(Training.objects.all()).order_by("catalog_title", "code", "pk")
+
+
+def _with_catalog_version_ids(queryset):
+	versions = TrainingVersion.objects.filter(training_id=OuterRef("pk")).order_by("-version_number", "-pk")
+	return queryset.annotate(
+		draft_version_id=Subquery(versions.filter(status=TrainingVersion.Status.DRAFT).values("pk")[:1]),
+		published_version_id=Subquery(versions.filter(status=TrainingVersion.Status.PUBLISHED).values("pk")[:1]),
+	)
 
 
 class TrainingDetailView(ContentPermissionMixin, DetailView):
@@ -1079,7 +1112,7 @@ class TrainingDetailView(ContentPermissionMixin, DetailView):
 
 	def get_queryset(self):
 		versions = TrainingVersion.objects.order_by("-version_number", "pk")
-		return Training.objects.prefetch_related(Prefetch("versions", queryset=versions))
+		return _with_catalog_version_ids(Training.objects.all()).prefetch_related(Prefetch("versions", queryset=versions))
 
 
 class TrainingCreateView(ContentPermissionMixin, CreateView):
@@ -1115,7 +1148,7 @@ class TrainingVersionListView(ContentPermissionMixin, ListView):
 
 	def get_context_data(self, **kwargs):
 		context = super().get_context_data(**kwargs)
-		context["training"] = get_object_or_404(Training, pk=self.kwargs["training_pk"])
+		context["training"] = get_object_or_404(_with_catalog_version_ids(Training.objects.all()), pk=self.kwargs["training_pk"])
 		return context
 
 
@@ -1126,9 +1159,17 @@ class TrainingVersionDetailView(ContentPermissionMixin, DetailView):
 	context_object_name = "version"
 
 	def get_queryset(self):
-		return TrainingVersion.objects.select_related("training").prefetch_related(
-			"modules__lessons",
-		)
+		return TrainingVersion.objects.select_related("training")
+
+	def get_context_data(self, **kwargs):
+		context = super().get_context_data(**kwargs)
+		user = self.request.user
+		if (self.object.status == TrainingVersion.Status.DRAFT
+				and user.has_perm("training.change_trainingversion")
+				and not user.has_perm("training.view_training")):
+			context["publication_revision"] = builder_publication_revision(self.object)
+		prefetch_related_objects([self.object], "modules__lessons")
+		return context
 
 
 class TrainingVersionCreateView(ContentPermissionMixin, CreateView):
@@ -1385,24 +1426,19 @@ def publish_version(request, pk):
 		raise PermissionDenied
 	if request.method != "POST":
 		raise Http404
-	version = get_object_or_404(TrainingVersion.objects.select_for_update(), pk=pk, status=TrainingVersion.Status.DRAFT)
+	version = lock_builder_version(pk, using=TrainingVersion.objects.db)
+	if version.status != TrainingVersion.Status.DRAFT:
+		raise Http404
 	actor = require_lifecycle_permission(request.user, "training.change_trainingversion", using=version._state.db)
-	before = audit_snapshot(version)
-	version.status = TrainingVersion.Status.PUBLISHED
-	version.published_at = timezone.now()
-	version.published_by = actor
 	try:
-		version.save()
+		require_publication_revision(version, request.POST.get("publication_revision"))
+		publish_locked_version(actor, version)
 	except ValidationError as exc:
 		version.refresh_from_db()
-		return render(request, "training/version_detail.html", {"version": version, "errors": exc}, status=400)
-	record_event(
-		actor,
-		"training.trainingversion.published",
-		version,
-		before=before,
-		after=audit_snapshot(version),
-	)
+		return render(request, "training/version_detail.html", {
+			"version": version, "errors": exc.messages,
+			"publication_reload_url": reverse("training:version-detail", args=[pk]),
+		}, status=409 if isinstance(exc, BuilderConflictError) else 400)
 	return redirect("training:version-detail", pk=version.pk)
 
 

@@ -131,10 +131,12 @@ class _AssignmentReportScreenState
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('The account changed. Close and reopen filters.'),
+                  const LocalizedText(
+                    'The account changed. Close and reopen filters.',
+                  ),
                   TextButton(
                     onPressed: () => Navigator.of(sheetContext).pop(),
-                    child: const Text('Close filters'),
+                    child: const LocalizedText('Close filters'),
                   ),
                 ],
               ),
@@ -181,40 +183,46 @@ class _AssignmentReportScreenState
     final theme = Theme.of(context);
 
     if (!_isControlled) {
-      ref.listen<
-        AssignmentReportExportState
-      >(assignmentReportExportControllerProvider, (previous, next) {
-        if (!mounted) return;
-        switch (next) {
-          case AssignmentReportExportSuccess(:final itemCount):
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Assignment report exported ($itemCount ${itemCount == 1 ? 'record' : 'records'}).',
+      ref.listen<AssignmentReportExportState>(
+        assignmentReportExportControllerProvider,
+        (previous, next) {
+          if (!mounted) return;
+          switch (next) {
+            case AssignmentReportExportSuccess(:final itemCount):
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: LocalizedText(
+                    itemCount == 1
+                        ? 'Assignment report exported ({count} record).'
+                        : 'Assignment report exported ({count} records).',
+                    values: {'count': itemCount.toString()},
+                  ),
+                  backgroundColor: AppColors.statusSuccess,
                 ),
-                backgroundColor: AppColors.statusSuccess,
-              ),
-            );
-          case AssignmentReportExportCancelled():
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(const SnackBar(content: Text('Export cancelled.')));
-          case AssignmentReportExportEmpty():
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('No records available to export.')),
-            );
-          case AssignmentReportExportError(:final message):
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(message),
-                backgroundColor: AppColors.error,
-              ),
-            );
-          case AssignmentReportExportIdle():
-          case AssignmentReportExportInProgress():
-            break;
-        }
-      });
+              );
+            case AssignmentReportExportCancelled():
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: LocalizedText('Export cancelled.')),
+              );
+            case AssignmentReportExportEmpty():
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: LocalizedText('No records available to export.'),
+                ),
+              );
+            case AssignmentReportExportError(:final message):
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(context.tr(message)),
+                  backgroundColor: AppColors.error,
+                ),
+              );
+            case AssignmentReportExportIdle():
+            case AssignmentReportExportInProgress():
+              break;
+          }
+        },
+      );
 
       final auth = ref.watch(authControllerProvider);
       if (auth is! AuthAuthenticated ||
@@ -222,7 +230,7 @@ class _AssignmentReportScreenState
         return Scaffold(
           appBar: AppBar(title: const LocalizedText('Assignment reports')),
           body: const Center(
-            child: Text(
+            child: LocalizedText(
               'You do not have permission to view assignment reports.',
             ),
           ),
@@ -294,7 +302,8 @@ class _AssignmentReportScreenState
     final auth = _isControlled ? null : ref.watch(authControllerProvider);
     final canExportReport =
         _isControlled ||
-        (auth is AuthAuthenticated && canExportAssignmentReports(auth.identity));
+        (auth is AuthAuthenticated &&
+            canExportAssignmentReports(auth.identity));
     final activeCount = _query.activeFilterCount;
     final isExporting =
         _isExporting ||
@@ -307,10 +316,12 @@ class _AssignmentReportScreenState
         title: const LocalizedText('Assignment reports'),
         actions: [
           Semantics(
-            label: 'Filter assignments, $activeCount active',
+            label: context.tr('Filter assignments, {count} active', {
+              'count': '$activeCount',
+            }),
             button: true,
             child: IconButton(
-              tooltip: 'Filter options',
+              tooltip: context.tr('Filter options'),
               icon: Badge(
                 isLabelVisible: activeCount > 0,
                 label: Text('$activeCount'),
@@ -321,10 +332,10 @@ class _AssignmentReportScreenState
           ),
           if (canExportReport)
             Semantics(
-              label: 'Export assignment report as CSV',
+              label: context.tr('Export assignment report as CSV'),
               button: true,
               child: IconButton(
-                tooltip: 'Export CSV',
+                tooltip: context.tr('Export CSV'),
                 icon: isExporting
                     ? const SizedBox(
                         width: 20,
@@ -339,7 +350,7 @@ class _AssignmentReportScreenState
             ),
           if (onRefresh != null)
             IconButton(
-              tooltip: 'Refresh',
+              tooltip: context.tr('Refresh'),
               icon: const Icon(Icons.refresh),
               onPressed: isLoading ? null : onRefresh,
             ),
@@ -352,7 +363,7 @@ class _AssignmentReportScreenState
               liveRegion: true,
               child: const Padding(
                 padding: EdgeInsets.all(AppSpacing.sm),
-                child: Text('Loading filter options…'),
+                child: LocalizedText('Loading filter options…'),
               ),
             )
           else if (filtersError != null)
@@ -363,11 +374,13 @@ class _AssignmentReportScreenState
                 child: Row(
                   children: [
                     const Expanded(
-                      child: Text('Filter options could not be loaded.'),
+                      child: LocalizedText(
+                        'Filter options could not be loaded.',
+                      ),
                     ),
                     TextButton(
                       onPressed: onRetryFilters,
-                      child: const Text('Retry filters'),
+                      child: const LocalizedText('Retry filters'),
                     ),
                   ],
                 ),
@@ -408,7 +421,10 @@ class _AssignmentReportScreenState
       );
       chips.add(
         InputChip(
-          label: Text('Status: ${statusOpt.label}'),
+          label: LocalizedText(
+            'Status: {label}',
+            values: {'label': statusOpt.label},
+          ),
           onDeleted: () =>
               _applyQuery(_query.copyWith(clearStatus: true, page: 1)),
         ),
@@ -425,7 +441,10 @@ class _AssignmentReportScreenState
       );
       chips.add(
         InputChip(
-          label: Text('Dept: ${deptOpt.label}'),
+          label: LocalizedText(
+            'Dept: {label}',
+            values: {'label': deptOpt.label},
+          ),
           onDeleted: () =>
               _applyQuery(_query.copyWith(clearDepartment: true, page: 1)),
         ),
@@ -442,7 +461,10 @@ class _AssignmentReportScreenState
       );
       chips.add(
         InputChip(
-          label: Text('Role: ${roleOpt.label}'),
+          label: LocalizedText(
+            'Role: {label}',
+            values: {'label': roleOpt.label},
+          ),
           onDeleted: () =>
               _applyQuery(_query.copyWith(clearJobRole: true, page: 1)),
         ),
@@ -459,7 +481,10 @@ class _AssignmentReportScreenState
       );
       chips.add(
         InputChip(
-          label: Text('Course: ${trainOpt.label}'),
+          label: LocalizedText(
+            'Course: {label}',
+            values: {'label': trainOpt.label},
+          ),
           onDeleted: () => _applyQuery(
             _query.copyWith(
               clearTraining: true,
@@ -483,7 +508,10 @@ class _AssignmentReportScreenState
       );
       chips.add(
         InputChip(
-          label: Text('Version: v${verOpt.versionNumber}'),
+          label: LocalizedText(
+            'Version: v{version}',
+            values: {'version': verOpt.versionNumber.toString()},
+          ),
           onDeleted: () =>
               _applyQuery(_query.copyWith(clearTrainingVersion: true, page: 1)),
         ),
@@ -502,14 +530,14 @@ class _AssignmentReportScreenState
     }
 
     if (_query.dateBasis != 'assigned_at') {
-      final basisLabel = switch (_query.dateBasis) {
+      final basisLabel = context.tr(switch (_query.dateBasis) {
         'due_at' => 'Deadline',
         'completed_at' => 'Completed date',
         _ => 'Assigned date',
-      };
+      });
       chips.add(
         InputChip(
-          label: Text('Date: $basisLabel'),
+          label: LocalizedText('Date: {label}', values: {'label': basisLabel}),
           onDeleted: () =>
               _applyQuery(_query.copyWith(dateBasis: 'assigned_at', page: 1)),
         ),
@@ -517,17 +545,20 @@ class _AssignmentReportScreenState
     }
 
     if (_query.period != null && _query.period!.isNotEmpty) {
-      final periodLabel = switch (_query.period) {
+      final periodLabel = context.tr(switch (_query.period) {
         '7d' => 'Last 7 days',
         '30d' => 'Last 30 days',
         '90d' => 'Last 90 days',
         'ytd' => 'Year to date',
         'custom' => 'Custom range',
         _ => _query.period!,
-      };
+      });
       chips.add(
         InputChip(
-          label: Text('Period: $periodLabel'),
+          label: LocalizedText(
+            'Period: {label}',
+            values: {'label': periodLabel},
+          ),
           onDeleted: () => _applyQuery(
             _query.copyWith(
               clearPeriod: true,
@@ -543,7 +574,10 @@ class _AssignmentReportScreenState
     if (_query.dateFrom != null && _query.dateFrom!.isNotEmpty) {
       chips.add(
         InputChip(
-          label: Text('From: ${_query.dateFrom}'),
+          label: LocalizedText(
+            'From: {date}',
+            values: {'date': _query.dateFrom!},
+          ),
           onDeleted: () =>
               _applyQuery(_query.copyWith(clearDateFrom: true, page: 1)),
         ),
@@ -553,7 +587,7 @@ class _AssignmentReportScreenState
     if (_query.dateTo != null && _query.dateTo!.isNotEmpty) {
       chips.add(
         InputChip(
-          label: Text('To: ${_query.dateTo}'),
+          label: LocalizedText('To: {date}', values: {'date': _query.dateTo!}),
           onDeleted: () =>
               _applyQuery(_query.copyWith(clearDateTo: true, page: 1)),
         ),
@@ -575,7 +609,7 @@ class _AssignmentReportScreenState
             ),
             ActionChip(
               avatar: const Icon(Icons.clear_all, size: 18),
-              label: const Text('Clear all'),
+              label: const LocalizedText('Clear all'),
               onPressed: _clearAllFilters,
             ),
           ],
@@ -677,8 +711,13 @@ class _AssignmentReportScreenState
                 : null,
           );
 
-          final pageText = Text(
-            'Page ${page.page} of ${page.totalPages} · ${page.count} total',
+          final pageText = LocalizedText(
+            'Page {page} of {total} · {count} total',
+            values: {
+              'page': page.page.toString(),
+              'total': page.totalPages.toString(),
+              'count': page.count.toString(),
+            },
             style: Theme.of(context).textTheme.bodySmall,
             textAlign: TextAlign.center,
           );
@@ -766,8 +805,9 @@ class _AssignmentReportCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        'ID: ${item.safeEmployeeCode}',
+                      LocalizedText(
+                        'ID: {code}',
+                        values: {'code': item.safeEmployeeCode},
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                           fontFamily: 'monospace',
@@ -805,8 +845,12 @@ class _AssignmentReportCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              '${item.safeVersionTitle} · Version ${item.versionNumber}',
+            LocalizedText(
+              '{title} · Version {version}',
+              values: {
+                'title': item.safeVersionTitle,
+                'version': item.versionNumber.toString(),
+              },
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colors.onSurfaceVariant,
               ),
@@ -1189,7 +1233,7 @@ class _AssignmentReportFilterSheetState
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
-                  child: Text(
+                  child: LocalizedText(
                     'Filter assignments',
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
@@ -1197,7 +1241,7 @@ class _AssignmentReportFilterSheetState
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Close filter options',
+                  tooltip: context.tr('Close filter options'),
                   icon: const Icon(Icons.close),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
@@ -1217,7 +1261,7 @@ class _AssignmentReportFilterSheetState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            LocalizedText(
                               widget.filtersLoading
                                   ? 'Loading filter choices...'
                                   : 'Some choices could not be loaded. Other filters remain available.',
@@ -1225,7 +1269,7 @@ class _AssignmentReportFilterSheetState
                             if (!widget.filtersLoading)
                               TextButton(
                                 onPressed: widget.onRetryFilters,
-                                child: const Text('Retry filters'),
+                                child: const LocalizedText('Retry filters'),
                               ),
                             const SizedBox(height: AppSpacing.sm),
                           ],
@@ -1235,8 +1279,8 @@ class _AssignmentReportFilterSheetState
                     DropdownButtonFormField<String>(
                       isExpanded: true,
                       initialValue: _status,
-                      decoration: const InputDecoration(
-                        labelText: 'Assignment status',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Assignment status'),
                       ),
                       items: [
                         if (_status != null &&
@@ -1245,8 +1289,9 @@ class _AssignmentReportFilterSheetState
                             ))
                           DropdownMenuItem(
                             value: _status,
-                            child: Text(
-                              'Selected status: $_status',
+                            child: LocalizedText(
+                              'Selected status: {status}',
+                              values: {'status': _status!},
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -1275,7 +1320,7 @@ class _AssignmentReportFilterSheetState
                       isExpanded: true,
                       initialValue: _departmentId,
                       decoration: InputDecoration(
-                        labelText: 'Department',
+                        labelText: context.tr('Department'),
                         helperText: _choiceHint('departments', 'Department'),
                         helperMaxLines: 3,
                       ),
@@ -1286,8 +1331,9 @@ class _AssignmentReportFilterSheetState
                             ))
                           DropdownMenuItem(
                             value: _departmentId,
-                            child: Text(
-                              'Selected department #$_departmentId (unavailable)',
+                            child: LocalizedText(
+                              'Selected department #{id} (unavailable)',
+                              values: {'id': _departmentId!},
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -1318,7 +1364,7 @@ class _AssignmentReportFilterSheetState
                       isExpanded: true,
                       initialValue: _jobRoleId,
                       decoration: InputDecoration(
-                        labelText: 'Job role',
+                        labelText: context.tr('Job role'),
                         helperText: _choiceHint('job_roles', 'Job role'),
                         helperMaxLines: 3,
                       ),
@@ -1329,8 +1375,9 @@ class _AssignmentReportFilterSheetState
                             ))
                           DropdownMenuItem(
                             value: _jobRoleId,
-                            child: Text(
-                              'Selected job role #$_jobRoleId (unavailable)',
+                            child: LocalizedText(
+                              'Selected job role #{id} (unavailable)',
+                              values: {'id': _jobRoleId!},
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -1361,7 +1408,7 @@ class _AssignmentReportFilterSheetState
                       isExpanded: true,
                       initialValue: _trainingId,
                       decoration: InputDecoration(
-                        labelText: 'Training course',
+                        labelText: context.tr('Training course'),
                         helperText: _choiceHint('trainings', 'Training course'),
                         helperMaxLines: 3,
                       ),
@@ -1372,8 +1419,9 @@ class _AssignmentReportFilterSheetState
                             ))
                           DropdownMenuItem(
                             value: _trainingId,
-                            child: Text(
-                              'Selected course #$_trainingId (unavailable)',
+                            child: LocalizedText(
+                              'Selected course #{id} (unavailable)',
+                              values: {'id': _trainingId!},
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -1413,7 +1461,7 @@ class _AssignmentReportFilterSheetState
                         isExpanded: true,
                         initialValue: _trainingVersionId,
                         decoration: InputDecoration(
-                          labelText: 'Training version',
+                          labelText: context.tr('Training version'),
                           helperText: _choiceHint(
                             'training_versions',
                             'Training version',
@@ -1427,8 +1475,9 @@ class _AssignmentReportFilterSheetState
                               ))
                             DropdownMenuItem(
                               value: _trainingVersionId,
-                              child: Text(
-                                'Selected version #$_trainingVersionId (unavailable)',
+                              child: LocalizedText(
+                                'Selected version #{id} (unavailable)',
+                                values: {'id': _trainingVersionId!},
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -1459,7 +1508,7 @@ class _AssignmentReportFilterSheetState
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const LocalizedText('Overdue assignments only'),
-                      subtitle: const Text(
+                      subtitle: const LocalizedText(
                         'Show only assignments that have passed their deadline.',
                       ),
                       value: _overdueOnly,
@@ -1471,8 +1520,8 @@ class _AssignmentReportFilterSheetState
                     DropdownButtonFormField<String>(
                       isExpanded: true,
                       initialValue: _dateBasis,
-                      decoration: const InputDecoration(
-                        labelText: 'Date field',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Date field'),
                       ),
                       items: const [
                         DropdownMenuItem(
@@ -1497,8 +1546,8 @@ class _AssignmentReportFilterSheetState
                     DropdownButtonFormField<String>(
                       isExpanded: true,
                       initialValue: _period ?? '',
-                      decoration: const InputDecoration(
-                        labelText: 'Period',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Period'),
                       ),
                       items: const [
                         DropdownMenuItem(
@@ -1547,20 +1596,22 @@ class _AssignmentReportFilterSheetState
                               Icons.calendar_today_outlined,
                               size: 16,
                             ),
-                            label: Text(
-                              _dateFrom?.isNotEmpty == true
-                                  ? 'From: $_dateFrom'
-                                  : 'From date',
-                            ),
+                            label: _dateFrom?.isNotEmpty == true
+                                ? LocalizedText(
+                                    'From: {date}',
+                                    values: {'date': _dateFrom!},
+                                  )
+                                : const LocalizedText('From date'),
                             onPressed: () => _pickSheetDate(isStart: true),
                           ),
                           OutlinedButton.icon(
                             icon: const Icon(Icons.event_outlined, size: 16),
-                            label: Text(
-                              _dateTo?.isNotEmpty == true
-                                  ? 'To: $_dateTo'
-                                  : 'To date',
-                            ),
+                            label: _dateTo?.isNotEmpty == true
+                                ? LocalizedText(
+                                    'To: {date}',
+                                    values: {'date': _dateTo!},
+                                  )
+                                : const LocalizedText('To date'),
                             onPressed: () => _pickSheetDate(isStart: false),
                           ),
                         ],

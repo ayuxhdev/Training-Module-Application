@@ -29,8 +29,9 @@ from . import role_requirement_test_runner as guarded
 from . import test_role_requirement_test_harness as fixtures
 from .role_requirement_test_config import (
     DisposableConfig, IntegrationConfig, INTEGRATION_PROFILE, INTEGRATION_RUNNER, PROTECTED_DATABASES,
-    IDENTITY_SQL, UnsafeTestTarget, mark_verified, preflight, target_locks, validate_config_approval,
-    validate_database, validate_settings, verify_grants, verify_identity,
+    IDENTITY_SQL, INTEGRATION_CONFIG_DIAGNOSTICS, UnsafeTestTarget, mark_verified, preflight,
+    target_locks, validate_config_approval, validate_database, validate_settings, verify_grants,
+    verify_identity,
 )
 
 
@@ -159,6 +160,9 @@ class IntegrationHarnessTests(unittest.TestCase):
         self.prepare_target()
         self.addCleanup(mark_verified, None)
         self.network = self.enterContext(patch("socket.socket.connect", side_effect=AssertionError("Network forbidden")))
+        self.create_connection = self.enterContext(
+            patch("socket.create_connection", side_effect=AssertionError("Network forbidden"))
+        )
         self.driver = self.enterContext(patch("MySQLdb.connect", side_effect=AssertionError("Database forbidden")))
         self.base = self.enterContext(patch.object(BaseDatabaseWrapper, "connect", side_effect=AssertionError("Database forbidden")))
 
@@ -189,6 +193,7 @@ class IntegrationHarnessTests(unittest.TestCase):
 
     def tearDown(self):
         self.network.assert_not_called()
+        self.create_connection.assert_not_called()
         self.driver.assert_not_called()
         self.base.assert_not_called()
 
@@ -205,6 +210,17 @@ class IntegrationHarnessTests(unittest.TestCase):
         options = dict(interactive=False, parallel=1, keepdb=False, verbosity=0, enable_faulthandler=False)
         options.update(changes)
         return integration.IntegrationTestRunner(**options)
+
+    def invoke_main(self, environment, arguments):
+        test_runner = Mock()
+        test_runner._run_owned.return_value = 0
+        runner_factory = Mock(return_value=test_runner)
+        with patch.dict(os.environ, environment, clear=True), \
+                patch.object(integration, "settings", SimpleNamespace(configured=False)), \
+                patch("django.setup") as django_setup, \
+                patch("django.test.utils.get_runner", return_value=runner_factory):
+            result = integration.main(arguments)
+        return result, django_setup, runner_factory, test_runner
 
     def authorize(self, runner):
         self.enterContext(patch.dict(os.environ, self.environment, clear=True))
@@ -251,6 +267,197 @@ class IntegrationHarnessTests(unittest.TestCase):
         for name, value in changes.items():
             with self.subTest(name=name), self.assertRaises(UnsafeTestTarget):
                 IntegrationConfig.from_environment({**self.environment, name: value})
+
+    def test_configuration_rejections_have_fixed_predicate_identifiers(self):
+        cases = (
+            ("unexpected_environment_variable", {"MYSQL_TEST_UNEXPECTED": "sensitive-value"}),
+            ("required_configuration_missing_or_malformed", {"MYSQL_TEST_DATABASE": None}),
+            ("schema_name_not_authorized", {
+                "MYSQL_TEST_DATABASE": "gardens_training",
+                "MYSQL_TEST_APPROVED_DATABASE": "gardens_training",
+            }),
+            ("schema_date_invalid", {
+                "MYSQL_TEST_DATABASE": "test_gn_it_20269999_" + self.owner,
+                "MYSQL_TEST_APPROVED_DATABASE": "test_gn_it_20269999_" + self.owner,
+            }),
+            ("schema_approval_mismatch", {"MYSQL_TEST_APPROVED_DATABASE": "unapproved-schema"}),
+            ("owner_authorization_mismatch", {"MYSQL_TEST_OWNER": uuid4().hex}),
+            ("creation_approval_mismatch", {"MYSQL_TEST_ALLOW_CREATE": "yes"}),
+            ("exclusive_owner_approval_mismatch", {"MYSQL_TEST_EXCLUSIVE_OWNER": uuid4().hex}),
+            ("reset_approval_mismatch", {"MYSQL_TEST_ALLOW_RESET": "yes"}),
+            ("retention_approval_mismatch", {"MYSQL_TEST_RETENTION": "delete"}),
+            ("loopback_endpoint_mismatch", {"MYSQL_TEST_HOST": "localhost"}),
+            ("server_uuid_invalid", {"MYSQL_TEST_SERVER_UUID": "not-a-server-id"}),
+            ("dedicated_account_invalid", {"MYSQL_TEST_USER": "root"}),
+            ("account_host_mismatch", {"MYSQL_TEST_ACCOUNT": self.config.user + "@%"}),
+            ("isolation_level_mismatch", {"MYSQL_TEST_ISOLATION": "repeatable read"}),
+            ("test_signing_key_invalid", {"MYSQL_TEST_SECRET_KEY": "weak"}),
+            ("settings_profile_override", {"DJANGO_SETTINGS_MODULE": "config.qa_settings"}),
+            ("password_control_character", {"MYSQL_TEST_PASSWORD": "synthetic\x01password"}),
+            ("media_path_invalid", {"MYSQL_TEST_MEDIA_ROOT": str(self.root)}),
+            ("media_path_outside_temporary_root", {
+                "MYSQL_TEST_MEDIA_ROOT": str(self.root / ("gn-it-media-" + self.owner)),
+            }),
+            ("media_path_not_canonical", {
+                "MYSQL_TEST_MEDIA_ROOT": str(self.media) + os.sep,
+            }),
+        )
+        for expected_id, changes in cases:
+            environment = dict(self.environment)
+            for name, value in changes.items():
+                if value is None:
+                    environment.pop(name, None)
+                else:
+                    environment[name] = value
+            with self.subTest(diagnostic_id=expected_id), self.assertRaises(UnsafeTestTarget) as raised:
+                IntegrationConfig.from_environment(environment)
+            self.assertEqual(raised.exception.diagnostic_id, expected_id)
+            self.assertIn(expected_id, INTEGRATION_CONFIG_DIAGNOSTICS)
+
+        self.media.rmdir()
+        try:
+            with self.assertRaises(UnsafeTestTarget) as raised:
+                IntegrationConfig.from_environment(self.environment)
+            self.assertEqual(raised.exception.diagnostic_id, "media_directory_missing")
+        finally:
+            self.media.mkdir()
+
+        short_database = "test_gn_p1_02"
+        environment = dict(
+            self.environment,
+            MYSQL_TEST_DATABASE=short_database,
+            MYSQL_TEST_APPROVED_DATABASE=short_database,
+            MYSQL_TEST_USER="gn_it_other",
+            MYSQL_TEST_ACCOUNT="gn_it_other@127.0.0.1",
+        )
+        with self.assertRaises(UnsafeTestTarget) as raised:
+            IntegrationConfig.from_environment(environment)
+        self.assertEqual(raised.exception.diagnostic_id, "integration_account_owner_mismatch")
+
+        (self.media / "nonempty").write_text("synthetic", encoding="utf-8")
+        try:
+            with self.assertRaises(UnsafeTestTarget) as raised:
+                IntegrationConfig.from_environment(self.environment)
+            self.assertEqual(raised.exception.diagnostic_id, "media_directory_nonempty")
+        finally:
+            (self.media / "nonempty").unlink()
+
+    def test_configuration_recheck_helpers_report_fixed_predicate_identifiers(self):
+        cases = (
+            ("integration_environment_override", {
+                **self.environment,
+                "MYSQL_TEST_OPTIONS": "unapproved",
+            }),
+            ("integration_configuration_changed", {
+                **self.environment,
+                "MYSQL_TEST_DATABASE": "changed-during-run",
+            }),
+            ("integration_settings_override", {
+                **self.environment,
+                "DJANGO_SETTINGS_MODULE": "config.qa_settings",
+            }),
+        )
+        for expected_id, environment in cases:
+            with self.subTest(diagnostic_id=expected_id), self.assertRaises(UnsafeTestTarget) as raised:
+                validate_config_approval(environment, self.config)
+            self.assertEqual(raised.exception.diagnostic_id, expected_id)
+
+        database = self.config.database_settings()
+        database["NAME"] = "different-schema"
+        with self.assertRaises(UnsafeTestTarget) as raised:
+            validate_database(self.config, database)
+        self.assertEqual(raised.exception.diagnostic_id, "database_settings_mismatch")
+
+        with self.assertRaises(UnsafeTestTarget) as raised:
+            validate_settings(self.settings(TEST_RUNNER="django.test.runner.DiscoverRunner"))
+        self.assertEqual(raised.exception.diagnostic_id, "integration_runner_mismatch")
+
+    def test_identical_valid_configuration_authorizes_both_cli_modes_offline(self):
+        for arguments, preflight_only in (
+            (["--preflight-only"], True),
+            (["--noinput", "notifications.tests"], False),
+        ):
+            with self.subTest(preflight_only=preflight_only):
+                result, django_setup, runner_factory, test_runner = self.invoke_main(
+                    self.environment,
+                    arguments,
+                )
+                self.assertFalse(result)
+                django_setup.assert_called_once_with()
+                runner_factory.assert_called_once()
+                test_runner._run_owned.assert_called_once_with(
+                    [] if preflight_only else ["notifications.tests"],
+                    preflight_only=preflight_only,
+                )
+
+    def test_identical_invalid_configuration_has_same_safe_diagnostic_in_both_modes(self):
+        invalid_environment = dict(
+            self.environment,
+            MYSQL_TEST_APPROVED_DATABASE="sensitive-unapproved-schema",
+        )
+        diagnostics = []
+        for arguments in (
+            ["--preflight-only"],
+            ["--noinput", "notifications.tests"],
+        ):
+            output, errors = io.StringIO(), io.StringIO()
+            test_runner = Mock()
+            runner_factory = Mock(return_value=test_runner)
+            with self.subTest(mode=arguments), patch.dict(
+                os.environ, invalid_environment, clear=True
+            ), patch.object(
+                integration, "settings", SimpleNamespace(configured=False)
+            ), patch(
+                "django.setup"
+            ) as django_setup, patch(
+                "django.test.utils.get_runner", return_value=runner_factory
+            ), patch(
+                "sys.stdout", output
+            ), patch(
+                "sys.stderr", errors
+            ):
+                with self.assertRaises(integration._GuardedRunFailure) as raised:
+                    integration.main(arguments)
+            diagnostic = raised.exception.diagnostic()
+            diagnostics.append(diagnostic)
+            django_setup.assert_not_called()
+            runner_factory.assert_not_called()
+            self.assertIn("config_error=schema_approval_mismatch", diagnostic)
+            for sensitive_value in (
+                self.config.password,
+                self.config.secret_key,
+                str(self.media),
+                "sensitive-unapproved-schema",
+            ):
+                self.assertNotIn(sensitive_value, diagnostic)
+                self.assertNotIn(sensitive_value, output.getvalue() + errors.getvalue())
+        self.assertEqual(diagnostics[0], diagnostics[1])
+
+    def test_cli_prints_only_the_fixed_configuration_identifier(self):
+        environment = dict(
+            self.environment,
+            MYSQL_TEST_APPROVED_DATABASE="sensitive-unapproved-schema",
+        )
+        output = io.StringIO()
+        with patch.dict(os.environ, environment, clear=True), \
+                patch.object(integration, "settings", SimpleNamespace(configured=False)), \
+                patch.object(sys, "argv", ["integration_test_runner.py", "--preflight-only"]), \
+                patch("django.setup") as django_setup, \
+                patch("django.test.utils.get_runner") as runner_factory, \
+                patch("sys.stdout", output):
+            self.assertEqual(integration._cli(), 1)
+
+        diagnostic = output.getvalue()
+        self.assertIn("config_error=schema_approval_mismatch", diagnostic)
+        for sensitive_value in (
+            self.config.password,
+            self.config.secret_key,
+            str(self.media),
+            "sensitive-unapproved-schema",
+        ):
+            self.assertNotIn(sensitive_value, diagnostic)
+        django_setup.assert_not_called()
+        runner_factory.assert_not_called()
 
     def test_protected_or_non_guid_names_never_validate_even_when_approved(self):
         for name in (*PROTECTED_DATABASES, "test_other", "TEST_GN_IT_20261121_" + self.owner):
@@ -462,6 +669,18 @@ class IntegrationHarnessTests(unittest.TestCase):
             preflight(cursor, self.config)
         self.assertTrue(any("SCHEMATA" in sql for sql, _ in cursor.calls))
         self.assertFalse(any(sql.startswith(("CREATE", "DROP", "DELETE")) for sql, _ in cursor.calls))
+
+    def test_preflight_callback_reports_only_the_safe_failing_check(self):
+        grants = fixtures.grants(self.config)
+        cursor = Cursor(self.config, grant_rows=[grants[0], (grants[1][0].replace(r"\_", "_"),)])
+        checks = []
+
+        with self.assertRaises(UnsafeTestTarget):
+            preflight(cursor, self.config, on_check=checks.append)
+
+        self.assertEqual(checks, ["server_identity", "owner_lock", "grants"])
+        self.assertNotIn(self.config.password, repr(checks))
+        self.assertNotIn(self.config.secret_key, repr(checks))
 
     def test_distinct_owners_compete_for_same_authoritative_resource_lock(self):
         self.use_short_target()
@@ -1639,9 +1858,12 @@ class IntegrationHarnessTests(unittest.TestCase):
                 raise AssertionError("Untrusted message must not be read")
 
         for error, expected in (
-            (UnprintableTarget(self.config.password), "category=safety-check"),
-            (OperationalError(1213, self.config.password), "mysql_error_code=1213"),
-            (OperationalError(self.config.secret_key), "category=database"),
+            (UnprintableTarget(self.config.password),
+             "category=safety-check, phase=cli, check=entry_point"),
+            (OperationalError(1213, self.config.password),
+             "category=database, mysql_error_code=1213, phase=cli, check=entry_point"),
+            (OperationalError(self.config.secret_key),
+             "category=database, phase=cli, check=entry_point"),
         ):
             output = io.StringIO()
             with self.subTest(expected=expected), patch.object(integration, "main", side_effect=error), patch(
@@ -1651,6 +1873,106 @@ class IntegrationHarnessTests(unittest.TestCase):
             self.assertIn(expected, output.getvalue())
             self.assertNotIn(self.config.password, output.getvalue())
             self.assertNotIn(self.config.secret_key, output.getvalue())
+
+    def test_cli_interruption_reports_safe_phase_and_check(self):
+        output = io.StringIO()
+        with patch.object(integration, "main", side_effect=KeyboardInterrupt), patch(
+            "sys.stdout", output,
+        ):
+            self.assertEqual(integration._cli(), 1)
+        self.assertIn(
+            "category=interrupted, phase=cli, check=keyboard_interrupt",
+            output.getvalue(),
+        )
+
+    def test_preflight_failure_reports_safe_category_phase_and_check(self):
+        from django.db import OperationalError
+
+        for error, expected in (
+            (UnsafeTestTarget(self.config.password + self.config.secret_key),
+             "category=safety-check, phase=preflight, check=grants"),
+            (OperationalError(1045, self.config.password),
+             "category=database, mysql_error_code=1045, phase=preflight, check=server_identity"),
+        ):
+            runner, _, _, _, _ = self.real_runner()
+
+            def reject(cursor, config, *, on_check):
+                check = "grants" if isinstance(error, UnsafeTestTarget) else "server_identity"
+                on_check(check)
+                raise error
+
+            with self.subTest(expected=expected), patch.object(
+                integration, "preflight", side_effect=reject,
+            ), self.assertRaises(integration._GuardedRunFailure) as raised:
+                runner.preflight_only()
+            diagnostic = integration._public_diagnostic(raised.exception)
+            self.assertEqual(diagnostic, expected)
+            self.assertNotIn(self.config.password, diagnostic)
+            self.assertNotIn(self.config.secret_key, diagnostic)
+
+    def test_module_cli_reports_stage_for_failure_before_runner_initialization(self):
+        script = textwrap.dedent("""
+            import inspect
+            import runpy
+            import sys
+            from pathlib import Path
+            from unittest.mock import patch
+            from django import setup as django_setup
+            from config.role_requirement_test_config import UnsafeTestTarget
+
+            def setup_then_probe_runner():
+                django_setup()
+                from django.conf import settings
+                from django.test.utils import get_runner
+                runner_class = get_runner(settings)
+                print("RESOLVED_RUNNER=%s.%s; RUNNER_SOURCE=%s" % (
+                    runner_class.__module__, runner_class.__name__,
+                    Path(inspect.getsourcefile(runner_class)).resolve(),
+                ))
+                raise UnsafeTestTarget("synthetic-secret-marker")
+
+            try:
+                with patch("django.setup", side_effect=setup_then_probe_runner):
+                    with patch("MySQLdb.connect", side_effect=AssertionError("database forbidden")):
+                        with patch("socket.socket.connect", side_effect=AssertionError("network forbidden")):
+                            runpy.run_module("config.integration_test_runner", run_name="__main__")
+            except SystemExit as error:
+                module = sys.modules["config.integration_test_runner"]
+                print("RUNNER_MODULE=%s; RUNNER_SOURCE=%s" % (
+                    module.__name__, Path(module.__file__).resolve(),
+                ))
+                raise SystemExit(error.code)
+        """)
+        environment = os.environ.copy()
+        for key in tuple(environment):
+            if key.startswith("MYSQL_TEST_"):
+                environment.pop(key)
+        environment.update(self.environment)
+        environment.pop("DJANGO_SETTINGS_MODULE", None)
+        environment["PYTHONDONTWRITEBYTECODE"] = "1"
+
+        result = subprocess.run(
+            [sys.executable, "-B", "-c", script, "--preflight-only"],
+            cwd=self.root, env=environment, capture_output=True, text=True, timeout=30,
+        )
+
+        self.assertEqual(result.returncode, 1, result.stderr)
+        expected_source = Path(integration.__file__).resolve()
+        self.assertIn(
+            f"RUNNER_MODULE=config.integration_test_runner; RUNNER_SOURCE={expected_source}",
+            result.stdout, result.stderr,
+        )
+        self.assertIn(
+            f"RESOLVED_RUNNER=config.integration_test_runner.IntegrationTestRunner; RUNNER_SOURCE={expected_source}",
+            result.stdout, result.stderr,
+        )
+        self.assertIn(
+            "category=safety-check, phase=django_setup, check=settings_initialization",
+            result.stdout,
+        )
+        self.assertNotIn("synthetic-secret-marker", result.stdout + result.stderr)
+        self.assertNotIn(self.config.password, result.stdout + result.stderr)
+        self.assertNotIn(self.config.secret_key, result.stdout + result.stderr)
 
     def test_cli_hidden_password_redaction_and_process_environment_restoration(self):
         values = {key: value for key, value in self.environment.items()
@@ -1683,6 +2005,27 @@ class IntegrationHarnessTests(unittest.TestCase):
         self.assertEqual(output.getvalue(), "[REDACTED]\n[REDACTED]\n")
         runner.run_tests.assert_not_called()
 
+    def test_cli_uses_preconfigured_process_password_without_prompt_and_restores_environment(self):
+        runner = Mock()
+        runner._run_owned.return_value = 0
+        output = io.StringIO()
+        with patch.dict(os.environ, self.environment, clear=True), patch.object(
+            integration, "settings", SimpleNamespace(configured=False)
+        ), patch.object(integration.getpass, "getpass") as password, patch(
+            "django.setup"
+        ), patch(
+            "django.test.utils.get_runner", return_value=Mock(return_value=runner)
+        ), patch("sys.stdout", output):
+            self.assertFalse(integration.main(["--preflight-only"]))
+            password.assert_not_called()
+            self.assertEqual(os.environ["MYSQL_TEST_PASSWORD"], self.config.password)
+            self.assertEqual(os.environ["MYSQL_TEST_SECRET_KEY"], self.config.secret_key)
+            self.assertNotIn("DJANGO_SETTINGS_MODULE", os.environ)
+
+        self.assertNotIn(self.config.password, output.getvalue())
+        self.assertNotIn(self.config.secret_key, output.getvalue())
+        runner.run_tests.assert_not_called()
+
     def test_cli_refuses_noninteractive_or_echo_fallback_password_entry(self):
         import warnings
         values = {key: value for key, value in self.environment.items() if key != "MYSQL_TEST_PASSWORD"}
@@ -1695,10 +2038,26 @@ class IntegrationHarnessTests(unittest.TestCase):
                 integration, "settings", SimpleNamespace(configured=False)
             ), patch.object(integration.sys.stdin, "isatty", return_value=terminal), patch.object(
                 integration.getpass, "getpass", side_effect=warning
-            ) as password, self.assertRaises((UnsafeTestTarget, getpass.GetPassWarning)):
+            ) as password, self.assertRaises(integration._GuardedRunFailure) as raised:
                 integration.main(["--preflight-only"])
+            expected_check = "interactive_terminal" if not terminal else "hidden_prompt"
+            self.assertEqual(raised.exception.phase, "credential_entry")
+            self.assertEqual(raised.exception.check, expected_check)
             if not terminal:
                 password.assert_not_called()
+
+    def test_cli_reports_empty_hidden_password_without_exposing_input(self):
+        values = {key: value for key, value in self.environment.items() if key != "MYSQL_TEST_PASSWORD"}
+        with patch.dict(os.environ, values, clear=True), patch.object(
+            integration, "settings", SimpleNamespace(configured=False)
+        ), patch.object(integration.sys.stdin, "isatty", return_value=True), patch.object(
+            integration.getpass, "getpass", return_value=""
+        ), self.assertRaises(integration._GuardedRunFailure) as raised:
+            integration.main(["--preflight-only"])
+
+        self.assertEqual(raised.exception.category, "category=safety-check")
+        self.assertEqual(raised.exception.phase, "credential_entry")
+        self.assertEqual(raised.exception.check, "nonempty_password")
 
     def test_runner_override_migrate_and_flush_reject_before_real_driver_in_subprocess(self):
         script = textwrap.dedent("""

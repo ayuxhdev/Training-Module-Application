@@ -193,7 +193,7 @@
         <p class="muted">{% translate "Showing 0 assignments." %}</p>
       {% endif %}
       {% if page_obj.has_other_pages %}
-        <nav class="record-actions" aria-label="Assignment report pages">
+        <nav class="record-actions" aria-label="{% translate 'Assignment report pages' %}">
           {% if page_obj.has_previous %}
             <a class="btn btn-secondary" rel="prev" aria-label="{% translate 'Previous page' %}"
                href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">{% translate "Previous" %}</a>
@@ -211,7 +211,7 @@
       {% endif %}
     </div>
     <p class="management-scroll-hint" id="report-table-help">{% translate "Scroll horizontally to view all columns. Keyboard: focus this table region and use the arrow keys." %}</p>
-    <div class="table-scroll catalog-table-scroll management-table-region" role="region" aria-label="Assignment report results" aria-describedby="report-table-help" tabindex="0">
+    <div class="table-scroll catalog-table-scroll management-table-region" role="region" aria-label="{% translate 'Assignment report results' %}" aria-describedby="report-table-help" tabindex="0">
       <table class="catalog-table assignment-report-table">
         <thead>
           <tr>

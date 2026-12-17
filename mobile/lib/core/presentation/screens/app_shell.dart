@@ -7,6 +7,7 @@ import 'package:training_app/features/auth/presentation/controllers/auth_control
 import 'package:training_app/core/presentation/components/error_view.dart';
 import 'package:training_app/core/presentation/components/gardens_need_logo.dart';
 import 'package:training_app/core/presentation/components/loading_view.dart';
+import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
 
 class AppShell extends ConsumerWidget {
   final Widget child;
@@ -48,13 +49,11 @@ class AppShell extends ConsumerWidget {
 
     if (authState is! AuthAuthenticated) return const SizedBox.shrink();
     final identity = authState.identity;
-    final canAccessWorkspace =
-        identity.canManage ||
-        identity.canViewTeam ||
-        identity.canManageTraining;
+    final canAccessWorkspace = canOpenManagementWorkspace(identity);
     final paths = [
       if (identity.canLearn) '/dashboard',
       if (identity.canLearn) '/learning',
+      if (identity.canLearn) '/development',
       if (canAccessWorkspace) '/workspace',
       '/profile',
     ];
@@ -69,15 +68,24 @@ class AppShell extends ConsumerWidget {
         NavigationDestination(
           icon: const Icon(Icons.school_outlined),
           selectedIcon: const Icon(Icons.school_rounded),
-          label: context.tr('Learning'),
+          label: context.tr('My Learning'),
+        ),
+      if (identity.canLearn)
+        NavigationDestination(
+          icon: const Icon(Icons.timeline_outlined),
+          selectedIcon: const Icon(Icons.timeline),
+          label: context.tr('Development'),
         ),
       if (canAccessWorkspace)
         NavigationDestination(
           icon: const Icon(Icons.workspaces_outline),
           selectedIcon: const Icon(Icons.workspaces),
-          label: identity.canManage || identity.canManageTraining
-              ? context.tr('Management')
-              : context.tr('Team'),
+          label:
+              identity.canViewTeam &&
+                  !identity.canManage &&
+                  !canManageTraining(identity)
+              ? context.tr('Team')
+              : context.tr('Management'),
         ),
       NavigationDestination(
         icon: const Icon(Icons.person_outline_rounded),
@@ -85,21 +93,29 @@ class AppShell extends ConsumerWidget {
         label: context.tr('Profile'),
       ),
     ];
+    final path = Uri.parse(location).path;
+    final destinationPath = switch (path) {
+      '/notifications' => '/profile',
+      _ when !canAccessWorkspace && path.startsWith('/workspace/') =>
+        '/profile',
+      _ when !identity.canLearn && path.startsWith('/development') =>
+        '/workspace',
+      _ => path,
+    };
     final matched = paths.indexWhere(
-      (path) => location == path || location.startsWith('$path/'),
+      (root) => destinationPath == root || destinationPath.startsWith('$root/'),
     );
-    final currentIndex = matched < 0
-        ? location.startsWith('/workspace/')
-              ? paths.indexOf('/profile')
-              : 0
-        : matched;
+    final currentIndex = matched < 0 ? 0 : matched;
 
     final scheme = Theme.of(context).colorScheme;
     final size = MediaQuery.sizeOf(context);
     final useRail =
         destinations.length > 1 && size.width >= 900 && size.height >= 480;
     final largeText = MediaQuery.textScalerOf(context).scale(12) > 16;
-    void navigate(int index) => context.go(paths[index]);
+    final compactLabels = largeText || size.width < destinations.length * 80;
+    void navigate(int index) {
+      if (path != paths[index]) context.go(paths[index]);
+    }
 
     return Scaffold(
       body: useRail
@@ -137,7 +153,7 @@ class AppShell extends ConsumerWidget {
               child: NavigationBar(
                 backgroundColor: scheme.surfaceContainerLow,
                 elevation: 0,
-                labelBehavior: largeText
+                labelBehavior: compactLabels
                     ? NavigationDestinationLabelBehavior.onlyShowSelected
                     : NavigationDestinationLabelBehavior.alwaysShow,
                 selectedIndex: currentIndex,

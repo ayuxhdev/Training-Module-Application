@@ -82,9 +82,9 @@ class RoleRequirementConcurrencyTests(MySQLConcurrencyFixtures):
         client = APIClient()
         client.force_authenticate(self.actor)
         if action == "batch":
-            return client.post(self.detail + "assignments/", {}, format="json")
+            return client.post(self.detail + "assignments/", {"expected_updated_at": self.requirement.updated_at.isoformat()}, format="json")
         if action == "disable":
-            return client.patch(self.detail, {"is_active": False}, format="json")
+            return client.patch(self.detail, {"is_active": False, "expected_updated_at": self.requirement.updated_at.isoformat()}, format="json")
         if action == "manual":
             return client.post("/api/v1/management/assignments/", {
                 "employee_id": self.recipient.pk, "training_version_id": self.version.pk,
@@ -145,7 +145,7 @@ class RoleRequirementConcurrencyTests(MySQLConcurrencyFixtures):
 
     def test_disabling_first_prevents_batch_without_partial_writes(self):
         first, second = self.overlap("disable", "batch", RoleTrainingRequirement, "training_trainingversion")
-        self.assertEqual((first.status_code, second.status_code), (200, 400), (first.data, second.data))
+        self.assertEqual((first.status_code, second.status_code), (200, 409), (first.data, second.data))
         self.assertFalse(TrainingAssignment.objects.filter(training_version=self.version).exists())
         self.assertFalse(Notification.objects.filter(assignment__training_version=self.version).exists())
         self.assertFalse(AuditLog.objects.filter(actor=self.actor, action="training.role_assignment.batch_created").exists())
@@ -168,8 +168,11 @@ class RoleRequirementConcurrencyTests(MySQLConcurrencyFixtures):
     def test_batch_first_causes_manual_duplicate_validation_not_overwrite(self):
         first, second = self.overlap("batch", "manual", TrainingAssignment, "organization_employee")
         self.assertEqual((first.status_code, second.status_code), (200, 400), (first.data, second.data))
+        self.assertEqual(second.data["error"]["code"], "validation_error")
+        self.assertTrue(second.data["error"]["fields"]["non_field_errors"])
         assignment = TrainingAssignment.objects.get(employee=self.recipient, training_version=self.version)
         self.assertEqual((assignment.source, assignment.role_requirement_id), ("ROLE", self.requirement.pk))
+        self.assertFalse(AuditLog.objects.filter(actor=self.actor, action="training.trainingassignment.created").exists())
         self.assertEqual(Notification.objects.filter(assignment__training_version=self.version).count(), 2)
 
     def test_concurrent_requirement_creation_preserves_unique_pair(self):

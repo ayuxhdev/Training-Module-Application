@@ -102,7 +102,7 @@ class LessonListScreen extends ConsumerWidget {
                       ? Icons.play_circle_outline
                       : Icons.article_outlined,
                   footer: lesson.isRequired
-                      ? Text(
+                      ? LocalizedText(
                           '• REQUIRED',
                           style: Theme.of(context).textTheme.labelMedium
                               ?.copyWith(
@@ -124,8 +124,9 @@ class LessonListScreen extends ConsumerWidget {
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text(
-                            '${lesson.type} lessons are not supported yet.',
+                          content: LocalizedText(
+                            '{type} lessons are not supported yet.',
+                            values: {'type': lesson.type},
                           ),
                         ),
                       );

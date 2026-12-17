@@ -42,7 +42,7 @@ class ContinueTrainingCard extends StatelessWidget {
               runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Text(
+                const LocalizedText(
                   'NEXT UP',
                   style: TextStyle(
                     color: CadenceTokens.mutedOnDark,
@@ -94,7 +94,6 @@ class ContinueTrainingCard extends StatelessWidget {
               spacing: 12,
               runSpacing: 4,
               children: [
-                Text('Version ${assignment.versionNumber}', style: _metadata),
                 Text(
                   assignment.dueAt == null
                       ? 'No deadline'

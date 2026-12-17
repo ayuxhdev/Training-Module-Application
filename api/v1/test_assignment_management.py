@@ -6,6 +6,7 @@ from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.test import SimpleTestCase
+from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -201,8 +202,8 @@ class AssignmentManagementAPITests(CurriculumTestCase):
         self.assertEqual(first.data, self.client.get(self.versions_url + "?page_size=1").data)
         self.assertEqual(set(first.data), {"count", "next", "previous", "results"})
         self.assertEqual(first.data["count"], 2)
-        self.assertEqual(first.data["results"][0]["id"], self.version.pk)
-        self.assertEqual(self.client.get(self.versions_url + "?page_size=1&page=2").data["results"][0]["id"], second.pk)
+        self.assertEqual(first.data["results"][0]["id"], second.pk)
+        self.assertEqual(self.client.get(self.versions_url + "?page_size=1&page=2").data["results"][0]["id"], self.version.pk)
         self.assertEqual(set(first.data["results"][0]), {
             "id", "training_id", "training_code", "training_title", "title", "version_number", "published_at",
         })
@@ -249,8 +250,8 @@ class AssignmentManagementAPITests(CurriculumTestCase):
                 self.assertIn("training_version_id", response.data["error"]["fields"])
         self.assert_no_assignment_writes()
 
-    def test_active_catalog_is_rechecked_after_validation_and_website_default_is_unchanged(self):
-        form = TrainingAssignmentForm(user=self.manager, require_active_training=True, data={
+    def test_active_catalog_is_rechecked_after_validation_and_website_rejects_inactive_training(self):
+        form = TrainingAssignmentForm(user=self.manager, data={
             "employee": self.direct.pk, "training_version": self.version.pk,
         })
         self.assertTrue(form.is_valid(), form.errors)
@@ -259,8 +260,16 @@ class AssignmentManagementAPITests(CurriculumTestCase):
         with self.assertRaises(ValidationError):
             form.save(assigned_by=self.manager)
         website_form = TrainingAssignmentForm(user=self.manager, data={"employee": self.direct.pk, "training_version": self.version.pk})
-        self.assertFalse(website_form.require_active_training)
-        self.assertTrue(website_form.is_valid(), website_form.errors)
+        self.assertFalse(website_form.is_valid())
+        self.assertIn("training_version", website_form.errors)
+        self.client.force_login(self.admin)
+        website = self.client.post(reverse("training:assignment-create"), {
+            "employee": self.direct.pk, "training_version": self.version.pk,
+        })
+        self.assertEqual(website.status_code, 200)
+        self.assertIn("training_version", website.context["form"].errors)
+        self.assignment.refresh_from_db()
+        self.assertEqual(self.assignment.training_version_id, self.version.pk)
         self.assert_no_assignment_writes()
 
     def test_duplicate_requests_create_one_assignment_notification_and_audit(self):
@@ -330,9 +339,21 @@ class AssignmentManagementAPITests(CurriculumTestCase):
         response = self.post(self.payload(training_version_id=999999))
         self.assertEqual(response.status_code, 400)
         self.assertIn("training_version_id", response.data["error"]["fields"])
-        self.assertEqual(self.client.get(self.create_url).status_code, 405)
         self.assertEqual(self.client.post(self.versions_url, {}, format="json").status_code, 405)
         self.assertEqual(self.client.patch(self.create_url, {}, format="json").status_code, 405)
+        self.assert_no_assignment_writes()
+
+    def test_assignment_directory_get_respects_monitoring_scope(self):
+        self.authenticate(self.manager)
+        scoped = self.client.get(self.create_url, {"employee_id": self.employee.pk})
+        self.assertEqual(scoped.status_code, 200, scoped.data)
+        self.assertEqual(scoped.data["results"], [])
+        self.authenticate(self.admin)
+        visible = self.client.get(self.create_url, {"employee_id": self.employee.pk})
+        self.assertEqual(visible.status_code, 200, visible.data)
+        self.assertEqual([row["id"] for row in visible.data["results"]], [self.assignment.pk])
+        self.authenticate(self.employee_user)
+        self.assertEqual(self.client.get(self.create_url).status_code, 403)
         self.assert_no_assignment_writes()
 
     def test_failure_creates_no_assignment_notification_or_success_audit(self):

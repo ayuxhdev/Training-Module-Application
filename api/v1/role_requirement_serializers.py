@@ -40,6 +40,7 @@ class RequirementCreateSerializer(ExplicitInputSerializer):
 class RequirementUpdateSerializer(ExplicitInputSerializer):
     due_in_days = serializers.IntegerField(min_value=0, max_value=4294967295, required=False)
     is_active = serializers.BooleanField(required=False)
+    expected_updated_at = serializers.DateTimeField()
 
 
 class RequirementSerializer(serializers.Serializer):
@@ -60,4 +61,4 @@ class RequirementSerializer(serializers.Serializer):
 
 
 class RoleBatchInputSerializer(ExplicitInputSerializer):
-    pass
+    expected_updated_at = serializers.DateTimeField()

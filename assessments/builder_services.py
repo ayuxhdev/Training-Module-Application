@@ -1590,7 +1590,7 @@ def freeze_version_draft_revisions(actor, version, *, using=None):
 
 
 def clone_version_assessments(actor, source_version, target_version, module_clone_map, *, using=None):
-    """Clone assessments and pinned question-revision links onto a new draft TrainingVersion."""
+    """Clone assessments and pinned revisions, returning old-to-new assessment and item IDs."""
     if not actor or not getattr(actor, "is_authenticated", False) or not getattr(actor, "is_active", False):
         raise PermissionDenied
     using = using or getattr(target_version._state, "db", None) or router.db_for_write(type(target_version), instance=target_version)
@@ -1606,7 +1606,7 @@ def clone_version_assessments(actor, source_version, target_version, module_clon
         .order_by("pk")
     )
     if not source_assessments:
-        return []
+        return {}, {}
 
     source_ids = [assessment.pk for assessment in source_assessments]
     source_items = list(
@@ -1627,7 +1627,8 @@ def clone_version_assessments(actor, source_version, target_version, module_clon
         _require_perm(actor, "assessments.add_assessmentquestion")
 
     source_assessments.sort(key=lambda assessment: (0 if assessment.kind == Assessment.Kind.FINAL else 1, assessment.sequence, assessment.pk))
-    cloned_assessments = []
+    assessment_ids = {}
+    item_ids = {}
     for src_assessment in source_assessments:
         if src_assessment.kind == Assessment.Kind.QUIZ:
             target_module = module_clone_map.get(src_assessment.module_id)
@@ -1652,6 +1653,7 @@ def clone_version_assessments(actor, source_version, target_version, module_clon
             shuffle_options=src_assessment.shuffle_options,
         )
         cloned_assessment.save(using=using)
+        assessment_ids[src_assessment.pk] = cloned_assessment.pk
         record_event(
             actor,
             "assessments.assessment.created",
@@ -1671,6 +1673,7 @@ def clone_version_assessments(actor, source_version, target_version, module_clon
                 minimum_passing_points=src_item.minimum_passing_points,
             )
             cloned_item.save(using=using)
+            item_ids[src_item.pk] = cloned_item.pk
             record_event(
                 actor,
                 "assessments.assessmentquestion.created",
@@ -1680,8 +1683,7 @@ def clone_version_assessments(actor, source_version, target_version, module_clon
                     "cloned_from_assessment_question_id": src_item.pk,
                 },
             )
-        cloned_assessments.append(cloned_assessment)
-    return cloned_assessments
+    return assessment_ids, item_ids
 
 
 def _serialize_assessment(assessment):

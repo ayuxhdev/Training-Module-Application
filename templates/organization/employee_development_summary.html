@@ -5,6 +5,31 @@
   <div class="org-panel-body">
     {% if can_view_competencies %}
       <a class="btn btn-secondary" href="{% url 'competency:matrix' %}?employee={{ employee.pk }}">{% translate "Competency matrix" %}</a>
+      {% if competencies %}
+        <div class="table-scroll" role="region" aria-label="{% translate 'Competency history' %}" tabindex="0">
+          <table class="org-table">
+            <thead><tr><th scope="col">{% translate "Competency" %}</th><th scope="col">{% translate "Expected level" %}</th><th scope="col">{% translate "Observed level" %}</th><th scope="col">{% translate "Status" %}</th></tr></thead>
+            <tbody>
+              {% for competency in competencies %}
+                <tr>
+                  <th scope="row">{{ competency.competency }}</th>
+                  <td>{% if competency.expected_level %}{{ competency.expected_level }}{% else %}{% translate "Not provided" %}{% endif %}</td>
+                  <td>{% if competency.observed %}{{ competency.observed.observed_level }}{% else %}{% translate "Not available" %}{% endif %}</td>
+                  <td>
+                    {% if competency.status == "GAP" %}{% translate "Below target" %}
+                    {% elif competency.status == "MET" %}{% translate "Target met" %}
+                    {% elif competency.status == "NO_TARGET" %}{% translate "No current target" %}
+                    {% elif competency.status == "NO_EVIDENCE" %}{% translate "No evaluation evidence" %}
+                    {% else %}{% translate "Rating scales cannot be compared" %}{% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">{% translate "No competency records are available." %}</p>
+      {% endif %}
     {% endif %}
     {% if development_plans %}
       <h3>{% translate "Development plans" %}</h3>

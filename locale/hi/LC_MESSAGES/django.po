@@ -1,6 +1,166 @@
 msgid ""
 msgstr "Project-Id-Version: Garden's Need Training\nLanguage: hi\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n > 1);\n"
 
+# F16.2 website navigation, personal learning and assignment guidance.
+msgid "Home and Learning"
+msgstr "मुख्य पृष्ठ और सीखना"
+
+msgid "People and Organization"
+msgstr "कर्मचारी और संगठन"
+
+msgid "Training and Delivery"
+msgstr "प्रशिक्षण और संचालन"
+
+msgid "Performance configuration"
+msgstr "प्रदर्शन विन्यास"
+
+msgid "My learning"
+msgstr "मेरा अध्ययन"
+
+msgid "A private summary of your own training."
+msgstr "केवल आपके प्रशिक्षण का निजी सारांश।"
+
+msgid "Next due:"
+msgstr "अगली अंतिम तिथि:"
+
+msgid "View my training"
+msgstr "मेरा प्रशिक्षण देखें"
+
+msgid "My assignments"
+msgstr "मेरे प्रशिक्षण कार्य"
+
+msgid "Training assignments"
+msgstr "प्रशिक्षण कार्य"
+
+msgid "Assign to one employee"
+msgstr "एक कर्मचारी को प्रशिक्षण सौंपें"
+
+msgid "Assign training to one employee"
+msgstr "एक कर्मचारी को प्रशिक्षण सौंपें"
+
+msgid "Assignment management"
+msgstr "प्रशिक्षण कार्य प्रबंधन"
+
+msgid "Assignment register"
+msgstr "प्रशिक्षण कार्य सूची"
+
+msgid "Assignments are shown within your current access scope."
+msgstr "आपको केवल अपने अधिकृत दायरे के प्रशिक्षण कार्य दिखाई देते हैं।"
+
+msgid "Choose a published training version for the employee."
+msgstr "कर्मचारी के लिए प्रशिक्षण का प्रकाशित संस्करण चुनें।"
+
+msgid "Choose a published training version."
+msgstr "प्रशिक्षण का प्रकाशित संस्करण चुनें।"
+
+msgid "Choose an active employee in your authorized scope."
+msgstr "अपने अधिकृत दायरे में सक्रिय कर्मचारी चुनें।"
+
+msgid "Choose an employee with a valid job role."
+msgstr "मान्य कार्य भूमिका वाला कर्मचारी चुनें।"
+
+msgid "Choose published training from an active catalog entry."
+msgstr "सक्रिय प्रशिक्षण सूची से प्रकाशित प्रशिक्षण चुनें।"
+
+msgid "Create an individual assignment for an active employee."
+msgstr "सक्रिय कर्मचारी को व्यक्तिगत प्रशिक्षण सौंपें।"
+
+msgid "Details"
+msgstr "विवरण"
+
+msgid "Edit draft"
+msgstr "प्रारूप संपादित करें"
+
+msgid "Job-role requirements"
+msgstr "कार्य भूमिका की आवश्यकताएँ"
+
+msgid "No completion date"
+msgstr "पूर्ण होने की तिथि उपलब्ध नहीं है"
+
+msgid "No development plans match your current access and filters."
+msgstr "आपके वर्तमान अधिकृत दायरे और फ़िल्टर में कोई विकास योजना नहीं है।"
+
+msgid "No learning paths match your current access and filters."
+msgstr "आपके वर्तमान अधिकृत दायरे और फ़िल्टर में कोई अध्ययन पथ नहीं है।"
+
+msgid "No training requests match your current access and filters."
+msgstr "आपके वर्तमान अधिकृत दायरे और फ़िल्टर में कोई प्रशिक्षण अनुरोध नहीं है।"
+
+msgid "No training assignments have been created yet."
+msgstr "अभी तक कोई प्रशिक्षण कार्य नहीं बनाया गया है।"
+
+msgid "Only active employees in your authorized reporting scope can be assigned training."
+msgstr "केवल आपके अधिकृत रिपोर्टिंग दायरे के सक्रिय कर्मचारियों को प्रशिक्षण सौंपा जा सकता है।"
+
+msgid "Optional. The assignment is due by the end of the selected day."
+msgstr "वैकल्पिक। प्रशिक्षण कार्य चुने गए दिन के अंत तक पूरा करना है।"
+
+msgid "Please review the information below and correct the highlighted errors."
+msgstr "नीचे दी गई जानकारी जाँचें और चिह्नित त्रुटियाँ सुधारें।"
+
+msgid "Scroll horizontally to view all columns"
+msgstr "सभी स्तंभ देखने के लिए क्षैतिज रूप से स्क्रॉल करें"
+
+msgid "Select a published training version"
+msgstr "प्रकाशित प्रशिक्षण संस्करण चुनें"
+
+msgid "Select an employee"
+msgstr "कर्मचारी चुनें"
+
+msgid "Team training"
+msgstr "टीम का प्रशिक्षण"
+
+msgid "Team training assignments"
+msgstr "टीम के प्रशिक्षण कार्य"
+
+msgid "The assigning account must match the authenticated user."
+msgstr "प्रशिक्षण सौंपने वाला खाता प्रमाणित उपयोगकर्ता का होना चाहिए।"
+
+msgid "The due date cannot be in the past."
+msgstr "अंतिम तिथि बीती हुई नहीं हो सकती।"
+
+msgid "The latest published version is marked for each training. Older published versions remain available when authorized."
+msgstr "प्रत्येक प्रशिक्षण का नवीनतम प्रकाशित संस्करण चिह्नित है। अधिकृत होने पर पुराने प्रकाशित संस्करण भी उपलब्ध हैं।"
+
+msgid "There are no training assignments in your authorized team scope."
+msgstr "आपकी अधिकृत टीम के दायरे में कोई प्रशिक्षण कार्य नहीं है।"
+
+msgid "This assigns one published training version to one employee. An employee cannot receive the same version more than once."
+msgstr "इससे प्रशिक्षण का एक प्रकाशित संस्करण एक कर्मचारी को सौंपा जाता है। एक कर्मचारी को वही संस्करण दोबारा नहीं सौंपा जा सकता।"
+
+msgid "This employee already has an assignment for that training version."
+msgstr "इस कर्मचारी को प्रशिक्षण का यह संस्करण पहले ही सौंपा जा चुका है।"
+
+msgid "Training assigned to employees, with current status and deadlines."
+msgstr "कर्मचारियों को सौंपा गया प्रशिक्षण, वर्तमान स्थिति और अंतिम तिथियों सहित।"
+
+msgid "Training assigned within your authorized team scope."
+msgstr "आपकी अधिकृत टीम के दायरे में सौंपा गया प्रशिक्षण।"
+
+msgid "View %(title)s assignment for %(name)s"
+msgstr "%(name)s के लिए %(title)s प्रशिक्षण कार्य देखें"
+
+msgid "View %(title)s assignment"
+msgstr "%(title)s प्रशिक्षण कार्य देखें"
+
+msgid "You can no longer assign training to this employee. Reload the page and try again."
+msgstr "अब आप इस कर्मचारी को प्रशिक्षण नहीं सौंप सकते। पृष्ठ दोबारा लोड करके फिर प्रयास करें।"
+
+msgid "You do not have any training assignments yet."
+msgstr "आपको अभी कोई प्रशिक्षण कार्य नहीं सौंपा गया है।"
+
+msgid "Your assigned training, deadlines and completion dates."
+msgstr "आपको सौंपा गया प्रशिक्षण, अंतिम तिथियाँ और पूर्ण होने की तिथियाँ।"
+
+msgid "Your assignment permissions changed. Reload the page and try again."
+msgstr "प्रशिक्षण सौंपने की आपकी अनुमतियाँ बदल गई हैं। पृष्ठ दोबारा लोड करके फिर प्रयास करें।"
+
+msgid "Your training"
+msgstr "आपका प्रशिक्षण"
+
+msgid "Your training assignments"
+msgstr "आपके प्रशिक्षण कार्य"
+
 msgid "%(count)s attempt remaining."
 msgid_plural "%(count)s attempts remaining."
 msgstr[0] "%(count)s प्रयास शेष है।"
@@ -1059,6 +1219,237 @@ msgstr "प्रशिक्षक या मूल्यांकन की �
 msgid "Choose an active trainer."
 msgstr "सक्रिय प्रशिक्षक चुनें।"
 
+msgid "Choose an active trainer authorized for all requirements of this training version."
+msgstr "इस प्रशिक्षण संस्करण की सभी आवश्यकताओं के लिए अधिकृत सक्रिय प्रशिक्षक चुनें।"
+
+msgid "Choose a trainer with all permissions required by this training version."
+msgstr "इस प्रशिक्षण संस्करण के लिए आवश्यक सभी अनुमतियों वाला प्रशिक्षक चुनें।"
+
+msgid "The training version has no attendance or practical evaluation requirement."
+msgstr "इस प्रशिक्षण संस्करण में उपस्थिति या व्यावहारिक मूल्यांकन की कोई आवश्यकता नहीं है।"
+
+msgid "Select a training version to load its eligible trainers. Without JavaScript, save once after selecting the version."
+msgstr "इस संस्करण के योग्य प्रशिक्षक देखने के लिए प्रशिक्षण संस्करण चुनें। जावास्क्रिप्ट के बिना, संस्करण चुनने के बाद एक बार सेव करें।"
+
+msgid "No active trainer has all required permissions for this version."
+msgstr "इस संस्करण के लिए आवश्यक सभी अनुमतियाँ किसी सक्रिय प्रशिक्षक के पास नहीं हैं।"
+
+msgid "Only trainers with all requirements for this training version are listed."
+msgstr "इस प्रशिक्षण संस्करण की सभी आवश्यकताओं वाले प्रशिक्षक ही सूचीबद्ध हैं।"
+
+msgid "Loading eligible trainers…"
+msgstr "योग्य प्रशिक्षक लोड हो रहे हैं…"
+
+msgid "Select a trainer"
+msgstr "प्रशिक्षक चुनें"
+
+msgid "Eligible trainers could not be loaded. Change the version or reload the page."
+msgstr "योग्य प्रशिक्षक लोड नहीं किए जा सके। संस्करण बदलें या पृष्ठ पुनः लोड करें।"
+
+msgid "Select a training version to see eligible trainers."
+msgstr "योग्य प्रशिक्षक देखने के लिए प्रशिक्षण संस्करण चुनें।"
+
+msgid "Choose a valid training version."
+msgstr "मान्य प्रशिक्षण संस्करण चुनें।"
+
+msgid "Choose a published or retired physical training version."
+msgstr "प्रकाशित या अवकाशित भौतिक प्रशिक्षण संस्करण चुनें।"
+
+msgid "Schedule Session"
+msgstr "सत्र निर्धारित करें"
+
+msgid "View Scheduled Sessions"
+msgstr "निर्धारित सत्र देखें"
+
+msgid "Clear version filter"
+msgstr "संस्करण फ़िल्टर हटाएँ"
+
+msgid "Filtered to"
+msgstr "इसके लिए फ़िल्टर किया गया"
+
+msgid "Physical training"
+msgstr "भौतिक प्रशिक्षण"
+
+msgid "Hybrid training"
+msgstr "संयोजित प्रशिक्षण"
+
+msgid "Maximum and passing marks"
+msgstr "अधिकतम और उत्तीर्ण अंक"
+
+msgid "Delivery"
+msgstr "प्रदान प्रकार"
+
+msgid "Participant"
+msgstr "प्रतिभागी"
+
+msgid "No eligible assigned employees are available for this exact training version."
+msgstr "इस सटीक प्रशिक्षण संस्करण के लिए कोई योग्य नियुक्त कर्मचारी उपलब्ध नहीं है।"
+
+msgid "Create assignment"
+msgstr "नियुक्ति बनाएँ"
+
+msgid "This session is active and ready for attendance or practical evaluation."
+msgstr "यह सत्र सक्रिय है और उपस्थिति या व्यावहारिक मूल्यांकन के लिए तैयार है।"
+
+msgid "This session is scheduled for a future start time."
+msgstr "यह सत्र भविष्य की प्रारंभ समय पर निर्धारित है।"
+
+msgid "This physical session is completed. Existing evidence remains available."
+msgstr "यह भौतिक सत्र पूरा हो गया है। मौजूदा प्रमाण उपलब्ध रहते हैं।"
+
+msgid "This physical session is cancelled. Evidence actions are unavailable."
+msgstr "यह भौतिक सत्र रद्द कर दिया गया है। प्रमाण संबंधी क्रियाएँ उपलब्ध नहीं हैं।"
+
+msgid "Draft evaluation"
+msgstr "मूल्यांकन ड्राफ़्ट"
+
+msgid "Practical evaluation pending"
+msgstr "व्यावहारिक मूल्यांकन लंबित"
+
+msgid "Completing or cancelling this session does not automatically replace the overall training assignment status."
+msgstr "इस सत्र को पूरा करना या रद्द करना समग्र प्रशिक्षण नियुक्ति की स्थिति को स्वतः बदलता नहीं है।"
+
+msgid "Draft evaluation — save for later or finalize when evidence is complete."
+msgstr "मूल्यांकन ड्राफ़्ट — बाद के लिए सहेजें या प्रमाण पूर्ण होने पर इसे अंतिम करें।"
+
+msgid "Finalized evaluation — this correction remains subject to passing marks and checklist rules."
+msgstr "अंतिम व्यावहारिक मूल्यांकन — यह सुधार उत्तीर्ण अंक और चेकलिस्ट नियमों के अधीन रहता है।"
+
+msgid "Search by name or employee code; filter by department, job role or employment status."
+msgstr "नाम या कर्मचारी कोड से खोजें; विभाग, कार्यभूमिका या रोजगार स्थिति से फ़िल्टर करें।"
+
+msgid "Login account"
+msgstr "लॉगिन खाता"
+
+msgid "Employment status"
+msgstr "रोजगार स्थिति"
+
+msgid "Manage account"
+msgstr "खाता प्रबंधित करें"
+
+msgid "Manage accounts"
+msgstr "खाते प्रबंधित करें"
+
+msgid "Assign training"
+msgstr "प्रशिक्षण नियुक्त करें"
+
+msgid "Employee profile sections"
+msgstr "कर्मचारी प्रोफ़ाइल अनुभाग"
+
+msgid "Employment"
+msgstr "रोजगार"
+
+msgid "Personal"
+msgstr "व्यक्तिगत"
+
+msgid "Training"
+msgstr "प्रशिक्षण"
+
+msgid "Development workspace"
+msgstr "कर्मचारी विकास कार्यक्षेत्र"
+
+msgid "Connect competency gaps, training requests, plans, learning paths and follow-up reviews."
+msgstr "दक्षता की कमियों, प्रशिक्षण अनुरोधों, योजनाओं, सीखने के पथों और फॉलो-अप समीक्षाओं को जोड़ें।"
+
+msgid "No employee development actions are available in your current scope."
+msgstr "आपके वर्तमान दायरे में कोई कर्मचारी विकास कार्य उपलब्ध नहीं है।"
+
+msgid "Add at least one milestone before sending this plan for review."
+msgstr "इस योजना को समीक्षा के लिए भेजने से पहले कम से कम एक मील का पत्थर जोड़ें।"
+
+msgid "Complete all milestones before completing this development plan."
+msgstr "इस विकास योजना को पूरा करने से पहले सभी मील के पत्थर पूरे करें।"
+
+msgid "This plan is awaiting an authorized reviewer decision."
+msgstr "यह योजना अधिकृत समीक्षक के निर्णय की प्रतीक्षा कर रही है।"
+
+msgid "This plan is approved and may be activated by its authorized owner."
+msgstr "यह योजना अनुमोदित है और अधिकृत मालिक इसे सक्रिय कर सकता है।"
+
+msgid "This request is awaiting an authorized review decision."
+msgstr "यह अनुरोध अधिकृत समीक्षा निर्णय की प्रतीक्षा कर रहा है।"
+
+msgid "This request is waiting for an available training course. No assignment has been created."
+msgstr "यह अनुरोध उपलब्ध प्रशिक्षण पाठ्यक्रम की प्रतीक्षा कर रहा है। कोई नियुक्ति नहीं बनाई गई है।"
+
+msgid "The request was approved and a pinned training assignment is shown below."
+msgstr "अनुरोध अनुमोदित हुआ और नीचे पिन की गई प्रशिक्षण नियुक्ति दिख रही है।"
+
+msgid "The request was rejected. Existing historical records are preserved."
+msgstr "अनुरोध अस्वीकृत किया गया। मौजूदा ऐतिहासिक रिकॉर्ड सुरक्षित हैं।"
+
+msgid "Eligible for all roles permitted to enroll."
+msgstr "नामांकन की अनुमति वाली सभी भूमिकाओं के लिए योग्य।"
+
+msgid "Training assignment"
+msgstr "प्रशिक्षण नियुक्ति"
+
+msgid "No direct reports are visible in the current reporting scope."
+msgstr "वर्तमान रिपोर्टिंग दायरे में कोई प्रत्यक्ष रिपोर्ट उपलब्ध नहीं है।"
+
+msgid "No employees match the current search and filters. Clear filters or broaden the search."
+msgstr "वर्तमान खोज और फ़िल्टर से कोई कर्मचारी मेल नहीं खाता। फ़िल्टर हटाएँ या खोज विस्तृत करें।"
+
+msgid "Setup readiness"
+msgstr "सेटअप तैयारी"
+
+msgid "Rating scales"
+msgstr "रेटिंग पैमाने"
+
+msgid "Rating levels"
+msgstr "रेटिंग स्तर"
+
+msgid "Competencies"
+msgstr "दक्षताएँ"
+
+msgid "Job-role competency targets"
+msgstr "कार्य-भूमिका दक्षता लक्ष्य"
+
+msgid "Training mappings"
+msgstr "प्रशिक्षण मैपिंग"
+
+msgid "Configured"
+msgstr "कॉन्फ़िगर किया गया"
+
+msgid "Missing prerequisite"
+msgstr "आवश्यक पूर्व-शर्त अनुपलब्ध"
+
+msgid "Configure"
+msgstr "कॉन्फ़िगर करें"
+
+msgid "Missing competency targets"
+msgstr "दक्षता लक्ष्य अनुपलब्ध"
+
+msgid "Configure job-role targets"
+msgstr "कार्य-भूमिका लक्ष्य कॉन्फ़िगर करें"
+
+msgid "Why are recommendations empty?"
+msgstr "सिफ़ारिशें खाली क्यों हैं?"
+
+msgid "No finalized employee evaluations"
+msgstr "कोई अंतिमीकृत कर्मचारी मूल्यांकन नहीं"
+
+msgid "No active competency-to-training mappings"
+msgstr "कोई सक्रिय दक्षता-से-प्रशिक्षण मैपिंग नहीं"
+
+msgid "No active published training is available"
+msgstr "कोई सक्रिय प्रकाशित प्रशिक्षण उपलब्ध नहीं है"
+
+msgid "View evaluations"
+msgstr "मूल्यांकन देखें"
+
+msgid "Review configuration"
+msgstr "कॉन्फ़िगरेशन समीक्षा करें"
+
+msgid "Expected level"
+msgstr "अपेक्षित स्तर"
+
+msgid "Observed level"
+msgstr "प्रेक्षित स्तर"
+
+msgid "Identified gap"
+msgstr "पहचानी गई कमी"
+
 msgid "Choose completed or not completed."
 msgstr "पूरा हुआ या पूरा नहीं हुआ चुनें।"
 
@@ -1855,6 +2246,15 @@ msgstr "कस्टम अवधि"
 msgid "Dashboard"
 msgstr "डैशबोर्ड"
 
+msgid "Performance and Development"
+msgstr "प्रदर्शन और विकास"
+
+msgid "Reports and Certificates"
+msgstr "रिपोर्ट और प्रमाणपत्र"
+
+msgid "Configuration"
+msgstr "कॉन्फ़िगरेशन"
+
 msgid "Date basis"
 msgstr "तिथि आधार"
 
@@ -2035,6 +2435,30 @@ msgstr "जारी नहीं हुआ"
 msgid "Notifications"
 msgstr "सूचनाएँ"
 
+msgid "New training assigned"
+msgstr "नया प्रशिक्षण निर्धारित"
+
+msgid "You have been assigned \"%(title)s\" (version %(version)s)."
+msgstr "आपको \"%(title)s\" (संस्करण %(version)s) निर्धारित किया गया है।"
+
+msgid "Training completed"
+msgstr "प्रशिक्षण पूरा हुआ"
+
+msgid "You have completed \"%(title)s\" (version %(version)s)."
+msgstr "आपने \"%(title)s\" (संस्करण %(version)s) पूरा किया है।"
+
+msgid "Training due soon"
+msgstr "प्रशिक्षण की समय सीमा निकट है"
+
+msgid "Training overdue"
+msgstr "प्रशिक्षण की समय सीमा बीत गई है"
+
+msgid "\"%(title)s\" (version %(version)s) is due at %(deadline)s."
+msgstr "\"%(title)s\" (संस्करण %(version)s) की समय सीमा %(deadline)s है।"
+
+msgid "Update the Android app to open this final assessment."
+msgstr "इस अंतिम आकलन को खोलने के लिए Android ऐप अपडेट करें।"
+
 msgid "Operational compliance oversight, departmental breakdown, incomplete employee queues, and recent assessment failures."
 msgstr "परिचालन अनुपालन निगरानी, विभागवार विवरण, अधूरे प्रशिक्षण वाले कर्मचारी और हालिया मूल्यांकन असफलताएँ।"
 
@@ -2214,3 +2638,3054 @@ msgstr "कंपनी-व्यापी संगठन पदानुक्
 
 msgid "your authorized reporting hierarchy (superiors outside your scope are excluded)"
 msgstr "आपका अधिकृत रिपोर्टिंग पदानुक्रम (आपके दायरे से बाहर के वरिष्ठ शामिल नहीं हैं)"
+
+msgid "Create Training"
+msgstr "प्रशिक्षण बनाएँ"
+
+msgid "View Training"
+msgstr "प्रशिक्षण देखें"
+
+msgid "Edit Training"
+msgstr "प्रशिक्षण संपादित करें"
+
+msgid "Edit training details"
+msgstr "प्रशिक्षण का विवरण संपादित करें"
+
+msgid "Continue Draft"
+msgstr "मसौदे पर काम जारी रखें"
+
+msgid "Preview Training"
+msgstr "प्रशिक्षण का पूर्वावलोकन करें"
+
+msgid "Version history"
+msgstr "संस्करण इतिहास"
+
+msgid "Editable draft"
+msgstr "संपादन योग्य मसौदा"
+
+msgid "Current published version"
+msgstr "वर्तमान प्रकाशित संस्करण"
+
+msgid "Older published version"
+msgstr "पुराना प्रकाशित संस्करण"
+
+msgid "View version"
+msgstr "संस्करण देखें"
+
+msgid "Create Revision"
+msgstr "नया संशोधन बनाएँ"
+
+msgid "Start a training draft"
+msgstr "प्रशिक्षण का मसौदा शुरू करें"
+
+msgid "Start Draft"
+msgstr "मसौदा शुरू करें"
+
+msgid "Training details and delivery"
+msgstr "प्रशिक्षण विवरण और प्रशिक्षण विधि"
+
+msgid "Learning content"
+msgstr "सीखने की सामग्री"
+
+msgid "Attendance and practical scoring"
+msgstr "उपस्थिति और व्यावहारिक मूल्यांकन"
+
+msgid "Set up delivery, learning content and assessments in one place."
+msgstr "प्रशिक्षण विधि, सीखने की सामग्री और मूल्यांकन एक ही जगह तय करें।"
+
+msgid "Existing assignments stay on this version. Changes in a new draft will only affect future assignments after publication."
+msgstr "मौजूदा असाइनमेंट इसी संस्करण पर रहेंगे। नए मसौदे के बदलाव प्रकाशित होने के बाद केवल भविष्य के असाइनमेंट पर लागू होंगे।"
+
+msgid "Save the draft with practical scoring to configure its checklist."
+msgstr "चेकलिस्ट तय करने के लिए व्यावहारिक मूल्यांकन के अंकों के साथ मसौदा सहेजें।"
+
+msgid "Save the draft before adding feedback questions."
+msgstr "फ़ीडबैक के प्रश्न जोड़ने से पहले मसौदा सहेजें।"
+
+msgid "Save Draft keeps your work editable. Preview Training saves your draft and shows the learner view. Publish Training checks that the training is complete and makes it available for new assignments."
+msgstr "मसौदा सहेजने के बाद आप उसमें बदलाव कर सकते हैं। पूर्वावलोकन मसौदा सहेजकर दिखाता है कि शिक्षार्थी क्या देखेंगे। प्रकाशित करने पर पूर्णता की जाँच होती है और प्रशिक्षण नए असाइनमेंट के लिए उपलब्ध हो जाता है।"
+
+msgid "Save & Preview Training"
+msgstr "प्रशिक्षण सहेजें और पूर्वावलोकन करें"
+
+msgid "Back to configuration"
+msgstr "कॉन्फ़िगरेशन पर वापस जाएँ"
+
+msgid "Optional login account. Linking does not activate an account or assign password or business privileges."
+msgstr "वैकल्पिक लॉगिन खाता। लिंक करने से खाता सक्रिय नहीं होता और न ही पासवर्ड या व्यावसायिक विशेषाधिकार दिए जाते हैं।"
+
+msgid "Configured (%(count)s)"
+msgstr "कॉन्फ़िगर किया गया (%(count)s)"
+
+msgid "Configure %(label)s"
+msgstr "%(label)s कॉन्फ़िगर करें"
+
+msgid "%(employee_name)s has no active competency targets for the %(job_role_name)s job role."
+msgstr "%(job_role_name)s कार्यभूमिका के लिए %(employee_name)s का कोई सक्रिय दक्षता लक्ष्य नहीं है।"
+
+msgid "This evaluation snapshots the active targets for %(job_role_name)s and can only be authored in draft."
+msgstr "यह मूल्यांकन %(job_role_name)s के सक्रिय लक्ष्यों का स्नैपशॉट लेता है और केवल मसौदे के रूप में बनाया जा सकता है।"
+
+msgid "No competency targets were recorded for this evaluation. This draft cannot be finalized until active job-role targets are available."
+msgstr "इस मूल्यांकन के लिए कोई दक्षता लक्ष्य दर्ज नहीं किए गए। सक्रिय कार्यभूमिका लक्ष्य उपलब्ध होने तक इस मसौदे को अंतिम रूप नहीं दिया जा सकता।"
+
+msgid "No competency targets were recorded for this evaluation. Open Performance configuration to establish active job-role targets."
+msgstr "इस मूल्यांकन के लिए कोई दक्षता लक्ष्य दर्ज नहीं किए गए। सक्रिय कार्यभूमिका लक्ष्य स्थापित करने के लिए प्रदर्शन कॉन्फ़िगरेशन खोलें।"
+
+msgid "View originating evaluation"
+msgstr "मूल मूल्यांकन देखें"
+
+msgid "Recommendation review access"
+msgstr "सिफ़ारिश समीक्षा पहुँच"
+
+msgid "This recommendation is awaiting review. Only an authorized reviewer separate from the evaluator can record a decision."
+msgstr "यह सिफ़ारिश समीक्षा की प्रतीक्षा कर रही है। केवल मूल्यांकनकर्ता से अलग अधिकृत समीक्षक निर्णय दर्ज कर सकता है।"
+
+msgid "Review recommendation"
+msgstr "सिफ़ारिश की समीक्षा करें"
+
+msgid "No finalized employee evaluations are visible in this scope. Finalize an evaluation to generate applicable recommendations."
+msgstr "इस दायरे में कोई अंतिमीकृत कर्मचारी मूल्यांकन दिखाई नहीं देता। लागू सिफ़ारिशें बनाने के लिए मूल्यांकन अंतिम करें।"
+
+msgid "No active competency-to-training mappings are configured. Add mappings after configuring competencies and relevant training."
+msgstr "कोई सक्रिय दक्षता-से-प्रशिक्षण मैपिंग कॉन्फ़िगर नहीं है। दक्षताएँ और संबंधित प्रशिक्षण कॉन्फ़िगर करने के बाद मैपिंग जोड़ें।"
+
+msgid "No active published training is available for a generated recommendation to use."
+msgstr "बनाई गई सिफ़ारिश के लिए कोई सक्रिय प्रकाशित प्रशिक्षण उपलब्ध नहीं है।"
+
+msgid "No competency gaps or applicable training mappings produced recommendations in this scope."
+msgstr "इस दायरे में किसी दक्षता-अंतर या लागू प्रशिक्षण मैपिंग से सिफ़ारिशें नहीं बनीं।"
+
+msgid "Recommendations in your scope"
+msgstr "आपके दायरे की सिफ़ारिशें"
+
+msgid "%(count)s eligible employee assignments are available for this exact training version."
+msgstr "इस सटीक प्रशिक्षण संस्करण के लिए %(count)s योग्य कर्मचारी प्रशिक्षण नियुक्तियाँ उपलब्ध हैं।"
+
+msgid "No eligible assigned employees are available. Assign training explicitly before adding a participant."
+msgstr "कोई योग्य नियुक्त कर्मचारी उपलब्ध नहीं हैं। प्रतिभागी जोड़ने से पहले प्रशिक्षण नियुक्ति स्पष्ट रूप से करें।"
+
+msgid "%(total)s participant; %(complete)s meet this session's configured requirements."
+msgid_plural "%(total)s participants; %(complete)s meet this session's configured requirements."
+msgstr[0] "कुल %(total)s प्रतिभागी हैं; %(complete)s इस सत्र की निर्धारित आवश्यकताओं को पूरा करते हैं।"
+msgstr[1] "कुल %(total)s प्रतिभागी हैं; %(complete)s इस सत्र की निर्धारित आवश्यकताओं को पूरा करते हैं।"
+
+msgid "%(pending)s participant still needs attendance to be recorded."
+msgid_plural "%(pending)s participants still need attendance to be recorded."
+msgstr[0] "%(pending)s प्रतिभागी की उपस्थिति अभी दर्ज की जानी है।"
+msgstr[1] "%(pending)s प्रतिभागियों की उपस्थिति अभी दर्ज की जानी है।"
+
+msgid "%(pending)s participant still needs a practical evaluation to be finalized."
+msgid_plural "%(pending)s participants still need a practical evaluation to be finalized."
+msgstr[0] "%(pending)s प्रतिभागी का व्यावहारिक मूल्यांकन अभी अंतिम नहीं हुआ है।"
+msgstr[1] "%(pending)s प्रतिभागियों का व्यावहारिक मूल्यांकन अभी अंतिम नहीं हुआ है।"
+
+msgid "No versions have been created yet."
+msgstr "अभी तक कोई संस्करण नहीं बनाया गया है।"
+
+msgid "No versions have been created for this training."
+msgstr "इस प्रशिक्षण के लिए कोई संस्करण नहीं बनाया गया है।"
+
+msgid "View training: %(title)s"
+msgstr "प्रशिक्षण देखें: %(title)s"
+
+msgid "Manage curriculum for version %(version_number)s: %(title)s"
+msgstr "संस्करण %(version_number)s का पाठ्यक्रम प्रबंधित करें: %(title)s"
+
+msgid "Edit details for version %(version_number)s: %(title)s"
+msgstr "संस्करण %(version_number)s का विवरण संपादित करें: %(title)s"
+
+msgid "Edit training: %(title)s"
+msgstr "प्रशिक्षण संपादित करें: %(title)s"
+
+msgid "Assessment result"
+msgstr "आकलन का परिणाम"
+
+msgid "result"
+msgstr "परिणाम"
+
+msgid "Expired"
+msgstr "समय समाप्त"
+
+msgid "Expired · Not submitted"
+msgstr "समय समाप्त · जमा नहीं किया"
+
+msgid "Attempt expired · Not submitted"
+msgstr "प्रयास की समय सीमा समाप्त · जमा नहीं किया"
+
+msgid "Your Final Score"
+msgstr "आपके अंतिम अंक"
+
+msgid "Requirement satisfied"
+msgstr "आवश्यकता पूरी हुई"
+
+msgid "Below passing threshold (%(threshold)s% required)"
+msgstr "उत्तीर्ण सीमा से नीचे (%(threshold)s% आवश्यक)"
+
+msgid "Recorded Score"
+msgstr "दर्ज अंक"
+
+msgid "Assessment Status"
+msgstr "आकलन स्थिति"
+
+msgid "Not graded"
+msgstr "अंकित नहीं"
+
+msgid "Submission status"
+msgstr "जमा करने की स्थिति"
+
+msgid "Submitted at"
+msgstr "जमा करने का समय"
+
+msgid "Not submitted"
+msgstr "जमा नहीं किया"
+
+msgid "Attempt expired"
+msgstr "प्रयास की समय सीमा समाप्त"
+
+msgid "Submission recorded after deadline"
+msgstr "समय सीमा के बाद जमा करना दर्ज किया गया"
+
+msgid "This attempt reached the deadline before it was submitted."
+msgstr "जमा करने से पहले इस प्रयास की समय सीमा समाप्त हो गई।"
+
+msgid "This attempt reached the deadline before it was submitted in time."
+msgstr "इस प्रयास को समय सीमा के भीतर जमा नहीं किया गया।"
+
+msgid "Attempt abandoned"
+msgstr "प्रयास छोड़ दिया गया"
+
+msgid "This attempt was marked as abandoned."
+msgstr "इस प्रयास को छोड़ा हुआ चिह्नित किया गया।"
+
+msgid "Answers"
+msgstr "उत्तर"
+
+msgid "Recorded answers for this attempt."
+msgstr "इस प्रयास के दर्ज उत्तर।"
+
+msgid "Question responses for this attempt."
+msgstr "इस प्रयास के प्रश्नों के उत्तर।"
+
+msgid "Your answer"
+msgstr "आपका उत्तर"
+
+msgid "No answer"
+msgstr "कोई उत्तर नहीं"
+
+msgid "No answers were recorded."
+msgstr "कोई उत्तर दर्ज नहीं किया गया।"
+
+msgid "The deadline for this assessment has passed. Answers submitted now will be recorded as expired."
+msgstr "इस आकलन की समय सीमा समाप्त हो गई है। अब जमा किए गए उत्तर समय-सीमा-पार के रूप में दर्ज होंगे।"
+
+msgid "Less than 1 minute remaining. Prepare to submit your answers."
+msgstr "1 मिनट से कम शेष है। अपने उत्तर जमा करने के लिए तैयार रहें।"
+
+msgid "Less than 2 minutes remaining."
+msgstr "2 मिनट से कम शेष हैं।"
+
+msgid "Time remaining"
+msgstr "शेष समय"
+
+msgid "Calculating time"
+msgstr "समय की गणना हो रही है"
+
+msgid "Answers submitted after this time are recorded as expired."
+msgstr "इस समय के बाद जमा किए गए उत्तर समय-सीमा-पार के रूप में दर्ज होंगे।"
+
+msgid "Pass threshold is %(threshold)s%. Unanswered questions receive no points."
+msgstr "उत्तीर्ण होने की सीमा %(threshold)s% है। बिना उत्तर वाले प्रश्नों के अंक नहीं मिलेंगे।"
+
+msgid "%(count)s question"
+msgid_plural "%(count)s questions"
+msgstr[0] "%(count)s प्रश्न"
+msgstr[1] "%(count)s प्रश्न"
+
+msgid "Please check your submission"
+msgstr "कृपया अपने उत्तरों की जाँच करें"
+
+msgid "Review all answers before submitting. Answers are graded by the server upon submission and cannot be modified."
+msgstr "जमा करने से पहले सभी उत्तरों की समीक्षा करें। जमा होने पर सर्वर उत्तरों का मूल्यांकन करेगा और उन्हें बदला नहीं जा सकेगा।"
+
+msgid "This assignment no longer accepts answers."
+msgstr "यह असाइनमेंट अब उत्तर स्वीकार नहीं करता।"
+
+msgid "Practical evaluations"
+msgstr "व्यावहारिक मूल्यांकन"
+
+msgid "No practical evaluations recorded."
+msgstr "कोई व्यावहारिक मूल्यांकन दर्ज नहीं है।"
+
+msgid "Competency history"
+msgstr "दक्षता इतिहास"
+
+msgid "No competency records are available."
+msgstr "दक्षता के कोई रिकॉर्ड उपलब्ध नहीं हैं।"
+
+msgid "Present"
+msgstr "उपस्थित"
+
+msgid "Absent"
+msgstr "अनुपस्थित"
+
+msgid "Not recorded"
+msgstr "दर्ज नहीं"
+
+msgid "Below target"
+msgstr "लक्ष्य से कम"
+
+msgid "Target met"
+msgstr "लक्ष्य पूरा हुआ"
+
+msgid "No current target"
+msgstr "वर्तमान लक्ष्य नहीं है"
+
+msgid "No evaluation evidence"
+msgstr "मूल्यांकन का प्रमाण नहीं है"
+
+msgid "Rating scales cannot be compared"
+msgstr "रेटिंग मापनी की तुलना नहीं की जा सकती"
+
+msgid "Back to employees"
+msgstr "कर्मचारियों पर वापस जाएँ"
+
+msgid "Employment details"
+msgstr "रोज़गार विवरण"
+
+msgid "Reporting and team"
+msgstr "रिपोर्टिंग और टीम"
+
+msgid "Showing %(shown)s of %(total)s direct reports in scope."
+msgstr "दायरे में %(total)s में से %(shown)s सीधे अधीनस्थ दिखाए जा रहे हैं।"
+
+msgid "Disables the linked login and preserves employee history."
+msgstr "लिंक किया गया लॉगिन निष्क्रिय करता है और कर्मचारी इतिहास सुरक्षित रखता है।"
+
+msgid "Please correct the errors below."
+msgstr "कृपया नीचे दी गई त्रुटियाँ ठीक करें।"
+
+msgid "Reason"
+msgstr "कारण"
+
+msgid "Personal email"
+msgstr "व्यक्तिगत ईमेल"
+
+msgid "Personal phone"
+msgstr "व्यक्तिगत फ़ोन"
+
+msgid "Qualification"
+msgstr "योग्यता"
+
+msgid "Type"
+msgstr "प्रकार"
+
+msgid "Institution"
+msgstr "संस्थान"
+
+msgid "Year"
+msgstr "वर्ष"
+
+msgid "No qualifications recorded."
+msgstr "कोई योग्यता दर्ज नहीं है।"
+
+msgid "Employer"
+msgstr "नियोक्ता"
+
+msgid "Role"
+msgstr "भूमिका"
+
+msgid "No previous employment recorded."
+msgstr "पिछला रोजगार दर्ज नहीं है।"
+
+msgid "Most recent %(limit)s assignments"
+msgstr "हाल के %(limit)s असाइनमेंट"
+
+msgid "across %(count)s eligible assignment."
+msgid_plural "across %(count)s eligible assignments."
+msgstr[0] "%(count)s पात्र असाइनमेंट में।"
+msgstr[1] "%(count)s पात्र असाइनमेंट में।"
+
+msgid "complete"
+msgstr "पूर्ण"
+
+msgid "Most recent %(limit)s results"
+msgstr "हाल के %(limit)s परिणाम"
+
+msgid "Most recent %(limit)s certificates"
+msgstr "हाल के %(limit)s प्रमाणपत्र"
+
+msgid "Performance and training needs"
+msgstr "प्रदर्शन और प्रशिक्षण आवश्यकताएँ"
+
+msgid "Start evaluation"
+msgstr "मूल्यांकन शुरू करें"
+
+msgid "No evaluations are visible for this employee."
+msgstr "इस कर्मचारी के लिए कोई मूल्यांकन दिखाई नहीं देता।"
+
+msgid "Recent training needs"
+msgstr "हाल की प्रशिक्षण आवश्यकताएँ"
+
+#, python-format
+msgid "%(completed)s of %(total)s lessons completed"
+msgstr "%(total)s में से %(completed)s पाठ पूर्ण"
+
+#, python-format
+msgid "%(minutes)s min"
+msgstr "%(minutes)s मिनट"
+
+#, python-format
+msgid "%(name)s information"
+msgstr "%(name)s जानकारी"
+
+#, python-format
+msgid "%(name)s – performance evaluation"
+msgstr "%(name)s – प्रदर्शन मूल्यांकन"
+
+#, python-format
+msgid "%(start)s to %(end)s"
+msgstr "%(start)s से %(end)s"
+
+#, python-format
+msgid "%(title)s (version %(version)s)"
+msgstr "%(title)s (संस्करण %(version)s)"
+
+#, python-format
+msgid "%(title)s assessments"
+msgstr "%(title)s आकलन"
+
+#, python-format
+msgid "%(title)s certificate"
+msgstr "%(title)s प्रमाणपत्र"
+
+#, python-format
+msgid "%(watched)s / %(duration)s seconds"
+msgstr "%(watched)s / %(duration)s सेकंड"
+
+msgid "0 lessons"
+msgstr "0 पाठ"
+
+msgid "403 Forbidden"
+msgstr "403 निषिद्ध"
+
+msgid "A rejected training need has no assignment deadline."
+msgstr "अस्वीकृत प्रशिक्षण आवश्यकता के लिए कोई असाइनमेंट समय-सीमा नहीं होती।"
+
+msgid "A requirement is selected when an authorized user starts the role-based assignment workflow; creating one does not itself create employee assignments."
+msgstr "जब कोई अधिकृत उपयोगकर्ता भूमिका-आधारित असाइनमेंट कार्यप्रवाह शुरू करता है, तब आवश्यकता चुनी जाती है; इसे बनाने मात्र से कर्मचारी असाइनमेंट नहीं बनते।"
+
+msgid "A requirement links one job role with one published training version and its due period."
+msgstr "एक आवश्यकता एक कार्य भूमिका को एक प्रकाशित प्रशिक्षण संस्करण और उसकी देय अवधि से जोड़ती है।"
+
+msgid "A selected business Group is no longer available. Reload the form."
+msgstr "चयनित व्यावसायिक समूह अब उपलब्ध नहीं है। फ़ॉर्म पुनः लोड करें।"
+
+msgid "A user with that username already exists."
+msgstr "इस उपयोगकर्ता नाम वाला उपयोगकर्ता पहले से मौजूद है।"
+
+msgid "A valid draft revision is required."
+msgstr "एक मान्य ड्राफ़्ट संशोधन आवश्यक है।"
+
+msgid "A video is already saved for this lesson. If the lesson remains a video lesson, leaving the replacement file picker below empty keeps the existing attached video."
+msgstr "इस पाठ के लिए एक वीडियो पहले से सहेजा गया है। यदि यह वीडियो पाठ बना रहता है, तो नीचे प्रतिस्थापन फ़ाइल चयनकर्ता को खाली छोड़ने पर मौजूदा संलग्न वीडियो बना रहेगा।"
+
+msgid "Access denied"
+msgstr "पहुँच अस्वीकृत"
+
+msgid "Account created inactive, with password sign-in disabled. Credential setup and activation are not available in this stage."
+msgstr "खाता निष्क्रिय स्थिति में बनाया गया है और पासवर्ड साइन-इन अक्षम है। इस चरण में क्रेडेंशियल सेटअप और सक्रियण उपलब्ध नहीं हैं।"
+
+msgid "Activate"
+msgstr "सक्रिय करें"
+
+msgid "Active (Available for use)"
+msgstr "सक्रिय (उपयोग के लिए उपलब्ध)"
+
+msgid "Active design"
+msgstr "सक्रिय डिज़ाइन"
+
+msgid "Active scale"
+msgstr "सक्रिय पैमाना"
+
+msgid "Active status"
+msgstr "सक्रिय स्थिति"
+
+msgid "Activity from"
+msgstr "गतिविधि प्रारंभ तिथि"
+
+msgid "Actor ID"
+msgstr "कर्ता आईडी"
+
+msgid "Add"
+msgstr "जोड़ें"
+
+msgid "Add assessment"
+msgstr "आकलन जोड़ें"
+
+msgid "Add assessment question"
+msgstr "आकलन प्रश्न जोड़ें"
+
+msgid "Add configuration"
+msgstr "कॉन्फ़िगरेशन जोड़ें"
+
+msgid "Add department"
+msgstr "विभाग जोड़ें"
+
+msgid "Add draft assessment"
+msgstr "ड्राफ़्ट आकलन जोड़ें"
+
+msgid "Add job role"
+msgstr "कार्य भूमिका जोड़ें"
+
+msgid "Add job-role requirement"
+msgstr "कार्य-भूमिका आवश्यकता जोड़ें"
+
+msgid "Add job-role training requirement"
+msgstr "कार्य-भूमिका प्रशिक्षण आवश्यकता जोड़ें"
+
+msgid "Add question to assessment"
+msgstr "आकलन में प्रश्न जोड़ें"
+
+msgid "Add quiz question"
+msgstr "क्विज़ प्रश्न जोड़ें"
+
+msgid "Add record"
+msgstr "रिकॉर्ड जोड़ें"
+
+msgid "Add requirement"
+msgstr "आवश्यकता जोड़ें"
+
+msgid "Add to Assessment"
+msgstr "आकलन में जोड़ें"
+
+msgid "Add training version"
+msgstr "प्रशिक्षण संस्करण जोड़ें"
+
+msgid "Add version"
+msgstr "संस्करण जोड़ें"
+
+msgid "After"
+msgstr "बाद का मान"
+
+msgid "All job roles"
+msgstr "सभी कार्य भूमिकाएँ"
+
+msgid "All objective answers must be correct. Each attempt has its own question and option order."
+msgstr "सभी वस्तुनिष्ठ उत्तर सही होने चाहिए। प्रत्येक प्रयास में प्रश्नों और विकल्पों का क्रम अलग होता है।"
+
+msgid "All your notifications are marked as read."
+msgstr "आपकी सभी सूचनाएँ पढ़ी हुई चिह्नित कर दी गई हैं।"
+
+msgid "An active job role and a published training version are needed before a requirement can be created."
+msgstr "आवश्यकता बनाने से पहले एक सक्रिय कार्य भूमिका और एक प्रकाशित प्रशिक्षण संस्करण आवश्यक है।"
+
+msgid "An answer references a question outside this assessment."
+msgstr "एक उत्तर इस आकलन से बाहर के प्रश्न को संदर्भित करता है।"
+
+msgid "An existing profile record is invalid. Reload the form."
+msgstr "मौजूदा प्रोफ़ाइल रिकॉर्ड अमान्य है। फ़ॉर्म पुनः लोड करें।"
+
+msgid "An inactive Employee cannot be linked to an active account here."
+msgstr "यहाँ किसी निष्क्रिय कर्मचारी को सक्रिय खाते से नहीं जोड़ा जा सकता।"
+
+msgid "An observation did not belong to this evaluation."
+msgstr "एक अवलोकन इस मूल्यांकन से संबंधित नहीं था।"
+
+msgid "Answer options"
+msgstr "उत्तर विकल्प"
+
+msgid "Answer options (select exactly one correct answer)"
+msgstr "उत्तर विकल्प (ठीक एक सही उत्तर चुनें)"
+
+msgid "Answers must be an object keyed by assessment question ID."
+msgstr "उत्तर आकलन प्रश्न आईडी द्वारा कुंजीबद्ध एक ऑब्जेक्ट होना चाहिए।"
+
+msgid "Appearance settings"
+msgstr "रूप-रंग सेटिंग्स"
+
+msgid "Applies on this device, including sign in."
+msgstr "साइन इन सहित इस डिवाइस पर लागू होता है।"
+
+msgid "Approve and assign"
+msgstr "स्वीकृत करें और सौंपें"
+
+msgid "Assessment immutable notice"
+msgstr "आकलन अपरिवर्तनीय सूचना"
+
+msgid "Assessments are immutable to guarantee consistent training integrity and historical attempt scoring. To modify assessment requirements, create a new training version."
+msgstr "प्रशिक्षण की सुसंगत अखंडता और ऐतिहासिक प्रयास स्कोरिंग सुनिश्चित करने के लिए आकलन अपरिवर्तनीय होते हैं। आकलन आवश्यकताओं को बदलने के लिए एक नया प्रशिक्षण संस्करण बनाएँ।"
+
+#, python-format
+msgid "Assign a frozen question revision to <strong>%(title)s</strong> and allocate points."
+msgstr "<strong>%(title)s</strong> को एक स्थिर प्रश्न संशोधन सौंपें और अंक आवंटित करें।"
+
+msgid "Assign training by job role"
+msgstr "कार्य भूमिका के अनुसार प्रशिक्षण सौंपें"
+
+msgid "Assigned by"
+msgstr "सौंपने वाला"
+
+msgid "Assigned through"
+msgstr "इसके माध्यम से सौंपा गया"
+
+msgid "Assignment report pages"
+msgstr "असाइनमेंट रिपोर्ट पृष्ठ"
+
+msgid "Assignment report results"
+msgstr "असाइनमेंट रिपोर्ट परिणाम"
+
+msgid "Assignments remain pinned to their assigned version."
+msgstr "असाइनमेंट अपने सौंपे गए संस्करण से ही जुड़े रहते हैं।"
+
+msgid "Attached"
+msgstr "संलग्न"
+
+msgid "Audit history"
+msgstr "ऑडिट इतिहास"
+
+msgid "Audit history results"
+msgstr "ऑडिट इतिहास परिणाम"
+
+msgid "Author Review Preview"
+msgstr "लेखक समीक्षा पूर्वावलोकन"
+
+msgid "Author explanation:"
+msgstr "लेखक का स्पष्टीकरण:"
+
+msgid "Automatic video processing is unavailable. Contact your administrator and try again."
+msgstr "स्वचालित वीडियो प्रसंस्करण उपलब्ध नहीं है। अपने व्यवस्थापक से संपर्क करें और पुनः प्रयास करें।"
+
+msgid "Award year cannot be in the future."
+msgstr "पुरस्कार वर्ष भविष्य में नहीं हो सकता।"
+
+#, python-format
+msgid "Back to %(name)s list"
+msgstr "%(name)s सूची पर वापस जाएँ"
+
+#, python-format
+msgid "Back to %(title)s"
+msgstr "%(title)s पर वापस जाएँ"
+
+msgid "Back to Builder"
+msgstr "बिल्डर पर वापस जाएँ"
+
+msgid "Back to certificates"
+msgstr "प्रमाणपत्रों पर वापस जाएँ"
+
+msgid "Back to evaluations"
+msgstr "मूल्यांकनों पर वापस जाएँ"
+
+msgid "Back to question"
+msgstr "प्रश्न पर वापस जाएँ"
+
+msgid "Back to requirements"
+msgstr "आवश्यकताओं पर वापस जाएँ"
+
+msgid "Back to training needs"
+msgstr "प्रशिक्षण आवश्यकताओं पर वापस जाएँ"
+
+msgid "Back to version"
+msgstr "संस्करण पर वापस जाएँ"
+
+msgid "Before"
+msgstr "पहले का मान"
+
+msgid "Before and after values"
+msgstr "पहले और बाद के मान"
+
+#, python-format
+msgid "Below passing threshold (%(threshold)s%% required)"
+msgstr "उत्तीर्ण सीमा से कम (%(threshold)s%% आवश्यक)"
+
+msgid "Business Group memberships updated. Other memberships and direct permissions were preserved."
+msgstr "व्यावसायिक समूह सदस्यताएँ अद्यतन की गईं। अन्य सदस्यताएँ और प्रत्यक्ष अनुमतियाँ सुरक्षित रखी गईं।"
+
+msgid "Business Groups"
+msgstr "व्यावसायिक समूह"
+
+msgid "Cannot be selected for a new role-based assignment while this version is not published."
+msgstr "जब तक यह संस्करण प्रकाशित नहीं है, इसे नए भूमिका-आधारित असाइनमेंट के लिए नहीं चुना जा सकता।"
+
+msgid "Catalog & version metadata"
+msgstr "कैटलॉग और संस्करण मेटाडेटा"
+
+msgid "Catalog information"
+msgstr "कैटलॉग जानकारी"
+
+#, python-format
+msgid "Catalog record <strong>%(title)s</strong> (%(code)s) does not have any training versions yet."
+msgstr "कैटलॉग रिकॉर्ड <strong>%(title)s</strong> (%(code)s) का अभी तक कोई प्रशिक्षण संस्करण नहीं है।"
+
+msgid "Catalog records and current availability"
+msgstr "कैटलॉग रिकॉर्ड और वर्तमान उपलब्धता"
+
+msgid "Category:"
+msgstr "श्रेणी:"
+
+msgid "Certificate design pages"
+msgstr "प्रमाणपत्र डिज़ाइन पृष्ठ"
+
+msgid "Certificate information"
+msgstr "प्रमाणपत्र जानकारी"
+
+#, python-format
+msgid "Certificate number %(number)s"
+msgstr "प्रमाणपत्र संख्या %(number)s"
+
+msgid "Certificate register"
+msgstr "प्रमाणपत्र पंजिका"
+
+msgid "Change summary"
+msgstr "परिवर्तन सारांश"
+
+msgid "Changes cannot be determined without both snapshots."
+msgstr "दोनों स्नैपशॉट के बिना परिवर्तनों का निर्धारण नहीं किया जा सकता।"
+
+msgid "Check this module:"
+msgstr "इस मॉड्यूल की जाँच करें:"
+
+msgid "Choose MP4, WebM or MOV, up to 2 GB. Video length and integrity information are calculated automatically."
+msgstr "2 GB तक की MP4, WebM या MOV फ़ाइल चुनें। वीडियो की अवधि और अखंडता जानकारी स्वतः परिकलित होती है।"
+
+msgid "Choose a different authorized reviewer."
+msgstr "कोई भिन्न अधिकृत समीक्षक चुनें।"
+
+msgid "Choose a password different from your current password."
+msgstr "अपने वर्तमान पासवर्ड से भिन्न पासवर्ड चुनें।"
+
+msgid "Choose a published or retired version to clone."
+msgstr "क्लोन करने के लिए कोई प्रकाशित या सेवानिवृत्त संस्करण चुनें।"
+
+msgid "Choose a readable MP4, WebM or MOV video file."
+msgstr "पठनीय MP4, WebM या MOV वीडियो फ़ाइल चुनें।"
+
+msgid "Choose a saved job-role requirement to create the matching employee assignments."
+msgstr "संबद्ध कर्मचारी असाइनमेंट बनाने के लिए सहेजी गई कार्य-भूमिका आवश्यकता चुनें।"
+
+msgid "Choose a video file for this lesson."
+msgstr "इस पाठ के लिए एक वीडियो फ़ाइल चुनें।"
+
+msgid "Choose a video no larger than 2 GB."
+msgstr "2 GB से बड़ा न होने वाला वीडियो चुनें।"
+
+msgid "Choose an MP4, WebM or MOV video file."
+msgstr "MP4, WebM या MOV वीडियो फ़ाइल चुनें।"
+
+msgid "Choose an active job role."
+msgstr "कोई सक्रिय कार्य भूमिका चुनें।"
+
+msgid "Choose an active trainer authorized for this version."
+msgstr "इस संस्करण के लिए अधिकृत कोई सक्रिय प्रशिक्षक चुनें।"
+
+msgid "Choose an available reviewer."
+msgstr "कोई उपलब्ध समीक्षक चुनें।"
+
+msgid "Choose the correct option or options for the selected question type."
+msgstr "चयनित प्रश्न प्रकार के लिए सही विकल्प या विकल्प चुनें।"
+
+msgid "Choose the lesson type, enter a title and select your video. Length and integrity checks are automatic."
+msgstr "पाठ का प्रकार चुनें, शीर्षक दर्ज करें और अपना वीडियो चुनें। अवधि और अखंडता की जाँच स्वतः होती है।"
+
+msgid "Choose valid performance configuration values."
+msgstr "मान्य प्रदर्शन कॉन्फ़िगरेशन मान चुनें।"
+
+msgid "Choose whether to approve or reject this training need."
+msgstr "चुनें कि इस प्रशिक्षण आवश्यकता को स्वीकृत करना है या अस्वीकृत।"
+
+msgid "Click"
+msgstr "क्लिक करें"
+
+msgid "Clone to New Draft"
+msgstr "नए ड्राफ़्ट में क्लोन करें"
+
+msgid "Close Question Bank picker"
+msgstr "प्रश्न बैंक चयनकर्ता बंद करें"
+
+msgid "Close publish confirmation"
+msgstr "प्रकाशन पुष्टिकरण बंद करें"
+
+msgid "Code:"
+msgstr "कोड:"
+
+msgid "Codes, descriptions and current status"
+msgstr "कोड, विवरण और वर्तमान स्थिति"
+
+msgid "Competency cannot be changed after creation."
+msgstr "निर्माण के बाद दक्षता को बदला नहीं जा सकता।"
+
+msgid "Completion is recorded by the server."
+msgstr "पूर्णता सर्वर द्वारा दर्ज की जाती है।"
+
+msgid "Completion requirement"
+msgstr "पूर्णता आवश्यकता"
+
+msgid "Completion threshold"
+msgstr "पूर्णता सीमा"
+
+msgid "Comprehensive Course Assessment"
+msgstr "समग्र पाठ्यक्रम आकलन"
+
+msgid "Configuration & scoring parameters"
+msgstr "कॉन्फ़िगरेशन और अंकन पैरामीटर"
+
+msgid "Configuration details"
+msgstr "कॉन्फ़िगरेशन विवरण"
+
+msgid "Configuration sections"
+msgstr "कॉन्फ़िगरेशन अनुभाग"
+
+msgid "Configure active competency targets for the employee's job role first."
+msgstr "पहले कर्मचारी की कार्य भूमिका के लिए सक्रिय दक्षता लक्ष्य कॉन्फ़िगर करें।"
+
+#, python-format
+msgid "Configure assessment classification, sequence, passing threshold, and time limits for %(title)s."
+msgstr "%(title)s के लिए आकलन वर्गीकरण, क्रम, उत्तीर्ण सीमा और समय-सीमा कॉन्फ़िगर करें।"
+
+msgid "Configure question bank code, topic classification, and active status."
+msgstr "प्रश्न बैंक कोड, विषय वर्गीकरण और सक्रिय स्थिति कॉन्फ़िगर करें।"
+
+#, python-format
+msgid "Configure question prompt, response type, explanation, and answer options for <strong>%(code)s</strong>."
+msgstr "<strong>%(code)s</strong> के लिए प्रश्न, उत्तर प्रकार, स्पष्टीकरण और उत्तर विकल्प कॉन्फ़िगर करें।"
+
+msgid "Configured curriculum assessments"
+msgstr "कॉन्फ़िगर किए गए पाठ्यक्रम आकलन"
+
+msgid "Correct"
+msgstr "सही"
+
+msgid "Correct Answer"
+msgstr "सही उत्तर"
+
+#, python-format
+msgid "Course Builder: %(title)s"
+msgstr "पाठ्यक्रम बिल्डर: %(title)s"
+
+msgid "Course Description"
+msgstr "पाठ्यक्रम विवरण"
+
+msgid "Course Overview"
+msgstr "पाठ्यक्रम अवलोकन"
+
+msgid "Course Preview"
+msgstr "पाठ्यक्रम पूर्वावलोकन"
+
+msgid "Course builder steps"
+msgstr "पाठ्यक्रम बिल्डर के चरण"
+
+msgid "Create draft"
+msgstr "ड्राफ़्ट बनाएँ"
+
+msgid "Create missing assignments"
+msgstr "शेष असाइनमेंट बनाएँ"
+
+msgid "Created"
+msgstr "निर्मित"
+
+msgid "Created:"
+msgstr "निर्मित:"
+
+msgid "Current Video Attached"
+msgstr "वर्तमान संलग्न वीडियो"
+
+msgid "Current video attached"
+msgstr "वर्तमान वीडियो संलग्न"
+
+msgid "Curriculum assessment requirements, module quizzes, and comprehensive final examinations."
+msgstr "पाठ्यक्रम आकलन आवश्यकताएँ, मॉड्यूल क्विज़ और समग्र अंतिम परीक्षाएँ।"
+
+msgid "Curriculum freeze notice"
+msgstr "पाठ्यक्रम स्थिरीकरण सूचना"
+
+msgid "Curriculum in learning order"
+msgstr "सीखने के क्रम में पाठ्यक्रम"
+
+#, python-format
+msgid "Curriculum is %(status)s:"
+msgstr "पाठ्यक्रम %(status)s है:"
+
+#, python-format
+msgid "Curriculum is locked (%(status)s):"
+msgstr "पाठ्यक्रम लॉक है (%(status)s):"
+
+msgid "Curriculum outline"
+msgstr "पाठ्यक्रम रूपरेखा"
+
+msgid "Curriculum workspace"
+msgstr "पाठ्यक्रम कार्यक्षेत्र"
+
+msgid "Customize as New Revision"
+msgstr "नए संशोधन के रूप में अनुकूलित करें"
+
+msgid "Date of birth cannot be in the future."
+msgstr "जन्मतिथि भविष्य में नहीं हो सकती।"
+
+msgid "Dates and assignment source"
+msgstr "तिथियाँ और असाइनमेंट स्रोत"
+
+msgid "Delivery:"
+msgstr "वितरण:"
+
+msgid "Department at assignment"
+msgstr "असाइनमेंट के समय विभाग"
+
+msgid "Design"
+msgstr "डिज़ाइन"
+
+#, python-format
+msgid "Design %(active_design_id)s is active."
+msgstr "डिज़ाइन %(active_design_id)s सक्रिय है।"
+
+msgid "Design history"
+msgstr "डिज़ाइन इतिहास"
+
+msgid "Detail"
+msgstr "विवरण"
+
+msgid "Displayed in the catalog, assignments, and certificates."
+msgstr "कैटलॉग, असाइनमेंट और प्रमाणपत्रों में प्रदर्शित होता है।"
+
+msgid "Download English PDF"
+msgstr "अंग्रेज़ी PDF डाउनलोड करें"
+
+msgid "Download Hindi PDF"
+msgstr "हिंदी PDF डाउनलोड करें"
+
+msgid "Draft question"
+msgstr "ड्राफ़्ट प्रश्न"
+
+msgid "Draft revision notice"
+msgstr "ड्राफ़्ट संशोधन सूचना"
+
+msgid "Draft revision:"
+msgstr "ड्राफ़्ट संशोधन:"
+
+msgid "Draft revisions can be edited. Freezing a revision locks it permanently, guaranteeing curriculum immutability. Only frozen revisions may be added to assessments. Answer keys are confidential."
+msgstr "ड्राफ़्ट संशोधनों को संपादित किया जा सकता है। संशोधन को स्थिर करने से वह स्थायी रूप से लॉक हो जाता है, जिससे पाठ्यक्रम की अपरिवर्तनीयता सुनिश्चित होती है। आकलनों में केवल स्थिर संशोधन ही जोड़े जा सकते हैं। उत्तर कुंजियाँ गोपनीय होती हैं।"
+
+msgid "Draft, published and retired versions"
+msgstr "ड्राफ़्ट, प्रकाशित और सेवानिवृत्त संस्करण"
+
+msgid "Due period"
+msgstr "देय अवधि"
+
+msgid "Duration"
+msgstr "अवधि"
+
+msgid "Each question may have only one answer."
+msgstr "प्रत्येक प्रश्न का केवल एक ही उत्तर हो सकता है।"
+
+#, python-format
+msgid "Edit %(record)s"
+msgstr "%(record)s संपादित करें"
+
+msgid "Edit assessment"
+msgstr "आकलन संपादित करें"
+
+msgid "Edit assessment question"
+msgstr "आकलन प्रश्न संपादित करें"
+
+#, python-format
+msgid "Edit assessment | %(title)s"
+msgstr "आकलन संपादित करें | %(title)s"
+
+#, python-format
+msgid "Edit assessment: %(title)s"
+msgstr "आकलन संपादित करें: %(title)s"
+
+msgid "Edit configuration"
+msgstr "कॉन्फ़िगरेशन संपादित करें"
+
+#, python-format
+msgid "Edit department: %(name)s"
+msgstr "विभाग संपादित करें: %(name)s"
+
+msgid "Edit draft assessment"
+msgstr "ड्राफ़्ट आकलन संपादित करें"
+
+msgid "Edit draft revision"
+msgstr "ड्राफ़्ट संशोधन संपादित करें"
+
+#, python-format
+msgid "Edit draft revision | %(code)s (Rev %(num)s)"
+msgstr "ड्राफ़्ट संशोधन संपादित करें | %(code)s (संशो. %(num)s)"
+
+msgid "Edit draft version"
+msgstr "ड्राफ़्ट संस्करण संपादित करें"
+
+#, python-format
+msgid "Edit draft version: %(title)s"
+msgstr "ड्राफ़्ट संस्करण संपादित करें: %(title)s"
+
+#, python-format
+msgid "Edit employee: %(name)s"
+msgstr "कर्मचारी संपादित करें: %(name)s"
+
+#, python-format
+msgid "Edit employee: %(name)s (%(code)s)"
+msgstr "कर्मचारी संपादित करें: %(name)s (%(code)s)"
+
+#, python-format
+msgid "Edit job role: %(name)s"
+msgstr "कार्य भूमिका संपादित करें: %(name)s"
+
+msgid "Edit job-role requirement"
+msgstr "कार्य-भूमिका आवश्यकता संपादित करें"
+
+msgid "Edit job-role training requirement"
+msgstr "कार्य-भूमिका प्रशिक्षण आवश्यकता संपादित करें"
+
+msgid "Edit lesson"
+msgstr "पाठ संपादित करें"
+
+#, python-format
+msgid "Edit lesson: %(title)s"
+msgstr "पाठ संपादित करें: %(title)s"
+
+msgid "Edit metadata"
+msgstr "मेटाडेटा संपादित करें"
+
+msgid "Edit module"
+msgstr "मॉड्यूल संपादित करें"
+
+#, python-format
+msgid "Edit module: %(title)s"
+msgstr "मॉड्यूल संपादित करें: %(title)s"
+
+msgid "Edit question"
+msgstr "प्रश्न संपादित करें"
+
+msgid "Edit question metadata"
+msgstr "प्रश्न मेटाडेटा संपादित करें"
+
+#, python-format
+msgid "Edit question metadata | %(code)s"
+msgstr "प्रश्न मेटाडेटा संपादित करें | %(code)s"
+
+#, python-format
+msgid "Edit question: %(code)s"
+msgstr "प्रश्न संपादित करें: %(code)s"
+
+msgid "Edit record"
+msgstr "रिकॉर्ड संपादित करें"
+
+msgid "Edit requirement"
+msgstr "आवश्यकता संपादित करें"
+
+#, python-format
+msgid "Edit requirement for %(role)s: %(title)s"
+msgstr "%(role)s के लिए आवश्यकता संपादित करें: %(title)s"
+
+msgid "Edit this draft on its own page before publishing."
+msgstr "प्रकाशित करने से पहले इस ड्राफ़्ट को इसके अपने पृष्ठ पर संपादित करें।"
+
+msgid "Edit training"
+msgstr "प्रशिक्षण संपादित करें"
+
+msgid "Eligible questions:"
+msgstr "पात्र प्रश्न:"
+
+msgid "Employee and training details recorded at issuance."
+msgstr "जारी करने के समय दर्ज कर्मचारी और प्रशिक्षण विवरण।"
+
+msgid "Employee directory pages"
+msgstr "कर्मचारी निर्देशिका पृष्ठ"
+
+msgid "Employee linked. Account status, reporting hierarchy and business Groups were preserved."
+msgstr "कर्मचारी जोड़ा गया। खाता स्थिति, रिपोर्टिंग पदानुक्रम और व्यावसायिक समूह सुरक्षित रखे गए।"
+
+msgid "Empty list"
+msgstr "खाली सूची"
+
+msgid "Empty object"
+msgstr "खाली ऑब्जेक्ट"
+
+msgid "Enable JavaScript to add options or populate True/False labels automatically. Saved answers remain editable and server validation still applies."
+msgstr "विकल्प जोड़ने या सही/गलत लेबल स्वतः भरने के लिए JavaScript सक्षम करें। सहेजे गए उत्तर संपादन योग्य रहते हैं और सर्वर सत्यापन लागू रहता है।"
+
+msgid "End date must not precede start date."
+msgstr "समाप्ति तिथि प्रारंभ तिथि से पहले नहीं हो सकती।"
+
+msgid "Enter a catalog title."
+msgstr "कैटलॉग शीर्षक दर्ज करें।"
+
+msgid "Enter a clear question prompt before saving or publishing."
+msgstr "सहेजने या प्रकाशित करने से पहले स्पष्ट प्रश्न विवरण दर्ज करें।"
+
+msgid "Enter a deactivation reason."
+msgstr "निष्क्रियण का कारण दर्ज करें।"
+
+msgid "Enter a lesson title."
+msgstr "पाठ शीर्षक दर्ज करें।"
+
+msgid "Enter a module title."
+msgstr "मॉड्यूल शीर्षक दर्ज करें।"
+
+msgid "Enter a positive point value (at least 0.01)."
+msgstr "धनात्मक अंक मान दर्ज करें (कम से कम 0.01)।"
+
+msgid "Enter a qualification title."
+msgstr "योग्यता शीर्षक दर्ज करें।"
+
+msgid "Enter a reason for rejecting this training need."
+msgstr "इस प्रशिक्षण आवश्यकता को अस्वीकृत करने का कारण दर्ज करें।"
+
+msgid "Enter a supported session date."
+msgstr "समर्थित सत्र तिथि दर्ज करें।"
+
+msgid "Enter a title for this module quiz."
+msgstr "इस मॉड्यूल क्विज़ का शीर्षक दर्ज करें।"
+
+msgid "Enter a unique training code."
+msgstr "अद्वितीय प्रशिक्षण कोड दर्ज करें।"
+
+msgid "Enter a version title."
+msgstr "संस्करण शीर्षक दर्ज करें।"
+
+msgid "Enter content for this written lesson."
+msgstr "इस लिखित पाठ के लिए सामग्री दर्ज करें।"
+
+msgid "Enter fullscreen"
+msgstr "पूर्ण स्क्रीन खोलें"
+
+msgid "Enter remarks as text."
+msgstr "टिप्पणी पाठ के रूप में दर्ज करें।"
+
+msgid "Enter the written lesson content."
+msgstr "लिखित पाठ की सामग्री दर्ज करें।"
+
+msgid "Entire training"
+msgstr "संपूर्ण प्रशिक्षण"
+
+msgid "Evaluation pages"
+msgstr "मूल्यांकन पृष्ठ"
+
+msgid "Evaluations in your scope"
+msgstr "आपके दायरे में मूल्यांकन"
+
+msgid "Events"
+msgstr "इवेंट्स"
+
+msgid "Exact timestamp"
+msgstr "सटीक समय-मुद्रा"
+
+msgid "Existing Employee"
+msgstr "मौजूदा कर्मचारी"
+
+msgid "Expected level:"
+msgstr "अपेक्षित स्तर:"
+
+msgid "Expiry batch limit must be between 1 and 1000."
+msgstr "समाप्ति बैच सीमा 1 और 1000 के बीच होनी चाहिए।"
+
+msgid "Explanation (author & post-submission review only)"
+msgstr "स्पष्टीकरण (केवल लेखक और जमा करने के बाद की समीक्षा के लिए)"
+
+msgid "Explanation:"
+msgstr "स्पष्टीकरण:"
+
+msgid "Filter employee directory"
+msgstr "कर्मचारी निर्देशिका फ़िल्टर करें"
+
+msgid "Final Assessment"
+msgstr "अंतिम आकलन"
+
+msgid "Final assessment"
+msgstr "अंतिम आकलन"
+
+msgid "Final assessment has not been configured yet."
+msgstr "अंतिम आकलन अभी कॉन्फ़िगर नहीं किया गया है।"
+
+msgid "Finalized"
+msgstr "अंतिम रूप दिया गया"
+
+msgid "Finalized evaluations cannot be edited."
+msgstr "अंतिम रूप दिए गए मूल्यांकनों को संपादित नहीं किया जा सकता।"
+
+msgid "Find events"
+msgstr "इवेंट्स खोजें"
+
+msgid "Freeze revision"
+msgstr "संशोधन स्थिर करें"
+
+msgid "Freezing requires at least two options and exactly one correct answer (or True and False for True/False questions). Once frozen, changes can only be made by creating a new revision."
+msgstr "स्थिर करने के लिए कम से कम दो विकल्प और ठीक एक सही उत्तर (या सही/गलत प्रश्नों के लिए True और False) आवश्यक हैं। एक बार स्थिर होने पर परिवर्तन केवल नया संशोधन बनाकर ही किए जा सकते हैं।"
+
+msgid "Frozen revision (Immutable):"
+msgstr "स्थिर संशोधन (अपरिवर्तनीय):"
+
+msgid "Frozen revision link"
+msgstr "स्थिर संशोधन लिंक"
+
+msgid "Frozen revision notice"
+msgstr "स्थिर संशोधन सूचना"
+
+msgid "Frozen:"
+msgstr "स्थिर:"
+
+msgid "Fullscreen"
+msgstr "पूर्ण स्क्रीन"
+
+msgid "Garden's Need Training"
+msgstr "Garden's Need प्रशिक्षण"
+
+msgid "General"
+msgstr "सामान्य"
+
+msgid "Group trainings by subject area (e.g., Safety, Nursery Ops)."
+msgstr "प्रशिक्षणों को विषय क्षेत्र के अनुसार समूहित करें (जैसे सुरक्षा, नर्सरी संचालन)।"
+
+msgid "Historical pass threshold:"
+msgstr "ऐतिहासिक उत्तीर्ण सीमा:"
+
+msgid "I confirm creation of an inactive account with password sign-in disabled."
+msgstr "मैं पासवर्ड साइन-इन अक्षम करके निष्क्रिय खाता बनाने की पुष्टि करता/करती हूँ।"
+
+msgid "I confirm these business Group changes."
+msgstr "मैं इन व्यावसायिक समूह परिवर्तनों की पुष्टि करता/करती हूँ।"
+
+msgid "I confirm this Employee and account should be permanently linked."
+msgstr "मैं पुष्टि करता/करती हूँ कि इस कर्मचारी और खाते को स्थायी रूप से जोड़ा जाए।"
+
+msgid "If you believe you should have access to this resource, please contact your training coordinator, manager, or system administrator."
+msgstr "यदि आपको लगता है कि आपके पास इस संसाधन की पहुँच होनी चाहिए, तो कृपया अपने प्रशिक्षण समन्वयक, प्रबंधक या सिस्टम व्यवस्थापक से संपर्क करें।"
+
+msgid "If you change the lesson type to Written lesson (Text) and save, the existing video attachment will be removed."
+msgstr "यदि आप पाठ प्रकार को लिखित पाठ (टेक्स्ट) में बदलकर सहेजते हैं, तो मौजूदा वीडियो संलग्नक हटा दिया जाएगा।"
+
+msgid "Inactive (Archived)"
+msgstr "निष्क्रिय (संग्रहीत)"
+
+msgid "Inactive scale"
+msgstr "निष्क्रिय पैमाना"
+
+msgid "Include events recorded on or after this date."
+msgstr "इस तिथि को या उसके बाद दर्ज इवेंट्स शामिल करें।"
+
+msgid "Include events recorded on or before this date."
+msgstr "इस तिथि को या उससे पहले दर्ज इवेंट्स शामिल करें।"
+
+msgid "Include module quiz"
+msgstr "मॉड्यूल क्विज़ शामिल करें"
+
+msgid "Invalid assessment answers."
+msgstr "अमान्य आकलन उत्तर।"
+
+msgid "Invalid notification read status filter. Valid options are all, unread, or read."
+msgstr "अमान्य सूचना पठन स्थिति फ़िल्टर। मान्य विकल्प all, unread या read हैं।"
+
+msgid "Invalid page."
+msgstr "अमान्य पृष्ठ।"
+
+msgid "Invalid sign-in request."
+msgstr "अमान्य साइन-इन अनुरोध।"
+
+msgid "Issuance"
+msgstr "जारी विवरण"
+
+msgid "Job role at assignment"
+msgstr "असाइनमेंट के समय कार्य भूमिका"
+
+msgid "Job role at evaluation"
+msgstr "मूल्यांकन के समय कार्य भूमिका"
+
+msgid "Job role cannot be changed after creation."
+msgstr "निर्माण के बाद कार्य भूमिका को बदला नहीं जा सकता।"
+
+#, python-format
+msgid "Job role: <strong>%(role)s</strong>. Training version: <strong>%(catalog_title)s · %(version_title)s (version %(version_number)s)</strong>. These relationships are fixed after the requirement is created."
+msgstr "कार्य भूमिका: <strong>%(role)s</strong>। प्रशिक्षण संस्करण: <strong>%(catalog_title)s · %(version_title)s (संस्करण %(version_number)s)</strong>। आवश्यकता बनने के बाद ये संबंध निश्चित रहते हैं।"
+
+msgid "Job-role requirement actions"
+msgstr "कार्य-भूमिका आवश्यकता क्रियाएँ"
+
+msgid "Job-role training requirements"
+msgstr "कार्य-भूमिका प्रशिक्षण आवश्यकताएँ"
+
+msgid "Keeping the frozen link reuses the approved question snapshot without mutating it."
+msgstr "स्थिर लिंक बनाए रखने से स्वीकृत प्रश्न स्नैपशॉट बिना बदलाव के पुनः उपयोग होता है।"
+
+msgid "Latest"
+msgstr "नवीनतम"
+
+msgid "Latest attempt"
+msgstr "नवीनतम प्रयास"
+
+msgid "Latest prompt"
+msgstr "नवीनतम प्रश्न"
+
+msgid "Latest recorded attempt for each assessment. Questions and answers are not displayed."
+msgstr "प्रत्येक आकलन का नवीनतम दर्ज प्रयास। प्रश्न और उत्तर प्रदर्शित नहीं किए जाते हैं।"
+
+msgid "Learner Preview"
+msgstr "शिक्षार्थी पूर्वावलोकन"
+
+msgid "Learner Preview — Answers Hidden"
+msgstr "शिक्षार्थी पूर्वावलोकन — उत्तर छिपे हुए"
+
+msgid "Learners must complete required lessons before taking the Final Assessment."
+msgstr "अंतिम आकलन देने से पहले शिक्षार्थियों को अनिवार्य पाठ पूरे करने होंगे।"
+
+msgid "Learning Objectives"
+msgstr "सीखने के उद्देश्य"
+
+msgid "Learning objectives:"
+msgstr "सीखने के उद्देश्य:"
+
+msgid "Leave blank to auto-generate a unique code."
+msgstr "अद्वितीय कोड स्वतः जनरेट करने के लिए खाली छोड़ें।"
+
+msgid "Leave the file picker empty to keep the existing saved video."
+msgstr "मौजूदा सहेजे गए वीडियो को बनाए रखने के लिए फ़ाइल चयनकर्ता को खाली छोड़ें।"
+
+msgid "Lesson information"
+msgstr "पाठ जानकारी"
+
+msgid "Lesson order"
+msgstr "पाठ क्रम"
+
+msgid "Lesson type"
+msgstr "पाठ प्रकार"
+
+msgid "Lessons in this module"
+msgstr "इस मॉड्यूल में पाठ"
+
+msgid "Limit results to events attributed to this account. System events are not included."
+msgstr "परिणामों को इस खाते से संबंधित इवेंट्स तक सीमित करें। सिस्टम इवेंट्स शामिल नहीं हैं।"
+
+msgid "Link a job role to a published training version and a due period."
+msgstr "कार्य भूमिका को प्रकाशित प्रशिक्षण संस्करण और देय अवधि से जोड़ें।"
+
+#, python-format
+msgid "Linked from Question Bank / Frozen (Rev %(rev)s)"
+msgstr "प्रश्न बैंक से लिंक / स्थिर (संशो. %(rev)s)"
+
+msgid "Linked from Question Bank. Save draft to load editable options if you wish to customize into a new revision."
+msgstr "प्रश्न बैंक से लिंक किया गया। यदि आप नए संशोधन में अनुकूलित करना चाहते हैं, तो संपादन योग्य विकल्प लोड करने के लिए ड्राफ़्ट सहेजें।"
+
+msgid "Listed as changed; values not captured in audit snapshots."
+msgstr "परिवर्तित के रूप में सूचीबद्ध; ऑडिट स्नैपशॉट में मान कैप्चर नहीं किए गए।"
+
+msgid "Loading video\\u2026"
+msgstr "वीडियो लोड हो रहा है\\u2026"
+
+msgid "Maintain the training catalog record."
+msgstr "प्रशिक्षण कैटलॉग रिकॉर्ड प्रबंधित करें।"
+
+msgid "Master repository of assessment questions, revision history, and topic classifications."
+msgstr "आकलन प्रश्नों, संशोधन इतिहास और विषय वर्गीकरणों का मुख्य भंडार।"
+
+msgid "Match the exact record type shown in an event's full details, for example training.trainingversion."
+msgstr "किसी इवेंट के पूर्ण विवरण में दिखाए गए सटीक रिकॉर्ड प्रकार का मिलान करें, उदाहरण के लिए training.trainingversion।"
+
+msgid "Max 2 GB. Length and SHA-256 integrity are verified automatically."
+msgstr "अधिकतम 2 GB। अवधि और SHA-256 अखंडता स्वतः सत्यापित होती है।"
+
+msgid "Max attempts:"
+msgstr "अधिकतम प्रयास:"
+
+msgid "Minimum passing points"
+msgstr "न्यूनतम उत्तीर्ण अंक"
+
+msgid "Minimum passing points:"
+msgstr "न्यूनतम उत्तीर्ण अंक:"
+
+msgid "Minimum watch coverage"
+msgstr "न्यूनतम देखने की कवरेज"
+
+#, no-python-format
+msgid "Minimum watched (%)"
+msgstr "न्यूनतम देखा गया (%)"
+
+msgid "Minimum watched coverage"
+msgstr "न्यूनतम देखी गई कवरेज"
+
+msgid "Minimum watched coverage required:"
+msgstr "आवश्यक न्यूनतम देखी गई कवरेज:"
+
+#, python-format
+msgid "Module %(num)s: %(title)s"
+msgstr "मॉड्यूल %(num)s: %(title)s"
+
+msgid "Module Quiz:"
+msgstr "मॉड्यूल क्विज़:"
+
+msgid "Module description (optional)"
+msgstr "मॉड्यूल विवरण (वैकल्पिक)"
+
+msgid "Module information"
+msgstr "मॉड्यूल जानकारी"
+
+msgid "Module quiz included"
+msgstr "मॉड्यूल क्विज़ शामिल"
+
+msgid "Module quiz option order remains fixed."
+msgstr "मॉड्यूल क्विज़ विकल्प क्रम निश्चित रहता है।"
+
+msgid "Module quiz order remains fixed."
+msgstr "मॉड्यूल क्विज़ क्रम निश्चित रहता है।"
+
+msgid "Module quiz question order remains fixed."
+msgstr "मॉड्यूल क्विज़ प्रश्न क्रम निश्चित रहता है।"
+
+msgid "Module quiz questions"
+msgstr "मॉड्यूल क्विज़ प्रश्न"
+
+msgid "Module quiz title"
+msgstr "मॉड्यूल क्विज़ शीर्षक"
+
+msgid "Module quizzes are optional knowledge checks."
+msgstr "मॉड्यूल क्विज़ वैकल्पिक ज्ञान जाँच हैं।"
+
+msgid "Modules"
+msgstr "मॉड्यूल"
+
+msgid "Move down"
+msgstr "नीचे ले जाएँ"
+
+#, python-format
+msgid "Move lesson %(num)s down"
+msgstr "पाठ %(num)s को नीचे ले जाएँ"
+
+#, python-format
+msgid "Move lesson %(num)s up"
+msgstr "पाठ %(num)s को ऊपर ले जाएँ"
+
+#, python-format
+msgid "Move module %(num)s down"
+msgstr "मॉड्यूल %(num)s को नीचे ले जाएँ"
+
+#, python-format
+msgid "Move module %(num)s up"
+msgstr "मॉड्यूल %(num)s को ऊपर ले जाएँ"
+
+#, python-format
+msgid "Move question %(num)s down"
+msgstr "प्रश्न %(num)s को नीचे ले जाएँ"
+
+#, python-format
+msgid "Move question %(num)s up"
+msgstr "प्रश्न %(num)s को ऊपर ले जाएँ"
+
+msgid "Move up"
+msgstr "ऊपर ले जाएँ"
+
+msgid "New option"
+msgstr "नया विकल्प"
+
+msgid "New question revision"
+msgstr "नया प्रश्न संशोधन"
+
+msgid "New record details"
+msgstr "नए रिकॉर्ड का विवरण"
+
+msgid "New requirement"
+msgstr "नई आवश्यकता"
+
+msgid "New revision"
+msgstr "नया संशोधन"
+
+#, python-format
+msgid "New revision | %(code)s"
+msgstr "नया संशोधन | %(code)s"
+
+msgid "Next employee page"
+msgstr "अगला कर्मचारी पृष्ठ"
+
+msgid "No active job roles configured yet."
+msgstr "अभी तक कोई सक्रिय कार्य भूमिका कॉन्फ़िगर नहीं की गई है।"
+
+msgid "No assessments in this version."
+msgstr "इस संस्करण में कोई आकलन नहीं है।"
+
+msgid "No audit events found. Try changing or clearing the filters."
+msgstr "कोई ऑडिट इवेंट नहीं मिला। फ़िल्टर बदलकर या साफ़ करके देखें।"
+
+msgid "No before-and-after details were recorded for this event."
+msgstr "इस इवेंट के लिए पहले और बाद का कोई विवरण दर्ज नहीं किया गया था।"
+
+msgid "No business Group memberships changed."
+msgstr "किसी व्यावसायिक समूह सदस्यता में परिवर्तन नहीं हुआ।"
+
+msgid "No catalog description provided yet."
+msgstr "अभी तक कोई कैटलॉग विवरण प्रदान नहीं किया गया है।"
+
+msgid "No certificate designs have been uploaded."
+msgstr "कोई प्रमाणपत्र डिज़ाइन अपलोड नहीं किया गया है।"
+
+msgid "No certificates are available."
+msgstr "कोई प्रमाणपत्र उपलब्ध नहीं है।"
+
+msgid "No departments available."
+msgstr "कोई विभाग उपलब्ध नहीं है।"
+
+msgid "No description provided."
+msgstr "कोई विवरण प्रदान नहीं किया गया।"
+
+msgid "No differences between the recorded before and after values."
+msgstr "दर्ज किए गए पहले और बाद के मानों में कोई अंतर नहीं है।"
+
+msgid "No evaluations are visible in your scope."
+msgstr "आपके दायरे में कोई मूल्यांकन दिखाई नहीं देता।"
+
+msgid "No job roles available."
+msgstr "कोई कार्य भूमिका उपलब्ध नहीं है।"
+
+msgid "No job-role training requirements have been created yet."
+msgstr "अभी तक कोई कार्य-भूमिका प्रशिक्षण आवश्यकता नहीं बनाई गई है।"
+
+msgid "No lesson quizzes or final assessments have been added to this training version yet."
+msgstr "इस प्रशिक्षण संस्करण में अभी तक कोई पाठ क्विज़ या अंतिम आकलन नहीं जोड़ा गया है।"
+
+msgid "No lessons are available in this module."
+msgstr "इस मॉड्यूल में कोई पाठ उपलब्ध नहीं है।"
+
+msgid "No lessons in this module yet."
+msgstr "इस मॉड्यूल में अभी तक कोई पाठ नहीं है।"
+
+#, python-format
+msgid "No lessons in this module yet. Click <strong>%(label)s</strong> to add a Video or Written lesson."
+msgstr "इस मॉड्यूल में अभी तक कोई पाठ नहीं है। वीडियो या लिखित पाठ जोड़ने के लिए <strong>%(label)s</strong> पर क्लिक करें।"
+
+#, python-format
+msgid "No modules added yet. Click <strong>%(label)s</strong> to begin building the curriculum."
+msgstr "अभी तक कोई मॉड्यूल नहीं जोड़ा गया है। पाठ्यक्रम निर्माण शुरू करने के लिए <strong>%(label)s</strong> पर क्लिक करें।"
+
+msgid "No modules have been added to this version yet."
+msgstr "इस संस्करण में अभी तक कोई मॉड्यूल नहीं जोड़ा गया है।"
+
+msgid "No modules in this version yet."
+msgstr "इस संस्करण में अभी तक कोई मॉड्यूल नहीं है।"
+
+msgid "No options yet."
+msgstr "अभी तक कोई विकल्प नहीं है।"
+
+msgid "No participants have been added. Add eligible employees assigned to this exact training version."
+msgstr "कोई प्रतिभागी नहीं जोड़ा गया है। इस सटीक प्रशिक्षण संस्करण से जुड़े पात्र कर्मचारियों को जोड़ें।"
+
+msgid "No questions added to the Final Assessment yet."
+msgstr "अंतिम आकलन में अभी तक कोई प्रश्न नहीं जोड़ा गया है।"
+
+msgid "No questions added to the Final Assessment yet. Add a new question or reuse one from the Question Bank."
+msgstr "अंतिम आकलन में अभी तक कोई प्रश्न नहीं जोड़ा गया है। नया प्रश्न जोड़ें या प्रश्न बैंक से पुनः उपयोग करें।"
+
+msgid "No questions available."
+msgstr "कोई प्रश्न उपलब्ध नहीं है।"
+
+msgid "No questions have been added."
+msgstr "कोई प्रश्न नहीं जोड़ा गया है।"
+
+msgid "No questions in this module quiz yet."
+msgstr "इस मॉड्यूल क्विज़ में अभी तक कोई प्रश्न नहीं है।"
+
+msgid "No recommendations match this view."
+msgstr "इस दृश्य से कोई अनुशंसा मेल नहीं खाती।"
+
+msgid "No records have been configured in this section."
+msgstr "इस अनुभाग में कोई रिकॉर्ड कॉन्फ़िगर नहीं किया गया है।"
+
+msgid "No revisions yet"
+msgstr "अभी तक कोई संशोधन नहीं"
+
+msgid "No revisions."
+msgstr "कोई संशोधन नहीं।"
+
+msgid "No topic"
+msgstr "कोई विषय नहीं"
+
+msgid "No training has been added yet."
+msgstr "अभी तक कोई प्रशिक्षण नहीं जोड़ा गया है।"
+
+msgid "No versions created yet:"
+msgstr "अभी तक कोई संस्करण नहीं बनाया गया है:"
+
+msgid "None (Untimed)"
+msgstr "कोई नहीं (असमयित)"
+
+msgid "None designated"
+msgstr "कोई निर्दिष्ट नहीं"
+
+msgid "None specified"
+msgstr "कोई निर्दिष्ट नहीं"
+
+msgid "Not assessed"
+msgstr "आकलित नहीं"
+
+msgid "Not available"
+msgstr "उपलब्ध नहीं"
+
+msgid "Not captured in audit snapshots"
+msgstr "ऑडिट स्नैपशॉट में कैप्चर नहीं किया गया"
+
+msgid "Not configured"
+msgstr "कॉन्फ़िगर नहीं किया गया"
+
+msgid "Not published"
+msgstr "प्रकाशित नहीं"
+
+msgid "Not set"
+msgstr "सेट नहीं"
+
+msgid "Not yet rated"
+msgstr "अभी तक मूल्यांकित नहीं"
+
+msgid "Notification marked as read."
+msgstr "सूचना पढ़ी हुई चिह्नित की गई।"
+
+msgid "Numeric value cannot be changed after creation."
+msgstr "निर्माण के बाद संख्यात्मक मान को बदला नहीं जा सकता।"
+
+msgid "Older published"
+msgstr "पुराना प्रकाशित"
+
+msgid "Only active employees can be evaluated."
+msgstr "केवल सक्रिय कर्मचारियों का मूल्यांकन किया जा सकता है।"
+
+msgid "Only active employees can receive a training assignment."
+msgstr "केवल सक्रिय कर्मचारियों को ही प्रशिक्षण असाइनमेंट मिल सकता है।"
+
+msgid "Only an existing draft option can be removed."
+msgstr "केवल किसी मौजूदा ड्राफ़्ट विकल्प को ही हटाया जा सकता है।"
+
+msgid "Only answers may be submitted."
+msgstr "केवल उत्तर ही जमा किए जा सकते हैं।"
+
+msgid "Only frozen question revisions from active questions in the Question Bank are available. Answer keys and options are strictly omitted from selector labels to maintain exam confidentiality."
+msgstr "प्रश्न बैंक के सक्रिय प्रश्नों से केवल स्थिर प्रश्न संशोधन ही उपलब्ध हैं। परीक्षा की गोपनीयता बनाए रखने के लिए चयनकर्ता लेबल से उत्तर कुंजी और विकल्प सख्ती से हटा दिए गए हैं।"
+
+#, python-format
+msgid "Option %(num)s"
+msgstr "विकल्प %(num)s"
+
+#, python-format
+msgid "Option %(num)s text"
+msgstr "विकल्प %(num)s पाठ"
+
+msgid "Option IDs must be integers."
+msgstr "विकल्प आईडी पूर्णांक होने चाहिए।"
+
+msgid "Option IDs must be positive integers."
+msgstr "विकल्प आईडी धनात्मक पूर्णांक होने चाहिए।"
+
+msgid "Option configuration rules"
+msgstr "विकल्प कॉन्फ़िगरेशन नियम"
+
+msgid "Option rules:"
+msgstr "विकल्प नियम:"
+
+msgid "Option text cannot be blank."
+msgstr "विकल्प पाठ खाली नहीं हो सकता।"
+
+msgid "Optional Assessment"
+msgstr "वैकल्पिक आकलन"
+
+msgid "Optional for approval. Leave blank when rejecting."
+msgstr "अनुमोदन के लिए वैकल्पिक। अस्वीकृत करते समय खाली छोड़ें।"
+
+msgid "Optional knowledge check for this module"
+msgstr "इस मॉड्यूल के लिए वैकल्पिक ज्ञान जाँच"
+
+msgid "Optional. A reviewer must be different from the evaluator."
+msgstr "वैकल्पिक। समीक्षक मूल्यांकनकर्ता से भिन्न होना चाहिए।"
+
+msgid "Optional. Hold Ctrl (Command on macOS) to select multiple Groups. No technical access is granted."
+msgstr "वैकल्पिक। एकाधिक समूह चुनने के लिए Ctrl (macOS पर Command) दबाकर रखें। कोई तकनीकी पहुँच प्रदान नहीं की जाती।"
+
+msgid "Optional. Only Employees without an account link are available. Existing links cannot be replaced."
+msgstr "वैकल्पिक। केवल बिना खाता लिंक वाले कर्मचारी उपलब्ध हैं। मौजूदा लिंक बदले नहीं जा सकते।"
+
+msgid "Options"
+msgstr "विकल्प"
+
+msgid "Organization and reporting"
+msgstr "संगठन और रिपोर्टिंग"
+
+msgid "Organization reference information"
+msgstr "संगठन संदर्भ जानकारी"
+
+msgid "Organization structure and employee classification"
+msgstr "संगठन संरचना और कर्मचारी वर्गीकरण"
+
+msgid "Organize lessons into modules in learning order. Video lessons verify MP4, WebM, or MOV uploads automatically."
+msgstr "पाठों को सीखने के क्रम में मॉड्यूल में व्यवस्थित करें। वीडियो पाठ MP4, WebM या MOV अपलोड को स्वतः सत्यापित करते हैं।"
+
+msgid "Pass percentage"
+msgstr "उत्तीर्ण प्रतिशत"
+
+#, python-format
+msgid "Pass threshold is %(threshold)s%%. Unanswered questions receive no points."
+msgstr "उत्तीर्ण सीमा %(threshold)s%% है। अनुत्तरित प्रश्नों को कोई अंक नहीं मिलता।"
+
+msgid "Pass threshold:"
+msgstr "उत्तीर्ण सीमा:"
+
+#, python-format
+msgid "Pass threshold: %(threshold)s%%"
+msgstr "उत्तीर्ण सीमा: %(threshold)s%%"
+
+msgid "Password changed. Other sessions have ended; sign in again on Android."
+msgstr "पासवर्ड बदल दिया गया है। अन्य सत्र समाप्त हो गए हैं; Android पर पुनः साइन इन करें।"
+
+msgid "Pause future premium issuance"
+msgstr "भविष्य के प्रीमियम प्रमाणपत्र जारी करना रोकें"
+
+msgid "Percentage of the video a learner must watch, confirmed by the server."
+msgstr "वीडियो का वह प्रतिशत जिसे शिक्षार्थी को देखना आवश्यक है, सर्वर द्वारा पुष्ट किया जाता है।"
+
+msgid "Performance evaluation"
+msgstr "प्रदर्शन मूल्यांकन"
+
+msgid "Performance workspace"
+msgstr "प्रदर्शन कार्यक्षेत्र"
+
+msgid "Performed by"
+msgstr "कर्ता"
+
+msgid "Personal information"
+msgstr "व्यक्तिगत जानकारी"
+
+msgid "Play"
+msgstr "चलाएँ"
+
+msgid "Play video"
+msgstr "वीडियो चलाएँ"
+
+msgid "Please correct the errors below. Text entries have been preserved."
+msgstr "कृपया नीचे दी गई त्रुटियों को सुधारें। पाठ प्रविष्टियाँ सुरक्षित रखी गई हैं।"
+
+msgid "Please correct the highlighted filters."
+msgstr "कृपया हाइलाइट किए गए फ़िल्टर सुधारें।"
+
+msgid "Please note:"
+msgstr "कृपया ध्यान दें:"
+
+msgid "Points"
+msgstr "अंक"
+
+msgid "Points:"
+msgstr "अंक:"
+
+msgid "Premium certificates are pending an authorized design. Training completion continues independently."
+msgstr "प्रीमियम प्रमाणपत्र अधिकृत डिज़ाइन की प्रतीक्षा में हैं। प्रशिक्षण पूर्णता स्वतंत्र रूप से जारी रहती है।"
+
+msgid "Preview modes"
+msgstr "पूर्वावलोकन मोड"
+
+#, python-format
+msgid "Preview: %(title)s (v%(num)s)"
+msgstr "पूर्वावलोकन: %(title)s (सं. %(num)s)"
+
+msgid "Previous employee page"
+msgstr "पिछला कर्मचारी पृष्ठ"
+
+msgid "Previous revision cannot be changed."
+msgstr "पिछला संशोधन बदला नहीं जा सकता।"
+
+msgid "Print in English"
+msgstr "अंग्रेज़ी में प्रिंट करें"
+
+msgid "Print in Hindi"
+msgstr "हिंदी में प्रिंट करें"
+
+msgid "Private criteria:"
+msgstr "गोपनीय मानदंड:"
+
+msgid "Private evaluation criteria"
+msgstr "गोपनीय मूल्यांकन मानदंड"
+
+msgid "Private evaluation criteria:"
+msgstr "गोपनीय मूल्यांकन मानदंड:"
+
+msgid "Private rubric for descriptive responses only."
+msgstr "केवल वर्णनात्मक उत्तरों के लिए गोपनीय रूब्रिक।"
+
+msgid "Profile, organization and reporting information"
+msgstr "प्रोफ़ाइल, संगठन और रिपोर्टिंग जानकारी"
+
+msgid "Protected video player"
+msgstr "सुरक्षित वीडियो प्लेयर"
+
+msgid "Provide at least two answer options."
+msgstr "कम से कम दो उत्तर विकल्प प्रदान करें।"
+
+msgid "Publish Version"
+msgstr "संस्करण प्रकाशित करें"
+
+msgid "Publish an eligible version of the recommended training first."
+msgstr "पहले अनुशंसित प्रशिक्षण का एक पात्र संस्करण प्रकाशित करें।"
+
+msgid "Publishing makes this version immutable and immediately eligible for employee training assignments. Any draft objective questions attached to this version will be frozen automatically."
+msgstr "प्रकाशन करने से यह संस्करण अपरिवर्तनीय हो जाता है और कर्मचारी प्रशिक्षण असाइनमेंट के लिए तुरंत पात्र बन जाता है। इस संस्करण से जुड़े कोई भी ड्राफ़्ट वस्तुनिष्ठ प्रश्न स्वतः स्थिर हो जाएँगे।"
+
+msgid "Question"
+msgstr "प्रश्न"
+
+msgid "Question IDs must be integers."
+msgstr "प्रश्न आईडी पूर्णांक होने चाहिए।"
+
+msgid "Question IDs must be unique positive integers."
+msgstr "प्रश्न आईडी अद्वितीय धनात्मक पूर्णांक होने चाहिए।"
+
+msgid "Question code"
+msgstr "प्रश्न कोड"
+
+msgid "Question code (optional)"
+msgstr "प्रश्न कोड (वैकल्पिक)"
+
+msgid "Question content"
+msgstr "प्रश्न सामग्री"
+
+msgid "Question details"
+msgstr "प्रश्न विवरण"
+
+msgid "Question eligibility notice"
+msgstr "प्रश्न पात्रता सूचना"
+
+msgid "Question overview"
+msgstr "प्रश्न अवलोकन"
+
+msgid "Question prompt"
+msgstr "प्रश्न विवरण"
+
+msgid "Question revision & point weighting"
+msgstr "प्रश्न संशोधन और अंक भार"
+
+msgid "Question type"
+msgstr "प्रश्न प्रकार"
+
+msgid "Questions repository"
+msgstr "प्रश्न भंडार"
+
+msgid "Questions, point allocations, and passing thresholds in this assessment cannot be modified. Existing assignment attempts and certificates remain pinned to this version."
+msgstr "इस आकलन में प्रश्नों, अंक आवंटन और उत्तीर्ण सीमाओं में परिवर्तन नहीं किया जा सकता। मौजूदा असाइनमेंट प्रयास और प्रमाणपत्र इस संस्करण से ही जुड़े रहते हैं।"
+
+msgid "Rating scale:"
+msgstr "मूल्यांकन पैमाना:"
+
+#, python-format
+msgid "Read-only %(status)s version (v%(num)s):"
+msgstr "केवल-पठनीय %(status)s संस्करण (सं. %(num)s):"
+
+msgid "Read-only recorded results for this assignment's pinned training version. Video coverage is not the same as playback position."
+msgstr "इस असाइनमेंट के निर्धारित प्रशिक्षण संस्करण के लिए केवल-पठनीय दर्ज परिणाम। वीडियो कवरेज प्लेबैक स्थिति के समान नहीं है।"
+
+msgid "Read-only replay. Watching again will not change your recorded completion or watched coverage."
+msgstr "केवल-पठनीय पुनः प्ले। दोबारा देखने से आपकी दर्ज पूर्णता या देखी गई कवरेज नहीं बदलेगी।"
+
+msgid "Read-only simulation — no learning progress or video sessions are recorded"
+msgstr "केवल-पठनीय सिमुलेशन — कोई सीखने की प्रगति या वीडियो सत्र दर्ज नहीं होता"
+
+msgid "Ready to freeze this revision?"
+msgstr "क्या आप इस संशोधन को स्थिर करने के लिए तैयार हैं?"
+
+msgid "Recommendation details"
+msgstr "अनुशंसा विवरण"
+
+msgid "Record"
+msgstr "रिकॉर्ड"
+
+#, python-format
+msgid "Record %(num)s"
+msgstr "रिकॉर्ड %(num)s"
+
+msgid "Record ID"
+msgstr "रिकॉर्ड आईडी"
+
+msgid "Record review"
+msgstr "समीक्षा दर्ज करें"
+
+msgid "Record type"
+msgstr "रिकॉर्ड प्रकार"
+
+msgid "Recorded action"
+msgstr "दर्ज क्रिया"
+
+msgid "Recorded actor"
+msgstr "दर्ज कर्ता"
+
+msgid "Recorded changes"
+msgstr "दर्ज परिवर्तन"
+
+msgid "Recorded details"
+msgstr "दर्ज विवरण"
+
+msgid "Recorded value"
+msgstr "दर्ज मान"
+
+msgid "Recorded values"
+msgstr "दर्ज मान"
+
+msgid "Refresh token is required."
+msgstr "रिफ़्रेश टोकन आवश्यक है।"
+
+msgid "Reload evaluation"
+msgstr "मूल्यांकन पुनः लोड करें"
+
+msgid "Reload the evaluation draft before saving."
+msgstr "सहेजने से पहले मूल्यांकन ड्राफ़्ट पुनः लोड करें।"
+
+msgid "Remove"
+msgstr "हटाएँ"
+
+msgid "Remove answer options before saving a written question."
+msgstr "लिखित प्रश्न सहेजने से पहले उत्तर विकल्प हटाएँ।"
+
+#, python-format
+msgid "Remove lesson %(num)s"
+msgstr "पाठ %(num)s हटाएँ"
+
+msgid "Remove module"
+msgstr "मॉड्यूल हटाएँ"
+
+#, python-format
+msgid "Remove module %(num)s"
+msgstr "मॉड्यूल %(num)s हटाएँ"
+
+msgid "Remove module quiz"
+msgstr "मॉड्यूल क्विज़ हटाएँ"
+
+msgid "Remove option"
+msgstr "विकल्प हटाएँ"
+
+#, python-format
+msgid "Remove question %(num)s"
+msgstr "प्रश्न %(num)s हटाएँ"
+
+msgid "Request ID"
+msgstr "अनुरोध आईडी"
+
+msgid "Request body must be an object containing a refresh token."
+msgstr "अनुरोध बॉडी में रिफ़्रेश टोकन वाला एक ऑब्जेक्ट होना चाहिए।"
+
+msgid "Request body must be valid JSON."
+msgstr "अनुरोध बॉडी मान्य JSON होनी चाहिए।"
+
+msgid "Required for Completion"
+msgstr "पूर्णता के लिए अनिवार्य"
+
+msgid "Required for completion"
+msgstr "पूर्णता के लिए अनिवार्य"
+
+msgid "Required for descriptive questions before publication. Points sets the maximum."
+msgstr "प्रकाशन से पहले वर्णनात्मक प्रश्नों के लिए आवश्यक। अंक अधिकतम सीमा तय करते हैं।"
+
+msgid "Required for written lessons."
+msgstr "लिखित पाठों के लिए आवश्यक।"
+
+msgid "Required. Use letters, digits and @/./+/-/_ only."
+msgstr "आवश्यक। केवल अक्षर, अंक और @/./+/-/_ का उपयोग करें।"
+
+msgid "Requirement"
+msgstr "आवश्यकता"
+
+msgid "Requirement details"
+msgstr "आवश्यकता विवरण"
+
+msgid "Requirements"
+msgstr "आवश्यकताएँ"
+
+msgid "Reselect an upload if needed."
+msgstr "आवश्यकता होने पर अपलोड पुनः चुनें।"
+
+#, python-format
+msgid "Resume position: %(seconds)s seconds"
+msgstr "पुनः प्रारंभ स्थिति: %(seconds)s सेकंड"
+
+msgid "Retire version"
+msgstr "संस्करण सेवानिवृत्त करें"
+
+msgid "Return to dashboard"
+msgstr "डैशबोर्ड पर वापस जाएँ"
+
+msgid "Rev"
+msgstr "संशो."
+
+#, python-format
+msgid "Rev %(rev)s"
+msgstr "संशो. %(rev)s"
+
+msgid "Review issued certificates and their current status."
+msgstr "जारी किए गए प्रमाणपत्रों और उनकी वर्तमान स्थिति की समीक्षा करें।"
+
+msgid "Review job-role requirements"
+msgstr "कार्य-भूमिका आवश्यकताएँ देखें"
+
+msgid "Review recorded changes and activity across the training workspace."
+msgstr "प्रशिक्षण कार्यक्षेत्र में दर्ज परिवर्तनों और गतिविधि की समीक्षा करें।"
+
+msgid "Review remarks"
+msgstr "समीक्षा टिप्पणी"
+
+msgid "Reviewed by"
+msgstr "समीक्षक"
+
+msgid "Reviewed on"
+msgstr "समीक्षा तिथि"
+
+msgid "Revision history"
+msgstr "संशोधन इतिहास"
+
+msgid "Revision lifecycle guidance"
+msgstr "संशोधन जीवनचक्र मार्गदर्शन"
+
+msgid "Revision lifecycle:"
+msgstr "संशोधन जीवनचक्र:"
+
+msgid "Revision notes"
+msgstr "संशोधन टिप्पणियाँ"
+
+msgid "Revision:"
+msgstr "संशोधन:"
+
+msgid "Revisions"
+msgstr "संशोधन"
+
+msgid "Revocation"
+msgstr "रद्दीकरण"
+
+msgid "Revocation reason"
+msgstr "रद्दीकरण का कारण"
+
+msgid "Revoke certificate"
+msgstr "प्रमाणपत्र रद्द करें"
+
+msgid "Revoked by"
+msgstr "रद्द करने वाला"
+
+msgid "Revoked on"
+msgstr "रद्द करने की तिथि"
+
+#, python-format
+msgid "Save %(name)s"
+msgstr "%(name)s सहेजें"
+
+msgid "Save configuration"
+msgstr "कॉन्फ़िगरेशन सहेजें"
+
+msgid "Save employee"
+msgstr "कर्मचारी सहेजें"
+
+msgid "Save lesson"
+msgstr "पाठ सहेजें"
+
+msgid "Save module"
+msgstr "मॉड्यूल सहेजें"
+
+msgid "Save requirement"
+msgstr "आवश्यकता सहेजें"
+
+msgid "Save training"
+msgstr "प्रशिक्षण सहेजें"
+
+msgid "Scale cannot be changed after creation."
+msgstr "निर्माण के बाद पैमाने को बदला नहीं जा सकता।"
+
+msgid "Search by code, topic, or prompt…"
+msgstr "कोड, विषय या प्रश्न से खोजें…"
+
+msgid "Search employees"
+msgstr "कर्मचारी खोजें"
+
+msgid "Select a collection before paging."
+msgstr "पेजिंग से पहले कोई संग्रह चुनें।"
+
+msgid "Select a job role and competency."
+msgstr "कार्य भूमिका और दक्षता चुनें।"
+
+msgid "Select a job-role requirement"
+msgstr "कार्य-भूमिका आवश्यकता चुनें"
+
+msgid "Select a rating scale and numeric value."
+msgstr "मूल्यांकन पैमाना और संख्यात्मक मान चुनें।"
+
+msgid "Select a requirement"
+msgstr "एक आवश्यकता चुनें"
+
+msgid "Select a training course and competency."
+msgstr "प्रशिक्षण पाठ्यक्रम और दक्षता चुनें।"
+
+msgid "Select exactly one correct answer."
+msgstr "ठीक एक सही उत्तर चुनें।"
+
+msgid "Select the business Groups to retain. An empty selection removes these business memberships only. Other memberships and direct permissions were preserved."
+msgstr "बनाए रखने के लिए व्यावसायिक समूह चुनें। खाली चयन केवल इन व्यावसायिक सदस्यताओं को हटाता है। अन्य सदस्यताएँ और प्रत्यक्ष अनुमतियाँ सुरक्षित रखी गई हैं।"
+
+msgid "Selected option does not belong to this question revision."
+msgstr "चयनित विकल्प इस प्रश्न संशोधन से संबंधित नहीं है।"
+
+msgid "Send at most one response per feedback question."
+msgstr "प्रति फ़ीडबैक प्रश्न अधिकतम एक उत्तर भेजें।"
+
+msgid "Send examination updates as JSON."
+msgstr "परीक्षा अद्यतन JSON के रूप में भेजें।"
+
+msgid "Send the exact exam revision and permitted fields."
+msgstr "सटीक परीक्षा संशोधन और अनुमत फ़ील्ड भेजें।"
+
+msgid "Send the required examination fields."
+msgstr "आवश्यक परीक्षा फ़ील्ड भेजें।"
+
+msgid "Send valid examination data."
+msgstr "मान्य परीक्षा डेटा भेजें।"
+
+msgid "Sequence"
+msgstr "क्रम"
+
+msgid "Sequence order"
+msgstr "अनुक्रम क्रम"
+
+msgid "Server-enforced completion threshold"
+msgstr "सर्वर द्वारा लागू पूर्णता सीमा"
+
+msgid "Server-enforced completion threshold (default:"
+msgstr "सर्वर द्वारा लागू पूर्णता सीमा (डिफ़ॉल्ट:"
+
+msgid "Set a minimum at or below the maximum in Points before publishing."
+msgstr "प्रकाशन से पहले न्यूनतम अंक को 'अंक' में निर्धारित अधिकतम के बराबर या उससे कम रखें।"
+
+msgid "Set the training and due-period details used by the role-based assignment workflow."
+msgstr "भूमिका-आधारित असाइनमेंट कार्यप्रवाह में उपयोग होने वाले प्रशिक्षण और देय-अवधि विवरण सेट करें।"
+
+msgid "Show events whose recorded action contains this text."
+msgstr "वे इवेंट्स दिखाएँ जिनकी दर्ज क्रिया में यह पाठ शामिल हो।"
+
+#, python-format
+msgid "Showing %(start)s-%(end)s of %(total)s employees."
+msgstr "कुल %(total)s में से %(start)s–%(end)s कर्मचारी दिख रहे हैं।"
+
+msgid "Showing 0 employees."
+msgstr "कोई कर्मचारी नहीं दिख रहा है।"
+
+#, python-format
+msgid "Showing up to the %(limit)s newest matching events. If more events match, older matches are not shown. Narrow the filters to find earlier activity."
+msgstr "नवीनतम %(limit)s मेल खाने वाले इवेंट्स तक दिखाए जा रहे हैं। यदि अधिक इवेंट्स मेल खाते हैं, तो पुराने मिलान नहीं दिखाए जाते। पिछली गतिविधि खोजने के लिए फ़िल्टर संकीर्ण करें।"
+
+msgid "Sign-in request is too large."
+msgstr "साइन-इन अनुरोध बहुत बड़ा है।"
+
+msgid "Signatory"
+msgstr "हस्ताक्षरकर्ता"
+
+msgid "Single-choice questions need at least two choices and exactly one correct answer. Multiple-choice questions need at least two correct options and one incorrect option. True/False requires one correct option. Written questions have no answer options."
+msgstr "एकल-विकल्प प्रश्नों में कम से कम दो विकल्प और ठीक एक सही उत्तर आवश्यक है। बहु-विकल्प प्रश्नों में कम से कम दो सही विकल्प और एक गलत विकल्प आवश्यक है। सही/गलत में एक सही विकल्प आवश्यक है। लिखित प्रश्नों में कोई उत्तर विकल्प नहीं होते।"
+
+msgid "Start an editable draft to make changes without affecting active assignments."
+msgstr "सक्रिय असाइनमेंट को प्रभावित किए बिना परिवर्तन करने के लिए एक संपादन योग्य ड्राफ़्ट शुरू करें।"
+
+msgid "Start performance evaluation"
+msgstr "प्रदर्शन मूल्यांकन शुरू करें"
+
+msgid "Start video"
+msgstr "वीडियो शुरू करें"
+
+msgid "Step 1"
+msgstr "चरण 1"
+
+msgid "Step 1: Training Details and Delivery"
+msgstr "चरण 1: प्रशिक्षण विवरण और वितरण"
+
+msgid "Step 2"
+msgstr "चरण 2"
+
+msgid "Step 2: Modules and Lessons"
+msgstr "चरण 2: मॉड्यूल और पाठ"
+
+msgid "Step 3"
+msgstr "चरण 3"
+
+msgid "Step 3: Final Assessment and Questions"
+msgstr "चरण 3: अंतिम आकलन और प्रश्न"
+
+msgid "Step 4"
+msgstr "चरण 4"
+
+msgid "Step 4: Preview and Publish Readiness"
+msgstr "चरण 4: पूर्वावलोकन और प्रकाशन तैयारी"
+
+msgid "Store option shuffle preference"
+msgstr "विकल्प क्रम बदलने की प्राथमिकता सहेजें"
+
+msgid "Store question shuffle preference"
+msgstr "प्रश्न क्रम बदलने की प्राथमिकता सहेजें"
+
+msgid "Submit an examination start object."
+msgstr "परीक्षा प्रारंभ ऑब्जेक्ट सबमिट करें।"
+
+msgid "Submit each competency at most once."
+msgstr "प्रत्येक दक्षता अधिकतम एक बार सबमिट करें।"
+
+msgid "Submit only one value for each account field."
+msgstr "प्रत्येक खाता फ़ील्ड के लिए केवल एक मान सबमिट करें।"
+
+msgid "Submit the saved answers through the revised examination."
+msgstr "सहेजे गए उत्तर संशोधित परीक्षा के माध्यम से जमा करें।"
+
+msgid "Supply each descriptive answer only once."
+msgstr "प्रत्येक वर्णनात्मक उत्तर केवल एक बार दें।"
+
+msgid "Supply only the optional examination content language."
+msgstr "केवल वैकल्पिक परीक्षा सामग्री भाषा प्रदान करें।"
+
+msgid "Tag active job roles intended for this training."
+msgstr "इस प्रशिक्षण के लिए लक्षित सक्रिय कार्य भूमिकाएँ टैग करें।"
+
+msgid "Target Job Roles"
+msgstr "लक्षित कार्य भूमिकाएँ"
+
+msgid "The attempt could not be started. Reload the assessment before retrying."
+msgstr "प्रयास शुरू नहीं हो सका। पुनः प्रयास करने से पहले आकलन पुनः लोड करें।"
+
+msgid "The attempt could not be submitted. Reload its result before retrying."
+msgstr "प्रयास जमा नहीं हो सका। पुनः प्रयास करने से पहले इसका परिणाम पुनः लोड करें।"
+
+msgid "The available choices are active job roles and published training versions. Saving this requirement records the relationship; it does not itself create employee assignments."
+msgstr "उपलब्ध विकल्प सक्रिय कार्य भूमिकाएँ और प्रकाशित प्रशिक्षण संस्करण हैं। इस आवश्यकता को सहेजने से केवल संबंध दर्ज होता है; इससे कर्मचारी असाइनमेंट नहीं बनते।"
+
+msgid "The available versions changed. Reload and retry."
+msgstr "उपलब्ध संस्करण बदल गए हैं। पुनः लोड करें और फिर से प्रयास करें।"
+
+msgid "The employee's job role is no longer available."
+msgstr "कर्मचारी की कार्य भूमिका अब उपलब्ध नहीं है।"
+
+msgid "The existing training need assignment was cancelled."
+msgstr "मौजूदा प्रशिक्षण आवश्यकता असाइनमेंट रद्द कर दिया गया था।"
+
+msgid "The file does not contain a supported video. Choose an MP4, WebM or MOV video."
+msgstr "फ़ाइल में समर्थित वीडियो नहीं है। MP4, WebM या MOV वीडियो चुनें।"
+
+msgid "The job role is inactive."
+msgstr "कार्य भूमिका निष्क्रिय है।"
+
+msgid "The learner has started this training."
+msgstr "शिक्षार्थी ने यह प्रशिक्षण शुरू कर दिया है।"
+
+msgid "The question bank is currently empty. Create questions to begin building training assessments."
+msgstr "प्रश्न बैंक अभी खाली है। प्रशिक्षण आकलन बनाने के लिए प्रश्न तैयार करें।"
+
+msgid "The requirement specifies a job role, published training version and due period."
+msgstr "आवश्यकता कार्य भूमिका, प्रकाशित प्रशिक्षण संस्करण और देय अवधि निर्दिष्ट करती है।"
+
+msgid "The saved video could not be read. Upload a replacement or contact your administrator."
+msgstr "सहेजा गया वीडियो पढ़ा नहीं जा सका। प्रतिस्थापन वीडियो अपलोड करें या अपने व्यवस्थापक से संपर्क करें।"
+
+msgid "The saved video's integrity information is unavailable. Upload a replacement video."
+msgstr "सहेजे गए वीडियो की अखंडता जानकारी उपलब्ध नहीं है। प्रतिस्थापन वीडियो अपलोड करें।"
+
+msgid "The selected file is empty. Choose a video file."
+msgstr "चयनित फ़ाइल खाली है। एक वीडियो फ़ाइल चुनें।"
+
+msgid "The upload could not be read completely. Choose the file again."
+msgstr "अपलोड पूरी तरह से पढ़ा नहीं जा सका। फ़ाइल पुनः चुनें।"
+
+msgid "The upload could not be read or processed. Choose the file again or contact your administrator."
+msgstr "अपलोड पढ़ा या संसाधित नहीं किया जा सका। फ़ाइल पुनः चुनें या अपने व्यवस्थापक से संपर्क करें।"
+
+msgid "The upload size could not be read. Choose the file again."
+msgstr "अपलोड का आकार पढ़ा नहीं जा सका। फ़ाइल पुनः चुनें।"
+
+msgid "The video could not be read as a supported format. Upload a new MP4, WebM or MOV video."
+msgstr "वीडियो को समर्थित प्रारूप के रूप में पढ़ा नहीं जा सका। नया MP4, WebM या MOV वीडियो अपलोड करें।"
+
+msgid "There are no active requirements for published training versions to select."
+msgstr "चुनने के लिए प्रकाशित प्रशिक्षण संस्करणों की कोई सक्रिय आवश्यकता नहीं है।"
+
+msgid "This Employee already has an account link. Existing links cannot be replaced."
+msgstr "इस कर्मचारी के पास पहले से एक खाता लिंक है। मौजूदा लिंक बदले नहीं जा सकते।"
+
+msgid "This Employee is no longer available."
+msgstr "यह कर्मचारी अब उपलब्ध नहीं है।"
+
+msgid "This account is already linked to an Employee. Existing links cannot be replaced."
+msgstr "यह खाता पहले से एक कर्मचारी से जुड़ा है। मौजूदा लिंक बदले नहीं जा सकते।"
+
+msgid "This account is already linked to an Employee. Reload the account."
+msgstr "यह खाता पहले से एक कर्मचारी से जुड़ा है। खाता पुनः लोड करें।"
+
+msgid "This account is no longer available. Reload the directory."
+msgstr "यह खाता अब उपलब्ध नहीं है। निर्देशिका पुनः लोड करें।"
+
+msgid "This action does not accept any fields."
+msgstr "यह क्रिया कोई भी फ़ील्ड स्वीकार नहीं करती।"
+
+msgid "This assessment does not support autosave."
+msgstr "यह आकलन स्वतः सहेजने (ऑटोसेव) का समर्थन नहीं करता।"
+
+msgid "This assessment has no questions configured. Add frozen question revisions from the Question Bank."
+msgstr "इस आकलन में कोई प्रश्न कॉन्फ़िगर नहीं है। प्रश्न बैंक से स्थिर प्रश्न संशोधन जोड़ें।"
+
+msgid "This assignment is cancelled and no longer accepts learning progress."
+msgstr "यह असाइनमेंट रद्द कर दिया गया है और अब सीखने की प्रगति स्वीकार नहीं करता।"
+
+msgid "This assignment is complete."
+msgstr "यह असाइनमेंट पूर्ण हो चुका है।"
+
+msgid "This assignment no longer accepts video progress."
+msgstr "यह असाइनमेंट अब वीडियो प्रगति स्वीकार नहीं करता।"
+
+#, python-format
+msgid "This assignment was created using a job-role requirement for %(role)s."
+msgstr "यह असाइनमेंट %(role)s के लिए कार्य-भूमिका आवश्यकता का उपयोग करके बनाया गया था।"
+
+msgid "This attempt is already closed."
+msgstr "यह प्रयास पहले से ही बंद है।"
+
+msgid "This certificate is no longer valid."
+msgstr "यह प्रमाणपत्र अब मान्य नहीं है।"
+
+msgid "This configuration record changed since you opened it. Reload before saving."
+msgstr "यह कॉन्फ़िगरेशन रिकॉर्ड आपके खोलने के बाद बदल गया है। सहेजने से पहले पुनः लोड करें।"
+
+msgid "This creates a permanent account link. Existing links cannot be replaced or removed here."
+msgstr "इससे स्थायी खाता लिंक बनता है। मौजूदा लिंक यहाँ बदले या हटाए नहीं जा सकते।"
+
+msgid "This curriculum is read-only. Published and retired content cannot be edited."
+msgstr "यह पाठ्यक्रम केवल-पठनीय है। प्रकाशित और सेवानिवृत्त सामग्री संपादित नहीं की जा सकती।"
+
+msgid "This development plan changed since you opened it. Reload before saving."
+msgstr "यह विकास योजना आपके खोलने के बाद बदल गई है। सहेजने से पहले पुनः लोड करें।"
+
+msgid "This employee already has a login account."
+msgstr "इस कर्मचारी के पास पहले से एक लॉगिन खाता है।"
+
+msgid "This evaluation draft changed since you opened it. Reload the current evaluation before saving."
+msgstr "यह मूल्यांकन ड्राफ़्ट आपके खोलने के बाद बदल गया है। सहेजने से पहले वर्तमान मूल्यांकन पुनः लोड करें।"
+
+msgid "This evaluation has changed since you loaded it. Reload the current evaluation before trying again."
+msgstr "यह मूल्यांकन आपके लोड करने के बाद बदल गया है। पुनः प्रयास करने से पहले वर्तमान मूल्यांकन पुनः लोड करें।"
+
+msgid "This field is not writable."
+msgstr "यह फ़ील्ड लिखने योग्य नहीं है।"
+
+msgid "This field is required."
+msgstr "यह फ़ील्ड आवश्यक है।"
+
+msgid "This form contains unsupported fields. Reload the page and try again."
+msgstr "इस फ़ॉर्म में असमर्थित फ़ील्ड हैं। पृष्ठ पुनः लोड करें और फिर से प्रयास करें।"
+
+msgid "This form edits version details (title, objectives, revision notes). To manage modules, lessons, and video attachments, go to the"
+msgstr "यह फ़ॉर्म संस्करण विवरण (शीर्षक, उद्देश्य, संशोधन टिप्पणियाँ) संपादित करता है। मॉड्यूल, पाठ और वीडियो संलग्नक प्रबंधित करने के लिए यहाँ जाएँ:"
+
+msgid "This historical quiz was required before the final assessment."
+msgstr "अंतिम आकलन से पहले यह ऐतिहासिक क्विज़ अनिवार्य था।"
+
+msgid "This learning path changed since you opened it. Reload before saving."
+msgstr "यह शिक्षण पथ आपके खोलने के बाद बदल गया है। सहेजने से पहले पुनः लोड करें।"
+
+msgid "This module already has a lesson at that position."
+msgstr "इस मॉड्यूल में उस स्थान पर पहले से एक पाठ है।"
+
+msgid "This question has no revisions yet. Create a draft revision to configure prompt wording and answer choices."
+msgstr "इस प्रश्न के अभी तक कोई संशोधन नहीं हैं। प्रश्न विवरण और उत्तर विकल्प कॉन्फ़िगर करने के लिए एक ड्राफ़्ट संशोधन बनाएँ।"
+
+#, python-format
+msgid "This question revision was frozen on %(date)s. It cannot be modified or deleted, guaranteeing exam integrity and reproducible attempt history."
+msgstr "यह प्रश्न संशोधन %(date)s को स्थिर किया गया था। इसे बदला या हटाया नहीं जा सकता, जिससे परीक्षा की अखंडता और पुनरुत्पादनीय प्रयास इतिहास सुनिश्चित रहता है।"
+
+msgid "This revision is currently editable. You can modify prompt wording and answer options. Once finalized, freeze the revision to lock its content permanently and make it available for assessments."
+msgstr "यह संशोधन वर्तमान में संपादन योग्य है। आप प्रश्न विवरण और उत्तर विकल्प बदल सकते हैं। अंतिम रूप देने के बाद, इसकी सामग्री को स्थायी रूप से लॉक करने और आकलनों के लिए उपलब्ध कराने हेतु संशोधन को स्थिर करें।"
+
+msgid "This scheduling request was already used with different details."
+msgstr "यह शेड्यूलिंग अनुरोध पहले ही भिन्न विवरणों के साथ उपयोग किया जा चुका है।"
+
+msgid "This scheduling request was already used. Reload the session list."
+msgstr "यह शेड्यूलिंग अनुरोध पहले ही उपयोग किया जा चुका है। सत्र सूची पुनः लोड करें।"
+
+msgid "This training already has that version number."
+msgstr "इस प्रशिक्षण में वह संस्करण संख्या पहले से मौजूद है।"
+
+msgid "This training has been assigned and has not been started."
+msgstr "यह प्रशिक्षण सौंपा गया है और अभी शुरू नहीं हुआ है।"
+
+msgid "This training is no longer active."
+msgstr "यह प्रशिक्षण अब सक्रिय नहीं है।"
+
+msgid "This training need already has a recorded decision."
+msgstr "इस प्रशिक्षण आवश्यकता पर पहले से निर्णय दर्ज है।"
+
+msgid "This training need shares an existing assignment. Leave the due date blank to use it."
+msgstr "यह प्रशिक्षण आवश्यकता एक मौजूदा असाइनमेंट साझा करती है। उसका उपयोग करने के लिए नियत तिथि खाली छोड़ें।"
+
+msgid "This version already has a module at that position."
+msgstr "इस संस्करण में उस स्थान पर पहले से एक मॉड्यूल है।"
+
+msgid "This version is no longer a draft."
+msgstr "यह संस्करण अब ड्राफ़्ट नहीं है।"
+
+msgid "This video could not be read. Export a new MP4, WebM or MOV file and try again."
+msgstr "यह वीडियो पढ़ा नहीं जा सका। नई MP4, WebM या MOV फ़ाइल निर्यात करें और पुनः प्रयास करें।"
+
+msgid "Through date"
+msgstr "अंतिम तिथि"
+
+msgid "Time limit (minutes, optional)"
+msgstr "समय सीमा (मिनट, वैकल्पिक)"
+
+msgid "Time limit:"
+msgstr "समय सीमा:"
+
+msgid "Too many password-change attempts. Wait a minute and try again."
+msgstr "पासवर्ड बदलने के बहुत अधिक प्रयास। एक मिनट प्रतीक्षा करें और पुनः प्रयास करें।"
+
+msgid "Too many sign-in attempts."
+msgstr "साइन-इन के बहुत अधिक प्रयास।"
+
+msgid "Topic"
+msgstr "विषय"
+
+msgid "Topic (optional)"
+msgstr "विषय (वैकल्पिक)"
+
+msgid "Topic:"
+msgstr "विषय:"
+
+msgid "Training and employee details reflect the information recorded when each certificate was issued."
+msgstr "प्रशिक्षण और कर्मचारी विवरण प्रत्येक प्रमाणपत्र जारी होने के समय दर्ज की गई जानकारी को दर्शाते हैं।"
+
+msgid "Training catalog and version management"
+msgstr "प्रशिक्षण कैटलॉग और संस्करण प्रबंधन"
+
+msgid "Training course cannot be changed after creation."
+msgstr "निर्माण के बाद प्रशिक्षण पाठ्यक्रम को बदला नहीं जा सकता।"
+
+msgid "Training details"
+msgstr "प्रशिक्षण विवरण"
+
+msgid "Training earned"
+msgstr "अर्जित प्रशिक्षण"
+
+msgid "Training information"
+msgstr "प्रशिक्षण जानकारी"
+
+msgid "Training is being edited. Reload and retry."
+msgstr "प्रशिक्षण संपादित किया जा रहा है। पुनः लोड करें और फिर से प्रयास करें।"
+
+msgid "Training need pages"
+msgstr "प्रशिक्षण आवश्यकता पृष्ठ"
+
+msgid "Training progress summary"
+msgstr "प्रशिक्षण प्रगति सारांश"
+
+msgid "Training recommendations"
+msgstr "प्रशिक्षण अनुशंसाएँ"
+
+msgid "Training recommendations from finalized evaluations."
+msgstr "अंतिम रूप दिए गए मूल्यांकनों से प्राप्त प्रशिक्षण अनुशंसाएँ।"
+
+msgid "Training versions"
+msgstr "प्रशिक्षण संस्करण"
+
+msgid "True/False questions require exactly the \"True\" and \"False\" options."
+msgstr "सही/गलत प्रश्नों के लिए ठीक \"True\" और \"False\" विकल्प आवश्यक हैं।"
+
+msgid "Type:"
+msgstr "प्रकार:"
+
+msgid "Unchecked = Keep Frozen Link"
+msgstr "अचिह्नित = स्थिर लिंक रखें"
+
+msgid "Unexpected input fields."
+msgstr "अप्रत्याशित इनपुट फ़ील्ड।"
+
+msgid "Unique short identifier (max 40 characters, e.g., SAFE-101)."
+msgstr "अद्वितीय संक्षिप्त पहचानकर्ता (अधिकतम 40 वर्ण, जैसे SAFE-101)।"
+
+msgid "Unknown filter collection."
+msgstr "अज्ञात फ़िल्टर संग्रह।"
+
+msgid "Untimed"
+msgstr "असमयित"
+
+msgid "Update the Android app or use the training website to access this certificate."
+msgstr "इस प्रमाणपत्र तक पहुँचने के लिए Android ऐप अपडेट करें या प्रशिक्षण वेबसाइट का उपयोग करें।"
+
+msgid "Upload a design revision"
+msgstr "डिज़ाइन संशोधन अपलोड करें"
+
+msgid "Upload an authorized signature, then activate the design for future certificates."
+msgstr "अधिकृत हस्ताक्षर अपलोड करें, फिर भविष्य के प्रमाणपत्रों के लिए डिज़ाइन सक्रिय करें।"
+
+msgid "Upload revision"
+msgstr "संशोधन अपलोड करें"
+
+msgid "Use Position to order modules within this draft version."
+msgstr "इस ड्राफ़्ट संस्करण में मॉड्यूल का क्रम तय करने के लिए स्थान (Position) का उपयोग करें।"
+
+msgid "Use the revised examination to start or resume this attempt."
+msgstr "इस प्रयास को शुरू करने या पुनः आरंभ करने के लिए संशोधित परीक्षा का उपयोग करें।"
+
+msgid "Use your browser print dialog to print the certificate."
+msgstr "प्रमाणपत्र प्रिंट करने के लिए अपने ब्राउज़र के प्रिंट संवाद का उपयोग करें।"
+
+msgid "Valid"
+msgstr "मान्य"
+
+msgid "Values recorded when this record was created."
+msgstr "यह रिकॉर्ड बनाते समय दर्ज किए गए मान।"
+
+#, python-format
+msgid "Version %(num)s"
+msgstr "संस्करण %(num)s"
+
+#, python-format
+msgid "Version %(number)s"
+msgstr "संस्करण %(number)s"
+
+msgid "Version Description"
+msgstr "संस्करण विवरण"
+
+msgid "Version Details"
+msgstr "संस्करण विवरण"
+
+msgid "Version assessments"
+msgstr "संस्करण आकलन"
+
+msgid "Version identity"
+msgstr "संस्करण पहचान"
+
+msgid "Version information"
+msgstr "संस्करण जानकारी"
+
+#, python-format
+msgid "Version title (v%(num)s)"
+msgstr "संस्करण शीर्षक (सं. %(num)s)"
+
+msgid "Versions"
+msgstr "संस्करण"
+
+msgid "Versions and curriculum"
+msgstr "संस्करण और पाठ्यक्रम"
+
+#, python-format
+msgid "Versions of %(title)s"
+msgstr "%(title)s के संस्करण"
+
+msgid "Video attached"
+msgstr "वीडियो संलग्न"
+
+msgid "Video file"
+msgstr "वीडियो फ़ाइल"
+
+msgid "Video file (MP4, WebM, MOV)"
+msgstr "वीडियो फ़ाइल (MP4, WebM, MOV)"
+
+msgid "Video inspection took too long. Try a different video export or contact your administrator."
+msgstr "वीडियो जाँच में बहुत समय लगा। कोई भिन्न वीडियो निर्यात आज़माएँ या अपने व्यवस्थापक से संपर्क करें।"
+
+msgid "Video is unavailable."
+msgstr "वीडियो उपलब्ध नहीं है।"
+
+msgid "Video selection notice:"
+msgstr "वीडियो चयन सूचना:"
+
+msgid "Video time"
+msgstr "वीडियो समय"
+
+msgid "Video timeline"
+msgstr "वीडियो टाइमलाइन"
+
+msgid "Video upload pending"
+msgstr "वीडियो अपलोड लंबित"
+
+#, python-format
+msgid "View assessment: %(title)s"
+msgstr "आकलन देखें: %(title)s"
+
+msgid "View complete event details"
+msgstr "पूर्ण इवेंट विवरण देखें"
+
+#, python-format
+msgid "View employee: %(name)s (%(code)s)"
+msgstr "कर्मचारी देखें: %(name)s (%(code)s)"
+
+msgid "View full revision details & options"
+msgstr "पूर्ण संशोधन विवरण और विकल्प देखें"
+
+msgid "View job-role requirements"
+msgstr "कार्य-भूमिका आवश्यकताएँ देखें"
+
+#, python-format
+msgid "View question: %(code)s"
+msgstr "प्रश्न देखें: %(code)s"
+
+msgid "View revoked certificate"
+msgstr "रद्द प्रमाणपत्र देखें"
+
+msgid "View training version"
+msgstr "प्रशिक्षण संस्करण देखें"
+
+msgid "Watch at least"
+msgstr "कम से कम"
+
+msgid "We could not determine this video's length. Export a new MP4, WebM or MOV file and try again."
+msgstr "हम इस वीडियो की अवधि निर्धारित नहीं कर सके। नई MP4, WebM या MOV फ़ाइल निर्यात करें और पुनः प्रयास करें।"
+
+msgid "What changed"
+msgstr "क्या बदला"
+
+msgid "When you submit, the system creates assignments for active employees in the selected role who do not already have that training version. Employees who are inactive or already assigned are skipped. The due date is calculated from the requirement’s day period."
+msgstr "सबमिट करने पर, सिस्टम चयनित भूमिका के उन सक्रिय कर्मचारियों के लिए असाइनमेंट बनाता है जिनके पास यह प्रशिक्षण संस्करण पहले से नहीं है। निष्क्रिय या पहले से असाइन किए गए कर्मचारियों को छोड़ दिया जाता है। नियत तिथि की गणना आवश्यकता की दिन अवधि से की जाती है।"
+
+msgid "Work experience"
+msgstr "कार्य अनुभव"
+
+msgid "Written content"
+msgstr "लिखित सामग्री"
+
+msgid "Written lesson content"
+msgstr "लिखित पाठ सामग्री"
+
+msgid "Written response for review. This response does not affect the score."
+msgstr "समीक्षा के लिए लिखित उत्तर। यह उत्तर अंक को प्रभावित नहीं करता।"
+
+msgid "Written response graded by an authorized evaluator."
+msgstr "अधिकृत मूल्यांकनकर्ता द्वारा जाँचा गया लिखित उत्तर।"
+
+msgid "You cannot link a privileged login account."
+msgstr "आप किसी विशेषाधिकार प्राप्त लॉगिन खाते को लिंक नहीं कर सकते।"
+
+msgid "You do not have permission to access or manage this page."
+msgstr "आपके पास इस पृष्ठ तक पहुँचने या इसे प्रबंधित करने की अनुमति नहीं है।"
+
+msgid "Your browser does not support video playback."
+msgstr "आपका ब्राउज़र वीडियो प्लेबैक का समर्थन नहीं करता।"
+
+msgid "Your text inputs, selections, modules, and questions have been preserved, but browser security clears file pickers after a failed submission. Re-select any newly added video files before saving again (previously saved videos remain attached)."
+msgstr "आपके पाठ इनपुट, चयन, मॉड्यूल और प्रश्न सुरक्षित रखे गए हैं, लेकिन असफल सबमिशन के बाद ब्राउज़र सुरक्षा फ़ाइल चयनकर्ताओं को साफ़ कर देती है। दोबारा सहेजने से पहले कोई भी नई जोड़ी गई वीडियो फ़ाइल पुनः चुनें (पहले सहेजे गए वीडियो संलग्न रहते हैं)।"
+
+#, python-format
+msgid "by %(actor)s"
+msgstr "%(actor)s द्वारा"
+
+msgid "correct"
+msgstr "सही"
+
+msgid "min"
+msgstr "मिनट"
+
+msgid "of this video to complete it. Progress is recorded by the server."
+msgstr "यह वीडियो पूरा करने के लिए इतना देखना आवश्यक है। प्रगति सर्वर द्वारा दर्ज की जाती है।"
+
+#, python-format
+msgid "v%(version)s, %(due)s"
+msgstr "सं. %(version)s, %(due)s"
+
+#, python-format
+msgid "%(count)s assessment configured"
+msgid_plural "%(count)s assessments configured"
+msgstr[0] "%(count)s आकलन कॉन्फ़िगर"
+msgstr[1] "%(count)s आकलन कॉन्फ़िगर"
+
+#, python-format
+msgid "%(count)s attempt"
+msgid_plural "%(count)s attempts"
+msgstr[0] "%(count)s प्रयास"
+msgstr[1] "%(count)s प्रयास"
+
+#, python-format
+msgid "%(count)s lesson"
+msgid_plural "%(count)s lessons"
+msgstr[0] "%(count)s पाठ"
+msgstr[1] "%(count)s पाठ"
+
+#, python-format
+msgid "%(count)s minute"
+msgid_plural "%(count)s minutes"
+msgstr[0] "%(count)s मिनट"
+msgstr[1] "%(count)s मिनट"
+
+#, python-format
+msgid "%(count)s module"
+msgid_plural "%(count)s modules"
+msgstr[0] "%(count)s मॉड्यूल"
+msgstr[1] "%(count)s मॉड्यूल"
+
+#, python-format
+msgid "%(count)s option"
+msgid_plural "%(count)s options"
+msgstr[0] "%(count)s विकल्प"
+msgstr[1] "%(count)s विकल्प"
+
+#, python-format
+msgid "%(count)s pt"
+msgid_plural "%(count)s pts"
+msgstr[0] "%(count)s अंक"
+msgstr[1] "%(count)s अंक"
+
+#, python-format
+msgid "%(count)s rev"
+msgid_plural "%(count)s revs"
+msgstr[0] "%(count)s संशो."
+msgstr[1] "%(count)s संशो."
+
+#, python-format
+msgid "%(count)s revision"
+msgid_plural "%(count)s revisions"
+msgstr[0] "%(count)s संशोधन"
+msgstr[1] "%(count)s संशोधन"
+
+#, python-format
+msgid "%(counter)s lesson"
+msgid_plural "%(counter)s lessons"
+msgstr[0] "%(counter)s पाठ"
+msgstr[1] "%(counter)s पाठ"
+
+#, python-format
+msgid "%(counter)s module"
+msgid_plural "%(counter)s modules"
+msgstr[0] "%(counter)s मॉड्यूल"
+msgstr[1] "%(counter)s मॉड्यूल"
+
+#, python-format
+msgid "%(counter)s option"
+msgid_plural "%(counter)s options"
+msgstr[0] "%(counter)s विकल्प"
+msgstr[1] "%(counter)s विकल्प"
+
+#, python-format
+msgid "%(counter)s question"
+msgid_plural "%(counter)s questions"
+msgstr[0] "%(counter)s प्रश्न"
+msgstr[1] "%(counter)s प्रश्न"
+
+#, python-format
+msgid "%(days)s day"
+msgid_plural "%(days)s days"
+msgstr[0] "%(days)s दिन"
+msgstr[1] "%(days)s दिन"
+
+#, python-format
+msgid "%(points)s point"
+msgid_plural "%(points)s points"
+msgstr[0] "%(points)s अंक"
+msgstr[1] "%(points)s अंक"
+
+#, python-format
+msgid "%(seconds)s second"
+msgid_plural "%(seconds)s seconds"
+msgstr[0] "%(seconds)s सेकंड"
+msgstr[1] "%(seconds)s सेकंड"
+
+#, python-format
+msgid "Duration: %(seconds)s second. Leave the file picker empty to keep the existing video."
+msgid_plural "Duration: %(seconds)s seconds. Leave the file picker empty to keep the existing video."
+msgstr[0] "अवधि: %(seconds)s सेकंड। मौजूदा वीडियो बनाए रखने के लिए फ़ाइल चयनकर्ता को खाली छोड़ें।"
+msgstr[1] "अवधि: %(seconds)s सेकंड। मौजूदा वीडियो बनाए रखने के लिए फ़ाइल चयनकर्ता को खाली छोड़ें।"
+
+#, python-format
+msgid "Ungraded (%(points)s point possible)"
+msgid_plural "Ungraded (%(points)s points possible)"
+msgstr[0] "अंकित नहीं (%(points)s अंक संभावित)"
+msgstr[1] "अंकित नहीं (%(points)s अंक संभावित)"
+
+#, python-format
+msgid "due in %(days)s day"
+msgid_plural "due in %(days)s days"
+msgstr[0] "%(days)s दिन में देय"
+msgstr[1] "%(days)s दिनों में देय"
+
+msgid "Select the business Groups to retain. An empty selection removes these business memberships only. Other memberships and direct permissions are preserved."
+msgstr "रखने के लिए व्यावसायिक समूह चुनें। खाली चयन केवल इन व्यावसायिक सदस्यताओं को हटाता है। अन्य सदस्यताएँ और प्रत्यक्ष अनुमतियाँ सुरक्षित रहती हैं।"
+
+msgid "Add at least one module with at least one lesson before publishing."
+msgstr "प्रकाशन से पहले कम से कम एक पाठ वाला एक मॉड्यूल जोड़ें।"
+
+msgid "Add at least one objective question to the final assessment."
+msgstr "अंतिम आकलन में कम से कम एक वस्तुनिष्ठ प्रश्न जोड़ें।"
+
+msgid "Added question __value__ from Question Bank."
+msgstr "प्रश्न बैंक से प्रश्न __value__ जोड़ दिया गया।"
+
+msgid "Already added"
+msgstr "पहले से जोड़ा गया"
+
+msgid "An error occurred."
+msgstr "एक त्रुटि हुई।"
+
+msgid "Answer options (select all correct answers)"
+msgstr "उत्तर विकल्प (सभी सही उत्तर चुनें)"
+
+msgid "Appearance settings: __mode__"
+msgstr "दिखावट की सेटिंग: __mode__"
+
+msgid "Completed"
+msgstr "पूरा"
+
+msgid "Customizing from Rev __value__ -> New Draft Revision"
+msgstr "संशोधन __value__ से नया मसौदा बन रहा है"
+
+msgid "Dark"
+msgstr "डार्क"
+
+msgid "Enter practical criteria, maximum marks and passing marks within the maximum."
+msgstr "प्रायोगिक मूल्यांकन के मानदंड, अधिकतम अंक और अधिकतम अंकों के भीतर उत्तीर्ण अंक दर्ज करें।"
+
+msgid "Every module must contain at least one lesson before publishing."
+msgstr "प्रकाशन से पहले हर मॉड्यूल में कम से कम एक पाठ होना चाहिए।"
+
+msgid "Exit fullscreen"
+msgstr "पूर्ण स्क्रीन से बाहर निकलें"
+
+msgid "Invalid input."
+msgstr "अमान्य इनपुट।"
+
+msgid "Lesson __value__ added."
+msgstr "पाठ __value__ जोड़ दिया गया।"
+
+msgid "Lesson order updated."
+msgstr "पाठ का क्रम बदल दिया गया।"
+
+msgid "Lesson removed."
+msgstr "पाठ हटा दिया गया।"
+
+msgid "Light"
+msgstr "लाइट"
+
+msgid "Linked from Question Bank / Frozen (Rev __value__)"
+msgstr "प्रश्न बैंक से जुड़ा स्थिर प्रश्न (संशोधन __value__)"
+
+msgid "Module __value__ added."
+msgstr "मॉड्यूल __value__ जोड़ दिया गया।"
+
+msgid "Module order updated."
+msgstr "मॉड्यूल का क्रम बदल दिया गया।"
+
+msgid "Module quiz included."
+msgstr "मॉड्यूल की प्रश्नोत्तरी शामिल की गई।"
+
+msgid "Module quiz removed."
+msgstr "मॉड्यूल की प्रश्नोत्तरी हटा दी गई।"
+
+msgid "Module removed."
+msgstr "मॉड्यूल हटा दिया गया।"
+
+msgid "Move lesson __value__ down"
+msgstr "पाठ __value__ नीचे ले जाएँ"
+
+msgid "Move lesson __value__ up"
+msgstr "पाठ __value__ ऊपर ले जाएँ"
+
+msgid "Move module __value__ down"
+msgstr "मॉड्यूल __value__ नीचे ले जाएँ"
+
+msgid "Move module __value__ up"
+msgstr "मॉड्यूल __value__ ऊपर ले जाएँ"
+
+msgid "Move question __value__ down"
+msgstr "प्रश्न __value__ नीचे ले जाएँ"
+
+msgid "Move question __value__ up"
+msgstr "प्रश्न __value__ ऊपर ले जाएँ"
+
+msgid "Move through unwatched video by playing it. Your playback position has been kept."
+msgstr "अनदेखे हिस्से को चलाकर आगे बढ़ें। वीडियो उसी स्थान पर रखा गया है।"
+
+msgid "Move through unwatched video by playing it. Your saved position has been restored."
+msgstr "अनदेखे हिस्से को चलाकर आगे बढ़ें। वीडियो सहेजे गए स्थान पर लौट आया है।"
+
+msgid "No active frozen questions in Question Bank."
+msgstr "प्रश्न बैंक में कोई सक्रिय स्थिर प्रश्न नहीं है।"
+
+msgid "Option __number__"
+msgstr "विकल्प __number__"
+
+msgid "Option __value__ text"
+msgstr "विकल्प __value__ का पाठ"
+
+msgid "Option marked for removal when you save this draft."
+msgstr "मसौदा सहेजने पर यह विकल्प हटा दिया जाएगा।"
+
+msgid "Pause"
+msgstr "रोकें"
+
+msgid "Pause video"
+msgstr "वीडियो रोकें"
+
+msgid "Paused read-only replay. Recorded progress is unchanged."
+msgstr "वीडियो दोबारा चलाना रोका गया है। दर्ज प्रगति सुरक्षित है।"
+
+msgid "Paused. Playback will resume when ready."
+msgstr "वीडियो रोक दिया गया है। तैयार होने पर फिर से चलेगा।"
+
+msgid "Paused. Your progress is saved. Press Start or Resume to continue."
+msgstr "वीडियो रोक दिया गया है। प्रगति सहेज ली गई है। जारी रखने के लिए शुरू करें या फिर से चलाएँ दबाएँ।"
+
+msgid "Playback is not active. Press Start or Resume to continue."
+msgstr "वीडियो नहीं चल रहा है। जारी रखने के लिए शुरू करें या फिर से चलाएँ दबाएँ।"
+
+msgid "Playback progress is unavailable. Reload the lesson to try again."
+msgstr "वीडियो की प्रगति उपलब्ध नहीं है। फिर से कोशिश करने के लिए पाठ फिर से लोड करें।"
+
+msgid "Playback response was invalid. Reload the lesson to try again."
+msgstr "वीडियो प्लेयर को अमान्य जवाब मिला। फिर से कोशिश करने के लिए पाठ फिर से लोड करें।"
+
+msgid "Playing read-only replay. Recorded progress will not change."
+msgstr "वीडियो दोबारा चल रहा है। दर्ज प्रगति नहीं बदलेगी।"
+
+msgid "Playing. Progress is saved during playback."
+msgstr "वीडियो चल रहा है। इस दौरान प्रगति सहेजी जाती है।"
+
+msgid "Provide physical training instructions."
+msgstr "प्रत्यक्ष प्रशिक्षण के निर्देश दें।"
+
+msgid "Publication readiness checks:"
+msgstr "प्रकाशन से पहले की जाँच:"
+
+msgid "Question __value__ added."
+msgstr "प्रश्न __value__ जोड़ दिया गया।"
+
+msgid "Question order updated."
+msgstr "प्रश्नों का क्रम बदल दिया गया।"
+
+msgid "Question removed."
+msgstr "प्रश्न हटा दिया गया।"
+
+msgid "Read-only replay. Your recorded completion and coverage will not change."
+msgstr "केवल दोबारा देखें। आपकी दर्ज पूर्णता और देखा गया हिस्सा नहीं बदलेंगे।"
+
+msgid "Remove lesson __value__"
+msgstr "पाठ __value__ हटाएँ"
+
+msgid "Remove module __value__"
+msgstr "मॉड्यूल __value__ हटाएँ"
+
+msgid "Remove option __number__"
+msgstr "विकल्प __number__ हटाएँ"
+
+msgid "Remove question __value__"
+msgstr "प्रश्न __value__ हटाएँ"
+
+msgid "Remove the answer options when saving this written question? Switching back before saving restores the options."
+msgstr "लिखित प्रश्न सहेजते समय उत्तर विकल्प हटाएँ? सहेजने से पहले पिछला प्रकार चुनने पर विकल्प वापस आ जाएँगे।"
+
+msgid "Remove the existing options when saving a written question? You can switch back before saving."
+msgstr "लिखित प्रश्न सहेजते समय मौजूदा विकल्प हटाएँ? सहेजने से पहले आप पिछला प्रकार फिर चुन सकते हैं।"
+
+msgid "Replay ended. Your recorded completion and coverage are unchanged."
+msgstr "वीडियो दोबारा चलाना समाप्त हुआ। आपकी दर्ज पूर्णता और देखा गया हिस्सा सुरक्षित हैं।"
+
+msgid "Replay is unavailable. Reload the lesson or contact your training coordinator."
+msgstr "वीडियो दोबारा नहीं चल सका। पाठ फिर से लोड करें या अपने प्रशिक्षण समन्वयक से संपर्क करें।"
+
+msgid "Replay ready. Press Play to continue. Recorded progress will not change."
+msgstr "वीडियो दोबारा चलाने के लिए तैयार है। जारी रखने के लिए चलाएँ दबाएँ। दर्ज प्रगति नहीं बदलेगी।"
+
+msgid "Require attendance, a practical evaluation, or both."
+msgstr "उपस्थिति, प्रायोगिक मूल्यांकन या दोनों अनिवार्य करें।"
+
+msgid "Resume position: __seconds__ seconds"
+msgstr "फिर से चलाने का स्थान: __seconds__ सेकंड"
+
+msgid "Resume video"
+msgstr "वीडियो फिर से चलाएँ"
+
+msgid "Saved answers were preserved. Switch to Single Choice and back to True/False to convert them with confirmation."
+msgstr "सहेजे गए उत्तर सुरक्षित हैं। उन्हें बदलने की पुष्टि के लिए पहले एकल विकल्प और फिर सत्य/असत्य चुनें।"
+
+msgid "Saving playback progress. Please wait."
+msgstr "वीडियो की प्रगति सहेजी जा रही है। कृपया प्रतीक्षा करें।"
+
+msgid "Select all correct options. Include at least one incorrect option before freezing."
+msgstr "सभी सही विकल्प चुनें। स्थिर करने से पहले कम से कम एक गलत विकल्प शामिल करें।"
+
+msgid "Set the final assessment duration."
+msgstr "अंतिम आकलन की अवधि तय करें।"
+
+msgid "Set valid evaluation criteria and minimum passing points for every descriptive question."
+msgstr "हर वर्णनात्मक प्रश्न के लिए मान्य मूल्यांकन मानदंड और न्यूनतम उत्तीर्ण अंक तय करें।"
+
+msgid "Showing __visible__ of __total__ frozen question"
+msgstr "__total__ में से __visible__ स्थिर प्रश्न दिख रहे हैं"
+
+msgid "Showing __visible__ of __total__ frozen questions"
+msgstr "__total__ में से __visible__ स्थिर प्रश्न दिख रहे हैं"
+
+msgid "The option form limit has been reached. Save this draft before continuing."
+msgstr "विकल्पों की सीमा पूरी हो गई है। आगे बढ़ने से पहले मसौदा सहेजें।"
+
+msgid "The server will verify the saved requirements before publication."
+msgstr "प्रकाशन से पहले सर्वर सहेजी गई आवश्यकताओं की जाँच करेगा।"
+
+msgid "True/False has two options. Select exactly one correct answer before saving."
+msgstr "सत्य/असत्य में दो विकल्प होते हैं। सहेजने से पहले ठीक एक सही उत्तर चुनें।"
+
+msgid "Unsaved edits"
+msgstr "बदलाव सहेजे नहीं गए हैं"
+
+msgid "Use True and False instead of these answers? Extra options will be removed only when you save. Switching back before saving restores your Single Choice answers. Cancel keeps all current answers."
+msgstr "इन उत्तरों की जगह सत्य और असत्य का उपयोग करें? अतिरिक्त विकल्प सहेजने पर ही हटेंगे। सहेजने से पहले पिछला प्रकार चुनने पर एकल विकल्प वाले उत्तर वापस मिलेंगे। रद्द करने पर सभी मौजूदा उत्तर बने रहेंगे।"
+
+msgid "Video ended. Your recorded progress is shown above."
+msgstr "वीडियो समाप्त हुआ। आपकी दर्ज प्रगति ऊपर दिखाई गई है।"
+
+msgid "Video is unavailable. Please contact your training coordinator."
+msgstr "वीडियो उपलब्ध नहीं है। कृपया अपने प्रशिक्षण समन्वयक से संपर्क करें।"
+
+msgid "Video ready. Press play if playback does not start automatically."
+msgstr "वीडियो तैयार है। अपने आप शुरू न हो तो चलाएँ दबाएँ।"
+
+msgid "Written responses do not use answer options."
+msgstr "लिखित उत्तरों में उत्तर विकल्प नहीं होते।"
+
+msgid "You can add more options. Select exactly one correct answer."
+msgstr "आप और विकल्प जोड़ सकते हैं। ठीक एक सही उत्तर चुनें।"
+
+msgid "Your browser could not save or restore appearance. Your choice still applies to this page."
+msgstr "आपका ब्राउज़र दिखावट की पसंद सहेज या बहाल नहीं कर सका। आपकी पसंद इस पेज पर लागू है।"
+
+msgid "__current__ of __duration__"
+msgstr "__duration__ में से __current__"
+
+msgid "__number__ answer options. Select all correct answers."
+msgstr "__number__ उत्तर विकल्प। सभी सही उत्तर चुनें।"
+
+msgid "__number__ answer options. Select exactly one correct answer."
+msgstr "__number__ उत्तर विकल्प। ठीक एक सही उत्तर चुनें।"
+
+msgid "__value__ lesson"
+msgstr "__value__ पाठ"
+
+msgid "__value__ lessons"
+msgstr "__value__ पाठ"
+
+msgid "__value__ module"
+msgstr "__value__ मॉड्यूल"
+
+msgid "__value__ modules"
+msgstr "__value__ मॉड्यूल"
+
+msgid "__value__ question"
+msgstr "__value__ प्रश्न"
+
+msgid "__value__ questions"
+msgstr "__value__ प्रश्न"
+
+msgid "Refresh the draft before publishing."
+msgstr "प्रकाशित करने से पहले मसौदा फिर से लोड करें।"
+
+msgid "This configuration record already exists."
+msgstr "यह कॉन्फ़िगरेशन रिकॉर्ड पहले से मौजूद है।"
+
+msgid "This draft has changed since you loaded it. Refresh the builder and try again."
+msgstr "आपके खोलने के बाद मसौदा बदल गया है। बिल्डर फिर से लोड करके कोशिश करें।"
+
+msgid "This employee profile changed. Reload it before saving."
+msgstr "कर्मचारी प्रोफ़ाइल बदल गई है। सहेजने से पहले इसे फिर से लोड करें।"
+
+msgid "This learning path already has a newer revision."
+msgstr "इस सीखने के पथ का नया संशोधन पहले से मौजूद है।"
+
+msgid "This role requirement changed. Refresh and review it before continuing."
+msgstr "यह प्रशिक्षण आवश्यकता बदल गई है। आगे बढ़ने से पहले इसे फिर से लोड करके जाँचें।"
+
+msgid "This training version is no longer a draft and cannot be modified."
+msgstr "यह प्रशिक्षण संस्करण अब मसौदा नहीं है और बदला नहीं जा सकता।"
+
+msgid "Reload and review the saved draft before publishing."
+msgstr "प्रकाशित करने से पहले सहेजा गया मसौदा फिर से लोड करके उसकी समीक्षा करें।"
+
+msgid "Reload saved draft"
+msgstr "सहेजा गया मसौदा फिर से लोड करें"
+
+msgid "The draft changed. Reload and review the saved draft before publishing."
+msgstr "मसौदा बदल गया है। प्रकाशित करने से पहले सहेजा गया मसौदा फिर से लोड करके उसकी समीक्षा करें।"

@@ -17,6 +17,7 @@ import 'package:training_app/features/auth/presentation/controllers/auth_control
 import 'package:training_app/features/dashboard/data/repositories/dashboard_repository.dart';
 import 'package:training_app/features/dashboard/domain/models/dashboard_data.dart';
 import 'package:training_app/features/dashboard/presentation/controllers/dashboard_controller.dart';
+import 'package:training_app/features/development/data/development_repository.dart';
 import 'package:training_app/features/learning/data/repositories/learning_repository.dart';
 import 'package:training_app/features/learning/presentation/controllers/learning_controller.dart';
 import 'package:training_app/features/notifications/data/repositories/notification_repository.dart';
@@ -95,6 +96,11 @@ void main() {
         languageControllerProvider.overrideWith(_TestLanguageController.new),
         dashboardDataProvider.overrideWith((_) async => emptyDashboard()),
         notificationUnreadCountProvider.overrideWith(() => ZeroUnread()),
+        developmentDataProvider(
+          developmentQuery('practical-participants', page: 1),
+        ).overrideWith((ref) async => {'results': []}),
+        developmentDataProvider(developmentQuery('capabilities'))
+            .overrideWith((ref) async => {}),
       ],
     );
     addTearDown(container.dispose);
@@ -120,12 +126,46 @@ void main() {
   }
 
   testWidgets(
+    'workflow-only admission guards deep links and uses a canonical Development stack',
+    (tester) async {
+      final identity = AuthenticatedIdentity(
+        userId: 81,
+        username: 'evaluator',
+        displayName: 'Evaluator',
+        capabilities: {'management_workspace', 'practical_evaluations'},
+      );
+      final (_, router) = await app(tester, identity);
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/workspace');
+      router.go('/development/calendar');
+      await tester.pumpAndSettle();
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/workspace');
+      router.go('/development/practical-participants');
+      await tester.pumpAndSettle();
+      expect(
+        router.routerDelegate.currentConfiguration.uri.path,
+        '/development/practical-participants',
+      );
+      expect(find.text('No records to show.'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(
+        router.routerDelegate.currentConfiguration.uri.path,
+        '/development',
+      );
+      expect(find.text('Training calendar'), findsNothing);
+      router.go('/development/requests');
+      await tester.pumpAndSettle();
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/workspace');
+    },
+  );
+
+  testWidgets(
     'management-only startup and deep links never build learner destinations',
     (tester) async {
       final (_, router) = await app(tester, management);
       expect(find.byType(WorkspaceScreen), findsOneWidget);
       expect(find.text('Management'), findsOneWidget);
-      expect(find.text('Learning'), findsNothing);
+      expect(find.text('My Learning'), findsNothing);
       expect(find.text('Dashboard'), findsNothing);
       for (final path in [
         '/dashboard',
@@ -160,6 +200,7 @@ void main() {
       expect(find.text('management'), findsOneWidget);
       expect(find.text('Employee Code'), findsNothing);
       expect(find.text('My Certificates'), findsNothing);
+      expect(find.text('Inbox'), findsNothing);
       expect(find.byTooltip('Appearance'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Logout'),
@@ -171,7 +212,7 @@ void main() {
   );
 
   testWidgets(
-    'Employee cannot open workspace and keeps exactly three destinations',
+    'Employee cannot open workspace and keeps the four personal destinations',
     (tester) async {
       final (_, router) = await app(
         tester,
@@ -181,7 +222,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(router.routerDelegate.currentConfiguration.uri.path, '/dashboard');
       final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
-      expect(nav.destinations.length, 3);
+      expect(nav.destinations.length, 4);
+      expect(find.text('Development'), findsOneWidget);
       expect(find.text('Management'), findsNothing);
       expect(find.text('Team'), findsNothing);
     },
@@ -202,14 +244,14 @@ void main() {
       await tester.tap(find.text('Team'));
       await tester.pumpAndSettle();
       expect(router.routerDelegate.currentConfiguration.uri.path, '/workspace');
-      expect(find.text('Team access'), findsOneWidget);
-      expect(find.text('Management access'), findsNothing);
+      expect(find.text('Team workspace'), findsOneWidget);
+      expect(find.text('Management workspace'), findsNothing);
       expect(find.text('Create assignment'), findsNothing);
     },
   );
 
   testWidgets(
-    'combined capabilities render both summaries and loss removes workspace',
+    'combined capabilities keep personal navigation and loss removes workspace',
     (tester) async {
       final (auth, router) = await app(
         tester,
@@ -226,13 +268,14 @@ void main() {
       );
       router.go('/workspace');
       await tester.pumpAndSettle();
-      expect(find.text('Management access'), findsOneWidget);
-      expect(find.text('Team access'), findsOneWidget);
+      expect(find.text('Management workspace'), findsOneWidget);
+      expect(find.text('Team dashboard'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
       auth.setAuth(AuthAuthenticated(learner));
       await tester.pumpAndSettle();
       expect(router.routerDelegate.currentConfiguration.uri.path, '/dashboard');
-      expect(find.text('Management access'), findsNothing);
-      expect(find.text('Team access'), findsNothing);
+      expect(find.text('Management workspace'), findsNothing);
+      expect(find.text('Team dashboard'), findsNothing);
       auth.setAuth(AuthUnauthenticated());
       await tester.pumpAndSettle();
       expect(router.routerDelegate.currentConfiguration.uri.path, '/login');
@@ -251,7 +294,15 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await app(
         tester,
-        management,
+        AuthenticatedIdentity(
+          username: 'management',
+          displayName: 'Management QA',
+          capabilities: {
+            'management_workspace',
+            'training_calendar',
+            'development_plans',
+          },
+        ),
         theme: brightness == Brightness.dark
             ? AppTheme.darkTheme
             : AppTheme.lightTheme,

@@ -488,15 +488,25 @@ void main() {
 
     test('updateRoleRequirement validates and patches payload', () async {
       expect(
-        () => repository.updateRoleRequirement(id: 0),
+        () => repository.updateRoleRequirement(
+          id: 0,
+          expectedUpdatedAt: DateTime.utc(2026),
+        ),
         throwsA(isA<ArgumentError>()),
       );
       expect(
-        () => repository.updateRoleRequirement(id: 1, dueInDays: -1),
+        () => repository.updateRoleRequirement(
+          id: 1,
+          dueInDays: -1,
+          expectedUpdatedAt: DateTime.utc(2026),
+        ),
         throwsA(isA<ArgumentError>()),
       );
       expect(
-        () => repository.updateRoleRequirement(id: 1),
+        () => repository.updateRoleRequirement(
+          id: 1,
+          expectedUpdatedAt: DateTime.utc(2026),
+        ),
         throwsA(isA<ArgumentError>()),
       );
 
@@ -524,6 +534,7 @@ void main() {
         id: 22,
         isActive: false,
         dueInDays: 14,
+        expectedUpdatedAt: DateTime.utc(2026),
       );
 
       expect(updated.id, 22);
@@ -542,13 +553,20 @@ void main() {
 
       expect(captured['is_active'], isFalse);
       expect(captured['due_in_days'], 14);
+      expect(
+        captured['expected_updated_at'],
+        DateTime.utc(2026).toIso8601String(),
+      );
     });
 
     test(
       'executeRoleBatchAssignment executes POST and parses result',
       () async {
         expect(
-          () => repository.executeRoleBatchAssignment(0),
+          () => repository.executeRoleBatchAssignment(
+            0,
+            expectedUpdatedAt: DateTime.utc(2026),
+          ),
           throwsA(isA<ArgumentError>()),
         );
 
@@ -572,7 +590,10 @@ void main() {
           ),
         );
 
-        final result = await repository.executeRoleBatchAssignment(5);
+        final result = await repository.executeRoleBatchAssignment(
+          5,
+          expectedUpdatedAt: DateTime.utc(2026),
+        );
 
         expect(result.roleRequirementId, 5);
         expect(result.createdCount, 4);
@@ -1465,7 +1486,11 @@ void main() {
         );
 
         expect(
-          () => controller.update(id: 1, isActive: false),
+          () => controller.update(
+            id: 1,
+            isActive: false,
+            expectedUpdatedAt: DateTime.utc(2026),
+          ),
           throwsA(
             isA<ApiError>().having((e) => e.statusCode, 'statusCode', 403),
           ),
@@ -1484,7 +1509,10 @@ void main() {
         );
 
         expect(
-          () => controller.executeBatch(id: 1),
+          () => controller.executeBatch(
+            id: 1,
+            expectedUpdatedAt: DateTime.utc(2026),
+          ),
           throwsA(
             isA<ApiError>().having((e) => e.statusCode, 'statusCode', 403),
           ),
@@ -1793,10 +1821,14 @@ void main() {
       'Finding 2: status toggle prevents duplicate mutations and shows busy state',
       (tester) async {
         final completer = Completer<RoleTrainingRequirement>();
+        final revision = DateTime.parse(
+          roleTrainingRequirementJson(id: 1)['updated_at'] as String,
+        );
         when(
           () => repository.updateRoleRequirement(
             id: 1,
             isActive: false,
+            expectedUpdatedAt: revision,
             cancelToken: any(named: 'cancelToken'),
           ),
         ).thenAnswer((_) => completer.future);
@@ -1823,6 +1855,7 @@ void main() {
           () => repository.updateRoleRequirement(
             id: 1,
             isActive: false,
+            expectedUpdatedAt: revision,
             cancelToken: any(named: 'cancelToken'),
           ),
         ).called(1);
@@ -1847,9 +1880,33 @@ void main() {
       'Finding 2: batch assignment prevents duplicate mutations and shows busy state',
       (tester) async {
         final completer = Completer<RoleBatchResult>();
+        final requirement = roleTrainingRequirementJson(id: 1);
+        final revision = DateTime.parse(requirement['updated_at'] as String);
+        when(
+          () => repository.managementRecords(
+            'role-requirements/1/preview/',
+            filters: any(named: 'filters'),
+            language: any(named: 'language'),
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer(
+          (_) async => {
+            'requirement': requirement,
+            'eligible_count': 1,
+            'may_apply': true,
+            'results': [
+              {
+                'employee_name': 'Sample employee',
+                'employee_code': 'EMP1',
+                'outcome': 'ELIGIBLE',
+              },
+            ],
+          },
+        );
         when(
           () => repository.executeRoleBatchAssignment(
             1,
+            expectedUpdatedAt: revision,
             cancelToken: any(named: 'cancelToken'),
           ),
         ).thenAnswer((_) => completer.future);
@@ -1858,6 +1915,7 @@ void main() {
 
         await tester.tap(find.text('Assign batch'));
         await tester.pumpAndSettle();
+        expect(find.text('Sample employee · EMP1'), findsOneWidget);
 
         await tester.tap(find.text('Assign now'));
         await tester.pump(); // Start async execution
@@ -1873,6 +1931,7 @@ void main() {
         verify(
           () => repository.executeRoleBatchAssignment(
             1,
+            expectedUpdatedAt: revision,
             cancelToken: any(named: 'cancelToken'),
           ),
         ).called(1);

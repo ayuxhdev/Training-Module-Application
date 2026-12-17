@@ -1,44 +1,44 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{% if form.instance.pk %}Edit draft version: {{ form.instance.title }}{% else %}Add training version{% endif %} | Garden's Need Training{% endblock %}
+{% block title %}{% if form.instance.pk %}{% blocktranslate with title=form.instance.title %}Edit draft version: {{ title }}{% endblocktranslate %}{% else %}{% translate "Add training version" %}{% endif %} | {% translate "Garden's Need Training" %}{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
-<nav aria-label="{% translate 'Breadcrumb' %}"><ol class="breadcrumbs"><li><a href="{% url 'training:training-list' %}">{% translate "Training" %}</a></li><li><a href="{% url 'training:training-detail' form.instance.training_id %}">{{ form.instance.training.catalog_title }}</a></li>{% if form.instance.pk %}<li><a href="{% url 'training:version-detail' form.instance.pk %}">Version {{ form.instance.version_number }}</a></li><li>Edit draft</li>{% else %}<li>Add version</li>{% endif %}</ol></nav>
+<nav aria-label="{% translate 'Breadcrumb' %}"><ol class="breadcrumbs"><li><a href="{% url 'training:training-list' %}">{% translate "Training" %}</a></li><li><a href="{% url 'training:training-detail' form.instance.training_id %}">{{ form.instance.training.catalog_title }}</a></li>{% if form.instance.pk %}<li><a href="{% url 'training:version-detail' form.instance.pk %}">{% blocktranslate with number=form.instance.version_number %}Version {{ number }}{% endblocktranslate %}</a></li><li>{% translate "Edit draft" %}</li>{% else %}<li>{% translate "Add version" %}</li>{% endif %}</ol></nav>
 <header class="page-header">
   <div class="page-header-main">
-    <h1>{% if form.instance.pk %}Edit draft version{% else %}Add version{% endif %}</h1>
+    <h1>{% if form.instance.pk %}{% translate "Edit draft version" %}{% else %}{% translate "Add version" %}{% endif %}</h1>
   </div>
   {% if form.instance.pk and perms.training.view_trainingversion %}
-    <a class="btn btn-secondary" href="{% url 'training:version-detail' form.instance.pk %}">Curriculum workspace</a>
+    <a class="btn btn-secondary" href="{% url 'training:version-detail' form.instance.pk %}">{% translate "Curriculum workspace" %}</a>
   {% endif %}
 </header>
 <section class="catalog-panel catalog-editor" aria-labelledby="version-editor-heading">
-  <header class="catalog-panel-heading"><h2 id="version-editor-heading">Version information</h2><p>Edit this draft on its own page before publishing.</p></header>
+  <header class="catalog-panel-heading"><h2 id="version-editor-heading">{% translate "Version information" %}</h2><p>{% translate "Edit this draft on its own page before publishing." %}</p></header>
   {% if form.instance.pk and perms.training.view_trainingversion %}
-    <p class="catalog-notice" style="margin: var(--space-4) var(--space-6) 0;">This form edits version details (title, objectives, revision notes). To manage modules, lessons, and video attachments, go to the <a href="{% url 'training:version-detail' form.instance.pk %}">Curriculum workspace</a>.</p>
+    <p class="catalog-notice" style="margin: var(--space-4) var(--space-6) 0;">{% translate "This form edits version details (title, objectives, revision notes). To manage modules, lessons, and video attachments, go to the" %} <a href="{% url 'training:version-detail' form.instance.pk %}">{% translate "Curriculum workspace" %}</a>.</p>
   {% endif %}
 <form method="post" class="form-stack catalog-form">
   {% csrf_token %}
-  {% if form.errors %}<p class="catalog-validation" role="alert">Please correct the errors below. Text entries have been preserved.</p>{% endif %}
+  {% if form.errors %}<p class="catalog-validation" role="alert">{% translate "Please correct the errors below. Text entries have been preserved." %}</p>{% endif %}
   {{ form.non_field_errors }}
   {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
-  <p class="muted">Fields marked with an asterisk are required.</p>
+  <p class="muted">{% translate "Fields marked with an asterisk are required." %}</p>
   <fieldset class="management-form-section">
-    <legend>Version identity</legend>
+    <legend>{% translate "Version identity" %}</legend>
     <div class="catalog-fields management-fields">
       {% include "components/management_field.html" with field=form.version_number %}
       {% include "components/management_field.html" with field=form.title %}
     </div>
   </fieldset>
   <fieldset class="management-form-section">
-    <legend>Learning content</legend>
+    <legend>{% translate "Learning content" %}</legend>
     <div class="catalog-fields management-fields">
       {% include "components/management_field.html" with field=form.description %}
       {% include "components/management_field.html" with field=form.learning_objectives %}
     </div>
   </fieldset>
   <fieldset class="management-form-section">
-    <legend>Revision notes</legend>
+    <legend>{% translate "Revision notes" %}</legend>
     <div class="catalog-fields management-fields">
       {% include "components/management_field.html" with field=form.change_summary %}
     </div>

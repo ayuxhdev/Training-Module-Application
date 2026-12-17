@@ -22,7 +22,25 @@
   <section class="catalog-panel" aria-labelledby="session-information">
     <header class="catalog-panel-heading"><h2 id="session-information">{% translate "Session information" %}</h2></header>
     <div class="catalog-panel-body">
+      {% if session.status == 'SCHEDULED' %}
+        {% if session_started %}
+          <p class="catalog-notice" role="status">{% translate "This session is active and ready for attendance or practical evaluation." %}</p>
+        {% else %}
+          <p class="muted">{% translate "This session is scheduled for a future start time." %}</p>
+        {% endif %}
+      {% elif session.status == 'COMPLETED' %}
+        <p class="catalog-notice" role="status">{% translate "This physical session is completed. Existing evidence remains available." %}</p>
+      {% elif session.status == 'CANCELLED' %}
+        <p class="catalog-notice" role="status">{% translate "This physical session is cancelled. Evidence actions are unavailable." %}</p>
+      {% endif %}
       <dl class="detail-list">
+        <div><dt>{% translate "Training" %}</dt><dd>{{ session.training_version }}</dd></div>
+        <div><dt>{% translate "Starts at" %}</dt><dd>{{ session.scheduled_at|date:"DATETIME_FORMAT" }}</dd></div>
+        <div><dt>{% translate "Attendance" %}</dt><dd>{% if session.training_version.attendance_required %}{% translate "Required" %}{% else %}{% translate "Not required" %}{% endif %}</dd></div>
+        {% if session.training_version.requires_practical_evaluation %}
+          <div><dt>{% translate "Practical evaluation" %}</dt><dd>{% translate "Required" %}</dd></div>
+          <div><dt>{% translate "Maximum and passing marks" %}</dt><dd>{{ session.training_version.practical_maximum_marks }} / {{ session.training_version.practical_passing_marks }}</dd></div>
+        {% endif %}
         <div><dt>{% translate "Trainer" %}</dt><dd>{{ session.trainer.get_username }}</dd></div>
         {% if session.ends_at %}<div><dt>{% translate "Ends at" %}</dt><dd>{{ session.ends_at|date:"DATETIME_FORMAT" }}</dd></div>{% endif %}
         {% if session.instructions %}<div><dt>{% translate "Session instructions" %}</dt><dd>{{ session.instructions|linebreaksbr }}</dd></div>{% endif %}
@@ -35,6 +53,7 @@
         <p class="catalog-notice" role="status">{% blocktranslate count total=conflicts %}One other scheduled session overlaps for this trainer or a participant.{% plural %}{{ total }} other scheduled sessions overlap for this trainer or a participant.{% endblocktranslate %}</p>
       {% endif %}
       {% if perms.training.manage_physical_sessions and session.status == 'SCHEDULED' %}
+        <p class="muted">{% translate "Completing or cancelling this session does not automatically replace the overall training assignment status." %}</p>
         <form method="post" class="catalog-actions" action="{% url 'training:physical-session-status' session.pk %}">
           {% csrf_token %}
           {{ status_form.status.label_tag }}
@@ -46,6 +65,18 @@
   </section>
   <section class="catalog-panel" aria-labelledby="participant-list">
     <header class="catalog-panel-heading"><h2 id="participant-list">{% translate "Participants" %}</h2></header>
+    <div class="catalog-panel-body">
+      <p class="muted">{% blocktranslate count total=participant_count with complete=completed_participant_count %}{{ total }} participant; {{ complete }} meet this session's configured requirements.{% plural %}{{ total }} participants; {{ complete }} meet this session's configured requirements.{% endblocktranslate %}</p>
+      {% if session.training_version.attendance_required and attendance_outstanding %}
+        <p class="catalog-notice" role="status">{% blocktranslate count pending=attendance_outstanding %}{{ pending }} participant still needs attendance to be recorded.{% plural %}{{ pending }} participants still need attendance to be recorded.{% endblocktranslate %}</p>
+      {% endif %}
+      {% if session.training_version.requires_practical_evaluation and practical_outstanding %}
+        <p class="catalog-notice" role="status">{% blocktranslate count pending=practical_outstanding %}{{ pending }} participant still needs a practical evaluation to be finalized.{% plural %}{{ pending }} participants still need a practical evaluation to be finalized.{% endblocktranslate %}</p>
+      {% endif %}
+      {% if not participant_count and perms.training.manage_physical_sessions and session.status == 'SCHEDULED' %}
+        <p class="muted">{% translate "No participants have been added. Add eligible employees assigned to this exact training version." %}</p>
+      {% endif %}
+    </div>
     <div class="table-scroll catalog-table-scroll" role="region" aria-label="{% translate 'Participants' %}" tabindex="0">
       <table class="catalog-table">
         <thead><tr><th scope="col">{% translate "Employee" %}</th><th scope="col">{% translate "Assignment status" %}</th><th scope="col">{% translate "Attendance" %}</th><th scope="col">{% translate "Practical evaluation" %}</th><th scope="col">{% translate "Actions" %}</th></tr></thead>
@@ -58,8 +89,11 @@
               <td>
                 {% if session.training_version.requires_practical_evaluation %}
                   {% with evaluation=participant.practical_evaluation %}
-                    {% if evaluation.status == 'FINALIZED' %}{% if evaluation.passed %}{% translate "Passed" %}{% else %}{% translate "Not passed" %}{% endif %}
-                    {% else %}{% translate "Pending" %}{% endif %}
+                    {% if evaluation %}
+                      {% if evaluation.status == 'FINALIZED' %}
+                        {% if evaluation.passed %}{% translate "Passed" %}{% else %}{% translate "Not passed" %}{% endif %}
+                      {% else %}{% translate "Draft evaluation" %}{% endif %}
+                    {% else %}{% translate "Practical evaluation pending" %}{% endif %}
                   {% endwith %}
                 {% else %}{% translate "Not required" %}{% endif %}
               </td>

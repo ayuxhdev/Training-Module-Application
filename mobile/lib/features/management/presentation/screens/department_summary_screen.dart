@@ -29,10 +29,9 @@ class _DepartmentSummaryScreenState
     extends ConsumerState<DepartmentSummaryScreen> {
   DashboardPeriodQuery _periodQuery = const DashboardPeriodQuery();
 
-  Future<void> _refresh() =>
-      ref.refresh(departmentSummaryProvider(_periodQuery).future).then<void>(
-        (_) {},
-      );
+  Future<void> _refresh() => ref
+      .refresh(departmentSummaryProvider(_periodQuery).future)
+      .then<void>((_) {});
 
   @override
   Widget build(BuildContext context) {
@@ -57,24 +56,29 @@ class _DepartmentSummaryScreenState
           case AssignmentReportExportSuccess(:final itemCount):
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(
-                  'Department summary exported ($itemCount ${itemCount == 1 ? 'department' : 'departments'}).',
+                content: LocalizedText(
+                  itemCount == 1
+                      ? 'Department summary exported ({count} department).'
+                      : 'Department summary exported ({count} departments).',
+                  values: {'count': itemCount.toString()},
                 ),
                 backgroundColor: AppColors.statusSuccess,
               ),
             );
           case AssignmentReportExportCancelled():
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(const SnackBar(content: Text('Export cancelled.')));
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: LocalizedText('Export cancelled.')),
+            );
           case AssignmentReportExportEmpty():
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('No records available to export.')),
+              const SnackBar(
+                content: LocalizedText('No records available to export.'),
+              ),
             );
           case AssignmentReportExportError(:final message):
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(message),
+                content: Text(context.tr(message)),
                 backgroundColor: AppColors.error,
               ),
             );
@@ -87,9 +91,9 @@ class _DepartmentSummaryScreenState
 
     final summaryAsync = ref.watch(departmentSummaryProvider(_periodQuery));
     final canExport = canExportDepartmentSummary(auth.identity);
-    final isExporting =
-        ref.watch(assignmentReportExportControllerProvider)
-            is AssignmentReportExportInProgress;
+    final isExporting = ref.watch(
+      assignmentReportExportControllerProvider,
+    ) is AssignmentReportExportInProgress;
 
     return Scaffold(
       appBar: AppBar(
@@ -156,7 +160,9 @@ class _DepartmentSummaryScreenState
                         : 'Departmental completion breakdown based on historical department at assignment.',
                     icon: Icons.bar_chart_outlined,
                     child: StatusBadge(
-                      text: page.isAggregateOnly ? 'Aggregate only' : 'Operational',
+                      text: page.isAggregateOnly
+                          ? 'Aggregate only'
+                          : 'Operational',
                       status: BadgeStatus.info,
                     ),
                   ),
@@ -178,8 +184,7 @@ class _DepartmentSummaryScreenState
                     const EmptyView(
                       icon: Icons.apartment_outlined,
                       title: 'No departmental records',
-                      message:
-                          'No departments or assignments match the selected period.',
+                      message: 'No departments or assignments match the selected period.',
                     ),
                   for (final row in page.results)
                     Padding(
@@ -195,9 +200,9 @@ class _DepartmentSummaryScreenState
                                     row.departmentCode.isNotEmpty
                                         ? '${row.departmentName} (${row.departmentCode})'
                                         : row.departmentName,
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.titleMedium,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
                                   ),
                                 ),
                                 StatusBadge(

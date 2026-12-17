@@ -1,5 +1,6 @@
+{% load i18n %}
 <fieldset class="management-form-section">
-  <legend>Record {{ index }}</legend>
+  <legend>{% blocktranslate with num=index %}Record {{ num }}{% endblocktranslate %}</legend>
   <div class="org-fields management-fields">
     {% for hidden in record.hidden_fields %}
       {{ hidden }}

@@ -128,7 +128,7 @@ void main() {
   }
 
   testWidgets(
-    'Dashboard bell shows the server unread count and keeps the existing three tabs',
+    'Dashboard bell shows the server unread count and keeps the four personal tabs',
     (tester) async {
       when(
         () => repository.getUnreadCount(cancelToken: any(named: 'cancelToken')),
@@ -137,9 +137,10 @@ void main() {
       await tester.tap(find.byTooltip('Notifications, 3 unread'));
       await tester.pumpAndSettle();
       expect(find.text('Your updates'), findsOneWidget);
-      expect(find.byType(NavigationDestination), findsNWidgets(3));
+      expect(find.byType(NavigationDestination), findsNWidgets(4));
       expect(find.text('Dashboard'), findsOneWidget);
-      expect(find.text('Learning'), findsOneWidget);
+      expect(find.text('My Learning'), findsOneWidget);
+      expect(find.text('Development'), findsOneWidget);
       expect(find.text('Profile'), findsOneWidget);
     },
   );

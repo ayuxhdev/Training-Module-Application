@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
 import 'package:training_app/core/presentation/components/empty_view.dart';
 import 'package:training_app/core/theme/app_spacing.dart';
@@ -31,7 +32,9 @@ class _AssignableVersionsSheet extends ConsumerWidget {
     if (auth is! AuthAuthenticated ||
         managementAccount(auth) != account ||
         !canAssignTraining(auth.identity)) {
-      return const Center(child: Text('Assignable versions are unavailable.'));
+      return const Center(
+        child: LocalizedText('Assignable versions are unavailable.'),
+      );
     }
 
     const request = (page: 1, search: null);
@@ -41,10 +44,10 @@ class _AssignableVersionsSheet extends ConsumerWidget {
         ListTile(
           title: Semantics(
             header: true,
-            child: const Text('Assignable versions'),
+            child: const LocalizedText('Assignable versions'),
           ),
           trailing: IconButton(
-            tooltip: 'Close',
+            tooltip: context.tr('Close'),
             onPressed: () => Navigator.of(context).pop(),
             icon: const Icon(Icons.close),
           ),
@@ -73,10 +76,15 @@ class _AssignableVersionsSheet extends ConsumerWidget {
                     icon: Icons.school_outlined,
                   )
                 else ...[
-                  Text(
+                  LocalizedText(
                     page.items.length < page.count
-                        ? 'Showing ${page.items.length} of ${page.count}'
-                        : '${page.count} available',
+                        ? 'Showing {shown} of {total}'
+                        : '{count} available',
+                    values: {
+                      'shown': page.items.length.toString(),
+                      'total': page.count.toString(),
+                      'count': page.count.toString(),
+                    },
                     style: Theme.of(context).textTheme.labelMedium,
                   ),
                   for (final version in page.items)

@@ -36,7 +36,7 @@ class _EmployeeDeactivationDialogState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            const LocalizedText(
               'Deactivation disables this employee’s login access. '
               'Historical training records are preserved.',
             ),
@@ -48,12 +48,12 @@ class _EmployeeDeactivationDialogState
               maxLines: 5,
               maxLength: 1000,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Reason for deactivation',
+              decoration: InputDecoration(
+                labelText: context.tr('Reason for deactivation'),
                 alignLabelWithHint: true,
               ),
               validator: (value) => value == null || value.trim().isEmpty
-                  ? 'Enter a reason.'
+                  ? context.tr('Enter a reason.')
                   : null,
             ),
           ],
@@ -71,7 +71,7 @@ class _EmployeeDeactivationDialogState
           backgroundColor: Theme.of(context).colorScheme.error,
           foregroundColor: Theme.of(context).colorScheme.onError,
         ),
-        child: const Text('Deactivate'),
+        child: const LocalizedText('Deactivate'),
       ),
     ],
   );

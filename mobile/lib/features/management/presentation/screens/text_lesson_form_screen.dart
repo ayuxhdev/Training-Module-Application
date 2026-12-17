@@ -208,8 +208,8 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Discard unsaved changes?'),
-        content: const Text(
+        title: const LocalizedText('Discard unsaved changes?'),
+        content: const LocalizedText(
           'You have unsaved edits in this text lesson form. Leaving will discard them.',
         ),
         actions: [
@@ -368,14 +368,14 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
   Widget build(BuildContext context) {
     if (_isVideoLesson) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Edit lesson')),
+        appBar: AppBar(title: const LocalizedText('Edit lesson')),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
+                const LocalizedText(
                   'Video lessons cannot be edited through text lesson authoring.',
                   textAlign: TextAlign.center,
                 ),
@@ -387,7 +387,7 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
                       extra: widget.initialLesson,
                     );
                   },
-                  child: const Text('Open in Video Lesson Editor'),
+                  child: const LocalizedText('Open in Video Lesson Editor'),
                 ),
               ],
             ),
@@ -436,12 +436,14 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
     if (!permitted) {
       return Scaffold(
         appBar: AppBar(
-          title: Text(_isEditing ? 'Edit text lesson' : 'New text lesson'),
+          title: LocalizedText(
+            _isEditing ? 'Edit text lesson' : 'New text lesson',
+          ),
         ),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Text(
+            child: LocalizedText(
               _isEditing
                   ? 'You do not have permission to edit lessons.'
                   : 'You do not have permission to create lessons.',
@@ -462,7 +464,7 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
       );
       return asyncDetail.when(
         loading: () => Scaffold(
-          appBar: AppBar(title: const Text('Edit text lesson')),
+          appBar: AppBar(title: const LocalizedText('Edit text lesson')),
           body: const Center(
             child: CardListSkeleton(
               message: 'Loading lesson details',
@@ -471,7 +473,7 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
           ),
         ),
         error: (error, _) => Scaffold(
-          appBar: AppBar(title: const Text('Edit text lesson')),
+          appBar: AppBar(title: const LocalizedText('Edit text lesson')),
           body: ApiErrorView(
             error: error,
             onRetry: () => ref.refresh(
@@ -486,11 +488,11 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
         data: (detail) {
           if (detail.contentType.toUpperCase() != 'TEXT') {
             return Scaffold(
-              appBar: AppBar(title: const Text('Edit lesson')),
+              appBar: AppBar(title: const LocalizedText('Edit lesson')),
               body: const Center(
                 child: Padding(
                   padding: EdgeInsets.all(AppSpacing.lg),
-                  child: Text(
+                  child: LocalizedText(
                     'Video lessons cannot be edited through text lesson authoring.',
                     textAlign: TextAlign.center,
                   ),
@@ -521,7 +523,9 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(_isEditing ? 'Edit text lesson' : 'New text lesson'),
+          title: LocalizedText(
+            _isEditing ? 'Edit text lesson' : 'New text lesson',
+          ),
         ),
         body: ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
@@ -538,7 +542,7 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
-                        child: Text(
+                        child: LocalizedText(
                           _isEditing ? 'Lesson Settings' : 'Lesson Details',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
@@ -548,7 +552,7 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  Text(
+                  LocalizedText(
                     'Plain text learning material. Markdown/formatting is stored and displayed as literal text. Positions are unique within this module.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
@@ -604,8 +608,10 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
                   TextFormField(
                     controller: _titleController,
                     decoration: InputDecoration(
-                      labelText: 'Lesson Title *',
-                      hintText: 'e.g. Pre-operation Safety Checklist',
+                      labelText: context.tr('Lesson Title *'),
+                      hintText: context.tr(
+                        'e.g. Pre-operation Safety Checklist',
+                      ),
                       errorText: _fieldErrors['title'],
                       border: const OutlineInputBorder(),
                     ),
@@ -614,9 +620,13 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
                     onChanged: (_) => _markChanged(),
                     validator: (val) {
                       final trimmed = val?.trim() ?? '';
-                      if (trimmed.isEmpty) return 'Lesson title is required.';
+                      if (trimmed.isEmpty) {
+                        return context.tr('Lesson title is required.');
+                      }
                       if (trimmed.length > 200) {
-                        return 'Lesson title cannot exceed 200 characters.';
+                        return context.tr(
+                          'Lesson title cannot exceed 200 characters.',
+                        );
                       }
                       return null;
                     },
@@ -629,10 +639,11 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
                         child: TextFormField(
                           controller: _positionController,
                           decoration: InputDecoration(
-                            labelText: 'Position *',
+                            labelText: context.tr('Position *'),
                             hintText: '1, 2, 3...',
-                            helperText:
-                                'Positive integer ordering within this module.',
+                            helperText: context.tr(
+                              'Positive integer ordering within this module.',
+                            ),
                             errorText: _fieldErrors['position'],
                             border: const OutlineInputBorder(),
                           ),
@@ -641,13 +652,17 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
                           onChanged: (_) => _markChanged(),
                           validator: (val) {
                             final trimmed = val?.trim() ?? '';
-                            if (trimmed.isEmpty) return 'Position is required.';
+                            if (trimmed.isEmpty) {
+                              return context.tr('Position is required.');
+                            }
                             final parsed = int.tryParse(trimmed);
                             if (parsed == null || parsed < 1) {
-                              return 'Position must be a positive integer.';
+                              return context.tr(
+                                'Position must be a positive integer.',
+                              );
                             }
                             if (parsed > 2147483647) {
-                              return 'Position value is too large.';
+                              return context.tr('Position value is too large.');
                             }
                             return null;
                           },
@@ -655,7 +670,7 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       IconButton.outlined(
-                        tooltip: 'Decrease position',
+                        tooltip: context.tr('Decrease position'),
                         icon: const Icon(Icons.remove),
                         onPressed: _isSubmitting
                             ? null
@@ -671,7 +686,7 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
                       ),
                       const SizedBox(width: AppSpacing.xs),
                       IconButton.outlined(
-                        tooltip: 'Increase position',
+                        tooltip: context.tr('Increase position'),
                         icon: const Icon(Icons.add),
                         onPressed: _isSubmitting
                             ? null
@@ -687,7 +702,7 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
                   const SizedBox(height: AppSpacing.md),
                   SwitchListTile(
                     title: const LocalizedText('Required lesson'),
-                    subtitle: const Text(
+                    subtitle: const LocalizedText(
                       'Learners must complete this lesson to advance.',
                     ),
                     value: _isRequired,
@@ -703,8 +718,10 @@ class _TextLessonFormScreenState extends ConsumerState<TextLessonFormScreen> {
                   TextFormField(
                     controller: _bodyController,
                     decoration: InputDecoration(
-                      labelText: 'Lesson Body (plain text) *',
-                      hintText: 'Enter complete training content, guidelines, and instructions...',
+                      labelText: context.tr('Lesson Body (plain text) *'),
+                      hintText: context.tr(
+                        'Enter complete training content, guidelines, and instructions...',
+                      ),
                       errorText: _fieldErrors['body'],
                       border: const OutlineInputBorder(),
                       alignLabelWithHint: true,

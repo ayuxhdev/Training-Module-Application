@@ -76,8 +76,15 @@ class PerformanceWorkflowTests(CurriculumTestCase):
         return create_evaluation(self.evaluator, **arguments)
 
     def finalize(self, evaluation, observed=2):
+        evaluation.refresh_from_db()
+        expected_revision = (
+            evaluation.draft_revision - 1
+            if evaluation.status == PerformanceEvaluation.Status.FINALIZED
+            else evaluation.draft_revision
+        )
         return save_observations(
-            self.evaluator, evaluation.pk, remarks="Evaluation completed", finalize=True,
+            self.evaluator, evaluation.pk, remarks="Evaluation completed",
+            expected_revision=expected_revision, finalize=True,
             observations={
                 item.pk: {"observed_value": observed, "evidence": "Observed a supervised demonstration.", "remarks": ""}
                 for item in evaluation.items.all()
@@ -117,7 +124,10 @@ class PerformanceWorkflowTests(CurriculumTestCase):
     def test_incomplete_finalization_rolls_back_without_recommendations(self):
         evaluation = self.create_reviewable_evaluation()
         with self.assertRaises(ValidationError):
-            save_observations(self.evaluator, evaluation.pk, observations={}, remarks="Incomplete", finalize=True)
+            save_observations(
+                self.evaluator, evaluation.pk, observations={}, remarks="Incomplete",
+                expected_revision=evaluation.draft_revision, finalize=True,
+            )
         evaluation.refresh_from_db()
         self.assertEqual(evaluation.status, PerformanceEvaluation.Status.DRAFT)
         self.assertFalse(TrainingNeed.objects.filter(evaluation_item__evaluation=evaluation).exists())

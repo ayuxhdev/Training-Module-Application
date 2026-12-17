@@ -5,6 +5,8 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.cache import add_never_cache_headers
+from django.utils.translation import gettext as _
 from rest_framework import generics, serializers
 from rest_framework.exceptions import APIException, PermissionDenied
 from rest_framework.permissions import BasePermission, IsAuthenticated
@@ -16,7 +18,8 @@ from api.pagination import StandardResultsSetPagination
 from api.permissions import IsMobileAccount
 from audit.services import audit_snapshot, record_event
 from certifications.models import Certificate
-from organization.forms import may_manage_linked_user
+from organization.forms import PRIVATE_EMPLOYEE_FIELDS, employee_profile_revision, may_manage_linked_user
+from organization.profile_access import can_edit_private_profile
 from organization.models import Department, Employee, JobRole
 from organization.org_chart import (
     build_organization_chart, can_view_inactive_chart_nodes, can_view_organization_chart, org_chart_department_options,
@@ -34,10 +37,11 @@ from reports.queries import (
     report_employee_scope,
 )
 
+from .employee_private_profiles import private_inputs, save_private_records
 from .management_serializers import (
     DashboardPeriodQuerySerializer, DepartmentWriteSerializer, EmployeeCreateSerializer,
     EmployeeDeactivationSerializer, EmployeeDirectoryDetailSerializer,
-    EmployeeDirectoryFilterSerializer, EmployeeDirectorySerializer,
+    EmployeeDirectoryFilterSerializer, EmployeeDirectoryProfileSerializer, EmployeeDirectorySerializer,
     EmployeeProfileWriteSerializer, JobRoleWriteSerializer,
     ManagementDashboardSerializer, OrganizationChartQuerySerializer, OrganizationReferenceSerializer,
 )
@@ -56,6 +60,12 @@ class OrganizationReadMixin:
 
 class EmployeeDirectoryMixin(OrganizationReadMixin):
     required_permission = "organization.view_employee"
+
+    def require_private_write(self, data):
+        private_edit = isinstance(data, Mapping) and "private_profile" in data
+        if private_edit and not can_edit_private_profile(self.request.user):
+            raise PermissionDenied
+        return private_edit
 
     def get_queryset(self):
         user = self.request.user
@@ -112,8 +122,10 @@ class EmployeeDirectoryView(EmployeeDirectoryMixin, generics.ListCreateAPIView):
         return queryset
 
     def create(self, request, *args, **kwargs):
+        private_edit = self.require_private_write(request.data)
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        private = private_inputs(serializer)
         try:
             with transaction.atomic():
                 if serializer.validated_data.get("reporting_manager") is not None:
@@ -121,6 +133,7 @@ class EmployeeDirectoryView(EmployeeDirectoryMixin, generics.ListCreateAPIView):
                 user = serializer.validated_data.get("user")
                 actor, target = _lock_employee_mutation_users(
                     request.user, self.required_permission, target_id=user.pk if user is not None else None,
+                    private_edit=private_edit,
                 )
                 if user is not None:
                     if target is None:
@@ -129,8 +142,10 @@ class EmployeeDirectoryView(EmployeeDirectoryMixin, generics.ListCreateAPIView):
                         raise serializers.ValidationError({"user": ["You cannot link a privileged login account."]})
                     serializer.validated_data["user"] = target
                 employee = serializer.save()  # Reuses model validation, uniqueness and hierarchy safeguards.
+                fields = serializer.validated_data.keys()
                 record_event(actor, "organization.employee.created", employee,
-                    before={}, after={**audit_snapshot(employee), "changed_fields": list(serializer.validated_data)})
+                    before={}, after={**audit_snapshot(employee), "changed_fields": [f for f in fields if f not in PRIVATE_EMPLOYEE_FIELDS]})
+                save_private_records(actor, employee, private, fields)
             return Response(EmployeeDirectoryDetailSerializer(employee).data, status=201)
         except DjangoValidationError as exc:
             fields = exc.message_dict if hasattr(exc, "message_dict") else {"non_field_errors": exc.messages}
@@ -152,6 +167,23 @@ class EmployeeDirectoryView(EmployeeDirectoryMixin, generics.ListCreateAPIView):
             raise
 
 
+class EmployeeProfileRevisionView(EmployeeDirectoryMixin, generics.GenericAPIView):
+    http_method_names = ["get", "head", "options"]
+    required_permission = "organization.change_employee"
+
+    def get(self, request, pk):
+        employee = get_object_or_404(self.get_queryset().select_related(None).only("updated_at"), pk=pk)
+        response = Response({"profile_revision": employee_profile_revision(employee)})
+        add_never_cache_headers(response)
+        return response
+
+
+class EmployeeProfileConflict(APIException):
+    status_code = 409
+    default_code = "profile_conflict"
+    default_detail = "This employee profile changed. Reload it before saving."
+
+
 class EmployeeDirectoryDetailView(EmployeeDirectoryMixin, generics.RetrieveUpdateAPIView):
     http_method_names = ["get", "patch", "head", "options"]
     serializer_class = EmployeeDirectoryDetailSerializer
@@ -161,15 +193,23 @@ class EmployeeDirectoryDetailView(EmployeeDirectoryMixin, generics.RetrieveUpdat
         return "organization.change_employee" if self.request.method == "PATCH" else "organization.view_employee"
 
     def get_serializer_class(self):
-        return EmployeeProfileWriteSerializer if self.request.method == "PATCH" else self.serializer_class
+        if self.request.method == "PATCH":
+            return EmployeeProfileWriteSerializer
+        return EmployeeDirectoryProfileSerializer
 
     def get_queryset(self):
         queryset = super().get_queryset()
         # Lock only the Employee, not the joined User or reference tables.
         return queryset.select_related(None).select_for_update() if self.request.method == "PATCH" else queryset
 
+    def retrieve(self, request, *args, **kwargs):
+        response = super().retrieve(request, *args, **kwargs)
+        response["Cache-Control"] = "no-store"
+        return response
+
     def partial_update(self, request, *args, **kwargs):
         data = request.data
+        private_edit = self.require_private_write(data)
         try:
             with transaction.atomic():
                 if isinstance(data, Mapping) and data.get("reporting_manager") is not None:
@@ -179,6 +219,8 @@ class EmployeeDirectoryDetailView(EmployeeDirectoryMixin, generics.RetrieveUpdat
                 employee = self.get_object()
                 serializer = self.get_serializer(employee, data=data, partial=True)
                 serializer.is_valid(raise_exception=True)
+                revision = serializer.validated_data.pop("profile_revision", None)
+                private = private_inputs(serializer)
                 changed = [field for field, value in serializer.validated_data.items()
                            if getattr(employee, field) != value]
                 disables_login = bool(changed and not employee.is_active and employee.user_id is not None)
@@ -192,15 +234,23 @@ class EmployeeDirectoryDetailView(EmployeeDirectoryMixin, generics.RetrieveUpdat
                 actor, target = _lock_employee_mutation_users(
                     request.user, self.required_permission,
                     target_id=employee.user_id if disables_login else None, exclusive_target=disables_login,
+                    private_edit=private_edit,
                 )
                 if disables_login:
                     if target is None or (target.is_active and not may_manage_linked_user(actor, target)):
                         raise PermissionDenied("You cannot disable this privileged login account.")
+                if revision is None:
+                    raise serializers.ValidationError({"profile_revision": [_("This field is required.")]})
+                if revision != employee_profile_revision(employee):
+                    raise EmployeeProfileConflict(_("This employee profile changed. Reload it before saving."))
                 if changed:
                     before = audit_snapshot(employee)
                     employee = serializer.save()  # Includes the existing model full_clean()/cycle checks.
-                    record_event(actor, "organization.employee.updated", employee,
-                        before=before, after={**audit_snapshot(employee), "changed_fields": changed})
+                    public_changes = [field for field in changed if field not in PRIVATE_EMPLOYEE_FIELDS]
+                    if public_changes:
+                        record_event(actor, "organization.employee.updated", employee,
+                            before=before, after={**audit_snapshot(employee), "changed_fields": public_changes})
+                save_private_records(actor, employee, private, changed)
                 return Response(EmployeeDirectoryDetailSerializer(employee).data)
         except DjangoValidationError as exc:
             fields = exc.message_dict if hasattr(exc, "message_dict") else {"non_field_errors": exc.messages}

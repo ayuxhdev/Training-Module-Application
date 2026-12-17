@@ -40,7 +40,9 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
       return Scaffold(
         appBar: AppBar(title: const LocalizedText('Question details')),
         body: const Center(
-          child: Text('You do not have permission to view question details.'),
+          child: LocalizedText(
+            'You do not have permission to view question details.',
+          ),
         ),
       );
     }
@@ -57,7 +59,7 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
         actions: [
           if (canEditQuestions(identity))
             IconButton(
-              tooltip: 'Edit question',
+              tooltip: context.tr('Edit question'),
               icon: const Icon(Icons.edit_outlined),
               onPressed: () {
                 final q = questionAsync.asData?.value ?? widget.initialQuestion;
@@ -68,7 +70,7 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
               },
             ),
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: context.tr('Refresh'),
             icon: const Icon(Icons.refresh),
             onPressed: () {
               ref.invalidate(managedQuestionDetailProvider(questionId));
@@ -102,11 +104,11 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
               padding: const EdgeInsets.all(AppSpacing.md),
               children: [
                 CinematicHero(
-                  eyebrow: 'QUESTION ENTRY',
+                  eyebrow: context.tr('QUESTION ENTRY'),
                   title: question.code,
                   subtitle: question.topic.isNotEmpty
                       ? question.topic
-                      : 'No topic designated',
+                      : context.tr('No topic designated'),
                   icon: Icons.quiz_outlined,
                   child: Wrap(
                     spacing: 8,
@@ -140,7 +142,7 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
                     if (canCreateQuestionRevisions(identity))
                       FilledButton.icon(
                         icon: const Icon(Icons.add, size: 18),
-                        label: const Text('New revision'),
+                        label: const LocalizedText('New revision'),
                         onPressed: () {
                           context.push(
                             '/workspace/training/questions/$questionId/revisions/new',
@@ -162,7 +164,10 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Error loading revisions: $err'),
+                        LocalizedText(
+                          'Error loading revisions: {error}',
+                          values: {'error': '$err'},
+                        ),
                         const SizedBox(height: AppSpacing.sm),
                         TextButton.icon(
                           onPressed: () => ref.refresh(
@@ -235,8 +240,12 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            Text(
-                                              'Revision ${rev.revisionNumber}',
+                                            LocalizedText(
+                                              'Revision {number}',
+                                              values: {
+                                                'number': rev.revisionNumber
+                                                    .toString(),
+                                              },
                                               style: Theme.of(context)
                                                   .textTheme
                                                   .titleSmall
@@ -246,7 +255,11 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
                                             ),
                                             const SizedBox(height: 2),
                                             Text(
-                                              'Type: ${rev.questionType}',
+                                              context.tr(
+                                                questionTypeDisplayLabel(
+                                                  rev.questionType,
+                                                ),
+                                              ),
                                               style: Theme.of(context)
                                                   .textTheme
                                                   .bodySmall
@@ -259,7 +272,7 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
                                             if (rev.frozenAt != null) ...[
                                               const SizedBox(height: 2),
                                               Text(
-                                                'Frozen on: ${rev.frozenAt!.toLocal().toString().split('.').first}',
+                                                '${context.tr("Frozen on:")} ${rev.frozenAt!.toLocal().toString().split('.').first}',
                                                 style: Theme.of(context)
                                                     .textTheme
                                                     .bodySmall
@@ -276,7 +289,9 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
                                         ),
                                       ),
                                       StatusBadge(
-                                        text: rev.status,
+                                        text: context.tr(
+                                          rev.isFrozen ? 'Frozen' : 'Draft',
+                                        ),
                                         status: rev.isFrozen
                                             ? BadgeStatus.info
                                             : BadgeStatus.warning,
@@ -295,8 +310,11 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
                             padding: const EdgeInsets.symmetric(
                               vertical: AppSpacing.sm,
                             ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 8,
                               children: [
                                 TextButton.icon(
                                   icon: const Icon(Icons.chevron_left),
@@ -305,8 +323,12 @@ class _QuestionDetailScreenState extends ConsumerState<QuestionDetailScreen> {
                                       ? () => setState(() => _page--)
                                       : null,
                                 ),
-                                Text(
-                                  'Page $_page · ${page.count} total',
+                                LocalizedText(
+                                  'Page {page} · {count} total',
+                                  values: {
+                                    'page': _page.toString(),
+                                    'count': page.count.toString(),
+                                  },
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
                                 TextButton.icon(

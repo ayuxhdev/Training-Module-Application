@@ -148,6 +148,8 @@ class AssignmentDetailSerializer(AssignmentContentLanguageMixin, serializers.Mod
 		data = super().to_representation(instance)
 		if instance.training_version.uses_premium_certificate:
 			data["uses_premium_certificate"] = True
+		if instance.status == TrainingAssignment.Status.COMPLETED and instance.training_version.feedback_questions.exists():
+			data["feedback_available"] = True
 		return data
 
 	def _version_content(self, obj, field):

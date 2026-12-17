@@ -1,11 +1,15 @@
 """Real lifecycle API requests; all fixtures are isolated by Django TestCase."""
 
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.test import SimpleTestCase
+from django.urls import reverse
+from rest_framework.exceptions import ValidationError as APIValidationError
 from organization.models import Employee
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -13,9 +17,43 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from assessments.models import Assessment, AssessmentQuestion
 from audit.models import AuditLog
 from config.model_test_utils import CurriculumTestCase
-from training.models import Lesson, LessonProgress, Module, TrainingAssignment
+from training.builder_services import BuilderConflictError, builder_publication_revision
+from training.models import Lesson, LessonProgress, Module, TrainingAssignment, TrainingVersion
 
 from . import training_management_services as services
+from .training_management_views import TrainingVersionPublishView
+
+
+class LegacyPublicationContracts(SimpleTestCase):
+    def test_legacy_api_rejects_unreviewed_and_malformed_publication_requests(self):
+        for payload in ({}, {"publication_revision": " " + "a" * 64},
+                        {"publication_revision": int("1" * 64)}, {"publication_revision": None}):
+            with self.subTest(payload=payload), patch.object(services, "transition_version") as transition:
+                with self.assertRaises(APIValidationError) as error:
+                    TrainingVersionPublishView().post(SimpleNamespace(data=payload), pk=7)
+                self.assertIn("publication_revision", error.exception.detail)
+                transition.assert_not_called()
+
+    def test_legacy_service_checks_current_revision_under_locks_before_publishing(self):
+        version = SimpleNamespace(status=TrainingVersion.Status.DRAFT, _state=SimpleNamespace(db="default"))
+        actor = Mock()
+        with (
+            patch.object(services, "lock_builder_version", return_value=version) as lock,
+            patch.object(services, "require_lifecycle_permission", return_value=actor),
+            patch.object(services, "can_use_mobile", return_value=True),
+            patch("training.builder_services.builder_publication_revision", return_value="a" * 64) as current,
+            patch.object(services, "publish_locked_version") as publish,
+        ):
+            with self.assertRaisesMessage(BuilderConflictError, "Reload and review the saved draft"):
+                services.transition_version.__wrapped__(actor, 7, publish=True, publication_revision="b" * 64)
+            publish.assert_not_called()
+            self.assertIs(
+                services.transition_version.__wrapped__(actor, 7, publish=True, publication_revision="a" * 64),
+                version,
+            )
+        lock.assert_called_with(7, using="default")
+        current.assert_called_with(version, lock_questions=True)
+        publish.assert_called_once_with(actor, version)
 
 
 class VersionLifecycleAPITests(CurriculumTestCase):
@@ -35,6 +73,9 @@ class VersionLifecycleAPITests(CurriculumTestCase):
     def url(self, version=None, action="publish"):
         return f"/api/v1/management/versions/{(version or self.version).pk}/{action}/"
 
+    def publish_data(self, version):
+        return {"publication_revision": builder_publication_revision(version)}
+
     def ready_draft(self):
         draft = self.new_version()
         module = Module.objects.create(training_version=draft, title="Module", position=1)
@@ -49,8 +90,11 @@ class VersionLifecycleAPITests(CurriculumTestCase):
     def test_publish_uses_change_permission_and_authoritative_publication_validation(self):
         draft = self.ready_draft()
         self.authenticate()
+        revision = self.client.get(self.url(draft, "publication-revision"))
+        self.assertEqual(revision.status_code, 200, revision.data)
+        self.assertEqual(set(revision.data), {"publication_revision"})
         with self.captureOnCommitCallbacks(execute=True):
-            response = self.client.post(self.url(draft), {}, format="json")
+            response = self.client.post(self.url(draft), revision.data, format="json")
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(response.data["id"], draft.pk)
         self.assertEqual(response.data["training_id"], self.training.pk)
@@ -66,13 +110,44 @@ class VersionLifecycleAPITests(CurriculumTestCase):
         self.assertEqual(event.before_data["status"], "DRAFT")
         self.assertEqual(event.after_data["status"], "PUBLISHED")
 
+    def test_legacy_website_and_api_reject_missing_and_stale_publication_revisions(self):
+        draft = self.ready_draft()
+        self.user.user_permissions.add(Permission.objects.get(
+            content_type__app_label="training", codename="view_trainingversion",
+        ))
+        self.user.refresh_from_db()
+        self.client.force_login(self.user)
+        self.authenticate()
+        website = reverse("training:version-publish", args=[draft.pk])
+        detail = reverse("training:version-detail", args=[draft.pk])
+        api_detail = reverse("api:v1:management-version-detail", args=[draft.pk])
+        review = self.client.get(detail)
+        revision = review.context["publication_revision"]
+        self.assertContains(review, f'name="publication_revision" value="{revision}"')
+        self.assertEqual(self.client.get(api_detail).data["publication_revision"], revision)
+        self.assertEqual(self.client.post(website).status_code, 400)
+        for invalid in ({}, {"publication_revision": "f" * 63}, {"publication_revision": 1}):
+            self.assertEqual(self.client.post(self.url(draft), invalid, format="json").status_code, 400)
+        lesson = Lesson.objects.get(module__training_version=draft)
+        lesson.body = "Content changed after review."
+        lesson.save()
+        stale = {"publication_revision": revision}
+        self.assertEqual(self.client.post(self.url(draft), stale, format="json").status_code, 409)
+        rejected = self.client.post(website, stale)
+        self.assertContains(rejected, "Reload saved draft", status_code=409)
+        self.assertNotContains(rejected, 'name="publication_revision"', status_code=409)
+        self.assertFalse(AuditLog.objects.filter(action="training.trainingversion.published").exists())
+        fresh = self.client.get(detail).context["publication_revision"]
+        self.assertNotEqual(fresh, revision)
+        self.assertEqual(self.client.post(website, {"publication_revision": fresh}).status_code, 302)
+
     def test_publish_rejects_revised_final_without_a_duration(self):
         draft = self.ready_draft()
         final = draft.assessments.get(kind=Assessment.Kind.FINAL)
         final.time_limit_minutes = None
         final.save()
         self.authenticate()
-        response = self.client.post(self.url(draft), {}, format="json")
+        response = self.client.post(self.url(draft), self.publish_data(draft), format="json")
         self.assertEqual(response.status_code, 400, response.data)
         self.assertIn("examination duration", str(response.data))
         draft.refresh_from_db()
@@ -146,20 +221,21 @@ class VersionLifecycleAPITests(CurriculumTestCase):
         self.authenticate()
         draft = self.new_version()
         for version, action in ((self.version, "publish"), (draft, "retire")):
-            response = self.client.post(self.url(version, action), {}, format="json")
+            response = self.client.post(self.url(version, action), self.publish_data(version) if action == "publish" else {}, format="json")
             self.assertEqual(response.status_code, 409, response.data)
             self.assertEqual(response.data["error"]["code"], "conflict")
         self.version.status = "RETIRED"
         self.version.save()
         for action in ("publish", "retire"):
-            self.assertEqual(self.client.post(self.url(action=action), {}, format="json").status_code, 409)
+            data = self.publish_data(self.version) if action == "publish" else {}
+            self.assertEqual(self.client.post(self.url(action=action), data, format="json").status_code, 409)
         self.assertFalse(AuditLog.objects.exists())
 
     def test_failed_publication_rolls_back_status_metadata_and_audit(self):
         draft = self.new_version()
         self.authenticate()
         with self.captureOnCommitCallbacks(execute=True):
-            response = self.client.post(self.url(draft), {}, format="json")
+            response = self.client.post(self.url(draft), self.publish_data(draft), format="json")
         self.assertEqual(response.status_code, 400, response.data)
         self.assertIn("non_field_errors", response.data["error"]["fields"])
         draft.refresh_from_db()
@@ -172,7 +248,7 @@ class VersionLifecycleAPITests(CurriculumTestCase):
         draft = self.ready_draft()
         self.authenticate()
         with patch.object(Assessment, "validate_for_publication", side_effect=ValidationError("Incomplete assessment.")):
-            response = self.client.post(self.url(draft), {}, format="json")
+            response = self.client.post(self.url(draft), self.publish_data(draft), format="json")
         self.assertEqual(response.status_code, 400)
         self.assertIn("Incomplete assessment.", str(response.data))
         self.assertFalse(AuditLog.objects.exists())
@@ -193,7 +269,7 @@ class VersionLifecycleAPITests(CurriculumTestCase):
         for method in ("get", "patch", "delete"):
             response = getattr(self.client, method)(self.url(action="retire"))
             self.assertEqual(response.status_code, 405)
-        self.assertEqual(self.client.post("/api/v1/management/versions/999999/publish/", {}, format="json").status_code, 404)
+        self.assertEqual(self.client.post("/api/v1/management/versions/999999/publish/", {"publication_revision": "0" * 64}, format="json").status_code, 404)
         self.version.refresh_from_db()
         self.assertEqual(self.version.status, "PUBLISHED")
 

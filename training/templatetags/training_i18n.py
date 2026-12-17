@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django import template
 from django.utils.translation import gettext, gettext_noop
 
@@ -9,6 +11,13 @@ register = template.Library()
 LITERAL_TRANSLATE_MESSAGES = (
     gettext_noop("Completion (%)"),
 )
+
+
+@register.filter
+def points_plural_count(value):
+    # gettext needs an integer count. Fractional points use the plural form.
+    points = Decimal(value)
+    return int(points) if points == points.to_integral_value() else 2
 
 
 @register.simple_tag

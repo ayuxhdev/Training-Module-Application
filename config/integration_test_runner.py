@@ -21,7 +21,8 @@ from MySQLdb import Error as DriverError
 
 from . import role_requirement_test_runner as guarded
 from .role_requirement_test_config import (
-    IntegrationConfig, INTEGRATION_PROFILE, UnsafeTestTarget, preflight, target_locks,
+    INTEGRATION_CONFIG_DIAGNOSTICS, IntegrationConfig, INTEGRATION_PROFILE,
+    UnsafeTestTarget, preflight, target_locks,
     validate_config_approval, validate_media, validate_settings, verify_identity,
     verify_no_other_sessions,
 )
@@ -69,19 +70,52 @@ def _reserve_process():
 
 
 class _OwnershipLost(UnsafeTestTarget):
-    pass
+    def __init__(self, message, phase=None, check=None):
+        self.phase = phase
+        self.check = check
+        super().__init__(message)
+
+
+class _GuardedRunFailure(UnsafeTestTarget):
+    def __init__(self, category, phase, check=None):
+        self.category = category
+        self.phase = phase
+        self.check = check
+        super().__init__("Guarded integration check failed.")
+
+    def diagnostic(self):
+        parts = [self.category, "phase=" + self.phase]
+        if self.check:
+            parts.append("check=" + self.check)
+        return ", ".join(parts)
+
+
+@contextmanager
+def _diagnostic_stage(phase, check):
+    try:
+        yield
+    except (_GuardedRunFailure, _OwnershipLost):
+        raise
+    except Exception as error:
+        raise _GuardedRunFailure(_public_diagnostic(error), phase, check) from None
 
 
 class IntegrationTestRunner(guarded.GuardedMySQLRunner):
     def _authorize(self):
+        self._diagnostic_phase = "authorization"
+        self._diagnostic_check = "settings"
         self.config = validate_settings(settings, setup=True)
+        self._diagnostic_check = "integration_profile"
         if type(self.config) is not IntegrationConfig:
             raise UnsafeTestTarget("The integration profile is required.")
+        self._diagnostic_check = "approval"
         validate_config_approval(os.environ, self.config)
+        self._diagnostic_check = "runner_options"
         if self.keepdb or self.parallel != 1 or self.interactive or self.debug_sql or self.debug_mode or self.pdb:
             raise UnsafeTestTarget("Use --noinput --parallel=1; keepdb and SQL debugging are forbidden.")
         if self.tags or self.exclude_tags or self.test_name_patterns or self.shuffle or self.reverse:
             raise UnsafeTestTarget("Test filtering, shuffling and reversed ordering are forbidden.")
+        self._diagnostic_check = "fresh_process"
         if any(connection.connection is not None for connection in connections.all()):
             raise UnsafeTestTarget("Start a fresh process with no existing database connections.")
         self._owner_thread = threading.get_ident()
@@ -94,6 +128,7 @@ class IntegrationTestRunner(guarded.GuardedMySQLRunner):
         self._in_flight = 0
         self._ownership_lost = threading.Event()
         self._worker_sessions = {}
+        self._diagnostic_check = None
 
     def run_tests(self, test_labels=None, **kwargs):
         with _reserve_process():
@@ -114,16 +149,22 @@ class IntegrationTestRunner(guarded.GuardedMySQLRunner):
                     return self._run_guarded(labels, **kwargs)
                 with self._guarded_lifecycle():
                     self.phase = "preflight"
+                    self._record_preflight_check("maintenance_connection")
                     cursor = self.stack.enter_context(connections["default"]._nodb_cursor())
-                    preflight(cursor, self.config)
+                    preflight(cursor, self.config, on_check=self._record_preflight_check)
+                    self._record_preflight_check("lock_ownership")
                     self.preflight_complete(cursor)
                 self.log("Preflight passed: no schema created, migrated, reused or reset.")
                 return 0
             except Exception as error:
-                # Even a direct caller may report this exception after redaction ends.
+                phase = getattr(self, "_diagnostic_phase", "runner")
+                current_phase = getattr(self, "phase", "runner")
+                if current_phase != "finished":
+                    phase = current_phase
+                check = getattr(self, "_diagnostic_check", None)
                 if self._ownership_lost.is_set():
-                    raise _OwnershipLost("Database ownership was lost; the target is quarantined.") from None
-                raise UnsafeTestTarget("Integration execution failed. " + _public_diagnostic(error)) from None
+                    raise _OwnershipLost("Database ownership was lost; the target is quarantined.", phase, check) from None
+                raise _GuardedRunFailure(_public_diagnostic(error), phase, check) from None
 
     @contextmanager
     def _guarded_lifecycle(self):
@@ -172,10 +213,18 @@ class IntegrationTestRunner(guarded.GuardedMySQLRunner):
     def _authorize_safely(self):
         try:
             self._authorize()
-        except Exception:
+        except Exception as error:
             # Direct callers can print the exception after redirection exits.
             # Do not propagate credential-bearing messages or exception chains.
-            raise UnsafeTestTarget("Integration authorization failed; no preflight or tests executed.") from None
+            raise _GuardedRunFailure(
+                _public_diagnostic(error),
+                getattr(self, "_diagnostic_phase", "authorization"),
+                getattr(self, "_diagnostic_check", None),
+            ) from None
+
+    def _record_preflight_check(self, check):
+        self._diagnostic_phase = "preflight"
+        self._diagnostic_check = check
 
     @contextmanager
     def _private_output(self):
@@ -451,7 +500,11 @@ class _ArgumentParser(argparse.ArgumentParser):
     def error(self, message):
         # argparse normally echoes rejected values; an accidental credential
         # argument must not be repeated in the console or captured logs.
-        self.exit(2, "Invalid integration-runner arguments; use --help. Argument values are not displayed.\n")
+        self.exit(
+            2,
+            "BLOCKED: invalid integration-runner arguments. "
+            "category=safety-check, phase=cli, check=arguments. Argument values are not displayed.\n",
+        )
 
 
 def _mysql_error_code(error):
@@ -463,9 +516,22 @@ def _mysql_error_code(error):
 
 
 def _public_diagnostic(error):
+    if isinstance(error, _GuardedRunFailure):
+        return error.diagnostic()
     if isinstance(error, _OwnershipLost):
-        return "category=ownership-lost"
+        parts = ["category=ownership-lost"]
+        if error.phase:
+            parts.append("phase=" + error.phase)
+        if error.check:
+            parts.append("check=" + error.check)
+        return ", ".join(parts)
     if isinstance(error, UnsafeTestTarget):
+        diagnostic_id = getattr(error, "diagnostic_id", None)
+        if (
+            isinstance(diagnostic_id, str)
+            and diagnostic_id in INTEGRATION_CONFIG_DIAGNOSTICS
+        ):
+            return f"category=safety-check, config_error={diagnostic_id}"
         return "category=safety-check"
     if isinstance(error, (DjangoDatabaseError, DriverError)):
         code = _mysql_error_code(error)
@@ -481,53 +547,73 @@ def main(argv=None):
     parser.add_argument("--preflight-only", action="store_true")
     parser.add_argument("--noinput", action="store_true")
     parser.add_argument("--parallel", type=int, choices=(1,), default=1)
-    args = parser.parse_args(argv)
-    with _reserve_process():
-        return _main_owned(args)
+    with _diagnostic_stage("cli", "arguments"):
+        args = parser.parse_args(argv)
+    with _diagnostic_stage("cli", "runner_admission"):
+        with _reserve_process():
+            return _main_owned(args)
 
 
 def _main_owned(args):
-    if args.preflight_only:
-        if args.labels:
-            raise UnsafeTestTarget("Preflight mode does not execute test labels.")
-    else:
-        validate_labels(args.labels)
-        if not args.noinput:
-            raise UnsafeTestTarget("Test execution requires --noinput.")
-    if settings.configured or os.environ.get("DJANGO_SETTINGS_MODULE") not in (None, "", INTEGRATION_PROFILE):
-        raise UnsafeTestTarget("Start a fresh process without an alternate settings profile.")
-    # Validate all non-secret approvals before prompting. Synthetic placeholders
-    # exist only in this temporary mapping, never as usable connection settings.
-    candidate = dict(os.environ)
-    candidate.setdefault("MYSQL_TEST_PASSWORD", "pending-hidden-entry")
-    candidate.setdefault("MYSQL_TEST_SECRET_KEY", secrets.token_urlsafe(64))
-    IntegrationConfig.from_environment(candidate)
+    with _diagnostic_stage("cli", "execution_mode"):
+        if args.preflight_only:
+            if args.labels:
+                raise UnsafeTestTarget("Preflight mode does not execute test labels.")
+        else:
+            validate_labels(args.labels)
+            if not args.noinput:
+                raise UnsafeTestTarget("Test execution requires --noinput.")
+    with _diagnostic_stage("authorization", "settings_profile"):
+        if settings.configured or os.environ.get("DJANGO_SETTINGS_MODULE") not in (None, "", INTEGRATION_PROFILE):
+            raise UnsafeTestTarget("Start a fresh process without an alternate settings profile.")
+    # Validate non-secret approvals before prompting. The placeholders exist
+    # only in this temporary mapping, never as usable connection settings.
+    with _diagnostic_stage("authorization", "target_configuration"):
+        candidate = dict(os.environ)
+        candidate.setdefault("MYSQL_TEST_PASSWORD", "pending-hidden-entry")
+        candidate.setdefault("MYSQL_TEST_SECRET_KEY", secrets.token_urlsafe(64))
+        IntegrationConfig.from_environment(candidate)
     original = {key: os.environ.get(key) for key in (
         "MYSQL_TEST_PASSWORD", "MYSQL_TEST_SECRET_KEY", "DJANGO_SETTINGS_MODULE",
     )}
     try:
         if "MYSQL_TEST_PASSWORD" not in os.environ:
-            if not sys.stdin.isatty():
-                raise UnsafeTestTarget("Hidden local password entry or securely supplied process environment is required.")
-            with warnings.catch_warnings():
-                warnings.simplefilter("error", getpass.GetPassWarning)
-                password = getpass.getpass("Dedicated integration-test database password (hidden): ")
-            if not password:
-                raise UnsafeTestTarget("No password supplied.")
-            os.environ["MYSQL_TEST_PASSWORD"] = password
-            del password
-        os.environ.setdefault("MYSQL_TEST_SECRET_KEY", candidate["MYSQL_TEST_SECRET_KEY"])
-        os.environ["DJANGO_SETTINGS_MODULE"] = INTEGRATION_PROFILE
-        stdout = _PrivateOutput(sys.stdout, (os.environ["MYSQL_TEST_PASSWORD"], os.environ["MYSQL_TEST_SECRET_KEY"]))
-        stderr = _PrivateOutput(sys.stderr, stdout.values)
+            with _diagnostic_stage("credential_entry", "interactive_terminal"):
+                if not sys.stdin.isatty():
+                    raise UnsafeTestTarget("Hidden local password entry or securely supplied process environment is required.")
+            with _diagnostic_stage("credential_entry", "hidden_prompt"):
+                with warnings.catch_warnings():
+                    warnings.simplefilter("error", getpass.GetPassWarning)
+                    try:
+                        password = getpass.getpass("Dedicated integration-test database password (hidden): ")
+                    except getpass.GetPassWarning:
+                        raise UnsafeTestTarget(
+                            "The terminal could not guarantee hidden password input; use a secure process-local value."
+                        ) from None
+            with _diagnostic_stage("credential_entry", "nonempty_password"):
+                if not password:
+                    raise UnsafeTestTarget("No password supplied.")
+            with _diagnostic_stage("credential_entry", "process_environment"):
+                try:
+                    os.environ["MYSQL_TEST_PASSWORD"] = password
+                finally:
+                    del password
+        with _diagnostic_stage("runtime_configuration", "process_environment"):
+            os.environ.setdefault("MYSQL_TEST_SECRET_KEY", candidate["MYSQL_TEST_SECRET_KEY"])
+            os.environ["DJANGO_SETTINGS_MODULE"] = INTEGRATION_PROFILE
+            stdout = _PrivateOutput(sys.stdout, (os.environ["MYSQL_TEST_PASSWORD"], os.environ["MYSQL_TEST_SECRET_KEY"]))
+            stderr = _PrivateOutput(sys.stderr, stdout.values)
         try:
             with redirect_stdout(stdout), redirect_stderr(stderr):
-                import django
-                django.setup()
-                # Import by canonical module name even when invoked with -m.
-                from django.test.utils import get_runner
-                runner = get_runner(settings)(interactive=False, parallel=1, keepdb=False)
-                result = runner._run_owned(args.labels, preflight_only=args.preflight_only)
+                with _diagnostic_stage("django_setup", "settings_initialization"):
+                    import django
+                    django.setup()
+                with _diagnostic_stage("runner_resolution", "test_runner"):
+                    # Import by canonical module name even when invoked with -m.
+                    from django.test.utils import get_runner
+                    runner = get_runner(settings)(interactive=False, parallel=1, keepdb=False)
+                with _diagnostic_stage("runner_execution", "guarded_runner"):
+                    result = runner._run_owned(args.labels, preflight_only=args.preflight_only)
         finally:
             stdout.finish()
             stderr.finish()
@@ -544,14 +630,27 @@ def _cli():
     try:
         return main()
     except KeyboardInterrupt:
-        print("Integration run interrupted; any created schema is retained for approved cleanup.")
+        diagnostic = "category=interrupted, phase=cli, check=keyboard_interrupt"
+        print(f"BLOCKED: integration run interrupted. {diagnostic}. Any created schema is retained.")
     except Exception as error:
-        diagnostic = _public_diagnostic(error)
+        if isinstance(error, (_GuardedRunFailure, _OwnershipLost)):
+            diagnostic = _public_diagnostic(error)
+        else:
+            diagnostic = _GuardedRunFailure(
+                _public_diagnostic(error), "cli", "entry_point",
+            ).diagnostic()
         print(f"BLOCKED: integration preflight or execution failed. {diagnostic}. Any created schema is retained.")
     return 1
 
 
 if __name__ == "__main__":
-    from config.integration_test_runner import _cli as run_cli
+    try:
+        from config.integration_test_runner import _cli as run_cli
+    except Exception as error:
+        diagnostic = _GuardedRunFailure(
+            _public_diagnostic(error), "cli", "runner_module_import",
+        ).diagnostic()
+        print(f"BLOCKED: integration preflight or execution failed. {diagnostic}. Any created schema is retained.")
+        sys.exit(1)
 
     sys.exit(run_cli())

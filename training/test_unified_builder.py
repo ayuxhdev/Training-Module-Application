@@ -154,6 +154,7 @@ from training.builder_services import (
     BuilderPermissionError,
     BuilderValidationError,
     build_course_preview_context,
+    builder_publication_revision,
     build_empty_builder_state,
     clone_published_version_to_draft,
     load_builder_state,
@@ -1022,6 +1023,26 @@ class UnifiedBuilderUnitTests(unittest.TestCase):
             )
         self.assertIn("quiz_mod-9", quiz_ctx.exception.section_errors)
 
+    def test_course_preview_renders_serialized_quiz_and_final_question_points(self):
+        from django.template.loader import render_to_string
+        from django.utils.translation import override
+
+        training = SimpleNamespace(pk=1, catalog_title="Safety")
+        version = TrainingVersion(pk=2, version_number=1, title="Safety v1")
+        quiz_question = {"position": 1, "question_type": "SINGLE_CHOICE", "points": "1.00"}
+        final_question = {"position": 1, "question_type": "DESCRIPTIVE", "points": "2.50"}
+        with override("en"):
+            html = render_to_string("training/course_preview.html", {
+                "training": training, "version": version, "preview_mode": "learner",
+                "lesson_count": 0, "modules": [{
+                    "title": "Practice", "lessons": [],
+                    "quiz": {"title": "Quiz", "questions": [quiz_question]},
+                }],
+                "final_assessment": {"title": "Final", "questions": [final_question]},
+            })
+        self.assertIn("1.00 pt<", html)
+        self.assertIn("2.50 pts<", html)
+
     def test_scrub_assessment_for_learner_preview_strips_answers_and_deep_copies(self):
         original = {
             "final_assessment": {
@@ -1356,14 +1377,17 @@ class UnifiedBuilderUnitTests(unittest.TestCase):
 
             # Clone assessments from db.version to target_ver
             with transaction.atomic(using="default"):
-                cloned = clone_version_assessments(
+                assessment_ids, item_ids = clone_version_assessments(
                     actor,
                     db.version,
                     target_ver,
                     {db.module.pk: target_m1, m2.pk: target_m2},
                     using="default",
                 )
-            self.assertEqual(len(cloned), 3)
+            self.assertEqual(len(assessment_ids), 3)
+            self.assertEqual(len(item_ids), len(db.assessment_questions) // 2)
+            self.assertTrue(set(assessment_ids).isdisjoint(assessment_ids.values()))
+            self.assertTrue(set(item_ids).isdisjoint(item_ids.values()))
             cloned_serialized = serialize_version_assessments_for_builder(target_ver)
             self.assertEqual(cloned_serialized["final_assessment"]["title"], "Final")
             self.assertEqual(set(cloned_serialized["quizzes_by_module_id"].keys()), {target_m1.pk, target_m2.pk})
@@ -1569,7 +1593,10 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
             },
         }
 
-        published = publish_builder_version(self.coordinator, publish_payload, version_id=version.pk)
+        published = publish_builder_version(
+            self.coordinator, publish_payload, version_id=version.pk,
+            publication_revision=builder_publication_revision(version),
+        )
         published.refresh_from_db()
         self.assertEqual(published.status, TrainingVersion.Status.PUBLISHED)
         self.assertIsNotNone(published.published_at)
@@ -1732,6 +1759,7 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
         )
         state = load_builder_state(v)
         stale_token = state["version_lock_token"]
+        reviewed = builder_publication_revision(v)
 
         # Simulate concurrent author update advancing updated_at
         with patch("django.utils.timezone.now", return_value=timezone.now() + timezone.timedelta(seconds=5)):
@@ -1762,6 +1790,7 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
                     "version_lock_token": stale_token,
                 },
                 version_id=v.pk,
+                publication_revision=reviewed,
             )
 
         v.refresh_from_db()
@@ -1985,7 +2014,10 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
                 )
                 self.assertEqual(draft_ver.status, TrainingVersion.Status.DRAFT)
                 with self.assertRaises(BuilderValidationError):
-                    publish_builder_version(self.coordinator, version_id=draft_ver.pk)
+                    publish_builder_version(
+                        self.coordinator, version_id=draft_ver.pk,
+                        publication_revision=builder_publication_revision(draft_ver),
+                    )
                 draft_ver.refresh_from_db()
                 self.assertEqual(draft_ver.status, TrainingVersion.Status.DRAFT)
 
@@ -2025,6 +2057,35 @@ class UnifiedBuilderSecurityAndViewsDBTests(CurriculumTestCase):
     """Authorization, website eligibility, preview answer-key scrubbing, and HTTP view checks."""
 
     databases = set() if OFFLINE_ONLY else {"default"}
+
+    def test_catalog_routes_to_revision_or_existing_draft_by_state(self):
+        self.client.force_login(self.coordinator)
+        entry = reverse("training:builder-training", args=[self.training.pk])
+        editable = reverse("training:builder-version", args=[self.draft_version.pk])
+        catalog = self.client.get(reverse("training:training-list"))
+        self.assertContains(catalog, "Create Training")
+        self.assertContains(catalog, f'href="{entry}">Edit Training</a>')
+        self.assertContains(catalog, f'href="{editable}">Continue Draft</a>')
+        start = self.client.get(entry)
+        self.assertContains(start, "Create Revision")
+        self.assertContains(start, "Existing assignments stay on this version.")
+        self.assertRedirects(self.client.get(reverse("training:builder-training", args=[self.draft_version.training_id])),
+                             editable, fetch_redirect_response=False)
+
+    def test_feedback_configuration_stays_scoped_to_the_selected_draft(self):
+        author_url = reverse("training:builder-version", args=[self.draft_version.pk])
+        config_url = reverse("delivery:configuration", args=["feedback"])
+        query = {"version": self.draft_version.pk}
+        self.client.force_login(self.role_users["Employee"])
+        self.assertEqual(self.client.get(config_url, query).status_code, 403)
+        self.client.force_login(self.training_only_user)
+        self.assertContains(self.client.get(author_url), f'{config_url}?version={self.draft_version.pk}')
+        self.assertContains(self.client.get(config_url, query), self.draft_version.title)
+        self.assertEqual(self.client.get(config_url, {"version": self.version.pk}).status_code, 404)
+        create_url = reverse("delivery:question-create", args=["feedback"])
+        form = self.client.get(create_url, query).context["form"]
+        self.assertTrue(form.fields["training_version"].disabled)
+        self.assertEqual(form.initial["training_version"], self.draft_version.pk)
 
     @classmethod
     def setUpTestData(cls):
@@ -2262,6 +2323,7 @@ class UnifiedBuilderSecurityAndViewsDBTests(CurriculumTestCase):
             reverse("training:builder-version", args=[self.draft_version.pk]),
             {
                 "submit_action": "publish",
+                "publication_revision": builder_publication_revision(self.draft_version),
                 "builder_payload": json.dumps({
                     "training": fresh_state["training"],
                     "version": fresh_state["version"],

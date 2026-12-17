@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{% if personal_assignments %}My assignments{% elif shell_role == "manager" %}{% translate "Team assignments" %}{% elif shell_role == "employee" %}My assignments{% else %}Training assignments{% endif %} | Garden's Need Training{% endblock %}
+{% block title %}{% if personal_assignments %}{% translate "My assignments" %}{% elif shell_role == "manager" %}{% translate "Team assignments" %}{% elif shell_role == "employee" %}{% translate "My assignments" %}{% else %}{% translate "Training assignments" %}{% endif %} | Garden's Need Training{% endblock %}
 {% block content %}
 <style>
   .assignment-catalog-table {
@@ -61,20 +61,20 @@
 <div class="catalog-workspace">
   <header class="page-header">
     <div class="page-header-main">
-      <h1>{% if personal_assignments %}My assignments{% elif shell_role == 'manager' %}{% translate "Team assignments" %}{% elif shell_role == 'employee' %}My assignments{% else %}Training assignments{% endif %}</h1>
+      <h1>{% if personal_assignments %}{% translate "My assignments" %}{% elif shell_role == 'manager' %}{% translate "Team assignments" %}{% elif shell_role == 'employee' %}{% translate "My assignments" %}{% else %}{% translate "Training assignments" %}{% endif %}</h1>
       <p class="muted">
-        {% if personal_assignments %}Your assigned training, deadlines and completion dates.
-        {% elif shell_role == 'manager' %}Training assigned within your authorized team scope.
-        {% elif shell_role == 'employee' %}Your assigned training, deadlines and completion dates.
-        {% else %}Training assigned to employees, with current status and deadlines.{% endif %}
+        {% if personal_assignments %}{% translate "Your assigned training, deadlines and completion dates." %}
+        {% elif shell_role == 'manager' %}{% translate "Training assigned within your authorized team scope." %}
+        {% elif shell_role == 'employee' %}{% translate "Your assigned training, deadlines and completion dates." %}
+        {% else %}{% translate "Training assigned to employees, with current status and deadlines." %}{% endif %}
       </p>
     </div>
     {% if can_assign_training %}
-      <nav class="catalog-actions" aria-label="Assignment management">
-        <a class="btn btn-primary" href="{% url 'training:assignment-create' %}">Assign to one employee</a>
+      <nav class="catalog-actions" aria-label="{% translate 'Assignment management' %}">
+        <a class="btn btn-primary" href="{% url 'training:assignment-create' %}">{% translate "Assign to one employee" %}</a>
         {% if perms.training.add_trainingassignment %}
           <a class="btn btn-secondary" href="{% url 'training:role-assignment-create' %}">{% translate "Assign by job role" %}</a>
-          <a class="btn btn-secondary" href="{% url 'training:role-requirement-list' %}">Job-role requirements</a>
+          <a class="btn btn-secondary" href="{% url 'training:role-requirement-list' %}">{% translate "Job-role requirements" %}</a>
         {% endif %}
       </nav>
     {% endif %}
@@ -82,11 +82,11 @@
 
   <section class="catalog-panel" aria-labelledby="assignment-list-heading">
     <header class="catalog-panel-heading">
-      <h2 id="assignment-list-heading">{% if personal_assignments or shell_role == 'employee' %}Your training{% elif shell_role == 'manager' %}Team training{% else %}Assignment register{% endif %}</h2>
-      <p>Assignments are shown within your current access scope.</p>
+      <h2 id="assignment-list-heading">{% if personal_assignments or shell_role == 'employee' %}{% translate "Your training" %}{% elif shell_role == 'manager' %}{% translate "Team training" %}{% else %}{% translate "Assignment register" %}{% endif %}</h2>
+      <p>{% translate "Assignments are shown within your current access scope." %}</p>
     </header>
-    <p class="table-scroll-hint" aria-hidden="true">&larr;&rarr; Scroll horizontally to view all columns</p>
-    <div class="table-scroll catalog-table-scroll" role="region" aria-label="{% if personal_assignments or shell_role == 'employee' %}Your training assignments{% elif shell_role == 'manager' %}Team training assignments{% else %}Training assignments{% endif %}" tabindex="0">
+    <p class="table-scroll-hint" aria-hidden="true">&larr;&rarr; {% translate "Scroll horizontally to view all columns" %}</p>
+    <div class="table-scroll catalog-table-scroll" role="region" aria-label="{% if personal_assignments or shell_role == 'employee' %}{% translate "Your training assignments" %}{% elif shell_role == 'manager' %}{% translate "Team training assignments" %}{% else %}{% translate "Training assignments" %}{% endif %}" tabindex="0">
       <table class="catalog-table assignment-catalog-table">
         <thead>
           <tr>
@@ -96,7 +96,7 @@
             <th scope="col" class="col-date">{% translate "Assigned" %}</th>
             <th scope="col" class="col-date">{% translate "Deadline" %}</th>
             <th scope="col" class="col-date">{% translate "Completed" %}</th>
-            <th scope="col" class="col-actions">Details</th>
+            <th scope="col" class="col-actions">{% translate "Details" %}</th>
           </tr>
         </thead>
         <tbody>
@@ -111,12 +111,12 @@
             {% if personal_assignments or shell_role == 'employee' %}
               <th scope="row" class="col-training">
                 <strong>{{ assignment.training_version.training.catalog_title }}</strong>
-                <span class="catalog-description">{{ assignment.training_version.title }} · Version {{ assignment.training_version.version_number }}</span>
+                <span class="catalog-description">{{ assignment.training_version.title }}</span>
               </th>
             {% else %}
               <td class="col-training">
                 <strong>{{ assignment.training_version.training.catalog_title }}</strong>
-                <span class="catalog-description">{{ assignment.training_version.title }} · Version {{ assignment.training_version.version_number }}</span>
+                <span class="catalog-description">{{ assignment.training_version.title }} · {% translate "Version" %} {{ assignment.training_version.version_number }}</span>
               </td>
             {% endif %}
             <td class="col-status">
@@ -132,17 +132,17 @@
               {% elif assignment.status == 'CANCELLED' %}<span class="muted">{% translate "Not completed" %}</span>
               {% elif assignment.status == 'ASSIGNED' %}<span class="muted">{% translate "Not started" %}</span>
               {% elif assignment.status == 'IN_PROGRESS' %}<span class="muted">{% translate "In progress" %}</span>
-              {% else %}<span class="muted">No completion date</span>{% endif %}
+              {% else %}<span class="muted">{% translate "No completion date" %}</span>{% endif %}
             </td>
-            <td class="catalog-table-actions col-actions"><a class="btn btn-secondary" href="{% url 'training:assignment-detail' assignment.pk %}" aria-label="View assignment: {{ assignment.training_version.training.catalog_title }}{% if not personal_assignments and shell_role != 'employee' %} for {{ assignment.employee.display_name }}{% endif %}">{% translate "View" %}</a></td>
+            <td class="catalog-table-actions col-actions"><a class="btn btn-secondary" href="{% url 'training:assignment-detail' assignment.pk %}" aria-label="{% if not personal_assignments and shell_role != 'employee' %}{% blocktranslate with title=assignment.training_version.training.catalog_title name=assignment.employee.display_name %}View {{ title }} assignment for {{ name }}{% endblocktranslate %}{% else %}{% blocktranslate with title=assignment.training_version.training.catalog_title %}View {{ title }} assignment{% endblocktranslate %}{% endif %}">{% translate "View" %}</a></td>
           </tr>
         {% empty %}
           <tr>
             <td class="catalog-empty" colspan="{% if personal_assignments or shell_role == 'employee' %}6{% else %}7{% endif %}">
-              {% if personal_assignments %}You do not have any training assignments yet.
-              {% elif shell_role == 'manager' %}There are no training assignments in your authorized team scope.
-              {% elif shell_role == 'employee' %}You do not have any training assignments yet.
-              {% else %}No training assignments have been created yet.{% endif %}
+              {% if personal_assignments %}{% translate "You do not have any training assignments yet." %}
+              {% elif shell_role == 'manager' %}{% translate "There are no training assignments in your authorized team scope." %}
+              {% elif shell_role == 'employee' %}{% translate "You do not have any training assignments yet." %}
+              {% else %}{% translate "No training assignments have been created yet." %}{% endif %}
             </td>
           </tr>
         {% endfor %}

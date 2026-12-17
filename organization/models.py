@@ -7,6 +7,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.db.models import F, Q
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from config.model_utils import TimestampedModel, protect_delete, require
 
@@ -16,12 +17,12 @@ from . import performance_models  # noqa: F401
 
 def validate_birth_date(value):
     if value > timezone.localdate():
-        raise ValidationError("Date of birth cannot be in the future.")
+        raise ValidationError(_("Date of birth cannot be in the future."))
 
 
 def validate_award_year(value):
     if value > timezone.localdate().year:
-        raise ValidationError("Award year cannot be in the future.")
+        raise ValidationError(_("Award year cannot be in the future."))
 
 
 class Department(TimestampedModel):
@@ -96,6 +97,10 @@ class Employee(TimestampedModel):
         anniversary_pending = (today.month, today.day) < (birthday.month, birthday.day)
         return today.year - birthday.year - anniversary_pending
 
+    @property
+    def initials(self):
+        return "".join(part[0] for part in self.display_name.split()[:2]).upper()
+
     def clean(self):
         super().clean()
         old = self.original()
@@ -160,11 +165,14 @@ class EmployeeQualification(TimestampedModel):
             ),
         ]
 
+    def lock_parents(self, using):
+        Employee.objects.using(using).select_for_update().get(pk=self.employee_id)
+
     def clean(self):
         super().clean()
         self.require_unchanged(self.original(), ["employee_id"])
         if isinstance(self.title, str) and not self.title.strip():
-            raise ValidationError({"title": "Enter a qualification title."})
+            raise ValidationError({"title": _("Enter a qualification title.")})
 
 
 class EmployeeExperience(TimestampedModel):
@@ -183,6 +191,9 @@ class EmployeeExperience(TimestampedModel):
                 name="employee_experience_date_order",
             ),
         ]
+
+    def lock_parents(self, using):
+        Employee.objects.using(using).select_for_update().get(pk=self.employee_id)
 
     def clean(self):
         super().clean()

@@ -1,5 +1,8 @@
+from hashlib import sha256
+
 from django import forms
 from django.forms import BaseInlineFormSet, inlineformset_factory
+from django.utils.translation import gettext_lazy as _
 
 from .models import Department, Employee, EmployeeExperience, EmployeeQualification, JobRole
 
@@ -18,24 +21,51 @@ def may_manage_linked_user(actor, target):
     return True
 
 
+def employee_profile_revision(employee):
+    """Revision for the employee fields and the records edited with them."""
+    parts = [str(employee.pk), employee.updated_at.isoformat()]
+    for relation in PRIVATE_EMPLOYEE_FORMSETS:
+        rows = getattr(employee, relation).order_by("pk").values_list("pk", "updated_at")
+        parts.extend(f"{relation}:{pk}:{updated_at.isoformat()}" for pk, updated_at in rows)
+    return sha256("|".join(parts).encode()).hexdigest()
+
+
 class EmployeeForm(forms.ModelForm):
+    profile_revision = forms.CharField(max_length=64, widget=forms.HiddenInput)
+
+    def clean_profile_revision(self):
+        revision = self.cleaned_data["profile_revision"]
+        if revision != employee_profile_revision(self.instance):
+            raise forms.ValidationError(_("This employee profile changed. Reload it before saving."), code="stale")
+        return revision
+
     def __init__(self, *args, **kwargs):
         self.actor = kwargs.pop("actor", None)
         self.private_profile = kwargs.pop("private_profile", False)
+        check_profile_revision = kwargs.pop("check_profile_revision", False)
         super().__init__(*args, **kwargs)
+        if check_profile_revision:
+            if not self.is_bound:
+                self.initial["profile_revision"] = employee_profile_revision(self.instance)
+        else:
+            self.fields.pop("profile_revision")
         if self.is_bound and self.add_prefix("designation") not in self.data:
             # Legacy edit posts omit the new optional field.
             self.fields.pop("designation")
         for field in PRIVATE_EMPLOYEE_FIELDS:
             if not self.private_profile or (self.is_bound and self.add_prefix(field) not in self.data):
                 self.fields.pop(field)
+        if "user" in self.fields:
+            self.fields["user"].help_text = (
+                _("Optional login account. Linking does not activate an account or assign password or business privileges.")
+            )
 
     def clean_user(self):
         user = self.cleaned_data["user"]
         if user and self.instance.pk and self.instance.user_id == user.pk:
             return user
         if not may_manage_linked_user(self.actor, user):
-            raise forms.ValidationError("You cannot link a privileged login account.")
+            raise forms.ValidationError(_("You cannot link a privileged login account."))
         return user
 
     class Meta:
@@ -64,13 +94,13 @@ class EmployeeRecordFormSet(BaseInlineFormSet):
             try:
                 record_id = int(raw_id) if raw_id else None
             except (TypeError, ValueError):
-                raise forms.ValidationError("An existing profile record is invalid. Reload the form.") from None
+                raise forms.ValidationError(_("An existing profile record is invalid. Reload the form.")) from None
             if index < self.initial_form_count():
                 if record_id not in allowed_ids or record_id in seen:
-                    raise forms.ValidationError("An existing profile record is invalid. Reload the form.")
+                    raise forms.ValidationError(_("An existing profile record is invalid. Reload the form."))
                 seen.add(record_id)
             elif record_id is not None:
-                raise forms.ValidationError("An existing profile record is invalid. Reload the form.")
+                raise forms.ValidationError(_("An existing profile record is invalid. Reload the form."))
 
 
 EmployeeQualificationFormSet = inlineformset_factory(
@@ -92,27 +122,27 @@ EmployeeExperienceFormSet = inlineformset_factory(
 
 class EmployeeDirectoryFilterForm(forms.Form):
     q = forms.CharField(
-        label="Search employees",
+        label=_("Search employees"),
         required=False,
         max_length=150,
         widget=forms.SearchInput(attrs={"autocomplete": "off"}),
     )
     department = forms.ModelChoiceField(
-        label="Department",
+        label=_("Department"),
         queryset=Department.objects.none(),
         required=False,
-        empty_label="All departments",
+        empty_label=_("All departments"),
     )
     job_role = forms.ModelChoiceField(
-        label="Job role",
+        label=_("Job role"),
         queryset=JobRole.objects.none(),
         required=False,
-        empty_label="All job roles",
+        empty_label=_("All job roles"),
     )
     status = forms.ChoiceField(
-        label="Employment status",
+        label=_("Employment status"),
         required=False,
-        choices=(("", "All statuses"), ("active", "Active"), ("inactive", "Inactive")),
+        choices=(("", _("All statuses")), ("active", _("Active")), ("inactive", _("Inactive"))),
     )
 
     def __init__(self, *args, employees_queryset, **kwargs):

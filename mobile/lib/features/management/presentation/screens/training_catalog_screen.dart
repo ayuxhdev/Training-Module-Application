@@ -80,7 +80,7 @@ class _TrainingCatalogScreenState extends ConsumerState<TrainingCatalogScreen> {
       return Scaffold(
         appBar: AppBar(title: const LocalizedText('Training catalog')),
         body: const Center(
-          child: Text(
+          child: LocalizedText(
             'You do not have permission to view the training catalog.',
           ),
         ),
@@ -97,12 +97,12 @@ class _TrainingCatalogScreenState extends ConsumerState<TrainingCatalogScreen> {
         actions: [
           if (canCreateTraining(auth.identity))
             IconButton(
-              tooltip: 'New course',
+              tooltip: context.tr('New course'),
               onPressed: () => context.push('/workspace/training/catalog/new'),
               icon: const Icon(Icons.add),
             ),
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: context.tr('Refresh'),
             onPressed: asyncData.isLoading ? null : () => _refresh(),
             icon: const Icon(Icons.refresh),
           ),
@@ -119,11 +119,11 @@ class _TrainingCatalogScreenState extends ConsumerState<TrainingCatalogScreen> {
               controller: _searchController,
               onChanged: _onSearchChanged,
               decoration: InputDecoration(
-                hintText: 'Search courses by title or code...',
+                hintText: context.tr('Search courses by title or code...'),
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
-                        tooltip: 'Clear search',
+                        tooltip: context.tr('Clear search'),
                         icon: const Icon(Icons.clear),
                         onPressed: _clearSearch,
                       )
@@ -155,7 +155,9 @@ class _TrainingCatalogScreenState extends ConsumerState<TrainingCatalogScreen> {
                 if (page.items.isEmpty) {
                   return _searchQuery.isNotEmpty
                       ? EmptyView(
-                          message: 'No courses match "$_searchQuery".',
+                          message: context.tr('No courses match "{query}".', {
+                            'query': _searchQuery,
+                          }),
                           icon: Icons.search_off,
                         )
                       : const EmptyView(
@@ -172,8 +174,9 @@ class _TrainingCatalogScreenState extends ConsumerState<TrainingCatalogScreen> {
                         left: 4,
                         bottom: AppSpacing.sm,
                       ),
-                      child: Text(
-                        '${page.count} course(s) in catalog',
+                      child: LocalizedText(
+                        '{count} course(s) in catalog',
+                        values: {'count': page.count.toString()},
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -198,8 +201,9 @@ class _TrainingCatalogScreenState extends ConsumerState<TrainingCatalogScreen> {
                           icon: const Icon(Icons.chevron_left),
                           label: const LocalizedText('Previous page'),
                         ),
-                        Text(
-                          'Page $_page',
+                        LocalizedText(
+                          'Page {page}',
+                          values: {'page': _page.toString()},
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -228,7 +232,10 @@ class _TrainingCatalogScreenState extends ConsumerState<TrainingCatalogScreen> {
 
     return CustomCard(
       onTap: () => context.push('/workspace/training/catalog/${course.id}'),
-      semanticLabel: 'Course: ${course.title}. Code: ${course.code}',
+      semanticLabel: context.tr('Course: {title}. Code: {code}', {
+        'title': course.title,
+        'code': course.code,
+      }),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -246,8 +253,9 @@ class _TrainingCatalogScreenState extends ConsumerState<TrainingCatalogScreen> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      'Code: ${course.code}',
+                    LocalizedText(
+                      'Code: {code}',
+                      values: {'code': course.code},
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),

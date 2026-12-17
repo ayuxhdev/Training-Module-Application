@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/theme/app_spacing.dart';
 
 /// Static placeholders: no tickers, focus targets or invented record details.
@@ -29,23 +30,29 @@ class _SkeletonContent extends StatelessWidget {
   const _SkeletonContent(this.message, this.children);
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    liveRegion: true,
-    label: message,
-    child: ExcludeSemantics(
-      child: IgnorePointer(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.md,
-          children: [
-            Text(message, style: Theme.of(context).textTheme.labelLarge),
-            ...children,
-          ],
+  Widget build(BuildContext context) {
+    final localizedMessage = context.tr(message);
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      label: localizedMessage,
+      child: ExcludeSemantics(
+        child: IgnorePointer(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.md,
+            children: [
+              Text(
+                localizedMessage,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+              ...children,
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _SkeletonCard extends StatelessWidget {

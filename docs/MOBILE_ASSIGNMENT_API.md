@@ -1,7 +1,7 @@
 # Mobile manual training assignments — Batch 3 Stage 3
 
 These endpoints use the existing JWT authentication, mobile-account eligibility,
-and server assignment-authority helpers. No Flutter implementation is included.
+and server assignment-authority helpers.
 
 ## Authority and scope
 
@@ -89,11 +89,10 @@ for team authority, recipient Employee, version, then actor User; fresh scope an
 activity checks; locked recipient snapshots; model validation/unique constraint;
 transactional ASSIGNED notification and successful-commit audit event.
 
-Stage 3 explicitly excludes inactive parent Training records. The reviewed website
-currently checks published version status without this parent-active condition.
-An API-only `require_active_training=True` form option filters the choices and
-locks/checks Training between version and User; its default is false, preserving
-website behavior. No model, permission, migration or website policy is changed.
+Website and Android manual assignment use the same form and eligibility rules.
+Only published versions of active Training catalog entries are eligible. The
+save rechecks the catalog status under a lock after form validation. Existing
+assignments retain their pinned version if its catalog entry becomes inactive.
 
 The API's outer transaction includes creation, notification and audit scheduling.
 Failures roll back new records. Only a verified MySQL 1062 collision on

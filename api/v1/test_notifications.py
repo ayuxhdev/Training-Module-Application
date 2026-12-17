@@ -133,6 +133,19 @@ class NotificationAPITests(CurriculumTestCase):
         self.assertFalse(item["is_read"])
         self.assertIsNone(item["read_at"])
 
+    def test_hindi_list_localizes_event_copy_without_changing_persisted_message(self):
+        original_title = self.owned.title
+        original_message = self.owned.message
+
+        response = self.api.get(self.base_url, HTTP_ACCEPT_LANGUAGE="hi")
+
+        self.assertEqual(response.status_code, 200)
+        item = response.data["results"][0]
+        self.assertEqual(item["title"], "नया प्रशिक्षण निर्धारित")
+        self.assertIn(self.version.title, item["message"])
+        self.assertEqual(self.owned.title, original_title)
+        self.assertEqual(self.owned.message, original_message)
+
     def test_empty_list_zero_count_and_read_all_are_safe(self):
         user = get_user_model().objects.create_user(username="notification-empty")
         Employee.objects.create(

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{% if form.instance.pk %}Edit assessment | {{ form.instance.title }}{% else %}Add assessment{% endif %} | Garden's Need Training{% endblock %}
+{% block title %}{% if form.instance.pk %}{% blocktranslate with title=form.instance.title %}Edit assessment | {{ title }}{% endblocktranslate %}{% else %}{% translate "Add assessment" %}{% endif %} | {% translate "Garden's Need Training" %}{% endblock %}
 {% block content %}
 <style>
   .assessment-workspace { display: grid; gap: var(--space-4); min-width: 0; }
@@ -19,14 +19,14 @@
     <ol class="breadcrumbs">
       <li>{% if perms.training.view_trainingversion %}<a href="{% url 'training:version-detail' form.instance.training_version_id %}">{{ form.instance.training_version.title }}</a>{% else %}{{ form.instance.training_version.title }}{% endif %}</li>
       <li>{% if perms.assessments.view_assessment %}<a href="{% url 'assessments:assessment-list' form.instance.training_version_id %}">{% translate "Assessments" %}</a>{% else %}{% translate "Assessments" %}{% endif %}</li>
-      <li aria-current="page">{% if form.instance.pk %}Edit assessment{% else %}Add assessment{% endif %}</li>
+      <li aria-current="page">{% if form.instance.pk %}{% translate "Edit assessment" %}{% else %}{% translate "Add assessment" %}{% endif %}</li>
     </ol>
   </nav>
 
   <header class="page-heading assessment-header">
     <div>
-      <h1>{% if form.instance.pk %}Edit draft assessment{% else %}Add draft assessment{% endif %}</h1>
-      <p>Configure assessment classification, sequence, passing threshold, and time limits for {{ form.instance.training_version.title }}.</p>
+      <h1>{% if form.instance.pk %}{% translate "Edit draft assessment" %}{% else %}{% translate "Add draft assessment" %}{% endif %}</h1>
+      <p>{% blocktranslate with title=form.instance.training_version.title %}Configure assessment classification, sequence, passing threshold, and time limits for {{ title }}.{% endblocktranslate %}</p>
     </div>
   </header>
 

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{% if form.instance.pk %}Edit question metadata | {{ form.instance.code }}{% else %}{% translate "Add question" %}{% endif %} | Garden's Need Training{% endblock %}
+{% block title %}{% if form.instance.pk %}{% blocktranslate with code=form.instance.code %}Edit question metadata | {{ code }}{% endblocktranslate %}{% else %}{% translate "Add question" %}{% endif %} | {% translate "Garden's Need Training" %}{% endblock %}
 {% block content %}
 <style>
   .question-workspace { display: grid; gap: var(--space-4); min-width: 0; }
@@ -26,13 +26,13 @@
 
   <header class="page-heading question-header">
     <div>
-      <h1>{% if form.instance.pk %}Edit question metadata{% else %}{% translate "Add question" %}{% endif %}</h1>
-      <p>Configure question bank code, topic classification, and active status.</p>
+      <h1>{% if form.instance.pk %}{% translate "Edit question metadata" %}{% else %}{% translate "Add question" %}{% endif %}</h1>
+      <p>{% translate "Configure question bank code, topic classification, and active status." %}</p>
     </div>
   </header>
 
   <section class="question-panel" aria-labelledby="question-form-heading">
-    <h2 id="question-form-heading" style="margin-top: 0; font-size: var(--font-size-lg);">Question details</h2>
+    <h2 id="question-form-heading" style="margin-top: 0; font-size: var(--font-size-lg);">{% translate "Question details" %}</h2>
 
     <form method="post" class="form-stack">
       {% csrf_token %}

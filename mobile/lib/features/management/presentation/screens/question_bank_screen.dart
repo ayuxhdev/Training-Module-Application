@@ -58,7 +58,9 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen> {
       return Scaffold(
         appBar: AppBar(title: const LocalizedText('Question bank')),
         body: const Center(
-          child: Text('You do not have permission to view the question bank.'),
+          child: LocalizedText(
+            'You do not have permission to view the question bank.',
+          ),
         ),
       );
     }
@@ -77,13 +79,13 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen> {
         actions: [
           if (canCreateQuestions(identity))
             IconButton(
-              tooltip: 'New question',
+              tooltip: context.tr('New question'),
               icon: const Icon(Icons.add),
               onPressed: () =>
                   context.push('/workspace/training/questions/new'),
             ),
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: context.tr('Refresh'),
             icon: const Icon(Icons.refresh),
             onPressed: () =>
                 ref.refresh(managedQuestionsProvider(query).future),
@@ -96,11 +98,12 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen> {
           Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
-                    hintText: 'Search code or topic...',
+                    hintText: context.tr('Search code or topic...'),
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _search.isNotEmpty
                         ? IconButton(
@@ -115,22 +118,22 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen> {
                   onSubmitted: _onSearchChanged,
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                Row(
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
                   children: [
                     FilterChip(
                       label: const LocalizedText('All'),
                       selected: _isActive == null,
                       onSelected: (_) => _onFilterChanged(null),
                     ),
-                    const SizedBox(width: AppSpacing.xs),
                     FilterChip(
-                      label: const Text('Active only'),
+                      label: const LocalizedText('Active only'),
                       selected: _isActive == true,
                       onSelected: (_) => _onFilterChanged(true),
                     ),
-                    const SizedBox(width: AppSpacing.xs),
                     FilterChip(
-                      label: const Text('Inactive only'),
+                      label: const LocalizedText('Inactive only'),
                       selected: _isActive == false,
                       onSelected: (_) => _onFilterChanged(false),
                     ),
@@ -177,8 +180,11 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen> {
                           padding: const EdgeInsets.symmetric(
                             vertical: AppSpacing.md,
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 8,
                             children: [
                               TextButton.icon(
                                 icon: const Icon(Icons.chevron_left),
@@ -187,8 +193,12 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen> {
                                     ? () => setState(() => _page--)
                                     : null,
                               ),
-                              Text(
-                                'Page $_page · ${pageData.count} total',
+                              LocalizedText(
+                                'Page {page} · {count} total',
+                                values: {
+                                  'page': _page.toString(),
+                                  'count': pageData.count.toString(),
+                                },
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                               TextButton.icon(

@@ -35,6 +35,58 @@ class Training(TimestampedModel):
         return self.catalog_title
 
 
+def latest_published_version_for_versions(versions):
+    """Return the highest-numbered published TrainingVersion from an iterable."""
+    return max(
+        (version for version in versions if version.status == TrainingVersion.Status.PUBLISHED),
+        key=lambda version: (version.version_number, version.pk or 0),
+        default=None,
+    )
+
+
+def latest_published_version_ids(queryset):
+    """Return the latest published version PK per training from an eligible queryset."""
+    return set(_latest_published_versions_by_training(queryset).values())
+
+
+def _latest_published_versions_by_training(queryset):
+    latest_by_training = {}
+    for pk, training_id, version_number in queryset.values_list("pk", "training_id", "version_number"):
+        key = (version_number, pk)
+        current = latest_by_training.get(training_id)
+        if current is None or key > current[0]:
+            latest_by_training[training_id] = (key, pk)
+    return {training_id: entry[1] for training_id, entry in latest_by_training.items()}
+
+
+def format_selectable_version_label(version, *, latest_version_ids, include_status=False):
+    """Label an eligible published version, distinguishing the latest from older versions."""
+    freshness = _("Latest") if version.pk in latest_version_ids else _("Older published")
+    if include_status:
+        return (
+            f"{version.training.catalog_title} — {version.title} "
+            f"(v{version.version_number}, {version.get_status_display()} · {freshness})"
+        )
+    return f"{version.training.catalog_title} — {version.title} (v{version.version_number}, {freshness})"
+
+
+def configure_latest_version_field(field, queryset, *, set_default=True, include_status=False, training_id=None):
+    """Order eligible published versions newest-first, label latest vs older, and default new selections."""
+    ordered = queryset.order_by("training__catalog_title", "training_id", "-version_number", "-pk")
+    field.queryset = ordered
+    latest_by_training = _latest_published_versions_by_training(ordered)
+    latest_ids = set(latest_by_training.values())
+    field.label_from_instance = lambda version: format_selectable_version_label(
+        version, latest_version_ids=latest_ids, include_status=include_status,
+    )
+    if set_default and field.initial is None:
+        if training_id is not None:
+            field.initial = latest_by_training.get(training_id)
+        elif len(latest_by_training) == 1:
+            field.initial = next(iter(latest_by_training.values()))
+    return latest_ids
+
+
 class TrainingVersion(TimestampedModel):
     class Status(models.TextChoices):
         DRAFT = "DRAFT", "Draft"
@@ -127,30 +179,33 @@ class TrainingVersion(TimestampedModel):
             require(not self.uses_premium_certificate, "Certificate policy is set during publication.")
         else:
             require(self.status == self.Status.PUBLISHED and self.pk, "Create a draft before publishing.")
-            self.validate_physical_configuration()
-            require(
-                self.requires_practical_evaluation or not self.practical_checklist.exists(),
-                _("Remove the draft checklist or enable practical evaluation before publishing."),
-            )
-            if self.uses_digital_delivery:
-                require(self.assessments.filter(kind="FINAL").count() == 1,
-                        "Publication requires exactly one final assessment.")
-                require(self.modules.exists(), "Publication requires at least one module.")
-                for module in self.modules.all():
-                    require(module.lessons.exists(), "Every published module must contain a lesson.")
-                    for lesson in module.lessons.all():
-                        lesson.full_clean()
-                for assessment in self.assessments.all():
-                    assessment.validate_for_publication(advanced=True)
-                self.revised_final = True
-            else:
-                require(not self.modules.exists() and not self.assessments.exists(),
-                        "Physical-only training cannot include online lessons or assessments. Choose Hybrid to keep them.")
-                self.revised_final = False
-            from .localization import validate_hindi_publication
-
-            validate_hindi_publication(self)
+            self.validate_publication_configuration()
+            self.revised_final = self.uses_digital_delivery
             self.uses_premium_certificate = True
+
+    def validate_publication_configuration(self, *, before_freeze=False):
+        """Check the saved curriculum without changing its lifecycle or issuing writes."""
+        from .localization import validate_hindi_publication
+
+        self.validate_physical_configuration()
+        require(
+            self.requires_practical_evaluation or not self.practical_checklist.exists(),
+            _("Remove the draft checklist or enable practical evaluation before publishing."),
+        )
+        if self.uses_digital_delivery:
+            require(self.assessments.filter(kind="FINAL").count() == 1,
+                    "Publication requires exactly one final assessment.")
+            require(self.modules.exists(), "Publication requires at least one module.")
+            for module in self.modules.all():
+                require(module.lessons.exists(), "Every published module must contain a lesson.")
+                for lesson in module.lessons.all():
+                    lesson.full_clean()
+            for assessment in self.assessments.all():
+                assessment.validate_for_publication(advanced=True, before_freeze=before_freeze)
+        else:
+            require(not self.modules.exists() and not self.assessments.exists(),
+                    "Physical-only training cannot include online lessons or assessments. Choose Hybrid to keep them.")
+        validate_hindi_publication(self)
 
     def validate_delete(self):
         require(self.original().status == self.Status.DRAFT, "Published training versions cannot be deleted.")

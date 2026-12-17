@@ -1,25 +1,26 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}Performance evaluation | Garden's Need Training{% endblock %}
+{% block title %}{% translate "Performance evaluation" %} | {% translate "Garden's Need Training" %}{% endblock %}
 {% block content %}
 <div class="org-workspace management-workspace">
   <header class="page-header">
     <div class="page-header-main">
-      <h1>{{ evaluation.employee.display_name }} – performance evaluation</h1>
-      <p class="muted">{{ evaluation.period_start|date:"Y-m-d" }} to {{ evaluation.period_end|date:"Y-m-d" }} · {{ evaluation.get_status_display }}</p>
+      <h1>{% blocktranslate with name=evaluation.employee.display_name %}{{ name }} – performance evaluation{% endblocktranslate %}</h1>
+      <p class="muted">{% blocktranslate with start=evaluation.period_start|date:"Y-m-d" end=evaluation.period_end|date:"Y-m-d" %}{{ start }} to {{ end }}{% endblocktranslate %} · {{ evaluation.get_status_display }}</p>
     </div>
-    <a class="btn btn-secondary" href="{% url 'organization:performance-evaluations' %}">Back to evaluations</a>
+    <a class="btn btn-secondary" href="{% url 'organization:performance-evaluations' %}">{% translate "Back to evaluations" %}</a>
   </header>
+  {% include "organization/performance/navigation.html" %}
   <section class="org-panel" aria-labelledby="evaluation-details-heading">
     <header class="org-panel-heading"><h2 id="evaluation-details-heading">{% translate "Evaluation details" %}</h2></header>
     <dl class="org-profile">
-      <div><dt>Job role at evaluation</dt><dd>{{ evaluation.job_role_name_snapshot }}</dd></div>
+      <div><dt>{% translate "Job role at evaluation" %}</dt><dd>{{ evaluation.job_role_name_snapshot }}</dd></div>
       <div><dt>{% translate "Evaluator" %}</dt><dd>{{ evaluation.evaluator.get_username }}</dd></div>
-      <div><dt>{% translate "Designated reviewer" %}</dt><dd>{{ evaluation.reviewer.get_username|default:"None designated" }}</dd></div>
+      <div><dt>{% translate "Designated reviewer" %}</dt><dd>{% translate "None designated" as none_designated_label %}{{ evaluation.reviewer.get_username|default:none_designated_label }}</dd></div>
       {% if evaluation.finalized_at %}
-        <div><dt>Finalized</dt><dd>{{ evaluation.finalized_at|date:"Y-m-d H:i" }}</dd></div>
+        <div><dt>{% translate "Finalized" %}</dt><dd>{{ evaluation.finalized_at|date:"Y-m-d H:i" }}</dd></div>
       {% endif %}
-      {% if not form %}<div><dt>{% translate "Remarks" %}</dt><dd>{{ evaluation.remarks|default:"None"|linebreaksbr }}</dd></div>{% endif %}
+      {% if not form %}<div><dt>{% translate "Remarks" %}</dt><dd>{% translate "None" as none_label %}{{ evaluation.remarks|default:none_label|linebreaksbr }}</dd></div>{% endif %}
     </dl>
   </section>
   <section class="org-panel" aria-labelledby="evaluation-competencies-heading">
@@ -27,13 +28,18 @@
     {% if form %}
       <form method="post" class="form-stack org-form">
         {% csrf_token %}
+        {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
         {{ form.non_field_errors }}
+        {{ form.draft_revision.errors }}
+        {% if draft_conflict or form.draft_revision.errors %}
+          <p><a class="btn btn-secondary" href="{% url 'organization:performance-evaluation' evaluation.pk %}">{% translate "Reload evaluation" %}</a></p>
+        {% endif %}
         {% for row in rows %}
           <fieldset class="management-form-section">
             <legend>{{ row.item.competency_name_snapshot }}</legend>
             {% if row.item.competency_description_snapshot %}<p>{{ row.item.competency_description_snapshot|linebreaksbr }}</p>{% endif %}
-            <p class="muted">Rating scale: {{ row.item.scale_name_snapshot }}</p>
-            <p>Expected level: <strong>{{ row.item.expected_label }}</strong> ({{ row.item.expected_value }})</p>
+            <p class="muted">{% translate "Rating scale:" %} {{ row.item.scale_name_snapshot }}</p>
+            <p>{% translate "Expected level:" %} <strong>{{ row.item.expected_label }}</strong> ({{ row.item.expected_value }})</p>
             {{ row.form.non_field_errors }}
             <div class="org-fields management-fields">
               {% for field in row.form %}
@@ -42,12 +48,15 @@
             </div>
           </fieldset>
         {% empty %}
-          <p class="empty-state">No competency targets were recorded.</p>
+          <p class="empty-state">{% translate "No competency targets were recorded for this evaluation. This draft cannot be finalized until active job-role targets are available." %}</p>
+          {% if perms.organization.configure_performance %}
+            <a class="btn btn-secondary" href="{% url 'organization:performance-configuration-create' 'role-targets' %}">{% translate "Configure job-role targets" %}</a>
+          {% endif %}
         {% endfor %}
         <div class="org-fields management-fields">
-          {% for field in form %}
-            {% include "components/management_field.html" with field=field %}
-          {% endfor %}
+        {% for field in form %}
+          {% include "components/management_field.html" with field=field %}
+        {% endfor %}
         </div>
         <div class="org-form-actions"><button class="btn btn-primary" type="submit">{% translate "Apply action" %}</button></div>
       </form>
@@ -58,23 +67,23 @@
             <h3 id="observed-{{ row.item.pk }}">{{ row.item.competency_name_snapshot }}</h3>
             <dl class="org-profile">
               {% if row.item.competency_description_snapshot %}<div><dt>{% translate "Competency criteria" %}</dt><dd>{{ row.item.competency_description_snapshot|linebreaksbr }}</dd></div>{% endif %}
-              <div><dt>Rating scale</dt><dd>{{ row.item.scale_name_snapshot }}</dd></div>
+              <div><dt>{% translate "Rating scale" %}</dt><dd>{{ row.item.scale_name_snapshot }}</dd></div>
               <div><dt>{% translate "Expected level" %}</dt><dd>{{ row.item.expected_label }} ({{ row.item.expected_value }})</dd></div>
               <div><dt>{% translate "Observed level" %}</dt><dd>{{ row.observed_label }}</dd></div>
-              <div><dt>{% translate "Gap" %}</dt><dd>{{ row.item.gap|default_if_none:"Not assessed" }}</dd></div>
-              <div><dt>{% translate "Evidence" %}</dt><dd>{{ row.item.evidence|default:"None"|linebreaksbr }}</dd></div>
-              <div><dt>{% translate "Remarks" %}</dt><dd>{{ row.item.remarks|default:"None"|linebreaksbr }}</dd></div>
+              <div><dt>{% translate "Gap" %}</dt><dd>{% translate "Not assessed" as not_assessed_label %}{{ row.item.gap|default_if_none:not_assessed_label }}</dd></div>
+              <div><dt>{% translate "Evidence" %}</dt><dd>{% translate "None" as none_ev_label %}{{ row.item.evidence|default:none_ev_label|linebreaksbr }}</dd></div>
+              <div><dt>{% translate "Remarks" %}</dt><dd>{% translate "None" as none_rem_label %}{{ row.item.remarks|default:none_rem_label|linebreaksbr }}</dd></div>
             </dl>
           </section>
         {% empty %}
-          <p class="empty-state">No competency targets were recorded.</p>
+          <p class="empty-state">{% translate "No competency targets were recorded for this evaluation. Open Performance configuration to establish active job-role targets." %}</p>
         {% endfor %}
       </div>
     {% endif %}
   </section>
   {% if needs %}
     <section class="org-panel" aria-labelledby="evaluation-needs-heading">
-      <header class="org-panel-heading"><h2 id="evaluation-needs-heading">Training recommendations</h2></header>
+      <header class="org-panel-heading"><h2 id="evaluation-needs-heading">{% translate "Training recommendations" %}</h2></header>
       <div class="org-panel-body">
         <ul>
           {% for need in needs %}

@@ -55,7 +55,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Safety v1'), findsOneWidget);
     expect(find.text('In progress'), findsOneWidget);
-    expect(find.text('Version 2'), findsOneWidget);
+    expect(find.text('Version 2'), findsNothing);
     expect(find.text('No deadline'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });

@@ -16,6 +16,7 @@ import 'package:training_app/features/auth/presentation/controllers/auth_control
 import 'package:training_app/features/management/domain/models/management_models.dart';
 import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
 import 'package:training_app/features/management/presentation/widgets/employee_deactivation_action.dart';
+import 'package:training_app/features/management/presentation/widgets/employee_login_dialog.dart';
 import 'package:training_app/features/management/presentation/widgets/employee_assignments_section.dart';
 import 'package:training_app/features/management/presentation/widgets/read_only_page.dart';
 
@@ -136,13 +137,13 @@ class _OrganizationListScreenState
         textInputAction: TextInputAction.search,
         onChanged: _onSearchChanged,
         decoration: InputDecoration(
-          labelText: 'Search employees',
-          hintText: 'Name or employee code',
+          labelText: context.tr('Search employees'),
+          hintText: context.tr('Name or employee code'),
           prefixIcon: const Icon(Icons.search),
           suffixIcon: _searchController.text.isEmpty
               ? null
               : IconButton(
-                  tooltip: 'Clear search',
+                  tooltip: context.tr('Clear search'),
                   onPressed: () {
                     _searchDebounce?.cancel();
                     _searchController.clear();
@@ -181,7 +182,7 @@ class _OrganizationListScreenState
       DropdownButtonFormField<String>(
         initialValue: _activeStatus,
         isExpanded: true,
-        decoration: const InputDecoration(labelText: 'Active status'),
+        decoration: InputDecoration(labelText: context.tr('Active status')),
         items: const [
           DropdownMenuItem(value: 'all', child: LocalizedText('All employees')),
           DropdownMenuItem(value: 'active', child: LocalizedText('Active')),
@@ -218,12 +219,16 @@ class _OrganizationListScreenState
       initialValue: selectedId ?? _allReferencesId,
       isExpanded: true,
       decoration: InputDecoration(
-        labelText: kind.title == 'Departments' ? 'Department' : 'Job role',
+        labelText: context.tr(
+          kind.title == 'Departments' ? 'Department' : 'Job role',
+        ),
       ),
       items: [
         DropdownMenuItem(
           value: _allReferencesId,
-          child: Text('All ${kind.title.toLowerCase()}'),
+          child: LocalizedText(
+            kind.title == 'Departments' ? 'All departments' : 'All job roles',
+          ),
         ),
         ...items.map(
           (item) => DropdownMenuItem(value: item.id, child: Text(item.name)),
@@ -237,18 +242,28 @@ class _OrganizationListScreenState
     ),
     loading: () => InputDecorator(
       decoration: InputDecoration(
-        labelText: kind.title == 'Departments' ? 'Department' : 'Job role',
+        labelText: context.tr(
+          kind.title == 'Departments' ? 'Department' : 'Job role',
+        ),
       ),
       child: const LinearProgressIndicator(),
     ),
     error: (error, _) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Unable to load ${kind.title.toLowerCase()} filter options.'),
+        LocalizedText(
+          kind.title == 'Departments'
+              ? 'Unable to load departments filter options.'
+              : 'Unable to load job roles filter options.',
+        ),
         TextButton(
           onPressed: () =>
               ref.invalidate(organizationReferenceChoicesProvider(kind)),
-          child: Text('Retry ${kind.title.toLowerCase()}'),
+          child: LocalizedText(
+            kind.title == 'Departments'
+                ? 'Retry departments'
+                : 'Retry job roles',
+          ),
         ),
       ],
     ),
@@ -285,7 +300,10 @@ class _OrganizationListScreenState
                 Text(employee.employeeCode),
                 Text('${employee.department.name} · ${employee.jobRole.name}'),
                 if (employee.reportingManager != null)
-                  Text('Reports to ${employee.reportingManager}'),
+                  LocalizedText(
+                    'Reports to {manager}',
+                    values: {'manager': employee.reportingManager!},
+                  ),
                 const SizedBox(height: 8),
                 _status(employee.isActive),
               ],
@@ -297,7 +315,11 @@ class _OrganizationListScreenState
       ),
     ),
     const SizedBox(height: 16),
-    Text('Page $_page', textAlign: TextAlign.center),
+    LocalizedText(
+      'Page {page}',
+      values: {'page': _page.toString()},
+      textAlign: TextAlign.center,
+    ),
     Wrap(
       alignment: WrapAlignment.spaceBetween,
       spacing: 16,
@@ -347,12 +369,12 @@ class _OrganizationListScreenState
         actions: [
           if (canCreateEmployee(auth.identity))
             IconButton(
-              tooltip: 'Add employee',
+              tooltip: context.tr('Add employee'),
               onPressed: () => _openEmployeeCreation(context, ref),
               icon: const Icon(Icons.person_add_alt_1_outlined),
             ),
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: context.tr('Refresh'),
             onPressed: isLoading ? null : () => _refreshEmployeeDirectory(ref),
             icon: const Icon(Icons.refresh),
           ),
@@ -435,7 +457,11 @@ class _OrganizationListScreenState
       ),
     ),
     const SizedBox(height: 16),
-    Text('Page $_page', textAlign: TextAlign.center),
+    LocalizedText(
+      'Page {page}',
+      values: {'page': _page.toString()},
+      textAlign: TextAlign.center,
+    ),
     Wrap(
       alignment: WrapAlignment.spaceBetween,
       spacing: 16,
@@ -515,7 +541,9 @@ class _OrganizationListScreenState
       actions: [
         if (canCreate)
           IconButton(
-            tooltip: 'Add ${kind.singular}',
+            tooltip: context.tr('Add {item}', {
+              'item': context.tr(kind.singular),
+            }),
             onPressed: () => _openReferenceForm(context, ref, kind),
             icon: const Icon(Icons.add),
           ),
@@ -554,7 +582,10 @@ class _OrganizationListScreenState
               ),
               if (canEdit)
                 IconButton(
-                  tooltip: 'Edit ${kind.singular}: ${item.name}',
+                  tooltip: context.tr('Edit {item}: {name}', {
+                    'item': context.tr(kind.singular),
+                    'name': item.name,
+                  }),
                   onPressed: () =>
                       _openReferenceForm(context, ref, kind, reference: item),
                   icon: const Icon(Icons.edit_outlined),
@@ -576,6 +607,41 @@ class DirectoryEmployeeScreen extends ConsumerWidget {
   final int employeeId;
   const DirectoryEmployeeScreen({super.key, required this.employeeId});
 
+  Widget _historySection(
+    BuildContext context, {
+    required String title,
+    required List<EmployeeHistoryEntry> entries,
+  }) => CustomCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LocalizedText(title, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        if (entries.isEmpty)
+          const LocalizedText('No records to show.')
+        else
+          for (final entry in entries)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(entry.title),
+              subtitle: Text(
+                [
+                  if (entry.date?.isNotEmpty == true)
+                    entry.date!.split('T').first,
+                  if (entry.detail?.isNotEmpty == true) entry.detail!,
+                  if (entry.status.isNotEmpty)
+                    entry.passed == true
+                        ? context.tr('Passed')
+                        : entry.passed == false
+                        ? context.tr('Not passed')
+                        : context.statusLabel(entry.status),
+                ].join(' · '),
+              ),
+            ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authControllerProvider);
@@ -593,7 +659,7 @@ class DirectoryEmployeeScreen extends ConsumerWidget {
       actions: [
         if (canEditEmployee(auth.identity) && employee.hasValue)
           IconButton(
-            tooltip: 'Edit employee',
+            tooltip: context.tr('Edit employee'),
             onPressed: () async {
               final saved = await context.push<bool>(
                 '/workspace/employees/$employeeId/edit',
@@ -619,7 +685,7 @@ class DirectoryEmployeeScreen extends ConsumerWidget {
               employee: currentDetail,
             ))
           IconButton(
-            tooltip: 'Assign training',
+            tooltip: context.tr('Assign training'),
             onPressed: () async {
               final assigned = await context.push<bool>(
                 '/workspace/employees/$employeeId/assign',
@@ -646,7 +712,18 @@ class DirectoryEmployeeScreen extends ConsumerWidget {
           title: employee.displayName,
           subtitle: 'Employee profile',
           icon: Icons.person_outline,
-          child: _status(employee.isActive),
+          child: Row(
+            children: [
+              CircleAvatar(
+                child: Text(
+                  employee.initials,
+                  semanticsLabel: context.tr('Employee initials'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              _status(employee.isActive),
+            ],
+          ),
         ),
         const SizedBox(height: 24),
         CustomCard(
@@ -654,6 +731,8 @@ class DirectoryEmployeeScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               InformationRow('Department', employee.department.name),
+              if (employee.designation?.isNotEmpty == true)
+                InformationRow('Designation', employee.designation!),
               InformationRow('Job role', employee.jobRole.name),
               InformationRow(
                 'Reporting manager',
@@ -675,6 +754,114 @@ class DirectoryEmployeeScreen extends ConsumerWidget {
             ],
           ),
         ),
+        if (canManageEmployeeLogin(auth.identity) &&
+            employee.loginStatus == 'NOT_LINKED')
+          TextButton.icon(
+            icon: const Icon(Icons.manage_accounts_outlined),
+            label: const LocalizedText('Manage employee login'),
+            onPressed: () async {
+              final changed = await showDialog<bool>(
+                context: context,
+                builder: (_) => EmployeeLoginDialog(employee: employee),
+              );
+              if (context.mounted && changed == true) {
+                ref.invalidate(directoryEmployeeProvider(employeeId));
+                ref.invalidate(employeeDirectoryProvider);
+              }
+            },
+          ),
+        if (employee.profile?.privateProfile case final privateProfile?) ...[
+          const SizedBox(height: 16),
+          CustomCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const LocalizedText(
+                  'Personal information',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                InformationRow(
+                  'Date of birth',
+                  privateProfile.dateOfBirth ?? context.tr('Not provided'),
+                ),
+                InformationRow(
+                  'Age',
+                  privateProfile.age?.toString() ?? context.tr('Not available'),
+                ),
+                InformationRow(
+                  'Personal email',
+                  privateProfile.personalEmail?.isNotEmpty == true
+                      ? privateProfile.personalEmail!
+                      : context.tr('Not provided'),
+                ),
+                InformationRow(
+                  'Personal phone',
+                  privateProfile.personalPhone?.isNotEmpty == true
+                      ? privateProfile.personalPhone!
+                      : context.tr('Not provided'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          _historySection(
+            context,
+            title: 'Education and qualifications',
+            entries: privateProfile.qualifications,
+          ),
+          const SizedBox(height: 12),
+          _historySection(
+            context,
+            title: 'Work experience',
+            entries: privateProfile.experiences,
+          ),
+        ],
+        if (employee.profile case final profile?) ...[
+          if (profile.canViewAssignments) ...[
+            const SizedBox(height: 16),
+            _historySection(
+              context,
+              title: 'Training history',
+              entries: profile.assignments,
+            ),
+            const SizedBox(height: 12),
+            _historySection(
+              context,
+              title: 'Assessment history',
+              entries: profile.assessments,
+            ),
+            const SizedBox(height: 12),
+            _historySection(
+              context,
+              title: 'Practical evaluations',
+              entries: profile.practicalEvaluations,
+            ),
+          ],
+          if (profile.canViewCompetencies) ...[
+            const SizedBox(height: 12),
+            _historySection(
+              context,
+              title: 'Competency history',
+              entries: profile.competencies,
+            ),
+          ],
+          if (profile.canViewPerformance) ...[
+            const SizedBox(height: 12),
+            _historySection(
+              context,
+              title: 'Performance history',
+              entries: profile.performance,
+            ),
+          ],
+          if (profile.canViewCertificates) ...[
+            const SizedBox(height: 12),
+            _historySection(
+              context,
+              title: 'Certificate history',
+              entries: profile.certificates,
+            ),
+          ],
+        ],
         if (canAssignTrainingToEmployee(
           identity: auth.identity,
           employee: employee,

@@ -71,7 +71,7 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Safety Basics'), findsOneWidget);
-    expect(find.textContaining('संस्करण:'), findsOneWidget);
+    expect(find.textContaining('संस्करण:'), findsNothing);
     expect(find.textContaining('मिश्रित'), findsOneWidget);
     expect(find.text('अंतिम तिथि: कोई अंतिम तिथि नहीं'), findsOneWidget);
     expect(find.textContaining('प्रगति:'), findsOneWidget);

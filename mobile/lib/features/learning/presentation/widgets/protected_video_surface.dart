@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:video_player/video_player.dart';
 
 /// Presentation only. Media position is never used as completion evidence.
@@ -98,7 +99,7 @@ class _ProtectedVideoSurfaceState extends State<ProtectedVideoSurface> {
     children: [
       if (widget.fullscreen && widget.onBack != null)
         IconButton(
-          tooltip: 'Exit fullscreen',
+          tooltip: context.tr('Exit fullscreen'),
           onPressed: widget.onBack,
           style: IconButton.styleFrom(
             minimumSize: const Size(48, 48),

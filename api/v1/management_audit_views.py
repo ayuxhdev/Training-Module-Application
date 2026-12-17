@@ -1,6 +1,7 @@
 """Company-wide audit metadata for effective audit readers; GET never writes."""
 
 from django.contrib.auth import get_user_model
+from django.utils.translation import gettext as _
 from rest_framework import generics, serializers
 from rest_framework.response import Response
 from rest_framework.utils.urls import replace_query_param
@@ -52,7 +53,7 @@ class AuditLogFiltersView(AuditLogMixin, generics.GenericAPIView):
 
     def get(self, request):
         if request.query_params.get("kind", "actors") != "actors":
-            raise serializers.ValidationError({"kind": "Unknown filter collection."})
+            raise serializers.ValidationError({"kind": _("Unknown filter collection.")})
         actor_ids = AuditLog.objects.filter(actor__isnull=False).values("actor_id")
         actors = get_user_model().objects.filter(pk__in=actor_ids).only("pk", "username").order_by("username", "pk")
         paginator = self.pagination_class()

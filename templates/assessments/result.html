@@ -1,20 +1,20 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{{ attempt.assessment.title }} | Assessment result | Garden's Need Training{% endblock %}
+{% block title %}{{ attempt.assessment.title }} | {% translate "Assessment result" %} | Garden's Need Training{% endblock %}
 {% block content %}
 <div class="catalog-workspace">
   <nav aria-label="{% translate 'Breadcrumb' %}">
     <ol class="breadcrumbs">
       <li><a href="{% url 'training:assignment-detail' attempt.assignment_id %}">{% translate "Assignment" %}</a></li>
       <li><a href="{% url 'assessments:learner-overview' attempt.assignment_id attempt.assessment_id %}">{{ attempt.assessment.title }}</a></li>
-      <li aria-current="page">Attempt {{ attempt.attempt_number }} result</li>
+      <li aria-current="page">{% blocktranslate with number=attempt.attempt_number %}Attempt {{ number }} result{% endblocktranslate %}</li>
     </ol>
   </nav>
 
   <header class="page-header">
     <div class="page-header-main">
-      <h1>{{ attempt.assessment.title }} result</h1>
-      <p class="muted">Attempt {{ attempt.attempt_number }} · {{ attempt.get_status_display }}</p>
+      <h1>{{ attempt.assessment.title }} {% translate "result" %}</h1>
+      <p class="muted">{% blocktranslate with number=attempt.attempt_number %}Attempt {{ number }}{% endblocktranslate %} · {% translate attempt.get_status_display %}</p>
     </div>
     <div class="header-badges">
       {% if attempt.status == 'SUBMITTED' %}
@@ -23,7 +23,7 @@
         </span>
       {% elif attempt.status == 'EXPIRED' %}
         <span class="status-badge status-warning">
-          {% if not attempt.submitted_at %}Expired · Not submitted{% else %}Expired{% endif %}
+          {% if not attempt.submitted_at %}{% translate "Expired · Not submitted" %}{% else %}{% translate "Expired" %}{% endif %}
         </span>
       {% else %}
         <span class="status-badge status-warning">{{ attempt.get_status_display }}</span>
@@ -34,25 +34,25 @@
   {% if attempt.status == 'SUBMITTED' %}
     <div class="result-score-banner {% if attempt.passed %}result-score-banner--passed{% else %}result-score-banner--failed{% endif %}">
       <div class="result-score-metric">
-        <span class="result-score-label">Your Final Score</span>
+        <span class="result-score-label">{% translate "Your Final Score" %}</span>
         <span class="result-score-value">{{ attempt.score_points }} / {{ attempt.maximum_points }}</span>
       </div>
       <div class="header-badges">
         <span class="status-badge {% if attempt.passed %}status-completed{% else %}status-inactive{% endif %}">
-          {% if attempt.passed %}Requirement satisfied{% else %}Below passing threshold ({{ attempt.pass_percentage_snapshot }}% required){% endif %}
+          {% if attempt.passed %}{% translate "Requirement satisfied" %}{% else %}{% blocktranslate with threshold=attempt.pass_percentage_snapshot %}Below passing threshold ({{ threshold }}% required){% endblocktranslate %}{% endif %}
         </span>
       </div>
     </div>
   {% else %}
     <div class="result-score-banner result-score-banner--neutral">
       <div class="result-score-metric">
-        <span class="result-score-label">{% if attempt.submitted_at and attempt.score_points is not None %}Recorded Score{% else %}Assessment Status{% endif %}</span>
-        <span class="result-score-value">{% if attempt.submitted_at and attempt.score_points is not None %}{{ attempt.score_points }} / {{ attempt.maximum_points }}{% else %}Not graded{% endif %}</span>
+        <span class="result-score-label">{% if attempt.submitted_at and attempt.score_points is not None %}{% translate "Recorded Score" %}{% else %}{% translate "Assessment Status" %}{% endif %}</span>
+        <span class="result-score-value">{% if attempt.submitted_at and attempt.score_points is not None %}{{ attempt.score_points }} / {{ attempt.maximum_points }}{% else %}{% translate "Not graded" %}{% endif %}</span>
       </div>
       <div class="header-badges">
         <span class="status-badge status-warning">
           {% if attempt.status == 'EXPIRED' %}
-            {% if not attempt.submitted_at %}Attempt expired · Not submitted{% else %}Submission recorded after deadline{% endif %}
+            {% if not attempt.submitted_at %}{% translate "Attempt expired · Not submitted" %}{% else %}{% translate "Submission recorded after deadline" %}{% endif %}
           {% else %}
             {{ attempt.get_status_display }}
           {% endif %}
@@ -67,31 +67,31 @@
       <p><strong>{{ attempt.pass_percentage_snapshot }}%</strong></p>
     </div>
     <div class="result-metric-card">
-      <span class="result-score-label">Submission status</span>
+      <span class="result-score-label">{% translate "Submission status" %}</span>
       <p><strong>{{ attempt.get_status_display }}</strong></p>
     </div>
     <div class="result-metric-card">
-      <span class="result-score-label">Submitted at</span>
-      <p><strong>{{ attempt.submitted_at|date:"Y-m-d H:i"|default:"Not submitted" }}</strong></p>
+      <span class="result-score-label">{% translate "Submitted at" %}</span>
+      <p><strong>{% if attempt.submitted_at %}{{ attempt.submitted_at|date:"Y-m-d H:i" }}{% else %}{% translate "Not submitted" %}{% endif %}</strong></p>
     </div>
   </div>
 
   {% if attempt.status == 'EXPIRED' %}
     <div class="catalog-validation" role="status">
-      <strong>Attempt expired:</strong>
-      <p>{% if not attempt.submitted_at %}This attempt reached the deadline before it was submitted.{% else %}This attempt reached the deadline before it was submitted in time.{% endif %}</p>
+      <strong>{% translate "Attempt expired" %}:</strong>
+      <p>{% if not attempt.submitted_at %}{% translate "This attempt reached the deadline before it was submitted." %}{% else %}{% translate "This attempt reached the deadline before it was submitted in time." %}{% endif %}</p>
     </div>
   {% elif attempt.status == 'ABANDONED' %}
     <div class="catalog-validation" role="status">
-      <strong>Attempt abandoned:</strong>
-      <p>This attempt was marked as abandoned.</p>
+      <strong>{% translate "Attempt abandoned" %}:</strong>
+      <p>{% translate "This attempt was marked as abandoned." %}</p>
     </div>
   {% endif %}
 
   <section class="catalog-panel" aria-labelledby="submitted-answers-heading">
     <header class="catalog-panel-heading">
-      <h2 id="submitted-answers-heading">Answers</h2>
-      <p>{% if attempt.status == 'SUBMITTED' %}Recorded answers for this attempt.{% else %}Question responses for this attempt.{% endif %}</p>
+      <h2 id="submitted-answers-heading">{% translate "Answers" %}</h2>
+      <p>{% if attempt.status == 'SUBMITTED' %}{% translate "Recorded answers for this attempt." %}{% else %}{% translate "Question responses for this attempt." %}{% endif %}</p>
     </header>
     <div class="catalog-panel-body">
       <ol class="result-answers-list">
@@ -99,11 +99,11 @@
           <li class="result-answer-card {% if attempt.status == 'SUBMITTED' %}{% if answer.points_awarded > 0 %}is-correct{% else %}is-incorrect{% endif %}{% else %}is-ungraded{% endif %}">
             <p><strong>{{ answer.assessment_question.question_revision.prompt }}</strong></p>
             <p class="muted">
-              Your answer: {% if answer.selected_option %}{{ answer.selected_option.text }}{% else %}No answer{% endif %} · {% if attempt.status == 'SUBMITTED' %}{{ answer.points_awarded }} / {{ answer.points_possible }} points{% else %}Ungraded ({{ answer.points_possible }} point{{ answer.points_possible|pluralize }} possible){% endif %}
+              {% translate "Your answer" %}: {% if answer.selected_option %}{{ answer.selected_option.text }}{% else %}{% translate "No answer" %}{% endif %} · {% if attempt.status == 'SUBMITTED' %}{% blocktranslate with score=answer.points_awarded maximum=answer.points_possible %}{{ score }} / {{ maximum }} points{% endblocktranslate %}{% else %}{% blocktranslate count points=answer.points_possible %}Ungraded ({{ points }} point possible){% plural %}Ungraded ({{ points }} points possible){% endblocktranslate %}{% endif %}
             </p>
           </li>
         {% empty %}
-          <li class="empty-state">No answers were recorded.</li>
+          <li class="empty-state">{% translate "No answers were recorded." %}</li>
         {% endfor %}
       </ol>
     </div>

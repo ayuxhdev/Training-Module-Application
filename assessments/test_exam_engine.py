@@ -12,7 +12,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import close_old_connections, connection, transaction
 from django.http import Http404
-from django.test import TestCase, TransactionTestCase
+from django.test import SimpleTestCase, TestCase, TransactionTestCase
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext, ngettext, override
@@ -24,7 +24,10 @@ from config.role_requirement_test_runner import require_authorized_connection
 from organization.models import Department, Employee, JobRole
 from training.models import Lesson, LessonProgress, Module, Training, TrainingAssignment, TrainingVersion
 
-from .exam_services import ExamConflict, attempt_payload, expire_due_attempts, get_attempt, save_answers, start_attempt, submit_attempt
+from .exam_services import (
+    ExamConflict, _randomize_attempt_orders, attempt_payload, expire_due_attempts, get_attempt,
+    save_answers, start_attempt, submit_attempt,
+)
 from .models import Assessment, AssessmentAttempt, AssessmentQuestion, Question, QuestionOption, QuestionRevision
 
 
@@ -97,6 +100,46 @@ class ExamFixtures:
 
     def save(self, attempt, revision, answers):
         return save_answers(self.learner, attempt.pk, revision=revision, answers=answers)
+
+
+class FixedOrderShuffler:
+    def __init__(self, transforms):
+        self.transforms = list(transforms)
+        self.calls = 0
+
+    def shuffle(self, values):
+        values[:] = self.transforms[self.calls](list(values))
+        self.calls += 1
+
+
+class AttemptOrderRandomizationTests(SimpleTestCase):
+    def test_fixed_shufflers_produce_valid_independent_question_and_option_orders(self):
+        question_ids = [11, 22, 33]
+        options_by_question = {11: [101, 102, 103], 22: [201, 202]}
+        reverse = lambda values: list(reversed(values))
+        unchanged = lambda values: list(values)
+        first_shuffler = FixedOrderShuffler([reverse, reverse, unchanged])
+        second_shuffler = FixedOrderShuffler([unchanged, unchanged, unchanged])
+
+        first = _randomize_attempt_orders(
+            question_ids, options_by_question, shuffler=first_shuffler,
+        )
+        second = _randomize_attempt_orders(
+            question_ids, options_by_question, shuffler=second_shuffler,
+        )
+
+        self.assertEqual(first, (
+            [33, 22, 11],
+            {"11": [103, 102, 101], "22": [201, 202]},
+        ))
+        self.assertEqual(second, (
+            [11, 22, 33],
+            {"11": [101, 102, 103], "22": [201, 202]},
+        ))
+        self.assertCountEqual(first[0], question_ids)
+        for question_id, option_ids in options_by_question.items():
+            self.assertCountEqual(first[1][str(question_id)], option_ids)
+            self.assertCountEqual(second[1][str(question_id)], option_ids)
 
 
 class RevisedExamPublicationTests(ExamFixtures, TestCase):
@@ -223,6 +266,119 @@ class RevisedExamEngineTests(ExamFixtures, TestCase):
             self.assertIs(result.passed, False)
         with self.assertRaises(ExamConflict):
             self.start()
+
+
+class RevisedExamShuffleRegressionTests(ExamFixtures, TestCase):
+    def setUp(self):
+        self.prepare_exam()
+
+    def test_language_switch_while_resuming_keeps_attempt_language_order_and_scoring(self):
+        attempt, created = self.start()
+        self.assertTrue(created)
+        english_payload = attempt_payload(attempt)
+        question_ids = [question["id"] for question in english_payload["questions"]]
+        option_ids = {
+            question["id"]: [option["id"] for option in question["options"]]
+            for question in english_payload["questions"]
+        }
+
+        resumed, created = start_attempt(
+            self.learner,
+            self.assignment.pk,
+            self.assessment.pk,
+            content_language="hi",
+        )
+
+        self.assertFalse(created)
+        self.assertEqual(resumed.pk, attempt.pk)
+        self.assertEqual(resumed.content_language, "en")
+        resumed_payload = attempt_payload(resumed)
+        self.assertEqual(
+            [question["id"] for question in resumed_payload["questions"]],
+            question_ids,
+        )
+        self.assertEqual(
+            {
+                question["id"]: [option["id"] for option in question["options"]]
+                for question in resumed_payload["questions"]
+            },
+            option_ids,
+        )
+        saved = self.save(resumed, resumed.response_version, {
+            str(self.objective.pk): self.correct,
+        })
+        result = submit_attempt(
+            self.learner,
+            resumed.pk,
+            revision=saved.response_version,
+        )
+        self.assertTrue(result.passed)
+        self.assertEqual(result.score_points, self.objective.points)
+
+    def test_shuffled_orders_persist_and_stable_option_ids_score_across_new_attempts(self):
+        original_question_order = list(
+            self.assessment.questions.order_by("position").values_list("pk", flat=True)
+        )
+        original_option_order = list(
+            self.objective.question_revision.options.order_by("position").values_list("pk", flat=True)
+        )
+        reverse = lambda values: list(reversed(values))
+        unchanged = lambda values: list(values)
+        first_shuffler = FixedOrderShuffler([reverse, reverse, unchanged])
+        second_shuffler = FixedOrderShuffler([unchanged, reverse, unchanged])
+
+        with patch(
+            "assessments.exam_services.SystemRandom",
+            side_effect=[first_shuffler, second_shuffler],
+        ) as randomizer:
+            first, created = self.start()
+            self.assertTrue(created)
+            self.assertEqual(first.attempt_number, 1)
+            self.assertEqual(first.question_order, list(reversed(original_question_order)))
+            first_payload = attempt_payload(first)
+            first_questions = first_payload["questions"]
+            self.assertEqual(
+                [option["id"] for question in first_questions for option in question["options"]],
+                list(reversed(original_option_order)),
+            )
+
+            resumed, created = self.start()
+            self.assertFalse(created)
+            self.assertEqual(resumed.pk, first.pk)
+            self.assertEqual(attempt_payload(resumed)["questions"], first_questions)
+            self.assertEqual(randomizer.call_count, 1)
+            self.assertEqual(
+                first.deadline_at - first.started_at,
+                timedelta(minutes=self.assessment.time_limit_minutes),
+            )
+            failed = submit_attempt(self.learner, first.pk, revision=0)
+            self.assertFalse(failed.passed)
+
+            second, created = self.start()
+            self.assertTrue(created)
+            self.assertEqual(second.attempt_number, 2)
+            self.assertEqual(second.question_order, original_question_order)
+            second_payload = attempt_payload(second)
+            questions_by_id = {question["id"]: question for question in second_payload["questions"]}
+            objective_options = questions_by_id[self.objective.pk]["options"]
+            self.assertEqual(
+                [option["id"] for option in objective_options],
+                list(reversed(original_option_order)),
+            )
+            self.assertEqual(
+                second.deadline_at - second.started_at,
+                timedelta(minutes=self.assessment.time_limit_minutes),
+            )
+            self.assertEqual(self.assessment.max_attempts, 3)
+
+            saved = self.save(second, second_payload["response_version"], {
+                str(self.objective.pk): self.correct,
+            })
+            passed = submit_attempt(self.learner, second.pk, revision=saved.response_version)
+
+        self.assertTrue(passed.passed)
+        self.assertEqual(passed.score_points, self.objective.points)
+        self.assertEqual(randomizer.call_count, 2)
 
 
 @skipUnless(

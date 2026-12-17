@@ -82,7 +82,7 @@ class _PasswordChangeScreenState extends ConsumerState<PasswordChangeScreen> {
       _clearPasswords();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
+          content: LocalizedText(
             'Password changed. Sign in again with your new password.',
           ),
         ),
@@ -193,7 +193,7 @@ class _PasswordChangeScreenState extends ConsumerState<PasswordChangeScreen> {
         appBar: AppBar(title: const LocalizedText('Change password')),
         body: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
-          child: Text(
+          child: LocalizedText(
             state is AuthAuthenticated
                 ? 'Your account changed. Reopen this screen from Profile.'
                 : 'Your session has ended. Sign in again to continue.',
@@ -210,7 +210,7 @@ class _PasswordChangeScreenState extends ConsumerState<PasswordChangeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              const LocalizedText(
                 'Changing your password ends other sessions. You will need to sign in again on Android.',
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -228,7 +228,7 @@ class _PasswordChangeScreenState extends ConsumerState<PasswordChangeScreen> {
                 current: false,
               ),
               if (_error != null) ...[
-                Semantics(liveRegion: true, child: Text(_error!)),
+                Semantics(liveRegion: true, child: Text(context.tr(_error!))),
                 const SizedBox(height: AppSpacing.md),
               ],
               if (_needsSignIn)

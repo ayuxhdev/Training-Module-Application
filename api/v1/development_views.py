@@ -2,22 +2,25 @@
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import OperationalError
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from django.utils.cache import add_never_cache_headers, patch_vary_headers
 from django.utils.translation import gettext_lazy as _, override
 from rest_framework import generics, serializers
-from rest_framework.exceptions import APIException, PermissionDenied
+from rest_framework.exceptions import APIException, ErrorDetail, NotFound, PermissionDenied
 from rest_framework.parsers import JSONParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from accounts.language_preferences import language_for_api
+from accounts.website_access import website_account_is_eligible
 from api.pagination import StandardResultsSetPagination
 from api.permissions import IsMobileAccount
 from organization import competency_services as competency
 from organization import development_services as development
+from organization import performance_services as performance
+from organization.competency_models import TrainingCompetencyObservation
 from organization.development_access import scoped_employees
 from organization.development_models import TrainingRequest
 from training import delivery_services as delivery
@@ -29,7 +32,8 @@ from training.physical_services import (
 
 from .development_serializers import (
     CalendarFilterSerializer, CompetencyFilterSerializer, DevelopmentSearchSerializer, EmployeeFilterSerializer,
-    FeedbackSerializer, FollowupOutcomeSerializer, PracticalEvaluationSerializer, TrainingRequestReviewSerializer,
+    FeedbackSerializer, FollowUpCreateSerializer, FollowupOutcomeSerializer, ObservationCreateSerializer,
+    PlanCreateSerializer, PlanDraftEditSerializer, PracticalEvaluationSerializer, TrainingRequestReviewSerializer,
     TrainingRequestSerializer,
 )
 
@@ -93,11 +97,20 @@ def _filter_employee(queryset, employee_id, field="employee_id"):
     return queryset.filter(**{field: employee_id}) if employee_id is not None else queryset
 
 
+class DevelopmentPagination(StandardResultsSetPagination):
+    def paginate_queryset(self, queryset, request, view=None):
+        try:
+            return super().paginate_queryset(queryset, request, view=view)
+        except NotFound as exc:
+            detail = exc.detail if isinstance(exc.detail, ErrorDetail) else _("Invalid page.")
+            raise NotFound(detail=ErrorDetail(str(detail), code="invalid_page")) from exc
+
+
 class DevelopmentAPIView(generics.GenericAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated, IsMobileAccount]
     parser_classes = [JSONParser]
-    pagination_class = StandardResultsSetPagination
+    pagination_class = DevelopmentPagination
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)
@@ -119,6 +132,12 @@ class DevelopmentAPIView(generics.GenericAPIView):
         with override(self.language):
             try:
                 return callback()
+            except (
+                performance.DraftConflictError,
+                development.StaleDevelopmentError,
+                competency.ObservationConflictError,
+            ) as exc:
+                raise DevelopmentConflict(" ".join(exc.messages)) from exc
             except DjangoValidationError as exc:
                 errors = exc.message_dict if hasattr(exc, "message_dict") else exc.messages
                 raise serializers.ValidationError(errors) from exc
@@ -131,20 +150,38 @@ class DevelopmentAPIView(generics.GenericAPIView):
 class DevelopmentCapabilitiesView(DevelopmentAPIView):
     def get(self, request):
         actor = request.user
+        eligible = website_account_is_eligible(actor)
         return Response({
             "may_request": development.request_subjects(actor).exists(),
             "may_review_requests": actor.has_perm(development.REVIEW_REQUEST),
             "may_evaluate_practical": actor.has_perm(RECORD_PRACTICAL_EVALUATION),
             "may_submit_feedback": _feedback_assignments(actor).exists(),
+            "may_configure_performance": eligible and actor.has_perm(performance.CONFIGURE),
+            "may_record_observations": competency.evaluable_assignments(actor).exists(),
+            "may_manage_plans": (
+                eligible and actor.has_perm(development.MANAGE) and development.plan_subjects(actor).exists()
+            ),
+            "may_review_plans": eligible and actor.has_perm(development.REVIEW_PLAN),
+            "may_configure_paths": eligible and actor.has_perm(development.CONFIGURE),
+            "may_enroll_paths": (
+                eligible and actor.has_perm(development.ENROLL) and development.enrollment_subjects(actor).exists()
+            ),
+            "may_schedule_followups": competency.followup_subjects(actor).exists(),
+            "may_configure_prerequisites": eligible and actor.has_perm(development.CONFIGURE),
         })
 
 
 class CompetencyMatrixView(DevelopmentAPIView):
     def get(self, request):
         values = _validated(CompetencyFilterSerializer, request.query_params)
-        employee_filters = {key: value for key, value in values.items() if key != "gap_status" and key != "competency_id"}
-        employees = competency.matrix_employees(request.user, **employee_filters).values_list("pk", flat=True)
-        ids = self.paginate_queryset(employees)
+        search = (values.pop("search", "") or "").strip()
+        employee_filters = {
+            key: value for key, value in values.items() if key != "gap_status" and key != "competency_id"
+        }
+        employees = competency.matrix_employees(request.user, **employee_filters)
+        if search:
+            employees = employees.filter(Q(display_name__icontains=search) | Q(employee_code__icontains=search))
+        ids = self.paginate_queryset(employees.values_list("pk", flat=True))
         return self.get_paginated_response(competency.competency_matrix(request.user, employee_ids=ids, **values))
 
 
@@ -152,19 +189,47 @@ class TrainingObservationListView(DevelopmentAPIView):
     def get(self, request):
         rows = competency.visible_training_observations(request.user).select_related(
             "assignment__employee", "assignment__training_version", "evaluator",
+        ).annotate(
+            has_correction=Exists(
+                TrainingCompetencyObservation.objects.filter(corrects_id=OuterRef("pk"))
+            ),
         ).order_by("-evaluated_on", "-pk")
         rows = _filter_employee(rows, _employee_selection(request), "assignment__employee_id")
-        return self.page(rows, lambda item: competency.observation_payload(request.user, item))
+        from .development_management_views import observation_detail_payload
+
+        return self.page(rows, lambda item: observation_detail_payload(request.user, item))
+
+    def post(self, request):
+        if not website_account_is_eligible(request.user) or not request.user.has_perms((
+            performance.EVALUATE, performance.VIEW_EVALUATIONS, competency.VIEW,
+        )):
+            raise PermissionDenied
+        with override(self.language):
+            values = _validated(ObservationCreateSerializer, request.data)
+        item = self.operation(lambda: competency.record_training_observation(request.user, **values))
+        from .development_management_views import observation_detail_payload
+
+        return Response(observation_detail_payload(request.user, item))
 
 
 class TrainingObservationDetailView(DevelopmentAPIView):
     def get(self, request, pk):
         rows = competency.visible_training_observations(request.user).select_related(
             "assignment__employee", "assignment__training_version", "evaluator",
+        ).annotate(
+            has_correction=Exists(
+                TrainingCompetencyObservation.objects.filter(corrects_id=OuterRef("pk"))
+            ),
         )
         item = get_object_or_404(rows, pk=pk)
+        from .assignment_monitoring_views import can_monitor_employee
+        from .development_management_views import observation_detail_payload
+
         return Response({
-            "observation": competency.observation_payload(request.user, item),
+            "observation": observation_detail_payload(request.user, item),
+            "management_assignment_id": (
+                item.assignment_id if can_monitor_employee(request.user, item.assignment.employee_id) else None
+            ),
             "comparison": competency.training_comparison(request.user, item),
         })
 
@@ -175,11 +240,26 @@ class FollowupListView(DevelopmentAPIView):
         rows = _filter_employee(rows, _employee_selection(request)).order_by("scheduled_for", "pk")
         return self.page(rows, lambda item: competency.followup_payload(request.user, item))
 
+    def post(self, request):
+        if not website_account_is_eligible(request.user) or not request.user.has_perm(competency.PLAN):
+            raise PermissionDenied
+        with override(self.language):
+            values = _validated(FollowUpCreateSerializer, request.data)
+        item = self.operation(lambda: competency.create_followup(request.user, **values))
+        return Response(competency.followup_payload(request.user, item))
+
 
 class FollowupDetailView(DevelopmentAPIView):
     def get(self, request, pk):
         item = get_object_or_404(competency.visible_followups(request.user), pk=pk)
-        return Response(competency.followup_payload(request.user, item))
+        from .assignment_monitoring_views import can_monitor_employee
+
+        return Response({
+            **competency.followup_payload(request.user, item),
+            "management_assignment_id": (
+                item.assignment_id if item.assignment_id and can_monitor_employee(request.user, item.employee_id) else None
+            ),
+        })
 
     def post(self, request, pk):
         get_object_or_404(competency.visible_followups(request.user), pk=pk)
@@ -193,13 +273,41 @@ class DevelopmentPlanListView(DevelopmentAPIView):
     def get(self, request):
         rows = _filter_employee(development.visible_plans(request.user), _employee_selection(request))
         return self.page(rows.order_by("-period_start", "-pk"), lambda item: {
-            "id": item.pk, "title": item.title, "employee_name": item.employee.display_name, "status": item.status,
+            "id": item.pk,
+            "title": item.title,
+            "employee_name": item.employee.display_name,
+            "status": item.status,
+            "period_start": item.period_start.isoformat(),
+            "period_end": item.period_end.isoformat(),
         })
+
+    def post(self, request):
+        if not website_account_is_eligible(request.user) or not request.user.has_perm(development.MANAGE):
+            raise PermissionDenied
+        with override(self.language):
+            values = _validated(PlanCreateSerializer, request.data)
+        plan = self.operation(lambda: development.create_plan(request.user, **values))
+        from .development_management_views import plan_detail_payload
+
+        return Response(plan_detail_payload(request.user, plan))
 
 
 class DevelopmentPlanDetailView(DevelopmentAPIView):
     def get(self, request, pk):
-        return Response(development.plan_payload(get_object_or_404(development.visible_plans(request.user), pk=pk)))
+        plan = get_object_or_404(development.visible_plans(request.user), pk=pk)
+        from .development_management_views import plan_detail_payload
+
+        return Response(plan_detail_payload(request.user, plan))
+
+    def post(self, request, pk):
+        get_object_or_404(development.visible_plans(request.user), pk=pk)
+        with override(self.language):
+            values = _validated(PlanDraftEditSerializer, request.data)
+        token = values.pop("version_token")
+        plan = self.operation(lambda: development.edit_plan(request.user, pk, expected_token=token, **values))
+        from .development_management_views import plan_detail_payload
+
+        return Response(plan_detail_payload(request.user, plan))
 
 
 class TrainingRequestListView(DevelopmentAPIView):
@@ -217,7 +325,14 @@ class TrainingRequestListView(DevelopmentAPIView):
 class TrainingRequestReviewView(DevelopmentAPIView):
     def get(self, request, pk):
         item = get_object_or_404(development.visible_requests(request.user), pk=pk)
-        return Response(_request_payload(request.user, item))
+        from .assignment_monitoring_views import can_monitor_employee
+
+        return Response({
+            **_request_payload(request.user, item),
+            "management_assignment_id": (
+                item.assignment_id if item.assignment_id and can_monitor_employee(request.user, item.employee_id) else None
+            ),
+        })
 
     def post(self, request, pk):
         get_object_or_404(development.visible_requests(request.user), pk=pk)
@@ -262,7 +377,13 @@ class LearningPathListView(DevelopmentAPIView):
 class LearningPathDetailView(DevelopmentAPIView):
     def get(self, request, pk):
         item = get_object_or_404(development.visible_enrollments(request.user), pk=pk)
-        return Response(development.path_progress(item, language=self.language))
+        payload = development.path_progress(item, language=self.language)
+        from .assignment_monitoring_views import can_monitor_employee
+
+        if any(step["assignment_id"] for step in payload["steps"]) and can_monitor_employee(request.user, item.employee_id):
+            for step in payload["steps"]:
+                step["management_assignment_id"] = step["assignment_id"]
+        return Response(payload)
 
 
 class TrainingCalendarView(DevelopmentAPIView):
@@ -285,8 +406,10 @@ class TrainingFeedbackView(DevelopmentAPIView):
 
     def post(self, request, pk):
         with override(self.language):
-            values = _validated(FeedbackSerializer, request.data)
-        item = self.operation(lambda: delivery.submit_training_feedback(request.user, pk, **values))
+            question_count = delivery.feedback_question_count(request.user, pk)
+            serializer = FeedbackSerializer(data=request.data, context={"question_count": question_count})
+            serializer.is_valid(raise_exception=True)
+        item = self.operation(lambda: delivery.submit_training_feedback(request.user, pk, **serializer.validated_data))
         return Response({"id": item.pk, "submitted": True})
 
 

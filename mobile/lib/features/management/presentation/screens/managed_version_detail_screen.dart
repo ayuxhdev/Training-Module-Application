@@ -15,6 +15,7 @@ import 'package:training_app/features/auth/domain/models/auth_state.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:training_app/features/management/presentation/components/curriculum_components.dart';
 import 'package:training_app/features/management/presentation/controllers/management_controller.dart';
+import 'package:training_app/features/management/presentation/screens/training_builder_screen.dart';
 
 class ManagedVersionDetailScreen extends ConsumerStatefulWidget {
   final int versionId;
@@ -40,7 +41,10 @@ class _ManagedVersionDetailScreenState
     super.dispose();
   }
 
-  Future<void> _transition({required bool publish}) async {
+  Future<void> _transition({
+    required bool publish,
+    String? publicationRevision,
+  }) async {
     if (_lifecycleRequest != null) return;
     final initial = ref.read(authControllerProvider);
     if (initial is! AuthAuthenticated || !canEditVersions(initial.identity)) {
@@ -86,6 +90,7 @@ class _ManagedVersionDetailScreenState
           .transition(
             versionId: widget.versionId,
             publish: publish,
+            publicationRevision: publicationRevision,
             cancelToken: request,
           );
       if (!mounted ||
@@ -148,7 +153,9 @@ class _ManagedVersionDetailScreenState
       return Scaffold(
         appBar: AppBar(title: const LocalizedText('Version details')),
         body: const Center(
-          child: Text('You do not have permission to view version details.'),
+          child: LocalizedText(
+            'You do not have permission to view version details.',
+          ),
         ),
       );
     }
@@ -156,13 +163,14 @@ class _ManagedVersionDetailScreenState
     final asyncVersion = ref.watch(managedVersionDetailProvider(versionId));
     final theme = Theme.of(context);
     final identity = auth.identity;
+    final useBuilder = canUseTrainingBuilder(identity);
 
     return Scaffold(
       appBar: AppBar(
         title: const LocalizedText('Version details'),
         actions: [
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: context.tr('Refresh'),
             onPressed: () =>
                 ref.refresh(managedVersionDetailProvider(versionId).future),
             icon: const Icon(Icons.refresh),
@@ -184,15 +192,19 @@ class _ManagedVersionDetailScreenState
             (sum, m) => sum + m.lessons.length,
           );
           final status = version.status.toUpperCase();
+          final showCurriculum = version.deliveryType != 'PHYSICAL';
           final canViewAss = canViewAssessments(identity);
           final canCreateAss =
               status == 'DRAFT' && canCreateAssessments(identity);
           final lifecyclePolicy = switch (status) {
-            'PUBLISHED' =>
+            'PUBLISHED' => context.tr(
               'Read-only. Existing assignments stay linked to this version.',
-            'DRAFT' => 'Edit the curriculum before publishing.',
-            'RETIRED' => 'Existing learners can finish this version. New assignments are unavailable.',
-            _ => 'Version status: $status',
+            ),
+            'DRAFT' => context.tr('Edit the curriculum before publishing.'),
+            'RETIRED' => context.tr(
+              'Existing learners can finish this version. New assignments are unavailable.',
+            ),
+            _ => context.tr('Version status: {status}', {'status': status}),
           };
 
           return RefreshIndicator(
@@ -208,7 +220,9 @@ class _ManagedVersionDetailScreenState
               padding: const EdgeInsets.all(AppSpacing.md),
               children: [
                 CinematicHero(
-                  eyebrow: 'VERSION ${version.versionNumber}',
+                  eyebrow: context.tr('VERSION {version}', {
+                    'version': version.versionNumber.toString(),
+                  }),
                   title: version.title,
                   subtitle: version.description.isNotEmpty
                       ? version.description
@@ -235,8 +249,11 @@ class _ManagedVersionDetailScreenState
                           ),
                           const SizedBox(width: AppSpacing.sm),
                           Expanded(
-                            child: Text(
-                              '$status Version',
+                            child: LocalizedText(
+                              '{status} Version',
+                              values: {
+                                'status': context.statusLabel(version.status),
+                              },
                               style: theme.textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
@@ -254,8 +271,12 @@ class _ManagedVersionDetailScreenState
                       const SizedBox(height: AppSpacing.sm),
                       const Divider(height: 1),
                       const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        '${version.modules.length} module(s) · $totalLessons lesson(s) recorded',
+                      LocalizedText(
+                        '{modules} module(s) · {lessons} lesson(s) recorded',
+                        values: {
+                          'modules': version.modules.length.toString(),
+                          'lessons': totalLessons.toString(),
+                        },
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w500,
                         ),
@@ -266,20 +287,32 @@ class _ManagedVersionDetailScreenState
                           liveRegion: true,
                           child: Padding(
                             padding: const EdgeInsets.only(top: AppSpacing.sm),
-                            child: Text(
+                            child: LocalizedText(
                               _lifecycleError!,
                               style: TextStyle(color: theme.colorScheme.error),
                             ),
                           ),
                         ),
                       if (canEditVersions(identity) &&
-                          (status == 'DRAFT' || status == 'PUBLISHED'))
+                          (status == 'PUBLISHED' ||
+                              (status == 'DRAFT' &&
+                                  !(useBuilder && canViewTraining(identity)))))
                         Padding(
                           padding: const EdgeInsets.only(top: AppSpacing.md),
                           child: FilledButton.icon(
-                            onPressed: _lifecycleRequest != null
+                            onPressed:
+                                _lifecycleRequest != null ||
+                                    (status == 'DRAFT' &&
+                                        (version
+                                                .publicationRevision
+                                                ?.isNotEmpty !=
+                                            true))
                                 ? null
-                                : () => _transition(publish: status == 'DRAFT'),
+                                : () => _transition(
+                                    publish: status == 'DRAFT',
+                                    publicationRevision:
+                                        version.publicationRevision,
+                                  ),
                             icon: Icon(
                               status == 'DRAFT'
                                   ? Icons.publish
@@ -300,31 +333,36 @@ class _ManagedVersionDetailScreenState
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
+                if (useBuilder) TrainingBuilderSections(versionId: versionId),
 
                 // Modules and lessons curriculum section
-                const SectionHeading(
-                  'Curriculum structure',
-                  subtitle:
-                      'Ordered modules and lesson summaries for this version.',
-                ),
-                if (status == 'DRAFT' && canCreateModules(identity))
+                if (showCurriculum)
+                  const SectionHeading(
+                    'Curriculum structure',
+                    subtitle: 'Ordered modules and lesson summaries for this version.',
+                  ),
+                if (showCurriculum &&
+                    status == 'DRAFT' &&
+                    canCreateModules(identity))
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                     child: OutlinedButton.icon(
                       icon: const Icon(Icons.add),
-                      label: const Text('Create module'),
+                      label: LocalizedText(
+                        useBuilder ? 'Add module' : 'Create module',
+                      ),
                       onPressed: () => context.push(
                         '/workspace/training/versions/$versionId/modules/new',
                         extra: version,
                       ),
                     ),
                   ),
-                if (version.modules.isEmpty)
+                if (showCurriculum && version.modules.isEmpty)
                   const EmptyView(
                     message: 'No modules defined in this version.',
                     icon: Icons.view_module_outlined,
                   )
-                else
+                else if (showCurriculum)
                   ...version.modules.map(
                     (module) => Padding(
                       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -336,7 +374,7 @@ class _ManagedVersionDetailScreenState
                                 children: [
                                   if (canEditModules(identity))
                                     IconButton(
-                                      tooltip: 'Edit module',
+                                      tooltip: context.tr('Edit module'),
                                       icon: const Icon(
                                         Icons.edit_outlined,
                                         size: 20,
@@ -352,7 +390,7 @@ class _ManagedVersionDetailScreenState
                                   if (canCreateLessons(identity)) ...[
                                     const SizedBox(width: AppSpacing.xs),
                                     IconButton(
-                                      tooltip: 'Add text lesson',
+                                      tooltip: context.tr('Add text lesson'),
                                       icon: const Icon(
                                         Icons.add_circle_outline,
                                         size: 20,
@@ -367,7 +405,7 @@ class _ManagedVersionDetailScreenState
                                     ),
                                     const SizedBox(width: AppSpacing.xs),
                                     IconButton(
-                                      tooltip: 'Add video lesson',
+                                      tooltip: context.tr('Add video lesson'),
                                       icon: const Icon(
                                         Icons.video_call_outlined,
                                         size: 20,
@@ -405,7 +443,7 @@ class _ManagedVersionDetailScreenState
                       ),
                     ),
                   ),
-                if (canViewAss || canCreateAss) ...[
+                if (showCurriculum && (canViewAss || canCreateAss)) ...[
                   const SizedBox(height: AppSpacing.lg),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -419,7 +457,11 @@ class _ManagedVersionDetailScreenState
                       if (canCreateAss)
                         OutlinedButton.icon(
                           icon: const Icon(Icons.add),
-                          label: const Text('Create assessment'),
+                          label: LocalizedText(
+                            useBuilder
+                                ? 'Configure assessment'
+                                : 'Create assessment',
+                          ),
                           onPressed: () => context.push(
                             '/workspace/training/versions/$versionId/assessments/new',
                             extra: version,
@@ -448,7 +490,10 @@ class _ManagedVersionDetailScreenState
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Error loading assessments: $err'),
+                                LocalizedText(
+                                  'Error loading assessments: {error}',
+                                  values: {'error': '$err'},
+                                ),
                                 const SizedBox(height: AppSpacing.sm),
                                 TextButton.icon(
                                   onPressed: () => ref.refresh(
@@ -537,8 +582,20 @@ class _ManagedVersionDetailScreenState
                                                           ),
                                                     ),
                                                     const SizedBox(height: 2),
-                                                    Text(
-                                                      '${assessment.kind} · Pass: ${assessment.passPercentage}% · Max attempts: ${assessment.maxAttempts}',
+                                                    LocalizedText(
+                                                      '{kind} · Pass: {pass}% · Max attempts: {attempts}',
+                                                      values: {
+                                                        'kind': context
+                                                            .statusLabel(
+                                                              assessment.kind,
+                                                            ),
+                                                        'pass': assessment
+                                                            .passPercentage
+                                                            .toString(),
+                                                        'attempts': assessment
+                                                            .maxAttempts
+                                                            .toString(),
+                                                      },
                                                       style: Theme.of(context)
                                                           .textTheme
                                                           .bodySmall
@@ -576,9 +633,12 @@ class _ManagedVersionDetailScreenState
                                     padding: const EdgeInsets.symmetric(
                                       vertical: AppSpacing.sm,
                                     ),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
+                                    child: Wrap(
+                                      alignment: WrapAlignment.spaceBetween,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      spacing: 8,
+                                      runSpacing: 8,
                                       children: [
                                         TextButton.icon(
                                           icon: const Icon(Icons.chevron_left),
@@ -591,8 +651,12 @@ class _ManagedVersionDetailScreenState
                                                 )
                                               : null,
                                         ),
-                                        Text(
-                                          'Page $_assessmentsPage · ${page.count} total',
+                                        LocalizedText(
+                                          'Page {page} · {count} total',
+                                          values: {
+                                            'page': _assessmentsPage.toString(),
+                                            'count': page.count.toString(),
+                                          },
                                           style: Theme.of(context)
                                               .textTheme
                                               .bodySmall,

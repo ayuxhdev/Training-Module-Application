@@ -4,11 +4,16 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
+from django.utils.translation import gettext as _
 
 from audit.services import record_event
 from organization.models import Employee
 
 from .system_admin_forms import BUSINESS_GROUP_NAMES
+
+
+class EmployeeLinkConflict(ValidationError):
+    """The account or employee already has a link."""
 
 
 def ensure_editable_target(actor, target):
@@ -33,7 +38,7 @@ def _lock_users(actor, target_id=None):
     target = users.get(target_id)
     if target_id is not None:
         if target is None:
-            raise ValidationError("This account is no longer available. Reload the directory.")
+            raise ValidationError(_("This account is no longer available. Reload the directory."))
         ensure_editable_target(current_actor, target)
     return current_actor, target
 
@@ -41,7 +46,7 @@ def _lock_users(actor, target_id=None):
 def _lock_employee(employee_id):
     employee = Employee.objects.select_for_update().filter(pk=employee_id).first()
     if employee is None:
-        raise ValidationError({"employee": "This Employee is no longer available."})
+        raise ValidationError({"employee": _("This Employee is no longer available.")})
     return employee
 
 
@@ -54,7 +59,7 @@ def _approved_group_ids(groups):
         ).order_by("pk").values_list("pk", flat=True)
     )
     if selected != requested:
-        raise ValidationError({"groups": "A selected business Group is no longer available. Reload the form."})
+        raise ValidationError({"groups": _("A selected business Group is no longer available. Reload the form.")})
     return selected
 
 
@@ -68,11 +73,11 @@ def _group_snapshot(user):
 
 def _link_employee(actor, target, employee):
     if employee.user_id is not None:
-        raise ValidationError({"employee": "This Employee already has an account link. Existing links cannot be replaced."})
+        raise EmployeeLinkConflict({"employee": _("This Employee already has an account link. Existing links cannot be replaced.")})
     if Employee.objects.filter(user_id=target.pk).exists():
-        raise ValidationError({"employee": "This account is already linked to an Employee. Existing links cannot be replaced."})
+        raise EmployeeLinkConflict({"employee": _("This account is already linked to an Employee. Existing links cannot be replaced.")})
     if not employee.is_active and target.is_active:
-        raise ValidationError({"employee": "An inactive Employee cannot be linked to an active account here."})
+        raise ValidationError({"employee": _("An inactive Employee cannot be linked to an active account here.")})
     employee.user = target
     # Use normal validated model behavior, from a fresh locked Employee.
     employee.save()
@@ -90,7 +95,7 @@ def create_system_user(actor, cleaned):
     try:
         with transaction.atomic():
             employee = _lock_employee(cleaned["employee"].pk) if cleaned.get("employee") else None
-            current_actor, _ = _lock_users(actor)
+            current_actor, unused_target = _lock_users(actor)
             groups = _approved_group_ids(cleaned["groups"])
             user = get_user_model()(
                 **{name: cleaned[name] for name in ("username", "first_name", "last_name", "email")},
@@ -114,7 +119,7 @@ def create_system_user(actor, cleaned):
             return user
     except IntegrityError as error:
         if _duplicate(error) and get_user_model().objects.filter(username=cleaned["username"]).exists():
-            raise ValidationError({"username": "A user with that username already exists."}) from error
+            raise ValidationError({"username": _("A user with that username already exists.")}) from error
         raise
 
 
@@ -145,5 +150,5 @@ def link_system_user_employee(actor, target_id, employee_id):
             _link_employee(current_actor, target, employee)
     except IntegrityError as error:
         if _duplicate(error) and Employee.objects.filter(user_id=target_id).exists():
-            raise ValidationError({"employee": "This account is already linked to an Employee. Reload the account."}) from error
+            raise EmployeeLinkConflict({"employee": _("This account is already linked to an Employee. Reload the account.")}) from error
         raise

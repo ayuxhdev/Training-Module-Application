@@ -14,6 +14,13 @@ typedef DevelopmentQuery = ({
   String? search,
   String? start,
   String? end,
+  String? kind,
+  String? status,
+  int? employeeId,
+  int? departmentId,
+  int? jobRoleId,
+  int? competencyId,
+  String? gapStatus,
 });
 
 DevelopmentQuery developmentQuery(
@@ -22,7 +29,27 @@ DevelopmentQuery developmentQuery(
   String? search,
   String? start,
   String? end,
-}) => (path: path, page: page, search: search, start: start, end: end);
+  String? kind,
+  String? status,
+  int? employeeId,
+  int? departmentId,
+  int? jobRoleId,
+  int? competencyId,
+  String? gapStatus,
+}) => (
+  path: path,
+  page: page,
+  search: search,
+  start: start,
+  end: end,
+  kind: kind,
+  status: status,
+  employeeId: employeeId,
+  departmentId: departmentId,
+  jobRoleId: jobRoleId,
+  competencyId: competencyId,
+  gapStatus: gapStatus,
+);
 
 List<DevelopmentJson> developmentRows(DevelopmentJson json, String key) =>
     (json[key] as List<dynamic>? ?? const [])
@@ -53,9 +80,16 @@ final developmentDataProvider = FutureProvider.autoDispose
               'search': ?query.search,
               'start': ?query.start,
               'end': ?query.end,
+              'kind': ?query.kind,
+              'status': ?query.status,
+              'employee_id': ?query.employeeId,
+              'department_id': ?query.departmentId,
+              'job_role_id': ?query.jobRoleId,
+              'competency_id': ?query.competencyId,
+              'gap_status': ?query.gapStatus,
             },
           );
-    });
+    }, retry: (_, _) => null);
 
 class DevelopmentRepository {
   DevelopmentRepository(this._api);

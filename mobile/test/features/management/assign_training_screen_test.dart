@@ -310,7 +310,7 @@ void main() {
       expect(find.text('SEC-1'), findsOneWidget);
 
       final submitFinder = find.byKey(const ValueKey('submit-assignment-button'));
-      expect(tester.widget<FilledButton>(submitFinder).onPressed, isNull);
+      expect(tester.widget<FilledButton>(submitFinder).onPressed, isNotNull);
 
       // Select Workplace Safety
       final version1Finder = find.byKey(const ValueKey('training-version-1'));
@@ -320,6 +320,52 @@ void main() {
       // Submit button should now be enabled
       expect(tester.widget<FilledButton>(submitFinder).onPressed, isNotNull);
     });
+
+    testWidgets(
+      'defaults to newest published version and preserves an explicit older selection',
+      (tester) async {
+        when(
+          () => repository.assignableTrainingVersions(
+            page: any(named: 'page'),
+            pageSize: any(named: 'pageSize'),
+            search: any(named: 'search'),
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer(
+          (_) async => ManagementPage.fromJson(
+            pageJson([
+              assignableVersionJson(
+                9,
+                versionNumber: 3,
+                trainingTitle: 'Safety',
+              ),
+              assignableVersionJson(
+                4,
+                versionNumber: 1,
+                trainingTitle: 'Safety',
+              ),
+            ]),
+            AssignableTrainingVersion.fromJson,
+          ),
+        );
+        await launch(tester, path: '/workspace/employees/10/assign');
+        Finder selected(int id) => find.descendant(
+          of: find.byKey(ValueKey('training-version-$id')),
+          matching: find.byIcon(Icons.radio_button_checked),
+        );
+        expect(selected(9), findsOneWidget);
+        expect(selected(4), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('training-version-4')));
+        await tester.pumpAndSettle();
+        expect(selected(4), findsOneWidget);
+        expect(selected(9), findsNothing);
+      await tester.enterText(find.byType(TextField).first, 'Safety');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(selected(4), findsOneWidget);
+      expect(selected(9), findsNothing);
+      },
+    );
 
     testWidgets('search filters training versions with debouncing', (
       tester,

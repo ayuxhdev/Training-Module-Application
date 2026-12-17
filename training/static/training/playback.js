@@ -4,6 +4,11 @@
   const video = document.getElementById("lesson-video");
   if (!video) return;
 
+  const labels = video.dataset;
+  const seekKept = labels.labelSeekKept || "Move through unwatched video by playing it. Your playback position has been kept.";
+  const replayError = labels.labelReplayError || "Replay is unavailable. Reload the lesson or contact your training coordinator.";
+  const invalidResponse = labels.labelInvalidResponse || "Playback response was invalid. Reload the lesson to try again.";
+  const progressUnavailable = labels.labelProgressUnavailable || "Playback progress is unavailable. Reload the lesson to try again.";
   const startButton = document.getElementById("start-video");
   const customControls = document.getElementById("video-player-controls");
   const progress = document.getElementById("lesson-progress");
@@ -57,7 +62,7 @@
     // Replay never calls session/progress endpoints or changes recorded credit.
     let loaded = false;
     startButton.disabled = false;
-    showStatus("Read-only replay. Your recorded completion and coverage will not change.");
+    showStatus((labels.labelReplayIntro || "Read-only replay. Your recorded completion and coverage will not change."));
     startButton.addEventListener("click", async () => {
       if (starting) return;
       starting = true;
@@ -71,7 +76,7 @@
             }
             function failed() {
               video.removeEventListener("loadedmetadata", ready);
-              reject(new Error("Replay is unavailable. Reload the lesson or contact your training coordinator."));
+              reject(new Error(replayError));
             }
             video.addEventListener("loadedmetadata", ready, { once: true });
             video.addEventListener("error", failed, { once: true });
@@ -86,33 +91,33 @@
         }
         setControls(true);
         await video.play().catch(() => {
-          showStatus("Replay ready. Press Play to continue. Recorded progress will not change.");
+          showStatus((labels.labelReplayReady || "Replay ready. Press Play to continue. Recorded progress will not change."));
         });
-      } catch (error) {
+      } catch (_) {
         loaded = false;
         setControls(false);
-        showStatus(error.message);
+        showStatus(replayError);
       } finally {
         starting = false;
         startButton.disabled = false;
       }
     });
-    video.addEventListener("play", () => showStatus("Playing read-only replay. Recorded progress will not change."));
+    video.addEventListener("play", () => showStatus((labels.labelReplayPlaying || "Playing read-only replay. Recorded progress will not change.")));
     video.addEventListener("pause", () => {
       if (!starting && !video.ended) {
         setControls(false);
-        showStatus("Paused read-only replay. Recorded progress is unchanged.");
+        showStatus((labels.labelReplayPaused || "Paused read-only replay. Recorded progress is unchanged."));
       }
     });
     video.addEventListener("ended", () => {
       setControls(false);
-      showStatus("Replay ended. Your recorded completion and coverage are unchanged.");
+      showStatus((labels.labelReplayEnded || "Replay ended. Your recorded completion and coverage are unchanged."));
     });
     video.addEventListener("error", () => {
       loaded = false;
       video.pause();
       setControls(false);
-      showStatus("Replay is unavailable. Reload the lesson or contact your training coordinator.");
+      showStatus(replayError);
     });
     video.addEventListener("video-seek-request", (event) => {
       event.preventDefault();
@@ -127,26 +132,31 @@
   }
 
   async function request(url, method, payload) {
-    const response = await fetch(url, {
-      method,
-      credentials: "same-origin",
-      headers: method === "POST" ? {
-        "Content-Type": "application/json",
-        "X-CSRFToken": csrfToken,
-      } : {},
-      body: method === "POST" ? JSON.stringify(payload) : undefined,
-    });
-    if (!response.ok) throw new Error("Playback progress is unavailable. Reload the lesson to try again.");
+    let response;
+    try {
+      response = await fetch(url, {
+        method,
+        credentials: "same-origin",
+        headers: method === "POST" ? {
+          "Content-Type": "application/json",
+          "X-CSRFToken": csrfToken,
+        } : {},
+        body: method === "POST" ? JSON.stringify(payload) : undefined,
+      });
+    } catch (_) {
+      throw new Error(progressUnavailable);
+    }
+    if (!response.ok) throw new Error(progressUnavailable);
     let data;
     try {
       data = await response.json();
     } catch (_) {
-      throw new Error("Playback response was invalid. Reload the lesson to try again.");
+      throw new Error(invalidResponse);
     }
     if (!data || !Number.isFinite(data.resume_position) ||
         !Number.isFinite(data.progress_percent) || typeof data.completed !== "boolean" ||
         !Array.isArray(data.watched_ranges)) {
-      throw new Error("Playback response was invalid. Reload the lesson to try again.");
+      throw new Error(invalidResponse);
     }
     return data;
   }
@@ -163,8 +173,9 @@
     const percent = Math.max(0, Math.min(100, data.progress_percent));
     progress.value = percent;
     progressLabel.textContent = `${Math.round(percent)}%`;
-    resumeLabel.textContent = `Resume position: ${Math.round(approvedPosition)} seconds`;
-    completionLabel.textContent = data.completed ? "Completed" : "Incomplete";
+    resumeLabel.textContent = (labels.labelResumePosition || "Resume position: __seconds__ seconds")
+      .replace("__seconds__", String(Math.round(approvedPosition)));
+    completionLabel.textContent = data.completed ? (labels.labelCompleted || "Completed") : (labels.labelIncomplete || "Incomplete");
   }
 
   function reportedPosition() {
@@ -218,7 +229,7 @@
     stopTimer();
     const id = sessionId;
     sessionId = null;
-    showStatus("Saving playback progress. Please wait.");
+    showStatus((labels.labelSaving || "Saving playback progress. Please wait."));
     video.pause();
     try {
       const data = await post(`${endBaseUrl}${id}/end/`, {
@@ -227,8 +238,8 @@
       });
       updateProgress(data);
       showStatus(completedNormally
-        ? "Video ended. Your recorded progress is shown above."
-        : "Paused. Your progress is saved. Press Start or Resume to continue.");
+        ? (labels.labelEnded || "Video ended. Your recorded progress is shown above.")
+        : (labels.labelPaused || "Paused. Your progress is saved. Press Start or Resume to continue."));
     } catch (error) {
       sessionId = id; // Keep the ID so pagehide can retry a failed close.
       showStatus(error.message);
@@ -241,7 +252,7 @@
 
   video.addEventListener("error", async () => {
     stopTimer();
-    const message = "Video is unavailable. Please contact your training coordinator.";
+    const message = (labels.labelUnavailable || "Video is unavailable. Please contact your training coordinator.");
     showStatus(message);
     // Startup's metadata promise owns its failed session cleanup.
     if (!starting && sessionId !== null) {
@@ -267,7 +278,7 @@
       const replay = video.ended || nearEnd(approvedPosition, knownDuration);
       let data = await post(startUrl, replay ? { position: 0 } : {});
       if (!Number.isInteger(data.session_id) || data.session_id <= 0) {
-        throw new Error("Playback response was invalid. Reload the lesson to try again.");
+        throw new Error(invalidResponse);
       }
       sessionId = data.session_id;
       updateProgress(data);
@@ -279,7 +290,7 @@
           }
           function failed() {
             video.removeEventListener("loadedmetadata", loaded);
-            reject(new Error("Video is unavailable."));
+            reject(new Error((labels.labelMediaError || "Video is unavailable.")));
           }
           video.addEventListener("loadedmetadata", loaded, { once: true });
           video.addEventListener("error", failed, { once: true });
@@ -292,10 +303,10 @@
       // Actual media duration may differ from rounded stored metadata.
       if (!replay && nearEnd(approvedPosition, video.duration)) {
         await endSession(false, approvedPosition);
-        if (sessionId !== null) throw new Error("Playback progress is unavailable. Reload the lesson to try again.");
+        if (sessionId !== null) throw new Error(progressUnavailable);
         data = await post(startUrl, { position: 0 });
         if (!Number.isInteger(data.session_id) || data.session_id <= 0) {
-          throw new Error("Playback response was invalid. Reload the lesson to try again.");
+          throw new Error(invalidResponse);
         }
         sessionId = data.session_id;
         updateProgress(data);
@@ -304,7 +315,7 @@
       sessionOrigin = approvedPosition;
       setPosition(approvedPosition);
       setControls(true);
-      showStatus("Video ready. Press play if playback does not start automatically.");
+      showStatus((labels.labelReady || "Video ready. Press play if playback does not start automatically."));
       try {
         await video.play();
       } catch (_) {
@@ -323,16 +334,16 @@
   video.addEventListener("play", () => {
     if (sessionId === null || ending) {
       video.pause();
-      if (!ending) showStatus("Playback is not active. Press Start or Resume to continue.");
+      if (!ending) showStatus((labels.labelInactive || "Playback is not active. Press Start or Resume to continue."));
       return;
     }
-    showStatus("Playing. Progress is saved during playback.");
+    showStatus((labels.labelPlaying || "Playing. Progress is saved during playback."));
     startTimer();
   });
 
   video.addEventListener("pause", () => {
     if (sessionId !== null && (starting || seeking) && !video.ended) {
-      showStatus("Paused. Playback will resume when ready.");
+      showStatus((labels.labelPausedUntilReady || "Paused. Playback will resume when ready."));
     }
     if (!starting && !seeking && !video.ended) endSession(false);
   });
@@ -364,7 +375,7 @@
       updateProgress(data);
       const alreadyWatched = watchedRanges.some((range) => position >= range[0] && position <= range[1]);
       if (position > lastPlayedPosition + 0.05 && !alreadyWatched) {
-        showStatus("Move through unwatched video by playing it. Your playback position has been kept.");
+        showStatus(seekKept);
       } else {
         const observed = await post(progressUrl, { session_id: id, position });
         if (sessionId !== id) return;
@@ -386,7 +397,7 @@
         // Preserve accessible rejection feedback after the play event.
         if (position > lastPlayedPosition + 0.05 &&
             !watchedRanges.some((range) => position >= range[0] && position <= range[1])) {
-          showStatus("Move through unwatched video by playing it. Your playback position has been kept.");
+          showStatus(seekKept);
         }
       }
     }
@@ -410,7 +421,7 @@
     if (!movingBackward && video.currentTime > Math.max(approvedPosition, furthestWatched) + 2) {
       setPosition(approvedPosition);
       sessionOrigin = approvedPosition;
-      showStatus("Move through unwatched video by playing it. Your saved position has been restored.");
+      showStatus((labels.labelSeekRestored || "Move through unwatched video by playing it. Your saved position has been restored."));
     } else if (sessionId !== null) {
       await heartbeat(); // A backward seek resets the server's position baseline.
       if (sessionId !== null) sessionOrigin = video.currentTime;

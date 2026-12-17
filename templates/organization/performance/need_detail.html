@@ -1,40 +1,50 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}Training recommendation | Garden's Need Training{% endblock %}
+{% block title %}{% translate "Training recommendation" %} | {% translate "Garden's Need Training" %}{% endblock %}
 {% block content %}
 <div class="org-workspace management-workspace">
   <header class="page-header">
     <div class="page-header-main">
-      <h1>{{ need.training.catalog_title }}</h1><p class="muted">Training recommendation · {{ need.get_status_display }}</p>
+      <h1>{{ need.training.catalog_title }}</h1><p class="muted">{% translate "Training recommendation" %} · {{ need.get_status_display }}</p>
     </div>
-    <a class="btn btn-secondary" href="{% url 'organization:performance-needs' %}">Back to training needs</a>
+    <a class="btn btn-secondary" href="{% url 'organization:performance-needs' %}">{% translate "Back to training needs" %}</a>
   </header>
   {% if review_error %}<div role="alert">{{ review_error }}</div>{% endif %}
   <section class="org-panel" aria-labelledby="need-details-heading">
-    <header class="org-panel-heading"><h2 id="need-details-heading">Recommendation details</h2></header>
+    <header class="org-panel-heading"><h2 id="need-details-heading">{% translate "Recommendation details" %}</h2></header>
     <dl class="org-profile">
       <div><dt>{% translate "Employee" %}</dt><dd>{{ need.evaluation_item.evaluation.employee.display_name }}</dd></div>
       <div><dt>{% translate "Competency" %}</dt><dd>{{ need.evaluation_item.competency_name_snapshot }}</dd></div>
-      <div><dt>{% translate "Evaluation" %}</dt><dd><a href="{% url 'organization:performance-evaluation' need.evaluation_item.evaluation_id %}">View originating evaluation</a></dd></div>
-      <div><dt>Reason</dt><dd>{{ need.reason|linebreaksbr }}</dd></div>
+      <div><dt>{% translate "Expected level" %}</dt><dd>{{ need.evaluation_item.expected_label }} ({{ need.evaluation_item.expected_value }})</dd></div>
+      <div><dt>{% translate "Observed level" %}</dt><dd>{{ need.evaluation_item.observed_label }} ({{ need.evaluation_item.observed_value }})</dd></div>
+      <div><dt>{% translate "Identified gap" %}</dt><dd>{{ need.evaluation_item.gap }}</dd></div>
+      <div><dt>{% translate "Evaluation" %}</dt><dd><a href="{% url 'organization:performance-evaluation' need.evaluation_item.evaluation_id %}">{% translate "View originating evaluation" %}</a></dd></div>
+      <div><dt>{% translate "Reason" %}</dt><dd>{{ need.reason|linebreaksbr }}</dd></div>
       {% if need.reviewed_at %}
-        <div><dt>Reviewed by</dt><dd>{{ need.reviewed_by.get_username }}</dd></div>
-        <div><dt>Reviewed on</dt><dd>{{ need.reviewed_at|date:"Y-m-d H:i" }}</dd></div>
-        <div><dt>Review remarks</dt><dd>{{ need.review_remarks|default:"None"|linebreaksbr }}</dd></div>
+        <div><dt>{% translate "Reviewed by" %}</dt><dd>{{ need.reviewed_by.get_username }}</dd></div>
+        <div><dt>{% translate "Reviewed on" %}</dt><dd>{{ need.reviewed_at|date:"Y-m-d H:i" }}</dd></div>
+        <div><dt>{% translate "Review remarks" %}</dt><dd>{% translate "None" as none_rev_label %}{{ need.review_remarks|default:none_rev_label|linebreaksbr }}</dd></div>
       {% endif %}
       {% if need.assignment_id %}
         <div><dt>{% translate "Assignment" %}</dt><dd>
           {% if show_assignment_link %}<a href="{% url 'training:assignment-detail' need.assignment_id %}">{% endif %}
-          {{ need.assignment.training_version.title }} (version {{ need.assignment.training_version.version_number }})
+          {% blocktranslate with title=need.assignment.training_version.title version=need.assignment.training_version.version_number %}{{ title }} (version {{ version }}){% endblocktranslate %}
           {% if show_assignment_link %}</a>{% endif %}
         </dd></div>
-        <div><dt>{% translate "Deadline" %}</dt><dd>{{ need.assignment.due_at|date:"Y-m-d"|default:"No due date" }}</dd></div>
+        <div><dt>{% translate "Deadline" %}</dt><dd>{% translate "No due date" as no_due_label %}{{ need.assignment.due_at|date:"Y-m-d"|default:no_due_label }}</dd></div>
       {% endif %}
     </dl>
   </section>
+  {% if not form and need.status == 'PENDING' and not may_review %}
+    <section class="org-panel" aria-label="{% translate 'Recommendation review access' %}">
+      <div class="org-panel-body">
+        <p class="catalog-notice" role="status">{% translate "This recommendation is awaiting review. Only an authorized reviewer separate from the evaluator can record a decision." %}</p>
+      </div>
+    </section>
+  {% endif %}
   {% if form %}
     <section class="org-panel org-editor" aria-labelledby="review-heading">
-      <header class="org-panel-heading"><h2 id="review-heading">Review recommendation</h2></header>
+      <header class="org-panel-heading"><h2 id="review-heading">{% translate "Review recommendation" %}</h2></header>
       <form method="post" class="form-stack org-form">
         {% csrf_token %}
         {{ form.non_field_errors }}
@@ -43,7 +53,7 @@
             {% include "components/management_field.html" with field=field %}
           {% endfor %}
         </div>
-        <div class="org-form-actions"><button class="btn btn-primary" type="submit">Record review</button></div>
+        <div class="org-form-actions"><button class="btn btn-primary" type="submit">{% translate "Record review" %}</button></div>
       </form>
     </section>
   {% endif %}

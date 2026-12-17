@@ -132,8 +132,8 @@ class _OrganizationReferenceFormScreenState
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Discard changes?'),
-        content: const Text('Your unsaved changes will be lost.'),
+        title: const LocalizedText('Discard changes?'),
+        content: const LocalizedText('Your unsaved changes will be lost.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -199,8 +199,10 @@ class _OrganizationReferenceFormScreenState
       setState(() => _saveCompleted = true);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            '${widget.kind.singular[0].toUpperCase()}${widget.kind.singular.substring(1)} saved.',
+          content: LocalizedText(
+            widget.kind == ReferenceKind.departments
+                ? 'Department saved.'
+                : 'Job role saved.',
           ),
         ),
       );
@@ -214,7 +216,11 @@ class _OrganizationReferenceFormScreenState
       }
       setState(() {
         _serverError = apiError.statusCode == 403
-            ? 'You are not authorized to save this ${widget.kind.singular}.'
+            ? context.tr(
+                widget.kind == ReferenceKind.departments
+                    ? 'You are not authorized to save this department.'
+                    : 'You are not authorized to save this job role.',
+              )
             : apiError.message;
         _serverValidationError = apiError.statusCode == 403
             ? null
@@ -255,20 +261,24 @@ class _OrganizationReferenceFormScreenState
       onPopInvokedWithResult: _onPopInvoked,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(
-            '${_isEditing ? 'Edit' : 'Create'} ${widget.kind.singular}',
+          title: LocalizedText(
+            widget.kind == ReferenceKind.departments
+                ? (_isEditing ? 'Edit department' : 'Create department')
+                : (_isEditing ? 'Edit job role' : 'Create job role'),
           ),
         ),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              Text(
-                '${_isEditing ? 'Edit' : 'Create'} ${widget.kind.singular}',
+              LocalizedText(
+                widget.kind == ReferenceKind.departments
+                    ? (_isEditing ? 'Edit department' : 'Create department')
+                    : (_isEditing ? 'Edit job role' : 'Create job role'),
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 8),
-              Text(
+              LocalizedText(
                 'Enter the reference code, name, description and availability.',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
@@ -300,7 +310,7 @@ class _OrganizationReferenceFormScreenState
                         textInputAction: TextInputAction.next,
                         maxLength: 30,
                         decoration: InputDecoration(
-                          labelText: 'Code',
+                          labelText: context.tr('Code'),
                           errorText: _fieldError('code'),
                         ),
                         validator: (value) => _requiredField(value, 'Code', 30),
@@ -314,7 +324,7 @@ class _OrganizationReferenceFormScreenState
                         textInputAction: TextInputAction.next,
                         maxLength: 120,
                         decoration: InputDecoration(
-                          labelText: 'Name',
+                          labelText: context.tr('Name'),
                           errorText: _fieldError('name'),
                         ),
                         validator: (value) =>
@@ -329,7 +339,7 @@ class _OrganizationReferenceFormScreenState
                         maxLines: 6,
                         textInputAction: TextInputAction.newline,
                         decoration: InputDecoration(
-                          labelText: 'Description',
+                          labelText: context.tr('Description'),
                           alignLabelWithHint: true,
                           errorText: _fieldError('description'),
                         ),
@@ -339,7 +349,7 @@ class _OrganizationReferenceFormScreenState
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         title: const LocalizedText('Active'),
-                        subtitle: const Text(
+                        subtitle: const LocalizedText(
                           'Inactive references remain available for historical records.',
                         ),
                         value: _isActive,
@@ -382,7 +392,9 @@ class _OrganizationReferenceFormScreenState
                                     ),
                                   )
                                 : const Icon(Icons.save_outlined),
-                            label: Text(_isSaving ? 'Saving…' : 'Save'),
+                            label: LocalizedText(
+                              _isSaving ? 'Saving…' : 'Save',
+                            ),
                           ),
                           OutlinedButton(
                             onPressed: _isSaving ? null : _leave,
@@ -421,7 +433,7 @@ class _FormNotice extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
-          message,
+          context.tr(message),
           style: TextStyle(
             color: isError ? colors.onErrorContainer : colors.onSurface,
           ),

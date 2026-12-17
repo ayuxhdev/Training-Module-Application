@@ -8,6 +8,7 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Prefetch, Q, Value
 from django.db.models.functions import Concat
 from django.utils.decorators import method_decorator
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
 from django.views.generic import DetailView, ListView, TemplateView
 
@@ -58,8 +59,8 @@ class SystemDashboardView(ActiveSuperuserRequiredMixin, TemplateView):
 
 class UserDirectorySearchForm(forms.Form):
     q = forms.CharField(
-        label="Search user accounts", required=False, max_length=150,
-        help_text="Search username, name, email or linked Employee code/name.",
+        label=_("Search user accounts"), required=False, max_length=150,
+        help_text=_("Search username, name, email or linked Employee code/name."),
         widget=forms.TextInput(attrs={"type": "search", "autocomplete": "off"}),
     )
 

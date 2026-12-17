@@ -397,10 +397,12 @@ class ReportingTests(CurriculumTestCase):
 
 		assigned_response = client.get("/")
 		assigned = assigned_response.context["assigned_training"][0]
+		self.assertEqual(assigned.pk, self.assignment.pk)
+		self.assertEqual(assigned.training_version_id, self.version.pk)
 		self.assertTrue(assigned.is_overdue)
 		self.assertContains(assigned_response, "Overdue")
 		self.assertContains(assigned_response, "Start training")
-		self.assertContains(assigned_response, "Version")
+		self.assertNotContains(assigned_response, "<dt>Version</dt>", html=True)
 		self.assertContains(assigned_response, "Due date")
 		self.assertContains(
 			assigned_response,
@@ -413,10 +415,17 @@ class ReportingTests(CurriculumTestCase):
 		self.assignment.save()
 		in_progress_response = client.get("/")
 		in_progress = in_progress_response.context["in_progress_training"][0]
+		self.assertEqual(in_progress.pk, self.assignment.pk)
+		self.assertEqual(in_progress.training_version_id, self.version.pk)
 		self.assertTrue(in_progress.is_overdue)
 		self.assertContains(in_progress_response, "In progress")
 		self.assertContains(in_progress_response, "Continue training")
 		self.assertContains(in_progress_response, "Due date")
+		self.assertNotContains(in_progress_response, "<dt>Version</dt>", html=True)
+		self.assertContains(
+			in_progress_response,
+			reverse("training:assignment-detail", kwargs={"pk": self.assignment.pk}),
+		)
 		self.assertEqual(in_progress_response.content.decode().count(self.version.title), 1)
 
 	def test_employee_dashboard_shows_action_and_certificate_empty_states(self):

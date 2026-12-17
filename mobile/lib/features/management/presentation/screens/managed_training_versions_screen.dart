@@ -46,7 +46,9 @@ class _ManagedTrainingVersionsScreenState
       return Scaffold(
         appBar: AppBar(title: const LocalizedText('Version history')),
         body: const Center(
-          child: Text('You do not have permission to view version history.'),
+          child: LocalizedText(
+            'You do not have permission to view version history.',
+          ),
         ),
       );
     }
@@ -61,14 +63,14 @@ class _ManagedTrainingVersionsScreenState
         actions: [
           if (canCreateVersions(auth.identity))
             IconButton(
-              tooltip: 'New draft version',
+              tooltip: context.tr('New draft version'),
               onPressed: () => context.push(
                 '/workspace/training/catalog/${widget.trainingId}/versions/new',
               ),
               icon: const Icon(Icons.add),
             ),
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: context.tr('Refresh'),
             onPressed: asyncData.isLoading ? null : () => _refresh(),
             icon: const Icon(Icons.refresh),
           ),
@@ -107,8 +109,9 @@ class _ManagedTrainingVersionsScreenState
                         left: 4,
                         bottom: AppSpacing.sm,
                       ),
-                      child: Text(
-                        '${page.count} version(s) recorded',
+                      child: LocalizedText(
+                        '{count} version(s) recorded',
+                        values: {'count': page.count.toString()},
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -133,8 +136,9 @@ class _ManagedTrainingVersionsScreenState
                           icon: const Icon(Icons.chevron_left),
                           label: const LocalizedText('Previous page'),
                         ),
-                        Text(
-                          'Page $_page',
+                        LocalizedText(
+                          'Page {page}',
+                          values: {'page': _page.toString()},
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),

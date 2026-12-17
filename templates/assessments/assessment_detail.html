@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{{ assessment.title }} | Garden's Need Training{% endblock %}
+{% block title %}{{ assessment.title }} | {% translate "Garden's Need Training" %}{% endblock %}
 {% block content %}
 <style>
   .assessment-workspace { display: grid; gap: var(--space-4); min-width: 0; }
@@ -40,19 +40,19 @@
     <div class="assessment-header-content">
       <div class="assessment-header-main">
         <h1>{{ assessment.title }}</h1>
-        <p class="muted">{{ assessment.get_kind_display }}{% if assessment.module %} · {{ assessment.module.title }}{% else %} · Comprehensive Course Assessment{% endif %}</p>
+        <p class="muted">{{ assessment.get_kind_display }}{% if assessment.module %} · {{ assessment.module.title }}{% else %} · {% translate "Comprehensive Course Assessment" %}{% endif %}</p>
         <div class="assessment-header-meta">
           <span class="status-badge {% if assessment.training_version.status == 'DRAFT' %}status-badge--warning{% elif assessment.training_version.status == 'PUBLISHED' %}status-badge--success{% else %}status-badge--neutral{% endif %}">
             {{ assessment.training_version.get_status_display }}
           </span>
-          <span class="status-badge {% if assessment.is_required %}status-badge--info{% else %}status-badge--neutral{% endif %}">
-            {% if assessment.is_required %}Required for Completion{% else %}Optional Assessment{% endif %}
+          <span class="assessment-tag">
+            {% if assessment.is_required %}{% translate "Required for Completion" %}{% else %}{% translate "Optional Assessment" %}{% endif %}
           </span>
         </div>
       </div>
       <div class="action-list assessment-actions">
         {% if assessment.training_version.status == 'DRAFT' and perms.assessments.change_assessment %}
-          <a class="action-link btn btn-secondary" href="{% url 'assessments:assessment-update' assessment.pk %}">Edit assessment</a>
+          <a class="action-link btn btn-secondary" href="{% url 'assessments:assessment-update' assessment.pk %}">{% translate "Edit assessment" %}</a>
         {% endif %}
         {% if assessment.training_version.status == 'DRAFT' and perms.assessments.add_assessmentquestion %}
           <a class="action-link btn btn-primary" href="{% url 'assessments:assessment-question-create' assessment.pk %}">{% translate "Add question" %}</a>
@@ -62,22 +62,22 @@
   </header>
 
   {% if assessment.training_version.status != 'DRAFT' %}
-    <aside class="assessment-notice" aria-label="Assessment immutable notice">
+    <aside class="assessment-notice" aria-label="{% translate 'Assessment immutable notice' %}">
       <p>
-        <strong>Curriculum is locked ({{ assessment.training_version.get_status_display }}):</strong>
-        Questions, point allocations, and passing thresholds in this assessment cannot be modified. Existing assignment attempts and certificates remain pinned to this version.
+        <strong>{% blocktranslate with status=assessment.training_version.get_status_display %}Curriculum is locked ({{ status }}):{% endblocktranslate %}</strong>
+        {% translate "Questions, point allocations, and passing thresholds in this assessment cannot be modified. Existing assignment attempts and certificates remain pinned to this version." %}
       </p>
     </aside>
   {% endif %}
 
   <section class="assessment-panel" aria-labelledby="assessment-config-heading">
     <div class="assessment-panel-header">
-      <h2 id="assessment-config-heading">Configuration & scoring parameters</h2>
+      <h2 id="assessment-config-heading">{% translate "Configuration & scoring parameters" %}</h2>
     </div>
 
     <dl class="detail-list assessment-config-grid">
       <div class="assessment-config-card">
-        <dt>Training version</dt>
+        <dt>{% translate "Training version" %}</dt>
         <dd>{{ assessment.training_version.title }}</dd>
       </div>
       <div class="assessment-config-card">
@@ -86,10 +86,10 @@
       </div>
       <div class="assessment-config-card">
         <dt>{% translate "Module" %}</dt>
-        <dd>{{ assessment.module.title|default:"Entire training" }}</dd>
+        <dd>{% if assessment.module %}{{ assessment.module.title }}{% else %}{% translate "Entire training" %}{% endif %}</dd>
       </div>
       <div class="assessment-config-card">
-        <dt>Sequence order</dt>
+        <dt>{% translate "Sequence order" %}</dt>
         <dd>#{{ assessment.sequence }}</dd>
       </div>
       <div class="assessment-config-card">
@@ -98,14 +98,14 @@
       </div>
       <div class="assessment-config-card">
         <dt>{% translate "Attempt limit" %}</dt>
-        <dd>{{ assessment.max_attempts }} attempt{{ assessment.max_attempts|pluralize }}</dd>
+        <dd>{% blocktranslate count count=assessment.max_attempts %}{{ count }} attempt{% plural %}{{ count }} attempts{% endblocktranslate %}</dd>
       </div>
       <div class="assessment-config-card">
         <dt>{% translate "Time limit" %}</dt>
-        <dd>{% if assessment.time_limit_minutes %}{{ assessment.time_limit_minutes }} minutes{% else %}None (Untimed){% endif %}</dd>
+        <dd>{% if assessment.time_limit_minutes %}{% blocktranslate count count=assessment.time_limit_minutes %}{{ count }} minute{% plural %}{{ count }} minutes{% endblocktranslate %}{% else %}{% translate "None (Untimed)" %}{% endif %}</dd>
       </div>
       <div class="assessment-config-card">
-        <dt>Completion requirement</dt>
+        <dt>{% translate "Completion requirement" %}</dt>
         <dd>{% if assessment.is_required %}{% translate "Yes" %}{% else %}{% translate "No" %}{% endif %}</dd>
       </div>
     </dl>
@@ -113,7 +113,7 @@
 
   <section class="assessment-panel" aria-labelledby="assessment-questions-heading">
     <div class="assessment-panel-header">
-      <h2 id="assessment-questions-heading">Questions ({{ assessment.questions.count }})</h2>
+      <h2 id="assessment-questions-heading">{% translate "Questions" %} ({{ assessment.questions.count }})</h2>
       {% if assessment.training_version.status == 'DRAFT' and perms.assessments.add_assessmentquestion %}
         <a class="action-link btn btn-secondary" href="{% url 'assessments:assessment-question-create' assessment.pk %}">{% translate "Add question" %}</a>
       {% endif %}
@@ -125,14 +125,14 @@
           <div class="assessment-question-main">
             <p class="assessment-question-prompt">{{ item.position }}. {{ item.question_revision.prompt }}</p>
             <div class="assessment-question-meta">
-              <span><strong>Points:</strong> {{ item.points }} pt{{ item.points|pluralize }}</span>
+              <span><strong>{% translate "Points:" %}</strong> {% blocktranslate count count=item.points %}{{ count }} pt{% plural %}{{ count }} pts{% endblocktranslate %}</span>
               {% if item.question_revision.question_type == 'DESCRIPTIVE' %}
-                <span><strong>Minimum passing points:</strong> {{ item.minimum_passing_points|default_if_none:"Not set" }}</span>
-                <span><strong>Private evaluation criteria:</strong> {{ item.evaluation_criteria|linebreaksbr }}</span>
+                <span><strong>{% translate "Minimum passing points:" %}</strong> {% if item.minimum_passing_points is not None %}{{ item.minimum_passing_points }}{% else %}{% translate "Not set" %}{% endif %}</span>
+                <span><strong>{% translate "Private evaluation criteria:" %}</strong> {{ item.evaluation_criteria|linebreaksbr }}</span>
               {% endif %}
-              <span><strong>Code:</strong> {{ item.question_revision.question.code }}</span>
-              <span><strong>Topic:</strong> {{ item.question_revision.question.topic|default:"General" }}</span>
-              <span><strong>Revision:</strong> Rev {{ item.question_revision.revision_number }}</span>
+              <span><strong>{% translate "Code:" %}</strong> {{ item.question_revision.question.code }}</span>
+              <span><strong>{% translate "Topic:" %}</strong> {% if item.question_revision.question.topic %}{{ item.question_revision.question.topic }}{% else %}{% translate "General" %}{% endif %}</span>
+              <span><strong>{% translate "Revision:" %}</strong> {% translate "Rev" %} {{ item.question_revision.revision_number }}</span>
             </div>
           </div>
           <div class="assessment-question-actions">
@@ -143,8 +143,8 @@
         </li>
       {% empty %}
         <li class="empty-state" style="padding: var(--space-6) var(--space-4); text-align: center;">
-          <h2>No questions have been added.</h2>
-          <p class="muted">This assessment has no questions configured. Add frozen question revisions from the Question Bank.</p>
+          <h2>{% translate "No questions have been added." %}</h2>
+          <p class="muted">{% translate "This assessment has no questions configured. Add frozen question revisions from the Question Bank." %}</p>
           {% if assessment.training_version.status == 'DRAFT' and perms.assessments.add_assessmentquestion %}
             <p style="margin-top: var(--space-3);">
               <a class="action-link btn btn-primary" href="{% url 'assessments:assessment-question-create' assessment.pk %}">{% translate "Add question" %}</a>

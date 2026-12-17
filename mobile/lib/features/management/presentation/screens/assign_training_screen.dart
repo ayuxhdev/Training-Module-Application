@@ -53,7 +53,8 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
   Map<String, String> _fieldErrors = const {};
   late final String? _account;
 
-  bool get _isDirty => _selectedVersion != null || _dueDate != null;
+  bool _versionEdited = false;
+  bool get _isDirty => _versionEdited || _dueDate != null;
 
   @override
   void initState() {
@@ -167,8 +168,8 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Discard training assignment?'),
-        content: const Text(
+        title: const LocalizedText('Discard training assignment?'),
+        content: const LocalizedText(
           'Your selected training curriculum and due date will not be saved.',
         ),
         actions: [
@@ -229,8 +230,12 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
       ref.invalidate(managementDashboardProvider);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Training "${_selectedVersion!.trainingTitle}" assigned to ${employee.displayName}.',
+          content: LocalizedText(
+            'Training "{title}" assigned to {name}.',
+            values: {
+              'title': _selectedVersion!.trainingTitle,
+              'name': employee.displayName,
+            },
           ),
         ),
       );
@@ -238,7 +243,8 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
     } catch (error) {
       if (!mounted || request.isCancelled) return;
       final apiError = error is ApiError ? error : ApiError.unexpected();
-      if (apiError.statusCode == 401) {
+      if (apiError.statusCode == 401 &&
+          apiError.code != 'authentication_retry_required') {
         await ref.read(authControllerProvider.notifier).logout();
         return;
       }
@@ -276,7 +282,9 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
       return Scaffold(
         appBar: AppBar(title: const LocalizedText('Assign training')),
         body: const Center(
-          child: Text('You do not have permission to assign training.'),
+          child: LocalizedText(
+            'You do not have permission to assign training.',
+          ),
         ),
       );
     }
@@ -295,7 +303,7 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
           title: const LocalizedText('Assign training'),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
-            tooltip: 'Back',
+            tooltip: context.tr('Back'),
             onPressed: _isSaving ? null : _leave,
           ),
         ),
@@ -375,10 +383,13 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Recipient details',
-                      style: theme.textTheme.titleMedium,
+                    Expanded(
+                      child: LocalizedText(
+                        'Recipient details',
+                        style: theme.textTheme.titleMedium,
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -388,7 +399,7 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
                           color: colors.onSurfaceVariant,
                         ),
                         const SizedBox(width: 4),
-                        Text(
+                        LocalizedText(
                           'Read-only',
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: colors.onSurfaceVariant,
@@ -495,12 +506,12 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
       controller: _searchController,
       onChanged: _onSearchChanged,
       decoration: InputDecoration(
-        hintText: 'Search training title or code...',
+        hintText: context.tr('Search training title or code...'),
         prefixIcon: const Icon(Icons.search),
         suffixIcon: _searchController.text.isNotEmpty
             ? IconButton(
                 icon: const Icon(Icons.clear),
-                tooltip: 'Clear search',
+                tooltip: context.tr('Clear search'),
                 onPressed: _clearSearch,
               )
             : null,
@@ -538,12 +549,18 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
       );
     }
 
+    // The API returns each course's published versions newest first. Default
+    // once; search and pagination must never replace an explicit selection.
+    if (_selectedVersion == null && _page == 1 && _searchQuery.isEmpty) {
+      _selectedVersion = page.items.first;
+    }
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const LocalizedText('Latest versions appear first for each course.'),
         ...page.items.map((version) {
           final isSelected = _selectedVersion?.id == version.id;
           return Padding(
@@ -554,6 +571,7 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
                   ? null
                   : () {
                       setState(() {
+                        _versionEdited = true;
                         _selectedVersion = version;
                         _clearServerErrors();
                       });
@@ -648,8 +666,11 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
           );
         }),
         const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
           children: [
             TextButton.icon(
               onPressed: _page > 1 && !_isSaving
@@ -658,7 +679,11 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
               icon: const Icon(Icons.chevron_left),
               label: const LocalizedText('Previous'),
             ),
-            Text('Page $_page', style: theme.textTheme.bodyMedium),
+            LocalizedText(
+              'Page {page}',
+              values: {'page': _page.toString()},
+              style: theme.textTheme.bodyMedium,
+            ),
             TextButton.icon(
               onPressed: page.hasMore && !_isSaving
                   ? () => setState(() => _page++)
@@ -709,12 +734,12 @@ class _AssignTrainingScreenState extends ConsumerState<AssignTrainingScreen> {
           if (_dueDate != null)
             IconButton(
               icon: const Icon(Icons.clear),
-              tooltip: 'Clear due date',
+              tooltip: context.tr('Clear due date'),
               onPressed: _isSaving ? null : _clearDueDate,
             ),
           OutlinedButton(
             onPressed: _isSaving ? null : _pickDueDate,
-            child: Text(_dueDate == null ? 'Set date' : 'Change'),
+            child: LocalizedText(_dueDate == null ? 'Set date' : 'Change'),
           ),
         ],
       ),

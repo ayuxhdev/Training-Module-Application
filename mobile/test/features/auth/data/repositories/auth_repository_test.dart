@@ -97,9 +97,10 @@ void main() {
             DioExceptionType.connectionError => ApiError.networkFailure(),
             DioExceptionType.receiveTimeout => ApiError.timeout(),
             _ => ApiError(
-              message: 'Sign in again.',
+              message: 'Your session has ended. Sign in again to continue.',
               code: 'token_not_valid',
               statusCode: 401,
+              details: {'detail': 'Expired'},
             ),
           };
           await expectLater(
@@ -108,7 +109,8 @@ void main() {
               isA<ApiError>()
                   .having((e) => e.message, 'message', expected.message)
                   .having((e) => e.code, 'code', expected.code)
-                  .having((e) => e.statusCode, 'status', expected.statusCode),
+                  .having((e) => e.statusCode, 'status', expected.statusCode)
+                  .having((e) => e.details, 'details', expected.details),
             ),
           );
           verify(

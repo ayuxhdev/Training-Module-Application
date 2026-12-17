@@ -10,7 +10,8 @@ from django.urls import reverse
 from config.model_test_utils import CurriculumTestCase
 from training.models import TrainingAssignment
 
-from .models import Employee
+from .models import Employee, JobRole
+from .performance_services import save_observations
 from .performance_models import (
     Competency,
     JobRoleCompetencyTarget,
@@ -56,6 +57,7 @@ class PerformanceWebsiteTests(CurriculumTestCase):
         item = evaluation.items.get()
         detail = reverse("organization:performance-evaluation", args=[evaluation.pk])
         response = self.client.post(detail, {
+            "draft_revision": evaluation.draft_revision,
             "remarks": "Confidential notes for the review",
             "action": "finalize",
             f"competency-{item.pk}-observed_value": self.observed.value,
@@ -137,6 +139,55 @@ class PerformanceWebsiteTests(CurriculumTestCase):
         self.assertNotContains(self.client.get(profile), detail)
         self.assertNotContains(self.client.get(profile), need_detail)
 
+    def test_configuration_readiness_reports_authoritative_prerequisites(self):
+        self.client.force_login(self.evaluator)
+        response = self.client.get(reverse("organization:performance-configuration"))
+        self.assertEqual(response.status_code, 200)
+        readiness = {item["key"]: item for item in response.context["readiness"]}
+        self.assertTrue(readiness["rating-scales"]["complete"])
+        self.assertTrue(readiness["rating-levels"]["complete"])
+        self.assertTrue(readiness["competencies"]["complete"])
+        self.assertTrue(readiness["role-targets"]["complete"])
+        self.assertTrue(readiness["training-mappings"]["complete"])
+        self.assertContains(response, "Setup readiness")
+        self.assertContains(response, "Configure")
+
+    def test_evaluation_create_explains_missing_job_role_targets(self):
+        empty_role = JobRole.objects.create(code="A5-NO-TARGET", name="Role without targets")
+        employee = Employee.objects.create(
+            employee_code="A5-NO-TARGET", display_name="No target employee",
+            department=self.department, job_role=empty_role, date_joined=self.employee.date_joined,
+        )
+        self.client.force_login(self.evaluator)
+        response = self.client.get(
+            reverse("organization:performance-evaluation-create"),
+            {"employee": employee.pk},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Missing competency targets")
+        self.assertContains(response, "Configure job-role targets")
+
+    def test_training_needs_empty_state_distinguishes_missing_finalization_and_mappings(self):
+        self.client.force_login(self.evaluator)
+        mapping = TrainingCompetencyMapping.objects.get(training=self.training, competency=self.competency)
+        mapping.is_active = False
+        mapping.save()
+        response = self.client.get(reverse("organization:performance-needs"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "No finalized employee evaluations")
+        self.assertContains(response, "No active competency-to-training mappings")
+
+    def test_recommendation_detail_shows_gap_relationship_and_review_access(self):
+        need = self.finalize(self.start_evaluation())
+        detail = reverse("organization:performance-need", args=[need.pk])
+        self.client.force_login(self.reviewer)
+        response = self.client.get(detail)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Expected level")
+        self.assertContains(response, "Observed level")
+        self.assertContains(response, "Identified gap")
+        self.assertContains(response, "Approve and assign")
+
     def test_evaluation_posts_require_csrf_and_configuration_requires_permission(self):
         self.client.force_login(self.employee_user)
         config = reverse("organization:performance-configuration")
@@ -150,3 +201,89 @@ class PerformanceWebsiteTests(CurriculumTestCase):
         })
         self.assertEqual(response.status_code, 403)
         self.assertFalse(PerformanceEvaluation.objects.filter(employee=self.subject).exists())
+
+    def test_website_rejects_stale_and_missing_draft_revision_and_preserves_newer_data(self):
+        evaluation = self.start_evaluation()
+        item = evaluation.items.get()
+        detail = reverse("organization:performance-evaluation", args=[evaluation.pk])
+
+        # Website loads hidden draft_revision=1 cleanly.
+        initial = self.client.get(detail)
+        self.assertContains(initial, 'name="draft_revision" value="1"')
+
+        # Another client (e.g. Android API / service) updates draft_revision to 2.
+        save_observations(
+            self.evaluator,
+            evaluation.pk,
+            expected_revision=1,
+            remarks="Newer saved evaluation remarks",
+            observations={
+                item.pk: {
+                    "observed_value": self.expected.value,
+                    "evidence": "Newer authoritative evidence",
+                    "remarks": "Newer competency note",
+                },
+            },
+            finalize=False,
+        )
+
+        # Website post carrying stale revision 1 fails with HTTP 409 and preserves newer DB values.
+        stale = self.client.post(detail, {
+            "draft_revision": 1,
+            "remarks": "Stale website remarks",
+            "action": "finalize",
+            f"competency-{item.pk}-observed_value": self.observed.value,
+            f"competency-{item.pk}-evidence": "Stale website evidence",
+            f"competency-{item.pk}-remarks": "",
+        })
+        self.assertEqual(stale.status_code, 409)
+        self.assertContains(stale, "Reload evaluation", status_code=409)
+        evaluation.refresh_from_db()
+        item.refresh_from_db()
+        self.assertEqual(evaluation.status, PerformanceEvaluation.Status.DRAFT)
+        self.assertEqual(evaluation.draft_revision, 2)
+        self.assertEqual(evaluation.remarks, "Newer saved evaluation remarks")
+        self.assertEqual(item.observed_value, self.expected.value)
+        self.assertEqual(item.evidence, "Newer authoritative evidence")
+
+        # Omitted draft_revision cannot bypass protection on website form.
+        missing = self.client.post(detail, {
+            "remarks": "Missing revision post",
+            "action": "save",
+            f"competency-{item.pk}-observed_value": self.observed.value,
+            f"competency-{item.pk}-evidence": "",
+            f"competency-{item.pk}-remarks": "",
+        })
+        self.assertEqual(missing.status_code, 200)
+        evaluation.refresh_from_db()
+        self.assertEqual(evaluation.draft_revision, 2)
+        self.assertEqual(evaluation.remarks, "Newer saved evaluation remarks")
+
+        # Reloading picks up draft_revision=2 and finalizes cleanly.
+        refreshed = self.client.get(detail)
+        self.assertContains(refreshed, 'name="draft_revision" value="2"')
+        ok = self.client.post(detail, {
+            "draft_revision": 2,
+            "remarks": "Verified refreshed finalize",
+            "action": "finalize",
+            f"competency-{item.pk}-observed_value": self.observed.value,
+            f"competency-{item.pk}-evidence": "Refreshed evidence",
+            f"competency-{item.pk}-remarks": "",
+        })
+        self.assertRedirects(ok, detail)
+        evaluation.refresh_from_db()
+        self.assertEqual(evaluation.status, PerformanceEvaluation.Status.FINALIZED)
+        self.assertEqual(evaluation.draft_revision, 3)
+
+        # Late stale post against now-finalized record also fails with HTTP 409.
+        late = self.client.post(detail, {
+            "draft_revision": 1,
+            "remarks": "Very stale save",
+            "action": "save",
+            f"competency-{item.pk}-observed_value": self.expected.value,
+            f"competency-{item.pk}-evidence": "Overwrite attempt",
+            f"competency-{item.pk}-remarks": "",
+        })
+        self.assertEqual(late.status_code, 409)
+        evaluation.refresh_from_db()
+        self.assertEqual(evaluation.remarks, "Verified refreshed finalize")

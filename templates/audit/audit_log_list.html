@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% load audit_presentation %}
-{% block title %}Audit history | Garden's Need Training{% endblock %}
+{% load i18n audit_presentation %}
+{% block title %}{% translate "Audit history" %} | {% translate "Garden's Need Training" %}{% endblock %}
 {% block content %}
 <style>
   .audit-heading { padding: var(--management-inset); border: var(--border-subtle); border-radius: var(--radius-md); background: var(--color-hero); box-shadow: var(--shadow-sm); }
@@ -69,13 +69,13 @@
 <div class="management-workspace">
   <header class="page-header audit-heading">
     <div class="page-header-main">
-      <h1>Audit history</h1>
-      <p class="muted">Review recorded changes and activity across the training workspace.</p>
+      <h1>{% translate "Audit history" %}</h1>
+      <p class="muted">{% translate "Review recorded changes and activity across the training workspace." %}</p>
     </div>
   </header>
 
   <section class="audit-panel" aria-labelledby="audit-filter-heading">
-    <h2 id="audit-filter-heading">Find events</h2>
+    <h2 id="audit-filter-heading">{% translate "Find events" %}</h2>
     <form method="get" class="form-stack audit-filter-form">
       {{ filter_form.non_field_errors }}
       {% for field in filter_form %}
@@ -87,18 +87,18 @@
         </div>
       {% endfor %}
       <div class="record-actions audit-filter-actions">
-        <button class="btn btn-primary" type="submit">Apply filters</button>
-        <a class="btn btn-secondary" href="{% url 'audit:audit-log-list' %}">Clear filters</a>
+        <button class="btn btn-primary" type="submit">{% translate "Apply filters" %}</button>
+        <a class="btn btn-secondary" href="{% url 'audit:audit-log-list' %}">{% translate "Clear filters" %}</a>
       </div>
     </form>
   </section>
 
   <section class="audit-panel" aria-labelledby="audit-results-heading">
     <div class="management-section-copy">
-      <h2 id="audit-results-heading">Events</h2>
-      <p id="audit-results-limit" class="muted">Showing up to the {{ audit_result_limit }} newest matching events. If more events match, older matches are not shown. Narrow the filters to find earlier activity.</p>
+      <h2 id="audit-results-heading">{% translate "Events" %}</h2>
+      <p id="audit-results-limit" class="muted">{% blocktranslate with limit=audit_result_limit %}Showing up to the {{ limit }} newest matching events. If more events match, older matches are not shown. Narrow the filters to find earlier activity.{% endblocktranslate %}</p>
     </div>
-    <div class="audit-list" role="region" aria-label="Audit history results" aria-describedby="audit-results-limit" tabindex="0">
+    <div class="audit-list" role="region" aria-label="{% translate 'Audit history results' %}" aria-describedby="audit-results-limit" tabindex="0">
       {% for entry in audit_logs %}
         {% with changes=entry|audit_changes detail_kind=entry|audit_detail_kind %}
           <article class="audit-entry">
@@ -120,32 +120,32 @@
 
             <div class="audit-entry-body">
               <p class="audit-actor">
-                <span class="audit-actor-label">{% if entry.actor %}Performed by{% else %}Activity from{% endif %}</span><br>
+                <span class="audit-actor-label">{% if entry.actor %}{% translate "Performed by" %}{% else %}{% translate "Activity from" %}{% endif %}</span><br>
                 <strong>{{ entry.actor_label_snapshot }}</strong>
               </p>
 
               {% if entry.reason %}
-                <section class="audit-reason" aria-label="Reason">
-                  <h4>Reason</h4>
+                <section class="audit-reason" aria-label="{% translate 'Reason' %}">
+                  <h4>{% translate "Reason" %}</h4>
                   <p>{{ entry.reason }}</p>
                 </section>
               {% endif %}
 
               {% if changes %}
-                <section class="audit-changes" aria-label="{% if detail_kind == 'changes' %}Recorded changes{% else %}Recorded details{% endif %}">
-                  <h4 class="audit-change-heading">{% if detail_kind == 'creation' %}New record details{% elif detail_kind == 'changes' %}What changed{% else %}Recorded details{% endif %}</h4>
+                <section class="audit-changes" aria-label="{% if detail_kind == 'changes' %}{% translate 'Recorded changes' %}{% else %}{% translate 'Recorded details' %}{% endif %}">
+                  <h4 class="audit-change-heading">{% if detail_kind == 'creation' %}{% translate "New record details" %}{% elif detail_kind == 'changes' %}{% translate "What changed" %}{% else %}{% translate "Recorded details" %}{% endif %}</h4>
                   {% if detail_kind == 'creation' %}
-                    <p class="muted">Values recorded when this record was created.</p>
+                    <p class="muted">{% translate "Values recorded when this record was created." %}</p>
                   {% elif detail_kind == 'snapshot' %}
                     {% with notice=entry|audit_snapshot_notice %}
                       {% if notice %}
-                        <p class="muted">{{ notice }} Changes cannot be determined without both snapshots.</p>
+                        <p class="muted">{{ notice }} {% translate "Changes cannot be determined without both snapshots." %}</p>
                       {% endif %}
                     {% endwith %}
                   {% endif %}
-                  <div class="table-scroll audit-change-scroll" role="region" aria-label="{% if detail_kind == 'changes' %}Before and after values{% else %}Recorded values{% endif %}" tabindex="0">
+                  <div class="table-scroll audit-change-scroll" role="region" aria-label="{% if detail_kind == 'changes' %}{% translate 'Before and after values' %}{% else %}{% translate 'Recorded values' %}{% endif %}" tabindex="0">
                     <table class="audit-change-table{% if detail_kind != 'changes' %} audit-snapshot-table{% endif %}">
-                      <thead><tr><th scope="col">Detail</th>{% if detail_kind == 'changes' %}<th scope="col">Before</th><th scope="col">After</th>{% else %}<th scope="col">Recorded value</th>{% endif %}</tr></thead>
+                      <thead><tr><th scope="col">{% translate "Detail" %}</th>{% if detail_kind == 'changes' %}<th scope="col">{% translate "Before" %}</th><th scope="col">{% translate "After" %}</th>{% else %}<th scope="col">{% translate "Recorded value" %}</th>{% endif %}</tr></thead>
                       <tbody>
                         {% for change in changes %}
                           <tr>
@@ -155,10 +155,10 @@
                                 <td>{% include "audit/_value.html" with value=change.before field_name=change.field only %}</td>
                                 <td>{% include "audit/_value.html" with value=change.after field_name=change.field only %}</td>
                               {% else %}
-                                <td colspan="2"><span class="audit-change-value">Listed as changed; values not captured in audit snapshots.</span></td>
+                                <td colspan="2"><span class="audit-change-value">{% translate "Listed as changed; values not captured in audit snapshots." %}</span></td>
                               {% endif %}
                             {% else %}
-                              <td>{% if change.captured %}{% include "audit/_value.html" with value=change.recorded field_name=change.field only %}{% else %}Not captured in audit snapshots{% endif %}</td>
+                              <td>{% if change.captured %}{% include "audit/_value.html" with value=change.recorded field_name=change.field only %}{% else %}{% translate "Not captured in audit snapshots" %}{% endif %}</td>
                             {% endif %}
                           </tr>
                         {% endfor %}
@@ -167,33 +167,33 @@
                   </div>
                 </section>
               {% elif detail_kind == 'changes' %}
-                <p class="audit-empty">No differences between the recorded before and after values.</p>
+                <p class="audit-empty">{% translate "No differences between the recorded before and after values." %}</p>
               {% else %}
-                <p class="audit-empty">No before-and-after details were recorded for this event.</p>
+                <p class="audit-empty">{% translate "No before-and-after details were recorded for this event." %}</p>
               {% endif %}
             </div>
 
             <details class="audit-raw">
-              <summary>View complete event details</summary>
+              <summary>{% translate "View complete event details" %}</summary>
               <div class="audit-raw-content">
                 <dl class="audit-raw-meta">
-                  <div><dt>Recorded action</dt><dd>{{ entry.action }}</dd></div>
-                  <div><dt>Record type</dt><dd>{{ entry.entity_type }}</dd></div>
-                  <div><dt>Record ID</dt><dd>{{ entry.entity_id }}</dd></div>
-                  <div><dt>Recorded actor</dt><dd>{{ entry.actor_label_snapshot }}</dd></div>
+                  <div><dt>{% translate "Recorded action" %}</dt><dd>{{ entry.action }}</dd></div>
+                  <div><dt>{% translate "Record type" %}</dt><dd>{{ entry.entity_type }}</dd></div>
+                  <div><dt>{% translate "Record ID" %}</dt><dd>{{ entry.entity_id }}</dd></div>
+                  <div><dt>{% translate "Recorded actor" %}</dt><dd>{{ entry.actor_label_snapshot }}</dd></div>
                   {% if entry.actor_id %}
-                    <div><dt>Actor ID</dt><dd>{{ entry.actor_id }}</dd></div>
+                    <div><dt>{% translate "Actor ID" %}</dt><dd>{{ entry.actor_id }}</dd></div>
                   {% endif %}
-                  <div><dt>Exact timestamp</dt><dd>{{ entry.occurred_at|date:"c" }}</dd></div>
-                  <div><dt>Request ID</dt><dd>{{ entry.request_id|default:"Not recorded" }}</dd></div>
-                  <div><dt>Reason</dt><dd>{{ entry.reason|default:"Not recorded" }}</dd></div>
+                  <div><dt>{% translate "Exact timestamp" %}</dt><dd>{{ entry.occurred_at|date:"c" }}</dd></div>
+                  <div><dt>{% translate "Request ID" %}</dt><dd>{% if entry.request_id %}{{ entry.request_id }}{% else %}{% translate "Not recorded" %}{% endif %}</dd></div>
+                  <div><dt>{% translate "Reason" %}</dt><dd>{% if entry.reason %}{{ entry.reason }}{% else %}{% translate "Not recorded" %}{% endif %}</dd></div>
                 </dl>
               </div>
             </details>
           </article>
         {% endwith %}
       {% empty %}
-        <p class="audit-empty">No audit events found. Try changing or clearing the filters.</p>
+        <p class="audit-empty">{% translate "No audit events found. Try changing or clearing the filters." %}</p>
       {% endfor %}
     </div>
   </section>

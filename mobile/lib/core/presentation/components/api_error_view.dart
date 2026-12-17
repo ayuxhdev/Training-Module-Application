@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/errors/api_error.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
 
@@ -30,9 +31,9 @@ class ApiErrorView extends ConsumerWidget {
             _ => 'Unable to load this page',
           };
     return ErrorView(
-      title: title,
-      message: failure.message,
-      retryLabel: denied ? 'Sign in again' : 'Retry',
+      title: context.tr(title),
+      message: context.tr(failure.message),
+      retryLabel: context.tr(denied ? 'Sign in again' : 'Retry'),
       onRetry: denied
           ? () {
               ref.read(authControllerProvider.notifier).logout();

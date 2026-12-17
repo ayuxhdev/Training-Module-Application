@@ -170,7 +170,7 @@ class P04DashboardsAndReportingTests(CurriculumTestCase):
                 filter_form = emp_list.context["filter_form"]
                 self.assertEqual(filter_form.fields["department"].queryset.count(), 0)
                 self.assertEqual(filter_form.fields["job_role"].queryset.count(), 0)
-                self.assertContains(emp_list, "No employees match the current filters.")
+                self.assertContains(emp_list, "No employees match the current search and filters.")
                 for hidden_text in (
                     self.employee.display_name,
                     self.employee.employee_code,
@@ -814,6 +814,25 @@ class P04PermissionContractUnitTests(SimpleTestCase):
         self.assertNotIn(reverse("reports:md-dashboard"), hr_html)
         self.assertIn(reverse("reports:hr-dashboard"), hr_html)
 
+    def test_shell_assignment_viewing_does_not_require_assignment_creation(self):
+        from config.context_processors import shell_navigation
+        from training.permissions import can_assign_company_training, can_assign_team_training
+
+        for groups, perms, expected in (
+            ({"Manager"}, (), True),
+            ({"Manager"}, {"training.view_company_aggregate_reports"}, True),
+            ({"Employee"}, (), False),
+        ):
+            actor = self.fake_user(groups=groups, perms=perms)
+            req = RequestFactory().get("/")
+            req.user = actor
+            with patch("organization.models.Employee.objects.filter") as employees:
+                employees.return_value.exists.return_value = True
+                nav = shell_navigation(req)
+                self.assertEqual(nav["shell_can_view_assignments"], expected)
+                self.assertFalse(can_assign_company_training(actor))
+                self.assertFalse(can_assign_team_training(actor))
+
     def test_unsaved_orm_actors_fail_closed_across_reporting_org_chart_permissions_and_shell(self):
         from config.context_processors import _can_view_certificates, shell_navigation
         from organization.org_chart import can_view_inactive_chart_nodes
@@ -870,7 +889,9 @@ class P04PermissionContractUnitTests(SimpleTestCase):
                 self.assertFalse(_can_view_certificates(actor))
                 req = RequestFactory().get("/")
                 req.user = actor
-                nav = shell_navigation(req)
+                with patch("django.db.backends.base.base.BaseDatabaseWrapper.cursor") as cursor:
+                    nav = shell_navigation(req)
+                cursor.assert_not_called()
                 self.assertIsNone(nav["shell_role"])
                 self.assertIsNone(nav["shell_dashboard_mode"])
                 for key, value in nav.items():

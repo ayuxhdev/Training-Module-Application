@@ -100,6 +100,28 @@ class AssignmentMonitoringAPITests(CurriculumTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual([row["id"] for row in response.data["results"]], [self.indirect_assignment.pk])
 
+    def test_management_directory_and_detail_keep_team_scope_and_learner_separation(self):
+        self.authenticate()
+        base = "/api/v1/management/assignments/"
+        filtered = self.client.get(base, {"search": self.employee.employee_code})
+        self.assertEqual(filtered.status_code, 200, filtered.data)
+        self.assertEqual([row["id"] for row in filtered.data["results"]], [self.assignment.pk])
+        response = self.client.get(f"{base}{self.assignment.pk}/")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertEqual(response.data["training_version_id"], self.assignment.training_version_id)
+        self.assertEqual(response.data["employee_code"], self.employee.employee_code)
+        self.assertIn("required_lessons_total", response.data["progress_summary"])
+        self.assertIn("certificate", response.data)
+        self.assertNotIn("answers", json.dumps(response.data, cls=DjangoJSONEncoder))
+        self.assertEqual(self.client.get(f"{base}{self.foreign_assignment.pk}/").status_code, 404)
+        self.assertEqual(self.client.get(f"{base}{self.inactive_assignment.pk}/").status_code, 404)
+        self.assertEqual(self.client.get(f"/api/v1/assignments/{self.assignment.pk}/").status_code, 404)
+        self.assertEqual(self.client.post(f"{base}{self.assignment.pk}/", {}, format="json").status_code, 405)
+        self.authenticate(self.employee_user)
+        self.assertEqual(self.client.get(f"{base}{self.assignment.pk}/").status_code, 403)
+        self.assertEqual(self.client.get(f"/api/v1/assignments/{self.assignment.pk}/").status_code, 200)
+
     def test_self_peer_superior_foreign_inactive_and_unknown_share_generic_404(self):
         payloads = []
         self.authenticate()

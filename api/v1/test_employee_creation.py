@@ -93,7 +93,9 @@ class EmployeeCreationAPITests(CurriculumTestCase):
         self.assertIsNone(response.data["reporting_manager_id"])
         self.assertEqual(list(get_user_model().objects.order_by("pk").values()), users_before)
         self.assertEqual(type(self.assignment).objects.values().get(pk=self.assignment.pk), assignment_before)
-        self.assertEqual(self.client.get(self.url + str(employee.pk) + "/").data, response.data)
+        detail = self.client.get(self.url + str(employee.pk) + "/").data
+        self.assertEqual({key: detail[key] for key in response.data}, response.data)
+        self.assertNotIn("profile", response.data)
 
     def test_coordinator_links_existing_ordinary_user_and_existing_profile_references(self):
         department = Department.objects.create(code="CREATE-D", name="Inactive department", is_active=False)

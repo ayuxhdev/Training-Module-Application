@@ -60,9 +60,11 @@ class _ManagedCertificateListScreenState
     final auth = ref.watch(authControllerProvider);
     if (auth is! AuthAuthenticated || !canViewCertificates(auth.identity)) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Certificate management')),
+        appBar: AppBar(title: const LocalizedText('Certificate management')),
         body: const Center(
-          child: Text('You do not have permission to view certificates.'),
+          child: LocalizedText(
+            'You do not have permission to view certificates.',
+          ),
         ),
       );
     }
@@ -77,10 +79,10 @@ class _ManagedCertificateListScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Certificate management'),
+        title: const LocalizedText('Certificate management'),
         actions: [
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: context.tr('Refresh'),
             icon: const Icon(Icons.refresh),
             onPressed: () => ref.invalidate(managedCertificatesProvider),
           ),
@@ -95,7 +97,9 @@ class _ManagedCertificateListScreenState
                 TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
-                    hintText: 'Search by number, employee, or training...',
+                    hintText: context.tr(
+                      'Search by number, employee, or training...',
+                    ),
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _search.isNotEmpty
                         ? IconButton(
@@ -218,8 +222,12 @@ class _ManagedCertificateListScreenState
                                     ? () => setState(() => _page--)
                                     : null,
                               );
-                              final pageText = Text(
-                                'Page $_page · ${pageData.count} total',
+                              final pageText = LocalizedText(
+                                'Page {page} · {count} total',
+                                values: {
+                                  'page': _page.toString(),
+                                  'count': pageData.count.toString(),
+                                },
                                 style: Theme.of(context).textTheme.bodySmall,
                                 textAlign: TextAlign.center,
                               );
@@ -334,8 +342,13 @@ class _ManagedCertificateListScreenState
                                               ),
                                         ),
                                         const SizedBox(height: 2),
-                                        Text(
-                                          'Issued: ${localDateLabel(cert.issuedAt)}',
+                                        LocalizedText(
+                                          'Issued: {date}',
+                                          values: {
+                                            'date': localDateLabel(
+                                              cert.issuedAt,
+                                            ),
+                                          },
                                           style: theme.textTheme.bodySmall
                                               ?.copyWith(
                                                 color: colors.onSurfaceVariant,
@@ -344,8 +357,13 @@ class _ManagedCertificateListScreenState
                                         if (cert.isRevoked &&
                                             cert.revokedAt != null) ...[
                                           const SizedBox(height: 2),
-                                          Text(
-                                            'Revoked: ${localDateLabel(cert.revokedAt!)}',
+                                          LocalizedText(
+                                            'Revoked: {date}',
+                                            values: {
+                                              'date': localDateLabel(
+                                                cert.revokedAt!,
+                                              ),
+                                            },
                                             style: theme.textTheme.bodySmall
                                                 ?.copyWith(
                                                   color: colors.error,

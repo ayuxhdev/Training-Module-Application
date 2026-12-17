@@ -10,6 +10,7 @@ class AppLocalizations {
 
   static const supportedLocales = [Locale('en'), Locale('hi')];
   static const delegate = _AppLocalizationsDelegate();
+  static final _placeholder = RegExp(r'\{([A-Za-z0-9_]+)\}');
 
   final Locale locale;
 
@@ -18,16 +19,14 @@ class AppLocalizations {
       const AppLocalizations(Locale('en'));
 
   String text(String message, [Map<String, Object> values = const {}]) {
-    var translated = locale.languageCode == 'hi'
+    final translated = locale.languageCode == 'hi'
         ? hindiStrings[message] ?? message
         : message;
-    for (final entry in values.entries) {
-      translated = translated.replaceAll(
-        '{${entry.key}}',
-        entry.value.toString(),
-      );
-    }
-    return translated;
+    if (values.isEmpty) return translated;
+    return translated.replaceAllMapped(
+      _placeholder,
+      (match) => values[match[1]]?.toString() ?? match[0]!,
+    );
   }
 }
 
@@ -63,6 +62,9 @@ extension LocalizedContext on BuildContext {
         'CANCELLED' => tr('Cancelled'),
         'OVERDUE' => tr('Overdue'),
         'PENDING_REVIEW' => tr('Pending evaluation'),
+        'EDUCATION' => tr('Education'),
+        'PROFESSIONAL' => tr('Professional qualification'),
+        'FINALIZED' => tr('Finalized'),
         'SUBMITTED' => tr('Submitted'),
         'EXPIRED' => tr('Expired'),
         'ABANDONED' => tr('Abandoned'),
@@ -84,6 +86,7 @@ class LocalizedText extends StatelessWidget {
   const LocalizedText(
     this.message, {
     super.key,
+    this.values = const {},
     this.style,
     this.textAlign,
     this.softWrap,
@@ -93,6 +96,7 @@ class LocalizedText extends StatelessWidget {
   });
 
   final String message;
+  final Map<String, Object> values;
   final TextStyle? style;
   final TextAlign? textAlign;
   final bool? softWrap;
@@ -102,7 +106,7 @@ class LocalizedText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-    context.tr(message),
+    context.tr(message, values),
     style: style,
     textAlign: textAlign,
     softWrap: softWrap,

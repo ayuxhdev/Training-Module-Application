@@ -1,5 +1,5 @@
+from django.utils.translation import gettext as _
 from rest_framework.views import exception_handler
-from rest_framework.exceptions import APIException
 
 def custom_exception_handler(exc, context):
     """
@@ -24,7 +24,7 @@ def custom_exception_handler(exc, context):
     # Build the custom envelope
     error_payload = {
         "code": getattr(exc, "default_code", "error"),
-        "message": "An error occurred.",
+        "message": _("An error occurred."),
         "fields": {}
     }
 
@@ -54,14 +54,14 @@ def custom_exception_handler(exc, context):
             error_payload["code"] = getattr(exc, "default_code", "validation_error")
             if error_payload["code"] == "invalid":
                 error_payload["code"] = "validation_error"
-            error_payload["message"] = "Invalid input."
+            error_payload["message"] = _("Invalid input.")
             error_payload["fields"] = response.data
     elif isinstance(response.data, list):
         # Typically a top-level ValidationError list
         error_payload["code"] = getattr(exc, "default_code", "validation_error")
         if error_payload["code"] == "invalid":
             error_payload["code"] = "validation_error"
-        error_payload["message"] = " ".join(str(item) for item in response.data) if response.data else "Invalid input."
+        error_payload["message"] = " ".join(str(item) for item in response.data) if response.data else _("Invalid input.")
 
     response.data = {"error": error_payload}
     return response

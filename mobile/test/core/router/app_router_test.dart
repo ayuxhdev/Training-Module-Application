@@ -209,7 +209,12 @@ void main() {
     expect(find.byType(DashboardScreen), findsOneWidget);
 
     // Tap Learning tab
-    await tester.tap(find.text('Learning'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('My Learning'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(LearningScreen), findsOneWidget);
     expect(
@@ -223,7 +228,7 @@ void main() {
     expect(find.byType(ProfileScreen), findsOneWidget);
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-      2,
+      3,
     );
 
     // Tap Dashboard tab
@@ -360,7 +365,12 @@ void main() {
         await tester.pumpAndSettle();
 
         if (!fromDashboard) {
-          await tester.tap(find.text('Learning'));
+          await tester.tap(
+            find.descendant(
+              of: find.byType(NavigationBar),
+              matching: find.text('My Learning'),
+            ),
+          );
           await tester.pumpAndSettle();
           expect(find.byType(LearningScreen), findsOneWidget);
         }
@@ -410,7 +420,12 @@ void main() {
     await tester.pumpAndSettle();
 
     // Navigate to learning tab
-    await tester.tap(find.text('Learning'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('My Learning'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     // Push malformed route
@@ -501,7 +516,12 @@ void main() {
       await tester.pumpAndSettle();
 
       // Navigate to learning tab
-      await tester.tap(find.text('Learning'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('My Learning'),
+        ),
+      );
       await tester.pumpAndSettle();
 
       // Tap assignment

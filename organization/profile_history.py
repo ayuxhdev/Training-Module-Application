@@ -14,6 +14,60 @@ def employee_team(employee, visible_employees):
     return {"count": reports.count(), "members": list(members[:PROFILE_SECTION_LIMIT])}
 
 
+def _practical_history(assignments):
+    """Project the newest participant-visible practical results in one bounded query."""
+    from django.db.models import F
+
+    from training.models import PhysicalTrainingParticipant, PracticalEvaluation, TrainingVersion
+
+    rows = (
+        PhysicalTrainingParticipant.objects.filter(
+            assignment__in=assignments,
+            assignment__training_version__delivery_type__in=(
+                TrainingVersion.DeliveryType.PHYSICAL,
+                TrainingVersion.DeliveryType.HYBRID,
+            ),
+            assignment__training_version__practical_maximum_marks__isnull=False,
+            session__training_version_id=F("assignment__training_version_id"),
+        )
+        .order_by("-session__scheduled_at", "-pk")
+        .values(
+            "assignment__training_version__training__catalog_title",
+            "assignment__training_version__title",
+            "assignment__training_version__practical_passing_marks",
+            "session__scheduled_at",
+            "attendance",
+            "practical_evaluation__status",
+            "practical_evaluation__marks_obtained",
+            "practical_evaluation__checklist_passed",
+        )[:PROFILE_SECTION_LIMIT]
+    )
+    history = []
+    for row in rows:
+        status = row["practical_evaluation__status"] or PracticalEvaluation.Status.PENDING
+        passed = None
+        if status == PracticalEvaluation.Status.FINALIZED:
+            marks = row["practical_evaluation__marks_obtained"]
+            minimum = row["assignment__training_version__practical_passing_marks"]
+            passed = (
+                marks is not None
+                and minimum is not None
+                and marks >= minimum
+                and row["practical_evaluation__checklist_passed"] is not False
+            )
+        history.append(
+            {
+                "training": row["assignment__training_version__training__catalog_title"],
+                "training_version": row["assignment__training_version__title"],
+                "scheduled_at": row["session__scheduled_at"],
+                "status": status,
+                "passed": passed,
+                "attendance": row["attendance"],
+            }
+        )
+    return history
+
+
 def employee_learning_history(user, employee):
     """Keep assignment oversight and certificate-document privileges separate."""
     # Report and assignment views import the organization views during URL setup.
@@ -27,6 +81,7 @@ def employee_learning_history(user, employee):
         "metrics": None,
         "assignments": [],
         "attempts": [],
+        "practical_evaluations": [],
         "can_view_certificates": False,
         "certificates": [],
         "limit": PROFILE_SECTION_LIMIT,
@@ -47,15 +102,20 @@ def employee_learning_history(user, employee):
             else assignment_scope(user)
         )
         if scoped_employees.filter(pk=employee.pk).exists():
-            assignments = employee.training_assignments.filter(employee__in=scoped_employees)
+            assignment_queryset = employee.training_assignments.filter(employee__in=scoped_employees)
+            assignment_queryset = assignment_queryset.select_related("training_version__training").order_by(
+                "-assigned_at", "-pk",
+            )
+            metrics = assignment_metrics(assignment_queryset)
+            assignments = list(assignment_queryset[:PROFILE_SECTION_LIMIT])
+            practical_evaluations = _practical_history(assignment_queryset)
             history.update(
                 can_view_assignments=True,
-                metrics=assignment_metrics(assignments),
-                assignments=list(assignments.select_related("training_version__training").order_by(
-                    "-assigned_at", "-pk",
-                )[:PROFILE_SECTION_LIMIT]),
+                metrics=metrics,
+                assignments=assignments,
+                practical_evaluations=practical_evaluations[:PROFILE_SECTION_LIMIT],
                 attempts=list(recent_attempts(
-                    assignments, limit=PROFILE_SECTION_LIMIT, include_pending_review=True,
+                    assignment_queryset, limit=PROFILE_SECTION_LIMIT, include_pending_review=True,
                 )),
             )
 
@@ -78,3 +138,41 @@ def employee_learning_history(user, employee):
         ]
 
     return history
+
+
+def employee_profile_data(user, employee):
+    """Project profile sections through the same scopes and field permissions as the portal."""
+    from .competency_services import competency_matrix, matrix_employees
+    from .performance_services import VIEW_EVALUATIONS, visible_evaluations
+    from .profile_access import can_view_private_profile
+
+    learning = employee_learning_history(user, employee)
+    can_view_competencies = matrix_employees(user, employee_id=employee.pk).exists()
+    performance_visible = user.has_perm(VIEW_EVALUATIONS)
+    private_profile = None
+
+    if can_view_private_profile(user):
+        private_profile = {
+            "date_of_birth": employee.date_of_birth,
+            "age": employee.age,
+            "personal_email": employee.personal_email,
+            "personal_phone": employee.personal_phone,
+            "qualifications": list(employee.qualifications.all()),
+            "experiences": list(employee.experiences.all()),
+        }
+
+    return {
+        "learning": learning,
+        "private_profile": private_profile,
+        "competencies_visible": can_view_competencies,
+        "competencies": (
+            competency_matrix(user, employee_id=employee.pk) if can_view_competencies else []
+        ),
+        "performance_visible": performance_visible,
+        "performance_history": (
+            list(visible_evaluations(user).filter(employee=employee).order_by(
+                "-period_end", "-pk",
+            )[:5])
+            if performance_visible else []
+        ),
+    }

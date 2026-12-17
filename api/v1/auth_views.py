@@ -3,6 +3,7 @@ from collections.abc import Mapping
 from django.conf import settings
 from django.db import DatabaseError, transaction
 from django.utils.decorators import method_decorator
+from django.utils.translation import gettext as _
 from rest_framework import serializers, status
 from rest_framework.exceptions import Throttled
 from rest_framework.views import APIView
@@ -64,10 +65,10 @@ class EmployeeLoginView(TokenObtainPairView):
         # accessing request.data. The proxy must enforce its own upload cap.
         length = str(request.META.get("CONTENT_LENGTH") or "0")
         if not length.isascii() or not length.isdecimal() or len(length) > 10:
-            raise serializers.ValidationError("Invalid sign-in request.")
+            raise serializers.ValidationError(_("Invalid sign-in request."))
         if int(length) > 16 * 1024:
             return Response({"error": {
-                "code": "request_too_large", "message": "Sign-in request is too large.", "fields": {},
+                "code": "request_too_large", "message": _("Sign-in request is too large."), "fields": {},
             }}, status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
         return super().post(request, *args, **kwargs)
 
@@ -92,7 +93,7 @@ class EmployeeLoginView(TokenObtainPairView):
 
     def throttled(self, request, wait):
         admission._log_admission_event("login_admission_limited", 429)
-        raise Throttled(wait=wait, detail="Too many sign-in attempts.")
+        raise Throttled(wait=wait, detail=_("Too many sign-in attempts."))
 
     def finalize_response(self, request, response, *args, **kwargs):
         response = super().finalize_response(request, response, *args, **kwargs)
@@ -111,12 +112,12 @@ class EmployeeLogoutView(APIView):
     @transaction.atomic
     def post(self, request, *args, **kwargs):
         if not isinstance(request.data, Mapping):
-            raise serializers.ValidationError("Request body must be an object containing a refresh token.")
+            raise serializers.ValidationError(_("Request body must be an object containing a refresh token."))
         refresh_token = request.data.get("refresh")
 
         if not refresh_token:
             return Response(
-                {"error": {"code": "validation_error", "message": "Refresh token is required.", "fields": {"refresh": ["This field is required."]}}},
+                {"error": {"code": "validation_error", "message": _("Refresh token is required."), "fields": {"refresh": [_("This field is required.")]}}},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

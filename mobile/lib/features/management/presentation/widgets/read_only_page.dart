@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
 import 'package:training_app/core/presentation/components/content_skeleton.dart';
 
@@ -36,11 +37,11 @@ class ReadOnlyPage<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(title),
+      title: Text(context.tr(title)),
       actions: [
         ...actions,
         IconButton(
-          tooltip: 'Refresh',
+          tooltip: context.tr('Refresh'),
           onPressed: value.isLoading ? null : _refresh,
           icon: const Icon(Icons.refresh),
         ),
@@ -75,7 +76,7 @@ class InformationRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label,
+          context.tr(label),
           style: Theme.of(context).textTheme.labelLarge
               ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
