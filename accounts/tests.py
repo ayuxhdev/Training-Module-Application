@@ -270,14 +270,6 @@ class ApplicationShellTests(TestCase):
 		self.assertIn(f'href="{reverse("organization:employee-list")}"', navigation)
 		self.assertIn("Performance and Development", navigation)
 
-	def test_workspace_styles_keep_active_and_responsive_navigation_markup(self):
-		css = finders.find("accounts/workspace.css")
-		self.assertIsNotNone(css)
-		with open(css, "r", encoding="utf-8") as handle:
-			styles = handle.read()
-		self.assertIn(".primary-nav .nav-link.is-active", styles)
-		self.assertIn("inset 3px 0 0", styles)
-
 	def test_account_without_employee_profile_has_no_assignment_or_certificate_links(self):
 		client = Client()
 		client.force_login(self.user_with_role("shell-trainer", "Trainer"))
@@ -324,6 +316,18 @@ class ApplicationShellTests(TestCase):
 
 
 class SharedPresentationTests(SimpleTestCase):
+	def test_shell_owns_sidebar_heading_and_active_link_styles(self):
+		shell = Path(finders.find("accounts/shell.css")).read_text(encoding="utf-8")
+		workspace = Path(finders.find("accounts/workspace.css")).read_text(encoding="utf-8")
+		self.assertIn(".primary-nav .nav-section-heading { font-size: 0.65rem; letter-spacing: 0.14em; }", shell)
+		self.assertRegex(
+			shell,
+			r"\.primary-nav \.nav-link\.is-active[^{}]*\{[^}]*border-left-color:\s*var\(--color-brand-primary\)",
+		)
+		self.assertNotIn(".primary-nav .nav-section-heading", workspace)
+		self.assertNotIn(".primary-nav .nav-link.is-active", workspace)
+		self.assertIn(".primary-nav .nav-link .shell-icon", workspace)
+
 	def test_components_keep_textual_states_and_escape_content(self):
 		for status, modifier in (("COMPLETED", "success"), ("DRAFT", "warning"), ("REVOKED", "danger"), ("IN_PROGRESS", "info")):
 			html = render_to_string("components/status_badge.html", {"status": status, "label": "<script>unsafe</script>"})

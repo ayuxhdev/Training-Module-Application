@@ -109,11 +109,17 @@ class AuthenticatedIdentity {
       capabilities.contains('training.add_lesson') ||
       capabilities.contains('training.change_lesson');
 
-  String get homePath => canLearn
+  String? get dashboardPath => canLearn
       ? '/dashboard'
-      : canManage || canViewTeam || canManageTraining || canUseDevelopment
-      ? '/workspace'
-      : '/profile';
+      : capabilities.contains('company_dashboard')
+      ? '/workspace/dashboard'
+      : null;
+
+  String get homePath =>
+      dashboardPath ??
+      (canManage || canViewTeam || canManageTraining || canUseDevelopment
+          ? '/workspace'
+          : '/profile');
   String? get personalAccount =>
       canLearn ? '$username:${employee!.employeeCode}' : null;
 }
