@@ -41,7 +41,9 @@ class _ManagedAssessmentDetailScreenState
       return Scaffold(
         appBar: AppBar(title: const LocalizedText('Assessment details')),
         body: const Center(
-          child: Text('You do not have permission to view assessments.'),
+          child: LocalizedText(
+            'You do not have permission to view assessments.',
+          ),
         ),
       );
     }

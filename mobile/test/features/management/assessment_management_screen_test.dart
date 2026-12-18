@@ -13,6 +13,7 @@ import 'package:training_app/features/auth/presentation/controllers/auth_control
 import 'package:training_app/features/management/data/repositories/management_repository.dart';
 import 'package:training_app/features/management/domain/models/management_models.dart';
 import 'package:training_app/features/management/presentation/screens/assessment_question_form_screen.dart';
+import 'package:training_app/features/management/presentation/screens/managed_assessment_detail_screen.dart';
 import 'package:training_app/features/notifications/presentation/controllers/notification_controller.dart';
 
 import 'management_fixtures.dart';
@@ -424,6 +425,57 @@ void main() {
   });
 
   group('ManagedAssessmentDetailScreen', () {
+    for (final entry in const {
+      'en': 'You do not have permission to view assessments.',
+      'hi': 'आपके पास आकलन देखने की अनुमति नहीं है।',
+    }.entries) {
+      testWidgets('permission denial is localized in ${entry.key}', (
+        tester,
+      ) async {
+        final container = ProviderContainer(
+          overrides: [
+            authControllerProvider.overrideWith(
+              () => ManagementTestAuth(
+                managementIdentity(capabilities: {'management_workspace'}),
+              ),
+            ),
+            managementRepositoryProvider.overrideWithValue(repository),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              locale: Locale(entry.key),
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const ManagedAssessmentDetailScreen(
+                versionId: 20,
+                assessmentId: 1,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text(entry.value), findsOneWidget);
+        if (entry.key == 'hi') {
+          expect(
+            find.text('You do not have permission to view assessments.'),
+            findsNothing,
+          );
+        }
+        verifyZeroInteractions(repository);
+      });
+    }
+
     testWidgets('renders assessment specifications and attached questions', (
       tester,
     ) async {

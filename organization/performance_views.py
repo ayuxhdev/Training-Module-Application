@@ -34,15 +34,15 @@ from .performance_models import (
 
 
 CONFIG_SECTIONS = {
-    "rating-scales": ("Rating scales", RatingScaleForm, (), ("name", "pk")),
-    "rating-levels": ("Rating levels", RatingLevelForm, ("scale",), ("scale__name", "value", "pk")),
-    "competencies": ("Competencies", CompetencyForm, (), ("name", "pk")),
+    "rating-scales": (_("Rating scales"), RatingScaleForm, (), ("name", "pk")),
+    "rating-levels": (_("Rating levels"), RatingLevelForm, ("scale",), ("scale__name", "value", "pk")),
+    "competencies": (_("Competencies"), CompetencyForm, (), ("name", "pk")),
     "role-targets": (
-        "Job-role targets", CompetencyTargetForm, ("job_role", "competency", "expected_level__scale"),
+        _("Job-role targets"), CompetencyTargetForm, ("job_role", "competency", "expected_level__scale"),
         ("job_role__name", "competency__name", "pk"),
     ),
     "training-mappings": (
-        "Training mappings", TrainingMappingForm, ("training", "competency"), ("training__catalog_title", "pk"),
+        _("Training mappings"), TrainingMappingForm, ("training", "competency"), ("training__catalog_title", "pk"),
     ),
 }
 
@@ -301,7 +301,7 @@ def training_need_detail(request, pk):
     if may_review and (pending or data is not None):
         form = TrainingNeedReviewForm(data)
         if pending and not can_assign:
-            form.fields["action"].choices = (("reject", "Reject"),)
+            form.fields["action"].choices = (("reject", _("Reject")),)
             form.fields.pop("due_date")
     else:
         form = None
