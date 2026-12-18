@@ -16,8 +16,9 @@
   {% if weeks %}
   <section class="catalog-panel">
     <div class="table-scroll catalog-table-scroll" role="region" aria-label="{% translate 'Monthly training calendar' %}" tabindex="0">
-      <table class="catalog-table">
+      <table class="training-calendar">
         <caption>{{ month|date:"F Y" }}</caption>
+        <colgroup><col span="7"></colgroup>
         <thead>
           <tr>{% for day in weeks.0 %}<th scope="col">{{ day.date|date:"l" }}</th>{% endfor %}</tr>
         </thead>
