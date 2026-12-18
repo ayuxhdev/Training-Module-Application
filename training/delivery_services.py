@@ -315,7 +315,8 @@ def practical_checklist(actor, participant_id):
         "session__training_version", "assignment__employee", "practical_evaluation",
     ).filter(
         pk=participant_id, session__in=manageable_physical_sessions(actor),
-        assignment__employee__is_active=True, session__training_version__requires_practical_evaluation=True,
+        assignment__employee__is_active=True,
+        session__training_version__practical_maximum_marks__isnull=False,
     ).exclude(assignment__employee__user_id=actor.pk).first()
     if participant is None:
         raise Http404

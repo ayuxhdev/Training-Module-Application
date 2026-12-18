@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from decimal import Decimal
 from threading import Barrier
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -9,7 +10,9 @@ from unittest.mock import Mock, patch
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.db import IntegrityError, models
-from django.test import SimpleTestCase
+from django.db.models.lookups import IsNull
+from django.http import Http404
+from django.test import SimpleTestCase, TestCase
 from django.urls import resolve, reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -30,7 +33,13 @@ from organization.performance_services import (
     ConfigurationConflictError, create_evaluation, save_configuration, save_observations,
 )
 from organization import development_services, performance_services
+from organization.test_development_workflows import physical_training
+from training import delivery_services
+from training.models import PhysicalTrainingSession, PracticalEvaluation, TrainingAssignment, TrainingVersion
+from training.physical_services import add_physical_participant, create_physical_session, record_physical_attendance
+from training.test_delivery_workflows import delivery_setup
 
+from . import development_views
 from .development_serializers import (
     FeedbackSerializer, MilestoneRemoveSerializer, PathDraftEditSerializer, PathDraftSerializer,
     PlanDraftEditSerializer, TrainingRequestSerializer,
@@ -44,6 +53,35 @@ def development_url(route, *args):
 
 
 class DevelopmentPayloadTests(SimpleTestCase):
+    def assert_practical_marks_filter(self, queryset):
+        field = TrainingVersion._meta.get_field("practical_maximum_marks")
+        conditions = [
+            condition for condition in queryset.query.where.children
+            if isinstance(condition, IsNull) and getattr(condition.lhs, "target", None) is field
+        ]
+        self.assertEqual([condition.rhs for condition in conditions], [False])
+
+    def test_practical_participant_filter_matches_the_version_property(self):
+        for marks in (None, Decimal("0.00"), Decimal("20.00")):
+            version = TrainingVersion(practical_maximum_marks=marks)
+            self.assertEqual(version.requires_practical_evaluation, marks is not None)
+        actor = Mock(pk=7)
+        sessions = PhysicalTrainingSession.objects.filter(trainer_id=actor.pk)
+        with patch.object(development_views, "manageable_physical_sessions", return_value=sessions):
+            self.assert_practical_marks_filter(development_views._practical_participants(actor))
+
+    def test_practical_checklist_builds_a_database_compatible_query(self):
+        actor = Mock(pk=7)
+        sessions = PhysicalTrainingSession.objects.filter(trainer_id=actor.pk)
+        with (
+            patch.object(delivery_services, "website_account_is_eligible", return_value=True),
+            patch("training.physical_services.manageable_physical_sessions", return_value=sessions),
+            patch.object(models.QuerySet, "first", autospec=True, return_value=None) as first,
+        ):
+            with self.assertRaises(Http404):
+                delivery_services.practical_checklist(actor, 1)
+        self.assert_practical_marks_filter(first.call_args.args[0])
+
     def test_hindi_learning_path_description_falls_back_independently_of_title(self):
         path = SimpleNamespace(title_hi="हिन्दी शीर्षक", description_hi="", description="English description")
         self.assertEqual(localized_path_description(path, "hi"), "English description")
@@ -189,6 +227,152 @@ class DevelopmentApiScopeTests(CurriculumTestCase):
         self.assertEqual(self.client.get(self.url("calendar"), {
             "start": "2026-10-01", "end": "2027-10-01",
         }).status_code, 400)
+
+
+class PracticalEvaluationAPITests(TestCase):
+    def setUp(self):
+        self.operator, self.learner, self.assignment, self.session, self.participant, self.criterion, _ = (
+            delivery_setup(practical=True)
+        )
+        self.client = APIClient()
+        self.client.force_authenticate(self.operator)
+        self.list_url = development_url("practical-participants")
+        self.detail_url = development_url("practical", self.participant.pk)
+
+    def listed_participants(self):
+        response = self.client.get(self.list_url)
+        self.assertEqual(response.status_code, 200, response.data)
+        return {row["id"] for row in response.data["results"]}
+
+    def test_listing_and_checklist_exclude_attendance_only_versions(self):
+        _, version = physical_training("P03-ATTENDANCE", self.operator)
+        assignment = TrainingAssignment.objects.create(
+            employee=self.assignment.employee, training_version=version, assigned_by=self.operator,
+            department_at_assignment=self.assignment.department_at_assignment,
+            job_role_at_assignment=self.assignment.job_role_at_assignment,
+        )
+        session = create_physical_session(
+            self.operator, version.pk, trainer_id=self.operator.pk, location="Attendance training",
+            scheduled_at=self.session.scheduled_at,
+        )
+        participant = add_physical_participant(self.operator, session.pk, assignment_id=assignment.pk)
+
+        self.assertFalse(version.requires_practical_evaluation)
+        self.assertEqual(self.listed_participants(), {self.participant.pk})
+        response = self.client.get(self.detail_url)
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["participant_id"], self.participant.pk)
+        self.assertEqual([row["id"] for row in response.data["criteria"]], [self.criterion.pk])
+        self.assertEqual(response.data["answers"], {})
+        self.assertEqual(response.data["status"], "PENDING")
+        ineligible_url = development_url("practical", participant.pk)
+        self.assertEqual(self.client.get(ineligible_url).status_code, 404)
+        self.assertEqual(self.client.post(ineligible_url, {
+            "marks_obtained": "12.00", "checklist_answers": {}, "finalize": True,
+        }, format="json").status_code, 404)
+        self.assertFalse(PracticalEvaluation.objects.exists())
+
+    def test_submission_reconciles_completion_and_returns_finalized_checklist(self):
+        version = self.assignment.training_version
+        version.status = TrainingVersion.Status.RETIRED
+        version.save()
+        self.assertEqual(self.listed_participants(), {self.participant.pk})
+        record_physical_attendance(self.operator, self.participant.pk, attendance="PRESENT")
+        answers = {str(self.criterion.pk): True}
+        payload = {"marks_obtained": "12.00", "remarks": "Safe demonstration", "checklist_answers": answers}
+
+        pending = self.client.post(self.detail_url, {**payload, "finalize": False}, format="json")
+        self.assertEqual(pending.status_code, 200, pending.data)
+        self.assertEqual(pending.data["status"], "PENDING")
+        self.assignment.refresh_from_db()
+        self.assertEqual(self.assignment.status, TrainingAssignment.Status.IN_PROGRESS)
+        for invalid in (
+            {**payload, "marks_obtained": "20.01", "finalize": True},
+            {**payload, "checklist_answers": {}, "finalize": True},
+        ):
+            with self.subTest(invalid=invalid):
+                self.assertEqual(self.client.post(self.detail_url, invalid, format="json").status_code, 400)
+        evidence = PracticalEvaluation.objects.get(participant=self.participant)
+        self.assertEqual(evidence.status, PracticalEvaluation.Status.PENDING)
+        self.assertEqual(AuditLog.objects.filter(action="training.practical_evaluation.recorded").count(), 1)
+
+        final = self.client.post(self.detail_url, {**payload, "finalize": True}, format="json")
+        self.assertEqual(final.status_code, 200, final.data)
+        self.assertEqual(final.data["status"], "FINALIZED")
+        self.assertEqual(final.data["answers"], answers)
+        self.assertEqual(final.data["marks_obtained"], "12.00")
+        self.assignment.refresh_from_db()
+        evidence.refresh_from_db()
+        self.assertTrue(evidence.passed)
+        self.assertEqual(self.assignment.status, TrainingAssignment.Status.COMPLETED)
+        self.assertEqual(self.assignment.training_version_id, version.pk)
+        self.assertEqual(self.listed_participants(), set())
+        self.assertEqual(self.client.get(self.detail_url).data, final.data)
+        self.assertEqual(self.client.post(self.detail_url, {**payload, "finalize": True}, format="json").status_code, 404)
+        self.assertEqual(AuditLog.objects.filter(action="training.practical_evaluation.recorded").count(), 2)
+        self.assertEqual(AuditLog.objects.filter(action="training.trainingassignment.completed").count(), 1)
+        self.assertEqual(Notification.objects.filter(assignment=self.assignment, event_type="COMPLETED").count(), 1)
+
+    def test_effective_permissions_and_session_scope_prevent_foreign_and_self_evaluations(self):
+        users = get_user_model().objects
+        trainer = users.create_user(username="practical-assigned-trainer")
+        permissions = Permission.objects.filter(
+            content_type__app_label="training",
+            codename__in=("record_physical_attendance", "record_practical_evaluation"),
+        )
+        group = Group.objects.create(name="Practical evaluator group")
+        group.permissions.add(*permissions)
+        trainer.groups.add(group)
+        session = create_physical_session(
+            self.operator, self.session.training_version_id, trainer_id=trainer.pk,
+            location="Assigned trainer", scheduled_at=self.session.scheduled_at,
+        )
+        assigned_participant = add_physical_participant(
+            self.operator, session.pk, assignment_id=self.assignment.pk,
+        )
+        self.assertEqual(self.listed_participants(), {self.participant.pk, assigned_participant.pk})
+        payload = {"marks_obtained": "12.00", "checklist_answers": {str(self.criterion.pk): True}, "finalize": True}
+        self.client.force_authenticate(trainer)
+        self.assertEqual(self.listed_participants(), {assigned_participant.pk})
+        self.assertEqual(self.client.get(development_url("practical", assigned_participant.pk)).status_code, 200)
+        self.assertEqual(self.client.get(self.detail_url).status_code, 404)
+        self.assertEqual(self.client.post(self.detail_url, payload, format="json").status_code, 404)
+
+        manager = users.create_user(username="practical-reporting-manager")
+        manager.groups.add(Group.objects.get(name="Manager"))
+        manager.user_permissions.add(*permissions)
+        employee = self.assignment.employee
+        manager_employee = Employee.objects.create(
+            user=manager, employee_code="P03-MGR", display_name="Manager",
+            department=employee.department, job_role=employee.job_role, date_joined=employee.date_joined,
+        )
+        employee.reporting_manager = manager_employee
+        employee.save()
+        self.client.force_authenticate(manager)
+        self.assertEqual(self.listed_participants(), set())
+        self.assertEqual(self.client.get(self.detail_url).status_code, 404)
+        self.assertEqual(self.client.post(self.detail_url, payload, format="json").status_code, 404)
+
+        self.client.force_authenticate(self.learner)
+        self.assertEqual(self.client.get(self.list_url).status_code, 403)
+        self.assertEqual(self.client.get(self.detail_url).status_code, 403)
+        self.assertEqual(self.client.post(self.detail_url, payload, format="json").status_code, 404)
+        self.learner.user_permissions.add(*permissions)
+        self.learner = users.get(pk=self.learner.pk)
+        own_session = create_physical_session(
+            self.operator, self.session.training_version_id, trainer_id=self.learner.pk,
+            location="Self evaluation", scheduled_at=self.session.scheduled_at,
+        )
+        own_participant = add_physical_participant(
+            self.operator, own_session.pk, assignment_id=self.assignment.pk,
+        )
+        self.client.force_authenticate(self.learner)
+        self.assertEqual(self.listed_participants(), set())
+        own_url = development_url("practical", own_participant.pk)
+        self.assertEqual(self.client.get(own_url).status_code, 404)
+        self.assertEqual(self.client.post(own_url, payload, format="json").status_code, 404)
+        self.assertFalse(PracticalEvaluation.objects.exists())
+        self.assertFalse(AuditLog.objects.filter(action="training.practical_evaluation.recorded").exists())
 
 
 class DevelopmentManagementAPITests(CurriculumTestCase):

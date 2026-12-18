@@ -76,7 +76,7 @@ def _practical_participants(actor):
         return PhysicalTrainingParticipant.objects.none()
     return PhysicalTrainingParticipant.objects.filter(
         session__in=manageable_physical_sessions(actor),
-        session__training_version__requires_practical_evaluation=True,
+        session__training_version__practical_maximum_marks__isnull=False,
         assignment__employee__is_active=True,
         assignment__status__in=(TrainingAssignment.Status.ASSIGNED, TrainingAssignment.Status.IN_PROGRESS),
     ).exclude(session__status="CANCELLED").exclude(assignment__employee__user_id=actor.pk).select_related(
