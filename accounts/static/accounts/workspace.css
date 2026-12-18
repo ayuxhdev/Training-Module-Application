@@ -159,6 +159,45 @@ section:focus-visible,
   background: var(--color-surface-subtle);
 }
 
+/* The monthly calendar has seven equal day columns, with local scrolling on narrow screens. */
+.table-scroll .training-calendar {
+  table-layout: fixed;
+  min-width: 49rem;
+  font-size: var(--font-size-sm);
+}
+
+.training-calendar col { width: calc(100% / 7); }
+.training-calendar caption { padding: var(--space-2) var(--space-3); font-weight: 600; }
+.training-calendar th, .training-calendar td {
+  padding: var(--space-3);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.training-calendar th {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.training-calendar td { height: 3.5rem; }
+.training-calendar :is(th, td) + :is(th, td) { border-inline-start: var(--border-subtle); }
+.training-calendar time {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.training-calendar ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.training-calendar li > * { display: block; }
+.training-calendar li + li { padding-top: var(--space-2); border-top: var(--border-subtle); }
+.training-calendar tbody tr:last-child td { border-bottom: 0; }
+
 .dashboard-hero-greeting {
   padding: var(--workspace-panel-padding);
   border-inline-start: 0.25rem solid var(--color-brand-primary);

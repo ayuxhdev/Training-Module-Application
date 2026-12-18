@@ -928,6 +928,10 @@ msgstr "सुपरयूज़र खाते"
 msgid "Supply only the language preference."
 msgstr "केवल भाषा की पसंद भेजें।"
 
+#, python-brace-format
+msgid "\"{input}\" is not a valid choice."
+msgstr "\"{input}\" मान्य विकल्प नहीं है।"
+
 msgid "Supply the last saved answer revision."
 msgstr "पिछले सहेजे गए उत्तर का संस्करण भेजें।"
 
@@ -1404,6 +1408,9 @@ msgstr "दक्षताएँ"
 
 msgid "Job-role competency targets"
 msgstr "कार्य-भूमिका दक्षता लक्ष्य"
+
+msgid "Job-role targets"
+msgstr "कार्य-भूमिका लक्ष्य"
 
 msgid "Training mappings"
 msgstr "प्रशिक्षण मैपिंग"

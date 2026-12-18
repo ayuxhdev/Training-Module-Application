@@ -12,7 +12,10 @@ from api.permissions import IsMobileAccount
 
 
 class LanguagePreferenceSerializer(serializers.Serializer):
-    language = serializers.ChoiceField(choices=LanguagePreference.Language.choices)
+    language = serializers.ChoiceField(
+        choices=LanguagePreference.Language.choices,
+        error_messages={"invalid_choice": _('"{input}" is not a valid choice.')},
+    )
 
     def validate(self, attrs):
         if set(self.initial_data) != {"language"}:

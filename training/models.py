@@ -6,6 +6,7 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from config.model_utils import TimestampedModel, protect_delete, require
 from .video_uploads import MAX_VIDEO_BYTES, VIDEO_EXTENSIONS, has_video_signature
@@ -89,9 +90,9 @@ def configure_latest_version_field(field, queryset, *, set_default=True, include
 
 class TrainingVersion(TimestampedModel):
     class Status(models.TextChoices):
-        DRAFT = "DRAFT", "Draft"
-        PUBLISHED = "PUBLISHED", "Published"
-        RETIRED = "RETIRED", "Retired"
+        DRAFT = "DRAFT", gettext_lazy("Draft")
+        PUBLISHED = "PUBLISHED", gettext_lazy("Published")
+        RETIRED = "RETIRED", gettext_lazy("Retired")
 
     class DeliveryType(models.TextChoices):
         DIGITAL = "DIGITAL", "Digital (self-paced)"
@@ -364,10 +365,10 @@ class RoleTrainingRequirement(TimestampedModel):
 
 class TrainingAssignment(TimestampedModel):
     class Status(models.TextChoices):
-        ASSIGNED = "ASSIGNED", "Assigned"
-        IN_PROGRESS = "IN_PROGRESS", "In progress"
-        COMPLETED = "COMPLETED", "Completed"
-        CANCELLED = "CANCELLED", "Cancelled"
+        ASSIGNED = "ASSIGNED", gettext_lazy("Assigned")
+        IN_PROGRESS = "IN_PROGRESS", gettext_lazy("In progress")
+        COMPLETED = "COMPLETED", gettext_lazy("Completed")
+        CANCELLED = "CANCELLED", gettext_lazy("Cancelled")
 
     class Source(models.TextChoices):
         MANUAL = "MANUAL", "Manual"

@@ -19,12 +19,52 @@ from rest_framework.exceptions import ValidationError as APIValidationError
 
 from accounts.system_admin_services import _link_employee, create_system_user
 from api.exceptions import custom_exception_handler
+from api.v1.assignment_report_serializers import AssignmentReportQuerySerializer, AssignmentReportSerializer
 from api.v1.development_views import DevelopmentConflict
 from api.v1.employee_login_views import EmployeeLoginAPI
+from training.models import Training, TrainingAssignment, TrainingVersion
 from training.templatetags.training_i18n import LITERAL_TRANSLATE_MESSAGES, training_text
 
 
 class WebsiteLanguageTests(SimpleTestCase):
+    def test_training_status_labels_localize_without_changing_status_values(self):
+        statuses = (
+            (TrainingVersion, (("DRAFT", "Draft", "मसौदा"), ("PUBLISHED", "Published", "प्रकाशित"),
+                               ("RETIRED", "Retired", "सेवानिवृत्त"))),
+            (TrainingAssignment, (("ASSIGNED", "Assigned", "आवंटित"), ("IN_PROGRESS", "In progress", "प्रगति पर"),
+                                  ("COMPLETED", "Completed", "पूरा"), ("CANCELLED", "Cancelled", "रद्द"))),
+        )
+        training = Training(pk=1, catalog_title="Machine safety")
+        for language, label_index in (("en", 1), ("hi", 2), ("en", 1)):
+            with override(language):
+                for model, choices in statuses:
+                    self.assertEqual(model.Status.values, [choice[0] for choice in choices])
+                    for choice in choices:
+                        status, label = choice[0], choice[label_index]
+                        with self.subTest(language=language, model=model.__name__, status=status):
+                            record = model(status=status, pk=1)
+                            self.assertEqual(record.get_status_display(), label)
+                            self.assertEqual(str(record.status), status)
+                            self.assertEqual(str(dict(model.Status.choices)[status]), label)
+                            if model is TrainingVersion:
+                                record.training = training
+                                record.version_number = 1
+                                record._prefetched_objects_cache = {"modules": []}
+                                html = render_to_string("training/version_detail.html", {"version": record})
+                                self.assertIn(f'status-{status.lower()}">{gettext("Status")}: {label}</span>', html)
+                            else:
+                                record.training_version = TrainingVersion(pk=1, training=training, version_number=1)
+                                html = render_to_string("training/assignment_list.html", {
+                                    "assignments": [record], "personal_assignments": True,
+                                })
+                                self.assertIn(f'status-{status.lower()}">{label}</span>', html)
+                                query = AssignmentReportQuerySerializer(data={"status": status})
+                                self.assertTrue(query.is_valid(), query.errors)
+                                self.assertEqual(query.validated_data["status"], status)
+                                fields = AssignmentReportSerializer().fields
+                                self.assertEqual(fields["status"].to_representation(record.status), status)
+                                self.assertEqual(fields["status_display"].to_representation(record.get_status_display()), label)
+
     def test_hindi_preference_control_preserves_return_path(self):
         request = RequestFactory().get("/assignments/7/", {"lesson": 3})
         with override("hi"):
