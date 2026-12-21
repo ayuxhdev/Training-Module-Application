@@ -72,6 +72,9 @@ jobs:
       - name: Check installed dependencies
         run: python -m pip check
 
+      - name: Verify certificate PNG runtime
+        run: python -c "from PIL import Image, __version__; print('Pillow', __version__)"
+
       - name: Test QA settings
         run: python -B -m unittest config.test_qa_settings
 
@@ -93,7 +96,7 @@ jobs:
       # Only these six tagged scenarios move to the required isolated job below.
       # All other tests, including flush-based tests, stay on this disposable service.
       - name: Run ordinary MySQL test suite
-        run: python manage.py test --exclude-tag=role_requirement_isolated_mysql
+        run: python manage.py test --exclude-tag=role_requirement_isolated_mysql --verbosity=2
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
