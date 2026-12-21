@@ -449,7 +449,21 @@ require JWT authentication, an active linked Employee and ownership through the
 certificate's assignment. The list is paginated, ordered newest-first with a primary-key
 tie-breaker. Detail returns historical employee/training/version snapshots, issue
 date and revocation state. Revoked certificates remain readable by their owner.
-These read-only endpoints do not issue/revoke certificates or expose document downloads.
+These read-only endpoints do not issue or revoke certificates.
+
+Premium certificate detail requires `X-GN-Certificate-Version: 1` and returns
+`available_languages` for browser print and `pdf_available_languages` for verified
+server PDF export. The legacy `pdf_available` flag is true only when every printable
+language supports server PDF export. Updated Flutter clients use the explicit PDF
+language list and treat an absent list as unavailable.
+
+`GET /api/v1/certificates/<certificate_id>/pdf/?language=en` serves the pinned
+certificate only to its active, authorized owner while it remains unrevoked.
+Website print and PDF routes enforce their existing certificate scope. English PDF
+export requires WeasyPrint 70.0, its native rendering libraries, and explicit
+deployment opt-in through `CERTIFICATE_ENGLISH_PDF_VERIFIED=1` after verification.
+The default is disabled. Hindi browser print remains available when a Hindi title
+snapshot exists, with server-generated Hindi PDFs disabled pending shaping acceptance.
 
 Flutter assessment models, repository and Riverpod controllers consume the overview,
 start/resume, attempt-detail and submission contracts. Implemented screens cover

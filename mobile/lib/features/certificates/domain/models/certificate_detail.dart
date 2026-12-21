@@ -15,7 +15,9 @@ class CertificateDetail {
   final bool hasDocument;
   final CertificateDesign design;
   final List<String> availableLanguages;
-  final bool pdfAvailable;
+  final List<String> pdfAvailableLanguages;
+
+  bool get pdfAvailable => !isRevoked && pdfAvailableLanguages.isNotEmpty;
 
   const CertificateDetail({
     required this.id,
@@ -31,7 +33,7 @@ class CertificateDetail {
     required this.hasDocument,
     this.design = CertificateDesign.legacy,
     this.availableLanguages = const [],
-    this.pdfAvailable = false,
+    this.pdfAvailableLanguages = const [],
   });
 
   factory CertificateDetail.fromJson(Map<String, dynamic> json) {
@@ -98,9 +100,14 @@ class CertificateDetail {
     final design = CertificateDesign.fromJson(json);
     final languages = json['available_languages'] ?? const [];
     final available = json['pdf_available'] ?? false;
+    // Older servers do not identify which languages have verified rendering.
+    final pdfLanguages = json['pdf_available_languages'] ?? const [];
     if (languages is! List ||
         languages.any((code) => code != 'en' && code != 'hi') ||
         available is! bool ||
+        pdfLanguages is! List ||
+        pdfLanguages.any((code) => !languages.contains(code)) ||
+        pdfLanguages.toSet().length != pdfLanguages.length ||
         (design == CertificateDesign.premium &&
             !isRevoked &&
             !languages.contains('en'))) {
@@ -122,7 +129,9 @@ class CertificateDetail {
       availableLanguages: isRevoked
           ? const []
           : List<String>.unmodifiable(languages.cast<String>()),
-      pdfAvailable: !isRevoked && available,
+      pdfAvailableLanguages: isRevoked || design != CertificateDesign.premium
+          ? const []
+          : List<String>.unmodifiable(pdfLanguages.cast<String>()),
     );
   }
 }

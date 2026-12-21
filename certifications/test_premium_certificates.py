@@ -1,6 +1,6 @@
 """Focused regression cases for premium issuance and protected documents."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 from io import BytesIO
 from unittest.mock import patch
 
@@ -9,6 +9,8 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.http import Http404
+from django.template.loader import render_to_string
 from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -16,11 +18,15 @@ from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 from rest_framework.test import APIClient
 
+from api.v1.certificate_serializers import CertificateDetailSerializer
 from audit.models import AuditLog
 from certifications.design_services import activate_certificate_design, stage_certificate_design
 from certifications.models import Certificate, CertificateConfiguration, CertificateDesign
+from certifications.presentation import (
+    RendererUnavailable, certificate_html, certificate_pdf, certificate_pdf_languages,
+)
 from certifications.services import assignment_certificate_status, issue_completed_assignment_certificate
-from certifications.signature_assets import validate_signature_png
+from certifications.signature_assets import read_design_assets, signature_fingerprint, validate_signature_png
 from organization.models import Department, Employee, JobRole
 from training.models import Training, TrainingAssignment, TrainingVersion
 from training.physical_services import add_physical_participant, create_physical_session, record_physical_attendance
@@ -48,7 +54,128 @@ class SignatureInputTests(SimpleTestCase):
                     validate_signature_png(payload)
 
 
-@override_settings(CERTIFICATE_SHAPED_PDF_VERIFIED=False)
+class CertificatePresentationTests(SimpleTestCase):
+    def setUp(self):
+        contents = BytesIO()
+        Image.new("RGB", (64, 32), "#103f30").save(contents, format="PNG")
+        signature = validate_signature_png(contents.getvalue())
+        logo, regular_font, bold_font = read_design_assets()
+        design = CertificateDesign(
+            pk=1, signature_png=signature, signature_sha256=signature_fingerprint(signature),
+            company_logo_png=logo, regular_font=regular_font, bold_font=bold_font,
+            signatory_name="Sample signatory",
+        )
+        self.certificate = Certificate(
+            pk=1, assignment_id=1, design=design, employee_name_snapshot="Arjun शर्मा & Singh",
+            employee_code_snapshot="TEST-1", training_title_snapshot="Machine Safety",
+            training_title_hi_snapshot="मशीन Safety सुरक्षा", version_number_snapshot=1,
+            certificate_number="GN-SAMPLE-001", completed_on_snapshot=date(2026, 1, 2),
+        )
+
+    def test_english_html_uses_pinned_assets_and_escaped_snapshots(self):
+        assets = {}
+        html = certificate_html(self.certificate, "en", fetchable_assets=assets)
+        for value in ('<html lang="en">', "Certificate of Completion", "Arjun शर्मा &amp; Singh",
+                      "Machine Safety", "GN-SAMPLE-001", 'alt="Garden\'s Need"', "A4 landscape",
+                      "@media print", "Managing Director", "Sample signatory",
+                      'src="gn-cert://asset/signature"'):
+            self.assertIn(value, html)
+        self.assertEqual(assets, {
+            "gn-cert://asset/company_logo": (bytes(self.certificate.design.company_logo_png), "image/png"),
+            "gn-cert://asset/signature": (bytes(self.certificate.design.signature_png), "image/png"),
+            "gn-cert://asset/font_regular": (bytes(self.certificate.design.regular_font), "font/ttf"),
+            "gn-cert://asset/font_bold": (bytes(self.certificate.design.bold_font), "font/ttf"),
+        })
+
+    @override_settings(CERTIFICATE_ENGLISH_PDF_VERIFIED=False, CERTIFICATE_SHAPED_PDF_VERIFIED=True)
+    def test_unverified_pdf_is_disabled_and_hindi_browser_print_remains_available(self):
+        html = certificate_html(self.certificate, "hi")
+        for value in ('<html lang="hi">', "प्रशिक्षण पूर्णता प्रमाणपत्र", "Arjun शर्मा &amp; Singh",
+                      "मशीन Safety सुरक्षा", "प्रबंध निदेशक"):
+            self.assertIn(value, html)
+        self.assertEqual(certificate_pdf_languages(self.certificate), [])
+        with self.assertRaises(RendererUnavailable):
+            certificate_pdf(self.certificate, "en")
+        with self.assertRaises(RendererUnavailable):
+            certificate_pdf(self.certificate, "hi")
+
+    @override_settings(CERTIFICATE_ENGLISH_PDF_VERIFIED=True)
+    def test_missing_renderer_or_invalid_pinned_signature_fails_closed(self):
+        with patch.dict("sys.modules", {"weasyprint": None}):
+            self.assertEqual(certificate_pdf_languages(self.certificate), [])
+            with self.assertRaises(RendererUnavailable):
+                certificate_pdf(self.certificate, "en")
+        self.certificate.design.signature_sha256 = "0" * 64
+        with self.assertRaises(RendererUnavailable):
+            certificate_pdf(self.certificate, "en")
+
+    @override_settings(CERTIFICATE_ENGLISH_PDF_VERIFIED=True)
+    def test_english_pdf_embeds_fonts_and_both_images_and_hindi_is_disabled(self):
+        from weasyprint import HTML
+
+        self.assertEqual(certificate_pdf_languages(self.certificate), ["en"])
+        self.assertTrue(certificate_pdf(self.certificate, "en").startswith(b"%PDF-"))
+        # Inspect the actual renderer output with PDF object compression disabled.
+        original_write_pdf = HTML.write_pdf
+
+        def write_inspectable_pdf(document, *args, **kwargs):
+            return original_write_pdf(document, *args, **kwargs, uncompressed_pdf=True)
+
+        with patch.object(HTML, "write_pdf", write_inspectable_pdf):
+            pdf = certificate_pdf(self.certificate, "en")
+        self.assertTrue(pdf.startswith(b"%PDF-"))
+        self.assertIn(b"/FontFile2", pdf)
+        self.assertIn(b"Garden-Noto", pdf)
+        self.assertRegex(pdf, rb"/Subtype /Image\s*/Width 2084\s*/Height 945\s*/ColorSpace /DeviceRGB")
+        self.assertRegex(pdf, rb"/Subtype /Image\s*/Width 64\s*/Height 32\s*/ColorSpace /DeviceRGB")
+        with self.assertRaises(RendererUnavailable):
+            certificate_pdf(self.certificate, "hi")
+        with self.assertRaises(Http404):
+            certificate_pdf(self.certificate, "es")
+
+    @override_settings(CERTIFICATE_ENGLISH_PDF_VERIFIED=True)
+    def test_renderer_rejects_unpinned_external_and_local_assets(self):
+        for url in ("https://example.invalid/private.png", "file:///private.png",
+                    "data:image/png;base64,AA==", "gn-cert://asset/unknown"):
+            with self.subTest(url=url), patch(
+                "certifications.presentation.certificate_html", return_value=f'<img src="{url}">',
+            ), patch("urllib.request.OpenerDirector.open") as external_open, self.assertLogs(
+                "certifications.presentation", level="ERROR",
+            ) as logs:
+                with self.assertRaises(RendererUnavailable):
+                    certificate_pdf(self.certificate, "en")
+                self.assertIn("FatalURLFetchingError", logs.output[0])
+                external_open.assert_not_called()
+
+    @override_settings(CERTIFICATE_ENGLISH_PDF_VERIFIED=True)
+    def test_availability_is_language_specific_in_website_and_api(self):
+        pdf_url = reverse("certifications:certificate-pdf", args=[self.certificate.pk])
+        print_url = reverse("certifications:certificate-print", args=[self.certificate.pk])
+        data = CertificateDetailSerializer(self.certificate).data
+        self.assertEqual(data["available_languages"], ["en", "hi"])
+        self.assertEqual(data["pdf_available_languages"], ["en"])
+        self.assertFalse(data["pdf_available"])
+        html = render_to_string("certifications/certificate_detail.html", {
+            "certificate": self.certificate, "pdf_available_languages": data["pdf_available_languages"],
+        })
+        self.assertIn(f'{pdf_url}?language=en', html)
+        self.assertNotIn(f'{pdf_url}?language=hi', html)
+        self.assertIn(f'{print_url}?language=hi', html)
+        self.certificate.training_title_hi_snapshot = ""
+        self.assertTrue(CertificateDetailSerializer(self.certificate).data["pdf_available"])
+        self.certificate.revoked_at = timezone.now()
+        data = CertificateDetailSerializer(self.certificate).data
+        self.assertEqual(data["pdf_available_languages"], [])
+        self.assertFalse(data["pdf_available"])
+        with self.assertRaises(Http404):
+            certificate_pdf(self.certificate, "en")
+        self.certificate.design = None
+        data = CertificateDetailSerializer(self.certificate).data
+        self.assertNotIn("pdf_available_languages", data)
+        self.assertNotIn("pdf_available", data)
+
+
+@override_settings(CERTIFICATE_ENGLISH_PDF_VERIFIED=False)
 class PremiumCertificateTests(TestCase):
     def setUp(self):
         users = get_user_model().objects
@@ -194,14 +321,55 @@ class PremiumCertificateTests(TestCase):
         self.assertEqual(client.get(pdf_url).status_code, 503)
         self.assertEqual(client.get(print_url, {"language": "es"}).status_code, 404)
 
+        with override_settings(CERTIFICATE_ENGLISH_PDF_VERIFIED=True):
+            self.assertEqual(Client().get(pdf_url).status_code, 302)
+            self.assertEqual(APIClient().get(api_pdf_url).status_code, 401)
+            detail = api.get(api_detail_url, HTTP_X_GN_CERTIFICATE_VERSION="1").data
+            self.assertEqual(detail["available_languages"], ["en", "hi"])
+            self.assertEqual(detail["pdf_available_languages"], ["en"])
+            self.assertFalse(detail["pdf_available"])
+            website_detail = client.get(reverse("certifications:certificate-detail", args=[certificate.pk]))
+            self.assertContains(website_detail, f"{pdf_url}?language=en")
+            self.assertNotContains(website_detail, f"{pdf_url}?language=hi")
+            for reader, url in ((client, pdf_url), (api, api_pdf_url)):
+                response = reader.get(url, {"language": "en"})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response["Content-Type"], "application/pdf")
+                self.assertTrue(response.content.startswith(b"%PDF-"))
+                self.assertIn("no-store", response["Cache-Control"])
+                self.assertEqual(reader.get(url, {"language": "hi"}).status_code, 503)
+                self.assertEqual(reader.get(url, {"language": "es"}).status_code, 404)
+            client.force_login(self.other)
+            api.force_authenticate(self.other)
+            self.assertEqual(client.get(pdf_url).status_code, 404)
+            self.assertEqual(api.get(api_pdf_url).status_code, 404)
+            client.force_login(self.learner)
+            api.force_authenticate(self.learner)
+
         self.assertEqual(client.post(revoke_url, {"reason": "Unauthorized"}).status_code, 403)
         certificate.refresh_from_db()
         self.assertIsNone(certificate.revoked_at)
-        client.force_login(self.staff)
-        self.assertEqual(client.get(revoke_url).status_code, 405)
-        self.assertEqual(client.post(revoke_url, {"reason": ""}).status_code, 400)
-        self.assertEqual(client.post(revoke_url, {"reason": "Test revocation"}).status_code, 302)
-        self.assertEqual(client.post(revoke_url, {"reason": "Retry"}).status_code, 409)
+        staff_client = Client(enforce_csrf_checks=True)
+        staff_client.force_login(self.staff)
+        self.assertEqual(staff_client.get(revoke_url).status_code, 405)
+        certificate_detail_url = reverse("certifications:certificate-detail", args=[certificate.pk])
+        self.assertEqual(staff_client.get(certificate_detail_url).status_code, 200)
+        token = staff_client.cookies[settings.CSRF_COOKIE_NAME].value
+        self.assertEqual(staff_client.post(revoke_url, {"reason": "Missing CSRF"}).status_code, 403)
+        certificate.refresh_from_db()
+        self.assertIsNone(certificate.revoked_at)
+        self.assertFalse(AuditLog.objects.filter(
+            action="certifications.certificate.revoked", entity_id=str(certificate.pk),
+        ).exists())
+        self.assertEqual(staff_client.post(
+            revoke_url, {"reason": ""}, HTTP_X_CSRFTOKEN=token,
+        ).status_code, 400)
+        self.assertEqual(staff_client.post(
+            revoke_url, {"reason": "Test revocation"}, HTTP_X_CSRFTOKEN=token,
+        ).status_code, 302)
+        self.assertEqual(staff_client.post(
+            revoke_url, {"reason": "Retry"}, HTTP_X_CSRFTOKEN=token,
+        ).status_code, 409)
         certificate.refresh_from_db()
         self.assertIsNotNone(certificate.revoked_at)
         self.assertEqual(certificate.revoked_by_id, self.staff.pk)
@@ -213,7 +381,9 @@ class PremiumCertificateTests(TestCase):
         self.assertEqual(AuditLog.objects.filter(
             action="certifications.certificate.revoked", entity_id=str(certificate.pk),
         ).count(), 1)
-        client.force_login(self.learner)
-        self.assertEqual(client.get(print_url).status_code, 404)
-        self.assertEqual(client.get(pdf_url).status_code, 404)
-        self.assertEqual(api.get(api_pdf_url).status_code, 404)
+        with override_settings(CERTIFICATE_ENGLISH_PDF_VERIFIED=True):
+            self.assertEqual(client.get(print_url).status_code, 404)
+            self.assertEqual(client.get(pdf_url).status_code, 404)
+            self.assertEqual(api.get(api_pdf_url).status_code, 404)
+            detail = api.get(api_detail_url, HTTP_X_GN_CERTIFICATE_VERSION="1").data
+            self.assertEqual(detail["pdf_available_languages"], [])
