@@ -1,6 +1,6 @@
 """Focused regression cases for premium issuance and protected documents."""
 
-from datetime import date, timedelta
+from datetime import timedelta
 from io import BytesIO
 from unittest.mock import patch
 
@@ -20,13 +20,14 @@ from rest_framework.test import APIClient
 
 from api.v1.certificate_serializers import CertificateDetailSerializer
 from audit.models import AuditLog
+from certifications.certificate_layout_fixture import synthetic_certificate
 from certifications.design_services import activate_certificate_design, stage_certificate_design
 from certifications.models import Certificate, CertificateConfiguration, CertificateDesign
 from certifications.presentation import (
     RendererUnavailable, certificate_html, certificate_pdf, certificate_pdf_languages,
 )
 from certifications.services import assignment_certificate_status, issue_completed_assignment_certificate
-from certifications.signature_assets import read_design_assets, signature_fingerprint, validate_signature_png
+from certifications.signature_assets import validate_signature_png
 from organization.models import Department, Employee, JobRole
 from training.models import Training, TrainingAssignment, TrainingVersion
 from training.physical_services import add_physical_participant, create_physical_session, record_physical_attendance
@@ -56,29 +57,16 @@ class SignatureInputTests(SimpleTestCase):
 
 class CertificatePresentationTests(SimpleTestCase):
     def setUp(self):
-        contents = BytesIO()
-        Image.new("RGB", (64, 32), "#103f30").save(contents, format="PNG")
-        signature = validate_signature_png(contents.getvalue())
-        logo, regular_font, bold_font = read_design_assets()
-        design = CertificateDesign(
-            pk=1, signature_png=signature, signature_sha256=signature_fingerprint(signature),
-            company_logo_png=logo, regular_font=regular_font, bold_font=bold_font,
-            signatory_name="Sample signatory",
-        )
-        self.certificate = Certificate(
-            pk=1, assignment_id=1, design=design, employee_name_snapshot="Arjun शर्मा & Singh",
-            employee_code_snapshot="TEST-1", training_title_snapshot="Machine Safety",
-            training_title_hi_snapshot="मशीन Safety सुरक्षा", version_number_snapshot=1,
-            certificate_number="GN-SAMPLE-001", completed_on_snapshot=date(2026, 1, 2),
-        )
+        self.certificate = synthetic_certificate()
 
     def test_english_html_uses_pinned_assets_and_escaped_snapshots(self):
         assets = {}
         html = certificate_html(self.certificate, "en", fetchable_assets=assets)
-        for value in ('<html lang="en">', "Certificate of Completion", "Arjun शर्मा &amp; Singh",
-                      "Machine Safety", "GN-SAMPLE-001", 'alt="Garden\'s Need"', "A4 landscape",
-                      "@media print", "Managing Director", "Sample signatory",
-                      'src="gn-cert://asset/signature"'):
+        for value in ('<html lang="en">', "Certificate of Training Completion", "प्रशिक्षण पूर्णता प्रमाणपत्र",
+                      "Arjun शर्मा &amp; Singh", "Machine Safety", "मशीन Safety सुरक्षा", "GN-SAMPLE-001",
+                      'alt="Garden\'s Need"', "A4 landscape", "@media print", "Managing Director",
+                      "Sample signatory", 'src="gn-cert://asset/signature"', "2 January 2026",
+                      "Independent machine operation requires separate practical authorization."):
             self.assertIn(value, html)
         self.assertEqual(assets, {
             "gn-cert://asset/company_logo": (bytes(self.certificate.design.company_logo_png), "image/png"),
@@ -91,13 +79,22 @@ class CertificatePresentationTests(SimpleTestCase):
     def test_unverified_pdf_is_disabled_and_hindi_browser_print_remains_available(self):
         html = certificate_html(self.certificate, "hi")
         for value in ('<html lang="hi">', "प्रशिक्षण पूर्णता प्रमाणपत्र", "Arjun शर्मा &amp; Singh",
-                      "मशीन Safety सुरक्षा", "प्रबंध निदेशक"):
+                      "Certificate of Training Completion", "Machine Safety", "मशीन Safety सुरक्षा", "प्रबंध निदेशक",
+                      "मशीन का स्वतंत्र संचालन करने के लिए अलग से व्यावहारिक अनुमति आवश्यक है।"):
             self.assertIn(value, html)
         self.assertEqual(certificate_pdf_languages(self.certificate), [])
         with self.assertRaises(RendererUnavailable):
             certificate_pdf(self.certificate, "en")
         with self.assertRaises(RendererUnavailable):
             certificate_pdf(self.certificate, "hi")
+
+    def test_missing_hindi_snapshot_preserves_bilingual_heading_without_inventing_title(self):
+        self.certificate.training_title_hi_snapshot = ""
+        html = certificate_html(self.certificate, "en")
+        self.assertIn("प्रशिक्षण पूर्णता प्रमाणपत्र", html)
+        self.assertNotIn('class="training-title training-title-hindi"', html)
+        with self.assertRaises(Http404):
+            certificate_html(self.certificate, "hi")
 
     @override_settings(CERTIFICATE_ENGLISH_PDF_VERIFIED=True)
     def test_missing_renderer_or_invalid_pinned_signature_fails_closed(self):
@@ -126,12 +123,31 @@ class CertificatePresentationTests(SimpleTestCase):
         self.assertTrue(pdf.startswith(b"%PDF-"))
         self.assertIn(b"/FontFile2", pdf)
         self.assertIn(b"Garden-Noto", pdf)
+        self.assertIn(b"/ToUnicode", pdf)
         self.assertRegex(pdf, rb"/Subtype /Image\s*/Width 2084\s*/Height 945\s*/ColorSpace /DeviceRGB")
         self.assertRegex(pdf, rb"/Subtype /Image\s*/Width 64\s*/Height 32\s*/ColorSpace /DeviceRGB")
         with self.assertRaises(RendererUnavailable):
             certificate_pdf(self.certificate, "hi")
         with self.assertRaises(Http404):
             certificate_pdf(self.certificate, "es")
+
+    @override_settings(CERTIFICATE_ENGLISH_PDF_VERIFIED=True)
+    def test_maximum_snapshot_lengths_render_on_one_a4_landscape_page(self):
+        from weasyprint import HTML
+
+        certificate = synthetic_certificate(maximum=True)
+        self.assertIn('class="credential credential--compact credential--dense"', certificate_html(certificate, "en"))
+        original_render = HTML.render
+
+        def verify_page_count(html, *args, **kwargs):
+            document = original_render(html, *args, **kwargs)
+            self.assertEqual(len(document.pages), 1)
+            self.assertAlmostEqual(document.pages[0].width, 297 * 96 / 25.4, places=2)
+            self.assertAlmostEqual(document.pages[0].height, 210 * 96 / 25.4, places=2)
+            return document
+
+        with patch.object(HTML, "render", verify_page_count):
+            self.assertTrue(certificate_pdf(certificate, "en").startswith(b"%PDF-"))
 
     @override_settings(CERTIFICATE_ENGLISH_PDF_VERIFIED=True)
     def test_renderer_rejects_unpinned_external_and_local_assets(self):
