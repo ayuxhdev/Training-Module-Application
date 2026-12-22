@@ -34,14 +34,13 @@
             {% for language in certificate.available_languages %}
               {% if language == "hi" %}
                 <a class="btn btn-secondary" href="{% url 'certifications:certificate-print' certificate.pk %}?language=hi">{% translate "Print in Hindi" %}</a>
-                {% if pdf_available %}<a class="btn btn-secondary" href="{% url 'certifications:certificate-pdf' certificate.pk %}?language=hi">{% translate "Download Hindi PDF" %}</a>{% endif %}
               {% else %}
                 <a class="btn btn-secondary" href="{% url 'certifications:certificate-print' certificate.pk %}?language=en">{% translate "Print in English" %}</a>
-                {% if pdf_available %}<a class="btn btn-secondary" href="{% url 'certifications:certificate-pdf' certificate.pk %}?language=en">{% translate "Download English PDF" %}</a>{% endif %}
+                {% if language in pdf_available_languages %}<a class="btn btn-secondary" href="{% url 'certifications:certificate-pdf' certificate.pk %}?language=en">{% translate "Download English PDF" %}</a>{% endif %}
               {% endif %}
             {% endfor %}
           </div>
-          {% if not pdf_available %}<p class="muted">{% translate "Use your browser print dialog to print the certificate." %}</p>{% endif %}
+          {% if certificate.available_languages != pdf_available_languages %}<p class="muted">{% translate "Use your browser print dialog to print the certificate." %}</p>{% endif %}
         </div>
       </section>
     {% endif %}

@@ -17,20 +17,24 @@ logger = logging.getLogger(__name__)
 
 WORDS = {
     "en": {
-        "heading": "Certificate of Completion",
-        "intro": "This certifies that",
-        "completed": "has completed the training",
-        "completion_date": "Completion date",
-        "reference": "Certificate identifier",
+        "heading": "Certificate of Training Completion",
+        "intro": "This is to certify that",
+        "completed": "has successfully completed the",
+        "completion_date": "Completion Date",
+        "reference": "Certificate No.",
         "signatory": "Managing Director",
+        "signature": "Authorized signature",
+        "disclaimer": "Independent machine operation requires separate practical authorization.",
     },
     "hi": {
         "heading": "प्रशिक्षण पूर्णता प्रमाणपत्र",
         "intro": "यह प्रमाणित किया जाता है कि",
-        "completed": "ने यह प्रशिक्षण पूरा किया है",
+        "completed": "ने सफलतापूर्वक यह प्रशिक्षण पूरा किया है",
         "completion_date": "प्रशिक्षण पूर्ण होने की तिथि",
         "reference": "प्रमाणपत्र संख्या",
         "signatory": "प्रबंध निदेशक",
+        "signature": "अधिकृत हस्ताक्षर",
+        "disclaimer": "मशीन का स्वतंत्र संचालन करने के लिए अलग से व्यावहारिक अनुमति आवश्यक है।",
     },
 }
 
@@ -40,18 +44,22 @@ class RendererUnavailable(Exception):
 
 
 def _verified_renderer():
-    if getattr(settings, "CERTIFICATE_SHAPED_PDF_VERIFIED", False) is not True:
+    if getattr(settings, "CERTIFICATE_ENGLISH_PDF_VERIFIED", False) is not True:
         return None
     try:
         from weasyprint import HTML
         from weasyprint.text.fonts import FontConfiguration
+        from weasyprint.urls import FatalURLFetchingError, URLFetcherResponse
     except (ImportError, OSError):
         return None
-    return HTML, FontConfiguration
+    return HTML, FontConfiguration, URLFetcherResponse, FatalURLFetchingError
 
 
-def shaped_pdf_available():
-    return _verified_renderer() is not None
+def certificate_pdf_languages(certificate):
+    """English is the only server-rendered language currently eligible for approval."""
+    if "en" in certificate.available_languages and _verified_renderer() is not None:
+        return ["en"]
+    return []
 
 
 def _asset_uri(content, mime_type):
@@ -67,13 +75,28 @@ def certificate_html(certificate, language, *, fetchable_assets=None):
         or design.signature_sha256 != signature_fingerprint(design.signature_png)
     ):
         raise RendererUnavailable
+    name_length = len(certificate.employee_name_snapshot)
+    title_length = len(certificate.training_title_snapshot)
+    hindi_title_length = len(certificate.training_title_hi_snapshot)
+    signatory_length = len(design.signatory_name)
+    reference_length = len(certificate.certificate_number)
+    total_length = name_length + title_length + hindi_title_length + signatory_length + reference_length
+    compact = (
+        name_length > 70 or title_length > 90 or hindi_title_length > 90
+        or signatory_length > 60 or reference_length > 45 or total_length > 220
+    )
+    dense = (
+        name_length > 110 or title_length > 150 or hindi_title_length > 150
+        or signatory_length > 100 or reference_length > 55 or total_length > 410
+    )
     context = {
         "certificate": certificate,
         "language": language,
         "words": WORDS[language],
-        "training_title": (
-            certificate.training_title_hi_snapshot if language == "hi" else certificate.training_title_snapshot
-        ),
+        "english": WORDS["en"],
+        "hindi": WORDS["hi"],
+        "compact": compact or dense,
+        "dense": dense,
     }
     source_assets = {
         "company_logo": (design.company_logo_png, "image/png"),
@@ -96,23 +119,26 @@ def certificate_html(certificate, language, *, fetchable_assets=None):
 def certificate_pdf(certificate, language):
     if language not in certificate.available_languages:
         raise Http404
+    if language != "en":
+        raise RendererUnavailable
     renderer = _verified_renderer()
     if renderer is None:
         raise RendererUnavailable
-    html_type, font_configuration = renderer
+    html_type, font_configuration, fetcher_response, fatal_fetch_error = renderer
     fetchable_assets = {}
     document = certificate_html(certificate, language, fetchable_assets=fetchable_assets)
 
     def private_assets_only(url, *args, **kwargs):
         asset = fetchable_assets.get(url)
         if asset is None:
-            raise ValueError("Certificate assets must use the pinned asset set.")
+            # Fatal errors stop rendering instead of producing a partial credential.
+            raise fatal_fetch_error("Certificate assets must use the pinned asset set.")
         content, mime_type = asset
-        return {"string": content, "mime_type": mime_type, "redirected_url": url}
+        return fetcher_response(url, content, {"Content-Type": mime_type})
 
     try:
         pdf = html_type(string=document, url_fetcher=private_assets_only).write_pdf(font_config=font_configuration())
-    except Exception as exc:
+    except (Exception, fatal_fetch_error) as exc:
         # Render errors may include embedded assets or private certificate data.
         logger.error("The certificate PDF renderer failed (%s).", type(exc).__name__)
         raise RendererUnavailable from None

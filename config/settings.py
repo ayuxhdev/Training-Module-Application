@@ -53,8 +53,9 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = _environment_flag("SECURE_HSTS_INCLUDE_SUBDOMAI
 SECURE_HSTS_PRELOAD = _environment_flag("SECURE_HSTS_PRELOAD")
 SECURE_CONTENT_TYPE_NOSNIFF = True
 
-# Enable only after verifying the deployed renderer, font embedding and Hindi shaping.
-CERTIFICATE_SHAPED_PDF_VERIFIED = os.getenv("CERTIFICATE_SHAPED_PDF_VERIFIED") == "1"
+# Enable only after verifying English rendering and font embedding in the deployment.
+# Hindi server-generated PDFs require a separate shaping acceptance milestone.
+CERTIFICATE_ENGLISH_PDF_VERIFIED = os.getenv("CERTIFICATE_ENGLISH_PDF_VERIFIED") == "1"
 
 
 # Application definition

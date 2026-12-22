@@ -19,7 +19,7 @@ from .design_forms import SignatureDesignForm
 from .design_services import ACTIVATE_DESIGN, MANAGE_SIGNATORIES, activate_certificate_design, stage_certificate_design
 from .models import Certificate, CertificateConfiguration, CertificateDesign
 from .presentation import (
-    RendererUnavailable, certificate_file_response, certificate_html, shaped_pdf_available, unavailable_response,
+    RendererUnavailable, certificate_file_response, certificate_html, certificate_pdf_languages, unavailable_response,
 )
 from .services import assignment_certificate_status, issue_completed_assignment_certificate
 
@@ -65,7 +65,7 @@ def certificate_detail(request, pk):
 	certificate = get_object_or_404(_certificate_queryset(request.user), pk=pk)
 	return render(request, "certifications/certificate_detail.html", {
 		"certificate": certificate,
-		"pdf_available": bool(certificate.available_languages) and shaped_pdf_available(),
+		"pdf_available_languages": certificate_pdf_languages(certificate),
 		"can_revoke": _has_certificate_permission(request.user, CHANGE_CERTIFICATES_PERMISSION),
 	})
 

@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:training_app/core/errors/api_error.dart';
+import 'package:training_app/core/localization/app_localizations.dart';
 import 'package:training_app/core/presentation/formatters/date_labels.dart';
 import 'package:training_app/core/theme/app_theme.dart';
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
@@ -14,6 +16,7 @@ import 'package:training_app/features/auth/domain/models/employee.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:training_app/features/certificates/data/repositories/certificate_repository.dart';
 import 'package:training_app/features/certificates/domain/models/certificate_detail.dart';
+import 'package:training_app/features/certificates/domain/models/certificate_document.dart';
 import 'package:training_app/features/certificates/presentation/screens/certificate_detail_screen.dart';
 import 'package:training_app/features/learning/data/repositories/learning_repository.dart';
 import 'package:training_app/features/learning/domain/models/assignment_detail.dart';
@@ -48,6 +51,8 @@ CertificateDetail _certificate({
   bool revoked = false,
   bool document = false,
   bool long = false,
+  bool premium = false,
+  List<String> pdfLanguages = const [],
 }) => CertificateDetail(
   id: 8,
   certificateNumber: long ? 'GN-${'1234567890' * 12}' : 'GN-008',
@@ -64,6 +69,9 @@ CertificateDetail _certificate({
   revokedAt: revoked ? DateTime.utc(2026, 11, 4, 12) : null,
   assignmentId: 1,
   hasDocument: document,
+  design: premium ? CertificateDesign.premium : CertificateDesign.legacy,
+  availableLanguages: premium && !revoked ? const ['en', 'hi'] : const [],
+  pdfAvailableLanguages: pdfLanguages,
 );
 
 AssignmentDetail _assignment({DateTime? completed}) => AssignmentDetail(
@@ -133,6 +141,7 @@ class _Harness {
     double scale = 1,
     ThemeMode mode = ThemeMode.light,
     bool settle = true,
+    Locale locale = const Locale('en'),
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -148,6 +157,14 @@ class _Harness {
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: mode,
+          locale: locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(
               textScaler: TextScaler.linear(scale),
@@ -180,6 +197,61 @@ class _Harness {
 
 void main() {
   setUpAll(() => registerFallbackValue(CancelToken()));
+
+  testWidgets('Hindi interface exports only the verified English PDF', (
+    tester,
+  ) async {
+    final harness = _Harness(
+      certificate: _certificate(premium: true, pdfLanguages: const ['en']),
+    );
+    when(
+      () => harness.certificates.getOfficialPdf(
+        8,
+        'en',
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    ).thenThrow(ApiError.timeout());
+    const hindi = AppLocalizations(Locale('hi'));
+    await harness.open(tester, locale: const Locale('hi'));
+    final field = tester.widget<DropdownButtonFormField<String>>(
+      find.byType(DropdownButtonFormField<String>),
+    );
+    expect(field.initialValue, 'en');
+    final button = find.text(hindi.text('Print official PDF'));
+    await harness.reveal(tester, button);
+    expect(find.text('हिन्दी'), findsNothing);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    verify(
+      () => harness.certificates.getOfficialPdf(
+        8,
+        'en',
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    ).called(1);
+    verifyNever(
+      () => harness.certificates.getOfficialPdf(
+        8,
+        'hi',
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    );
+  });
+
+  testWidgets(
+    'premium certificate with no verified languages has no PDF actions',
+    (tester) async {
+      final harness = _Harness(certificate: _certificate(premium: true));
+      await harness.open(tester);
+      expect(
+        find.text('Certificate PDF is currently unavailable.'),
+        findsOneWidget,
+      );
+      expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+      expect(find.text('Print official PDF'), findsNothing);
+      expect(find.text('Share official PDF'), findsNothing);
+    },
+  );
 
   testWidgets(
     'issued certificate displays historical identity, training and dates without verification claims',

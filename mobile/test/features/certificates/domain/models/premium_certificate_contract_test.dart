@@ -33,10 +33,57 @@ void main() {
     });
     expect(detail.availableLanguages, ['en', 'hi']);
     expect(detail.pdfAvailable, isFalse);
+    expect(detail.pdfAvailableLanguages, isEmpty);
     expect(
       () => CertificatePrintData.fromCertificateDetail(detail),
       throwsFormatException,
     );
+  });
+
+  test(
+    'explicit English PDF availability is independent of printable Hindi',
+    () {
+      final detail = CertificateDetail.fromJson({
+        ...certificate(),
+        'design': 'premium',
+        'available_languages': ['en', 'hi'],
+        'pdf_available': false,
+        'pdf_available_languages': ['en'],
+      });
+      expect(detail.availableLanguages, ['en', 'hi']);
+      expect(detail.pdfAvailableLanguages, ['en']);
+      expect(detail.pdfAvailable, isTrue);
+    },
+  );
+
+  test('old boolean alone cannot approve a language for server PDF export', () {
+    final detail = CertificateDetail.fromJson({
+      ...certificate(),
+      'design': 'premium',
+      'available_languages': ['en', 'hi'],
+      'pdf_available': true,
+    });
+    expect(detail.pdfAvailableLanguages, isEmpty);
+    expect(detail.pdfAvailable, isFalse);
+  });
+
+  test('PDF languages must be a distinct subset of printable languages', () {
+    for (final invalid in [
+      ['hi'],
+      ['en', 'en'],
+      ['es'],
+      'en',
+    ]) {
+      expect(
+        () => CertificateDetail.fromJson({
+          ...certificate(),
+          'design': 'premium',
+          'available_languages': ['en'],
+          'pdf_available_languages': invalid,
+        }),
+        throwsFormatException,
+      );
+    }
   });
 
   test('revoked premium remains visible and has no available PDF', () {
@@ -45,6 +92,7 @@ void main() {
       'design': 'premium',
       'available_languages': [],
       'pdf_available': false,
+      'pdf_available_languages': [],
       'is_revoked': true,
       'revoked_at': '2026-02-01T00:00:00Z',
     });
@@ -52,6 +100,7 @@ void main() {
     expect(detail.isRevoked, isTrue);
     expect(detail.availableLanguages, isEmpty);
     expect(detail.pdfAvailable, isFalse);
+    expect(detail.pdfAvailableLanguages, isEmpty);
     expect(
       () => CertificatePrintData.fromCertificateDetail(detail),
       throwsFormatException,

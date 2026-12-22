@@ -1,14 +1,14 @@
 from rest_framework import serializers
 
 from certifications.models import Certificate
-from certifications.presentation import shaped_pdf_available
+from certifications.presentation import certificate_pdf_languages
 
 
 class CertificatePresentationMixin:
     def to_representation(self, instance):
         response = super().to_representation(instance)
         if not instance.design_id:
-            for field in ("design", "available_languages", "pdf_available"):
+            for field in ("design", "available_languages", "pdf_available", "pdf_available_languages"):
                 response.pop(field, None)
         return response
 
@@ -49,9 +49,14 @@ class CertificateDetailSerializer(CertificatePresentationMixin, serializers.Mode
     has_document = serializers.SerializerMethodField()
     available_languages = serializers.ListField(child=serializers.CharField(), read_only=True)
     pdf_available = serializers.SerializerMethodField()
+    pdf_available_languages = serializers.SerializerMethodField()
 
     def get_pdf_available(self, obj):
-        return bool(obj.available_languages) and shaped_pdf_available()
+        # Older clients treat this flag as approval for every printable language.
+        return bool(obj.available_languages) and obj.available_languages == self.get_pdf_available_languages(obj)
+
+    def get_pdf_available_languages(self, obj):
+        return certificate_pdf_languages(obj)
 
     class Meta:
         model = Certificate
@@ -70,6 +75,7 @@ class CertificateDetailSerializer(CertificatePresentationMixin, serializers.Mode
             "has_document",
             "available_languages",
             "pdf_available",
+            "pdf_available_languages",
         ]
 
     def get_is_revoked(self, obj):

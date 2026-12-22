@@ -37,7 +37,9 @@ class _PremiumCertificateActionsState
     super.didUpdateWidget(oldWidget);
     if (oldWidget.certificate.id != widget.certificate.id ||
         widget.certificate.isRevoked ||
-        !widget.certificate.pdfAvailable) {
+        !widget.certificate.pdfAvailable ||
+        (language != null &&
+            !widget.certificate.pdfAvailableLanguages.contains(language))) {
       request?.cancel();
       request = null;
       language = null;
@@ -57,13 +59,13 @@ class _PremiumCertificateActionsState
     if (account == null ||
         request != null ||
         certificate.isRevoked ||
-        !certificate.pdfAvailable ||
-        !certificate.availableLanguages.contains(language)) {
+        !certificate.pdfAvailableLanguages.contains(language)) {
       return;
     }
     final active = CancelToken();
     setState(() {
       request = active;
+      this.language = language;
       errorMessage = null;
     });
     bool isCurrent() =>
@@ -72,7 +74,8 @@ class _PremiumCertificateActionsState
         !active.isCancelled &&
         owner == account &&
         widget.certificate.id == certificate.id &&
-        !widget.certificate.isRevoked;
+        !widget.certificate.isRevoked &&
+        widget.certificate.pdfAvailableLanguages.contains(language);
     try {
       final bytes = await ref
           .read(certificateRepositoryProvider)
@@ -117,10 +120,15 @@ class _PremiumCertificateActionsState
       if (previous != next) request?.cancel();
     });
     final allowed = !certificate.isRevoked && certificate.pdfAvailable;
-    final languages = certificate.availableLanguages;
+    final languages = certificate.pdfAvailableLanguages;
     final preferred = AppLocalizations.of(context).locale.languageCode;
-    final current =
-        language ?? (languages.contains(preferred) ? preferred : 'en');
+    final current = languages.contains(language)
+        ? language!
+        : languages.contains(preferred)
+        ? preferred
+        : languages.isNotEmpty
+        ? languages.first
+        : 'en';
     return CustomCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
