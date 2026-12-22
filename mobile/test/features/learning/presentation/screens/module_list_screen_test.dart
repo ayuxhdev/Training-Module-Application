@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:training_app/core/presentation/components/error_view.dart';
 import 'package:training_app/core/presentation/components/loading_view.dart';
 import 'package:training_app/core/presentation/components/empty_view.dart';
+import 'package:training_app/core/presentation/components/cinematic_components.dart';
 import 'package:training_app/features/learning/domain/models/assignment_detail.dart';
 import 'package:training_app/features/learning/presentation/controllers/learning_controller.dart';
 import 'package:training_app/features/learning/presentation/screens/module_list_screen.dart';
@@ -18,6 +19,27 @@ void main() {
       ),
     );
   }
+
+  testWidgets('locked module displays its reason and cannot open', (tester) async {
+    final detail = AssignmentDetail(
+      id: 1, trainingId: 101, trainingTitle: 'Safety', versionNumber: 1,
+      status: 'IN_PROGRESS', isOverdue: false,
+      modules: [
+        ModuleLearning.fromJson({
+          'id': 10, 'title': 'Next module', 'position': 2, 'locked': true,
+          'blocking_reason': 'Pass the required quizzes in earlier modules.',
+        }),
+      ],
+    );
+    final container = ProviderContainer(overrides: [
+      assignmentDetailProvider(1).overrideWith((ref) async => detail),
+    ]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(createTestWidget(container));
+    await tester.pumpAndSettle();
+    expect(find.text('Pass the required quizzes in earlier modules.'), findsOneWidget);
+    expect(tester.widget<LearningCard>(find.byType(LearningCard)).onTap, isNull);
+  });
 
   testWidgets('shows LoadingView while fetching detail', (tester) async {
     final completer = Completer<AssignmentDetail>();

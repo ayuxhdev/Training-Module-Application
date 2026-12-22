@@ -111,7 +111,11 @@
           {% for attempt in attempts %}
             <li class="result-answer-card {% if attempt.passed %}is-correct{% elif attempt.status != 'IN_PROGRESS' and attempt.status != 'PENDING_REVIEW' %}is-incorrect{% endif %}">
               <div class="assessment-question-header">
+                {% if attempt.status == "IN_PROGRESS" and not can_resume %}
+                <span>{% blocktranslate with number=attempt.attempt_number %}Attempt {{ number }}{% endblocktranslate %}</span>
+                {% else %}
                 <a class="catalog-record-link" href="{% url 'assessments:attempt-detail' attempt.pk %}">{% blocktranslate with number=attempt.attempt_number %}Attempt {{ number }}{% endblocktranslate %}</a>
+                {% endif %}
                 <span class="status-badge {% if attempt.passed %}status-completed{% elif attempt.status == 'IN_PROGRESS' or attempt.status == 'PENDING_REVIEW' %}status-in_progress{% else %}status-inactive{% endif %}">
                   {% translate attempt.get_status_display %}
                 </span>

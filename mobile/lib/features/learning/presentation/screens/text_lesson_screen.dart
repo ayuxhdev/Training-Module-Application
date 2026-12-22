@@ -209,10 +209,22 @@ class _TextLessonScreenState extends ConsumerState<TextLessonScreen> {
 
                 final currentLocation = allLessons[currentIndex];
                 final targetLesson = currentLocation.lesson;
-                final prevLocation = currentIndex > 0
+                if (targetLesson.locked) {
+                  return ErrorView(
+                    message: targetLesson.blockingReason ?? 'Locked',
+                    onRetry: () => ref.invalidate(
+                      assignmentDetailProvider(widget.assignmentId),
+                    ),
+                  );
+                }
+                final prevLocation =
+                    currentIndex > 0 &&
+                        !allLessons[currentIndex - 1].lesson.locked
                     ? allLessons[currentIndex - 1]
                     : null;
-                final nextLocation = currentIndex < allLessons.length - 1
+                final nextLocation =
+                    currentIndex < allLessons.length - 1 &&
+                        !allLessons[currentIndex + 1].lesson.locked
                     ? allLessons[currentIndex + 1]
                     : null;
 

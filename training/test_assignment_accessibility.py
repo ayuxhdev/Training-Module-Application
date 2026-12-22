@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from django.contrib.auth.models import AnonymousUser
 from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase
+from django.utils.translation import override, gettext
 
 
 class AssignmentDetailAccessibilityTests(SimpleTestCase):
@@ -95,3 +96,19 @@ class AssignmentDetailAccessibilityTests(SimpleTestCase):
             '<span class="status-badge" aria-hidden="true">Incomplete</span>',
             html,
         )
+
+    def test_locked_lesson_has_localized_reason_and_no_navigation_link(self):
+        reason = "Pass the required quizzes in earlier modules."
+        self.module_items[0]["blocking_reason"] = reason
+        self.module_items[0]["lessons"][1]["blocking_reason"] = reason
+        for language in ("en", "hi"):
+            with self.subTest(language=language), override(language):
+                html = render_to_string("training/assignment_detail.html", {
+                    "request": self.request, "assignment": self.assignment,
+                    "module_items": self.module_items, "selected_locked_reason": reason,
+                    "can_learn": True,
+                }, request=self.request)
+                self.assertIn(gettext(reason), html)
+                self.assertIn(gettext("Locked"), html)
+                self.assertIn("?lesson=10", html)
+                self.assertNotIn("?lesson=11", html)

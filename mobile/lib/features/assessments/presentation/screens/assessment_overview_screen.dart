@@ -300,10 +300,16 @@ class _AssessmentCard extends StatelessWidget {
                   }),
                 ),
                 subtitle: Text(context.tr(attemptLabel(attempt))),
-                trailing: const ExcludeSemantics(
-                  child: Icon(Icons.chevron_right),
+                trailing: ExcludeSemantics(
+                  child: Icon(
+                    attempt.isClosed || item.eligibility.canResume
+                        ? Icons.chevron_right
+                        : Icons.lock_outline,
+                  ),
                 ),
-                onTap: () => context.push('$base/attempts/${attempt.id}'),
+                onTap: attempt.isClosed || item.eligibility.canResume
+                    ? () => context.push('$base/attempts/${attempt.id}')
+                    : null,
               ),
           ],
         ],

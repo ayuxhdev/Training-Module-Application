@@ -185,7 +185,7 @@ class LearningCard extends StatelessWidget {
   final String title, subtitle, status;
   final BadgeStatus badgeStatus;
   final IconData icon;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final Widget? footer;
   const LearningCard({
     super.key,
@@ -210,7 +210,8 @@ class LearningCard extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: Semantics(
-        button: true,
+        button: onTap != null,
+        enabled: onTap != null,
         child: InkWell(
           onTap: onTap,
           child: Padding(
@@ -236,7 +237,9 @@ class LearningCard extends StatelessWidget {
                     ),
                     const Spacer(),
                     Icon(
-                      Icons.arrow_outward_rounded,
+                      onTap == null
+                          ? Icons.lock_outline
+                          : Icons.arrow_outward_rounded,
                       color: colors.onSurfaceVariant.withValues(alpha: .7),
                       size: 20,
                     ),

@@ -1013,6 +1013,10 @@ const hindiStrings = <String, String>{
   'Ready': 'तैयार',
   'No attempts left': 'कोई प्रयास शेष नहीं',
   'Locked': 'बंद',
+  'Complete the required lessons in earlier modules.':
+      'पहले के मॉड्यूल के अनिवार्य पाठ पूरे करें।',
+  'Pass the required quizzes in earlier modules.':
+      'पहले के मॉड्यूल की अनिवार्य प्रश्नोत्तरी उत्तीर्ण करें।',
   'Module quiz': 'मॉड्यूल प्रश्नोत्तरी',
   'Final assessment': 'अंतिम आकलन',
   'Answer every objective question correctly. Written responses may require manual evaluation.': 'हर वस्तुनिष्ठ प्रश्न का सही उत्तर दें। लिखित उत्तरों का मूल्यांकन समीक्षक कर सकता है।',

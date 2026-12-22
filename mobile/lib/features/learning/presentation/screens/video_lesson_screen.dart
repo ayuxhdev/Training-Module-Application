@@ -309,6 +309,7 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
     if (auth is! AuthAuthenticated || !auth.canLearn) return;
     final lesson = _currentLesson();
     if (lesson == null ||
+        lesson.locked ||
         !['tracked', 'read_only_replay'].contains(lesson.playbackMode)) {
       return;
     }
@@ -702,6 +703,7 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
         : session.progress ?? lesson?.progress;
     final coverage = context.number((progress?.progressPercent ?? 0).floor());
     final error =
+        (lesson?.locked == true ? lesson?.blockingReason ?? 'Locked' : null) ??
         (readOnlyReplay ? null : session.error?.message) ??
         _message ??
         (detail.hasError || (detail.hasValue && lesson == null)
@@ -739,6 +741,7 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
       videoDurationSeconds: lesson?.videoDurationSeconds,
       canPlay:
           lesson != null &&
+          !lesson.locked &&
           ['tracked', 'read_only_replay'].contains(lesson.playbackMode),
       canSeek: lesson?.playbackMode == 'read_only_replay'
           ? _video?.value.isInitialized == true

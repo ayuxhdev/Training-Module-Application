@@ -59,6 +59,17 @@ class LessonListScreen extends ConsumerWidget {
           final module = detail.modules[moduleIndex];
           final lessons = module.lessons;
 
+          if (module.locked &&
+              !lessons.any(
+                (lesson) => !lesson.locked && lesson.progress.completed,
+              )) {
+            return ErrorView(
+              message: module.blockingReason ?? 'Locked',
+              onRetry: () =>
+                  ref.invalidate(assignmentDetailProvider(assignmentId)),
+            );
+          }
+
           if (lessons.isEmpty) {
             return RefreshIndicator(
               onRefresh: () => ref
@@ -93,10 +104,18 @@ class LessonListScreen extends ConsumerWidget {
 
                 return LearningCard(
                   title: '${lesson.position}. ${lesson.title}',
-                  subtitle: lesson.type.toUpperCase(),
-                  status: isCompleted ? 'COMPLETED' : 'PENDING',
+                  subtitle: lesson.locked
+                      ? context.tr(lesson.blockingReason ?? 'Locked')
+                      : lesson.type.toUpperCase(),
+                  status: lesson.locked
+                      ? 'Locked'
+                      : isCompleted
+                      ? 'COMPLETED'
+                      : 'PENDING',
                   badgeStatus: _getLessonStatusBadge(isCompleted),
-                  icon: isCompleted
+                  icon: lesson.locked
+                      ? Icons.lock_outline
+                      : isCompleted
                       ? Icons.check_circle_outline
                       : lesson.type.toUpperCase() == 'VIDEO'
                       ? Icons.play_circle_outline
@@ -112,26 +131,28 @@ class LessonListScreen extends ConsumerWidget {
                               ),
                         )
                       : null,
-                  onTap: () {
-                    if (lesson.type.toUpperCase() == 'TEXT') {
-                      context.go(
-                        '/learning/assignments/$assignmentId/modules/$moduleId/lessons/${lesson.id}/text',
-                      );
-                    } else if (lesson.type.toUpperCase() == 'VIDEO') {
-                      context.push(
-                        '/learning/assignments/$assignmentId/modules/$moduleId/lessons/${lesson.id}/video',
-                      );
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: LocalizedText(
-                            '{type} lessons are not supported yet.',
-                            values: {'type': lesson.type},
-                          ),
-                        ),
-                      );
-                    }
-                  },
+                  onTap: lesson.locked
+                      ? null
+                      : () {
+                          if (lesson.type.toUpperCase() == 'TEXT') {
+                            context.go(
+                              '/learning/assignments/$assignmentId/modules/$moduleId/lessons/${lesson.id}/text',
+                            );
+                          } else if (lesson.type.toUpperCase() == 'VIDEO') {
+                            context.push(
+                              '/learning/assignments/$assignmentId/modules/$moduleId/lessons/${lesson.id}/video',
+                            );
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: LocalizedText(
+                                  '{type} lessons are not supported yet.',
+                                  values: {'type': lesson.type},
+                                ),
+                              ),
+                            );
+                          }
+                        },
                 );
               },
             ),

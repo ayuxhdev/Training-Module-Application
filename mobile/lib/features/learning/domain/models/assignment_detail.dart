@@ -77,6 +77,8 @@ class LessonLearning {
   final double? minimumWatchPercent;
   final LessonProgress progress;
   final String playbackMode;
+  final bool locked;
+  final String? blockingReason;
 
   LessonLearning({
     required this.id,
@@ -89,6 +91,8 @@ class LessonLearning {
     this.minimumWatchPercent,
     required this.progress,
     this.playbackMode = 'tracked',
+    this.locked = false,
+    this.blockingReason,
   });
 
   factory LessonLearning.fromJson(Map<String, dynamic> json) {
@@ -104,7 +108,11 @@ class LessonLearning {
           ? double.tryParse(json['minimum_watch_percent'].toString())
           : null,
       progress: LessonProgress.fromJson(json['progress'] ?? {}),
-      playbackMode: !json.containsKey('playback_mode')
+      locked: json['locked'] == true,
+      blockingReason: json['blocking_reason'] as String?,
+      playbackMode: json['locked'] == true
+          ? 'unavailable'
+          : !json.containsKey('playback_mode')
           ? 'tracked'
           : ['tracked', 'read_only_replay'].contains(json['playback_mode'])
           ? json['playback_mode'] as String
@@ -119,6 +127,8 @@ class ModuleLearning {
   final String description;
   final int position;
   final List<LessonLearning> lessons;
+  final bool locked;
+  final String? blockingReason;
 
   ModuleLearning({
     required this.id,
@@ -126,6 +136,8 @@ class ModuleLearning {
     required this.description,
     required this.position,
     required this.lessons,
+    this.locked = false,
+    this.blockingReason,
   });
 
   factory ModuleLearning.fromJson(Map<String, dynamic> json) {
@@ -134,6 +146,8 @@ class ModuleLearning {
       title: json['title'] as String? ?? '',
       description: json['description'] as String? ?? '',
       position: json['position'] as int? ?? 0,
+      locked: json['locked'] == true,
+      blockingReason: json['blocking_reason'] as String?,
       lessons:
           (json['lessons'] as List<dynamic>?)
               ?.map((e) => LessonLearning.fromJson(e as Map<String, dynamic>))

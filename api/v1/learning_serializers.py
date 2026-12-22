@@ -1,7 +1,9 @@
 from rest_framework import serializers
+from django.utils.translation import gettext as _, override
 
 from training.localization import approved_hindi_content
 from training.models import Lesson, Module, TrainingAssignment, TrainingVersion
+from training.progression import ModuleProgression
 from training.physical_services import learner_physical_status
 from training.views import _progress_response, can_replay_completed_video
 
@@ -59,20 +61,32 @@ class LessonLearningSerializer(serializers.ModelSerializer):
 	progress = serializers.SerializerMethodField()
 	body = serializers.SerializerMethodField()
 	playback_mode = serializers.SerializerMethodField()
+	locked = serializers.SerializerMethodField()
+	blocking_reason = serializers.SerializerMethodField()
 
 	class Meta:
 		model = Lesson
 		fields = (
 			"id", "title", "position", "type", "is_required", "body",
-			"video_duration_seconds", "minimum_watch_percent", "progress", "playback_mode",
+			"video_duration_seconds", "minimum_watch_percent", "progress", "playback_mode", "locked", "blocking_reason",
 		)
+
+	def get_locked(self, obj):
+		return bool(self.context["progression"].lesson_reason(obj, self.context["progress_by_lesson"].get(obj.pk)))
+
+	def get_blocking_reason(self, obj):
+		reason = self.context["progression"].lesson_reason(obj, self.context["progress_by_lesson"].get(obj.pk))
+		with override(self.context.get("language", "en")):
+			return _(reason) if reason else None
 
 	def get_playback_mode(self, obj):
 		if obj.content_type != Lesson.ContentType.VIDEO:
 			return None
 		assignment = self.context["assignment"]
 		progress = self.context["progress_by_lesson"].get(obj.pk)
-		if can_replay_completed_video(assignment, obj, progress):
+		if self.get_locked(obj):
+			return "unavailable"
+		if can_replay_completed_video(assignment, obj, progress, progression=self.context["progression"]):
 			return "read_only_replay"
 		if assignment.status in (TrainingAssignment.Status.ASSIGNED, TrainingAssignment.Status.IN_PROGRESS):
 			return "tracked"
@@ -83,7 +97,7 @@ class LessonLearningSerializer(serializers.ModelSerializer):
 		return translation.get(f"lesson.{obj.pk}.title", obj.title) if translation else obj.title
 
 	def get_body(self, obj):
-		if obj.content_type != Lesson.ContentType.TEXT:
+		if obj.content_type != Lesson.ContentType.TEXT or self.get_locked(obj):
 			return ""
 		translation = self.context.get("translation")
 		return translation.get(f"lesson.{obj.pk}.body", obj.body) if translation else obj.body
@@ -107,10 +121,20 @@ class ModuleLearningSerializer(serializers.ModelSerializer):
 	title = serializers.SerializerMethodField()
 	description = serializers.SerializerMethodField()
 	lessons = LessonLearningSerializer(many=True, read_only=True)
+	locked = serializers.SerializerMethodField()
+	blocking_reason = serializers.SerializerMethodField()
 
 	class Meta:
 		model = Module
-		fields = ("id", "title", "description", "position", "lessons")
+		fields = ("id", "title", "description", "position", "lessons", "locked", "blocking_reason")
+
+	def get_locked(self, obj):
+		return bool(self.context["progression"].module_reason(obj.pk))
+
+	def get_blocking_reason(self, obj):
+		reason = self.context["progression"].module_reason(obj.pk)
+		with override(self.context.get("language", "en")):
+			return _(reason) if reason else None
 
 	def get_title(self, obj):
 		translation = self.context.get("translation")
@@ -180,6 +204,8 @@ class AssignmentDetailSerializer(AssignmentContentLanguageMixin, serializers.Mod
 			many=True,
 			context={
 				"progress_by_lesson": self.context["progress_by_lesson"], "assignment": obj,
+				"progression": ModuleProgression.for_assignment(obj) if self.context["modules"] else ModuleProgression([]),
+				"language": self.context.get("language", "en"),
 				"translation": self._translation(obj) if self.context.get("language") == "hi" else None,
 			},
 		).data

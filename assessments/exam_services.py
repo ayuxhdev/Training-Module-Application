@@ -19,6 +19,7 @@ from organization.scopes import employee_scope
 from training.completion import reconcile_assignment
 from training.localization import ENGLISH_EXAM_INSTRUCTIONS, approved_hindi_content
 from training.models import TrainingAssignment, TrainingVersion
+from training.progression import ModuleProgression
 
 from .models import (
     MAX_RESPONSE_LENGTH,
@@ -70,6 +71,12 @@ def _eligible(assignment):
         and assignment.status in OPEN_ASSIGNMENTS
         and assignment.training_version.status in PUBLISHED_VERSIONS
     )
+
+
+def _require_progression(assignment, assessment):
+    reason = ModuleProgression.for_assignment(assignment).assessment_reason(assessment)
+    if reason:
+        raise ExamConflict(_(reason))
 
 
 def _locked_attempt(attempt_id, *, owner=None):
@@ -137,7 +144,8 @@ def start_attempt(actor, assignment_id, assessment_id, *, content_language="en")
     _owner_user(actor)
     if ongoing:
         ongoing.assignment = assignment
-        _settle_locked(ongoing, actor=actor)
+        if not _settle_locked(ongoing, actor=actor):
+            _require_progression(assignment, assessment)
         return ongoing, False
     if not _eligible(assignment):
         raise ExamConflict(_("This assignment no longer accepts examination attempts."))
@@ -148,6 +156,7 @@ def start_attempt(actor, assignment_id, assessment_id, *, content_language="en")
     attempt_number = attempts.count() + 1
     if attempt_number > assessment.attempt_limit:
         raise ExamConflict(_("The examination attempt limit has been reached."))
+    _require_progression(assignment, assessment)
 
     if content_language not in ("en", "hi"):
         raise ExamConflict(_("Select English or Hindi for this examination."))
@@ -226,7 +235,8 @@ def _require_revision(revision):
 @transaction.atomic
 def get_attempt(actor, attempt_id):
     attempt = _locked_attempt(attempt_id, owner=actor)
-    _settle_locked(attempt, actor=actor)
+    if not _settle_locked(attempt, actor=actor):
+        _require_progression(attempt.assignment, attempt.assessment)
     return attempt
 
 
@@ -236,6 +246,7 @@ def save_answers(actor, attempt_id, *, revision, answers):
     attempt = _locked_attempt(attempt_id, owner=actor)
     if _settle_locked(attempt, actor=actor):
         return attempt
+    _require_progression(attempt.assignment, attempt.assessment)
     normalized = _normalize_answers(attempt, answers)
     now = timezone.now()
     if _settle_locked(attempt, actor=actor, now=now):
@@ -261,6 +272,7 @@ def submit_attempt(actor, attempt_id, *, revision):
         return attempt
     if revision != attempt.response_version:
         raise ExamConflict(_("Answers changed on another page or device. Reload before submitting."))
+    _require_progression(attempt.assignment, attempt.assessment)
     _finalize_locked(attempt, now=now, actor=actor, reason=attempt.FinalizationReason.SUBMITTED)
     return attempt
 

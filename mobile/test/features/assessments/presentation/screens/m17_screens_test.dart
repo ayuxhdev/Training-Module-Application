@@ -382,11 +382,60 @@ void main() {
       expect(find.text('Maximum attempts reached.'), findsOneWidget);
       expect(find.text('Resume assessment'), findsNothing);
       expect(find.text('Start assessment'), findsNothing);
+      final history = tester.widget<ListTile>(
+        find.ancestor(
+          of: find.text('Attempt 1'),
+          matching: find.byType(ListTile),
+        ),
+      );
+      expect(history.onTap, isNotNull);
+      expect(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Attempt 1'),
+            matching: find.byType(ListTile),
+          ),
+          matching: find.byIcon(Icons.chevron_right),
+        ),
+        findsOneWidget,
+      );
       await tap(tester, 'Attempt 1');
       expect(find.text('Score: 0.00 / 2.00'), findsOneWidget);
       expect(find.text('Submit assessment'), findsNothing);
     },
   );
+
+  testWidgets('locked ongoing history row has a lock and cannot open', (
+    tester,
+  ) async {
+    const reason = 'Pass the required quizzes in earlier modules.';
+    catalog['assessments'][0].addAll({
+      'can_start': false,
+      'can_resume': false,
+      'blocking_reason': reason,
+    });
+    await open(tester, overviewPath);
+    final row = find.ancestor(
+      of: find.text('Attempt 1'),
+      matching: find.byType(ListTile),
+    );
+    expect(find.text(reason), findsOneWidget);
+    expect(tester.widget<ListTile>(row).onTap, isNull);
+    expect(
+      find.descendant(of: row, matching: find.byIcon(Icons.lock_outline)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: row, matching: find.byIcon(Icons.chevron_right)),
+      findsNothing,
+    );
+    await tap(tester, 'Attempt 1');
+    expect(find.byType(AssessmentOverviewScreen), findsOneWidget);
+    verifyNever(
+      () =>
+          assessments.getAttempt(any(), cancelToken: any(named: 'cancelToken')),
+    );
+  });
 
   testWidgets('locked final assessment rejects direct attempt navigation', (
     tester,
