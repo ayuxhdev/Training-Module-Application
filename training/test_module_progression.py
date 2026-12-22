@@ -234,7 +234,7 @@ class SequentialModuleProgressionTests(CurriculumTestCase):
         for client, name in ((self.client, "training:video-replay-media"), (self.api, "api:v1:video-replay-media")):
             response = client.get(self.url(name, video.pk), HTTP_RANGE="bytes=0-3")
             self.assertEqual(response.status_code, 206)
-            response.close()
+            self.assertEqual(b"".join(response.streaming_content), b"\x00\x00\x00\x18")
         self.assertFalse(self.assignment.video_watch_sessions.exists())
         progress.refresh_from_db()
         self.assertEqual(progress.completed_at, before)
