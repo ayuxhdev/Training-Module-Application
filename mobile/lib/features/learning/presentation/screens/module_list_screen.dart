@@ -57,16 +57,30 @@ class ModuleListScreen extends ConsumerWidget {
                 final module = modules[index];
                 return LearningCard(
                   title: '${module.position}. ${module.title}',
-                  subtitle: module.description.isNotEmpty
+                  subtitle: module.locked
+                      ? context.tr(module.blockingReason ?? 'Locked')
+                      : module.description.isNotEmpty
                       ? module.description
                       : 'Explore the lessons in this module.',
-                  status:
-                      '${module.lessons.length} Lesson${module.lessons.length == 1 ? '' : 's'}',
-                  badgeStatus: BadgeStatus.info,
-                  icon: Icons.layers_outlined,
-                  onTap: () => context.go(
-                    '/learning/assignments/$assignmentId/modules/${module.id}/lessons',
-                  ),
+                  status: module.locked
+                      ? 'Locked'
+                      : '${module.lessons.length} Lesson${module.lessons.length == 1 ? '' : 's'}',
+                  badgeStatus: module.locked
+                      ? BadgeStatus.warning
+                      : BadgeStatus.info,
+                  icon: module.locked
+                      ? Icons.lock_outline
+                      : Icons.layers_outlined,
+                  onTap:
+                      module.locked &&
+                          !module.lessons.any(
+                            (lesson) =>
+                                !lesson.locked && lesson.progress.completed,
+                          )
+                      ? null
+                      : () => context.go(
+                          '/learning/assignments/$assignmentId/modules/${module.id}/lessons',
+                        ),
                 );
               },
             ),

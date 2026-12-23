@@ -477,7 +477,7 @@ class AssessmentOverviewOrderingTests(AssessmentAPIRequests, CurriculumTestCase)
 		fields = {"id", "kind", "module_id", "title", "sequence", "is_required", "pass_percentage",
 			"time_limit_minutes", "max_attempts", "attempts_used", "attempts_remaining", "ongoing_attempt_id",
 			"passed", "completed", "can_start", "can_resume", "blocking_reason", "attempts"}
-		for item in response.data["assessments"]:
+		for index, item in enumerate(response.data["assessments"]):
 			self.assertEqual(set(item), fields)
 			self.assertFalse(item["can_start"])
 			self.assertFalse(item["can_resume"])
@@ -485,7 +485,11 @@ class AssessmentOverviewOrderingTests(AssessmentAPIRequests, CurriculumTestCase)
 			self.assertEqual(item["pass_percentage"], "80.00")
 			self.assertTrue(item["blocking_reason"])
 			if item["kind"] == "QUIZ":
-				self.assertIn("required module lessons", item["blocking_reason"])
+				expected = (
+					"Complete the required module lessons before starting this quiz." if index < 2
+					else "Complete the required lessons in earlier modules."
+				)
+				self.assertEqual(item["blocking_reason"], expected)
 		user = get_user_model().objects.create_user(username="ordering-other-learner")
 		Employee.objects.create(employee_code="ORDER-OTHER", display_name="Other QA learner", user=user,
 			department=self.department, job_role=self.role, date_joined=self.now.date())

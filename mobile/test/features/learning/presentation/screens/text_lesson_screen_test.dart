@@ -78,6 +78,36 @@ void main() {
     );
   }
 
+  testWidgets('direct route to a locked text lesson displays the server reason', (tester) async {
+    final repository = MockLearningRepository();
+    final detail = AssignmentDetail(
+      id: 1, trainingId: 1, trainingTitle: 'Training', versionNumber: 1,
+      status: 'IN_PROGRESS', isOverdue: false,
+      modules: [
+        ModuleLearning.fromJson({
+          'id': 5, 'title': 'Module', 'position': 2, 'locked': true,
+          'lessons': [
+            {'id': 10, 'title': 'Reading', 'position': 1, 'type': 'TEXT',
+              'locked': true, 'body': 'This content must not render.',
+              'blocking_reason': 'पहले के मॉड्यूल की अनिवार्य प्रश्नोत्तरी उत्तीर्ण करें।'},
+          ],
+        }),
+      ],
+    );
+    final container = ProviderContainer(overrides: [
+      assignmentDetailProvider(1).overrideWith((_) async => detail),
+      learningRepositoryProvider.overrideWithValue(repository),
+      authControllerProvider.overrideWith(() => _TestAuthController(AuthUnauthenticated())),
+    ]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(createTestWidget(container));
+    await tester.pumpAndSettle();
+    expect(find.text('पहले के मॉड्यूल की अनिवार्य प्रश्नोत्तरी उत्तीर्ण करें।'), findsOneWidget);
+    expect(find.text('This content must not render.'), findsNothing);
+    expect(find.text('Complete Lesson'), findsNothing);
+    expect(repository.completeCalled, isFalse);
+  });
+
   testWidgets(
     'unfinished optional text in a completed assignment remains read-only',
     (tester) async {

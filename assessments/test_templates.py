@@ -1,10 +1,81 @@
 from decimal import Decimal
 from types import SimpleNamespace
+from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext, override
+
+from assessments.exam_services import ExamConflict
+from assessments.models import Assessment, AssessmentAttempt
+from assessments.views import attempt_detail
+from training.progression import ModuleProgression
+
+
+class LockedAttemptNavigationTests(SimpleTestCase):
+    def locked_response(self, *, revised=False, **headers):
+        request = RequestFactory().get("/attempts/7/", **headers)
+        request.user = get_user_model()(username="offline-learner")
+        assessment = SimpleNamespace(
+            kind=Assessment.Kind.FINAL if revised else Assessment.Kind.QUIZ,
+            module_id=None if revised else 2,
+            is_revised_final=revised,
+        )
+        attempt = SimpleNamespace(
+            pk=7, assignment_id=1, assessment_id=2, assignment=object(),
+            assessment=assessment, status=AssessmentAttempt.Status.IN_PROGRESS,
+        )
+        progression = ModuleProgression([(1, True, False), (2, False, False)])
+        reason = gettext(progression.assessment_reason(assessment))
+        with (
+            patch("assessments.views._owned_attempt", return_value=attempt),
+            patch("assessments.views.ModuleProgression.for_assignment", return_value=progression),
+            patch("assessments.views.exam_services.get_attempt", side_effect=ExamConflict(reason)),
+            patch("notifications.templatetags.notification_tags.recipient_for_user", return_value=None),
+        ):
+            response = attempt_detail(request, pk=attempt.pk)
+        return response, reason
+
+    def test_browser_navigation_renders_localized_conflict_page(self):
+        for revised in (False, True):
+            for language in ("en", "hi"):
+                with self.subTest(revised=revised, language=language), override(language):
+                    response, reason = self.locked_response(
+                        revised=revised, HTTP_ACCEPT="text/html,application/xhtml+xml,*/*;q=0.8",
+                    )
+                    self.assertEqual(response.status_code, 409)
+                    self.assertTrue(response["Content-Type"].startswith("text/html"))
+                    self.assertIn("no-store", response["Cache-Control"])
+                    self.assertContains(response, gettext("Assessment unavailable"), status_code=409)
+                    self.assertContains(response, reason, status_code=409)
+                    self.assertContains(response, 'class="catalog-notice" role="alert"', status_code=409)
+                    self.assertContains(response, reverse("assessments:learner-overview", args=[1, 2]), status_code=409)
+                    self.assertContains(response, reverse("training:assignment-detail", args=[1]), status_code=409)
+                    self.assertContains(response, gettext("Assessment overview"), status_code=409)
+                    self.assertContains(response, gettext("Back to assignment"), status_code=409)
+                    if language == "hi":
+                        self.assertNotEqual(gettext("Assessment unavailable"), "Assessment unavailable")
+                        self.assertNotEqual(gettext("Back to assignment"), "Back to assignment")
+                    self.assertNotContains(response, 'name="answer_', status_code=409)
+
+    def test_json_and_ajax_navigation_keep_conflict_envelope(self):
+        for revised in (False, True):
+            for headers in (
+                {},
+                {"HTTP_ACCEPT": "*/*"},
+                {"HTTP_ACCEPT": "application/json"},
+                {"HTTP_ACCEPT": "text/html", "HTTP_X_REQUESTED_WITH": "XMLHttpRequest"},
+                {"HTTP_ACCEPT": "text/html;q=0.2,application/json;q=0.9"},
+            ):
+                with self.subTest(revised=revised, headers=headers), override("hi"):
+                    response, reason = self.locked_response(revised=revised, **headers)
+                    self.assertEqual(response.status_code, 409)
+                    self.assertEqual(response["Content-Type"], "application/json")
+                    self.assertJSONEqual(response.content, {"error": reason})
 
 
 class AssessmentTemplateAccessibilityTests(SimpleTestCase):

@@ -23,7 +23,8 @@ from audit.mixins import AuditedFormMixin
 from audit.services import audit_snapshot, record_event
 from organization.models import Employee
 from training.localization import approved_hindi_content
-from training.models import Lesson, LessonProgress, TrainingAssignment, TrainingVersion
+from training.models import TrainingAssignment, TrainingVersion
+from training.progression import ModuleProgression
 
 from . import exam_services
 from .forms import (
@@ -354,21 +355,11 @@ def _assignment_for_employee(request, assignment_pk, *, lock=False):
 	)
 
 
-def _module_lessons_complete(assignment, module):
-	required_lessons = Lesson.objects.filter(module=module, is_required=True)
-	completed_ids = LessonProgress.objects.filter(
-		assignment=assignment,
-		lesson__in=required_lessons,
-		completed_at__isnull=False,
-	).values("lesson_id")
-	return not required_lessons.exclude(pk__in=completed_ids).exists()
-
-
 def _attempt_total(assessment):
 	return sum(assessment.questions.values_list("points", flat=True), Decimal("0"))
 
 
-def _assessment_state(assignment, assessment):
+def _assessment_state(assignment, assessment, *, progression=None):
 	"""Shared web/API eligibility from recorded attempts."""
 	attempts = list(AssessmentAttempt.objects.filter(
 		assignment=assignment, assessment=assessment,
@@ -380,11 +371,15 @@ def _assessment_state(assignment, assessment):
 		or (assessment.is_revised_final and attempt.status == AssessmentAttempt.Status.EXPIRED
 			and attempt.finalization_reason == AssessmentAttempt.FinalizationReason.DEADLINE)
 	) for attempt in attempts)
+	progression = progression or ModuleProgression.for_assignment(assignment)
+	prerequisite = progression.assessment_reason(assessment)
 	reason = None
 	if passed:
 		reason = gettext_noop("You have already passed this assessment.")
 	elif assignment.status not in (TrainingAssignment.Status.ASSIGNED, TrainingAssignment.Status.IN_PROGRESS):
 		reason = gettext_noop("This assignment no longer accepts attempts.")
+	elif prerequisite:
+		reason = prerequisite
 	elif ongoing:
 		reason = gettext_noop("An attempt is already in progress.")
 	elif pending:
@@ -393,30 +388,12 @@ def _assessment_state(assignment, assessment):
 		reason = gettext_noop("The attempt limit has been reached.")
 	elif _attempt_total(assessment) <= 0:
 		reason = gettext_noop("This assessment has no scorable questions.")
-	elif assessment.kind == Assessment.Kind.QUIZ and not _module_lessons_complete(assignment, assessment.module):
-		reason = gettext_noop("Complete the required module lessons before starting this quiz.")
-	elif assessment.kind == Assessment.Kind.FINAL:
-		required_lessons = Lesson.objects.filter(module__training_version=assignment.training_version, is_required=True)
-		completed_lessons = LessonProgress.objects.filter(
-			assignment=assignment, completed_at__isnull=False,
-		).values("lesson_id")
-		if required_lessons.exclude(pk__in=completed_lessons).exists():
-			reason = gettext_noop("Complete required lessons before the final assessment.")
-		else:
-			required_quizzes = Assessment.objects.filter(
-			training_version=assignment.training_version, kind=Assessment.Kind.QUIZ, is_required=True,
-		)
-			passed_quizzes = AssessmentAttempt.objects.filter(
-				assignment=assignment, status=AssessmentAttempt.Status.SUBMITTED, passed=True,
-			).values("assessment_id")
-			if required_quizzes.exclude(pk__in=passed_quizzes).exists():
-				reason = gettext_noop("Pass required quizzes before the final assessment.")
 	return {
 		"assignment": assignment, "assessment": assessment, "attempts": attempts,
 		"ongoing": ongoing, "pending": pending, "passed": passed, "unavailable_reason": reason,
 		"attempts_remaining": max(0, assessment.attempt_limit - len(attempts)),
 		"can_start": reason is None,
-		"can_resume": bool(not passed and ongoing and assignment.status in (
+		"can_resume": bool(not passed and not prerequisite and ongoing and assignment.status in (
 			TrainingAssignment.Status.ASSIGNED, TrainingAssignment.Status.IN_PROGRESS,
 		)),
 	}
@@ -487,7 +464,7 @@ def _start_attempt_operation(request, assignment_pk, assessment_pk):
 	if state["can_resume"]:
 		return state["ongoing"], False
 	if not state["can_start"]:
-		raise AssessmentConflict(state["unavailable_reason"])
+		raise AssessmentConflict(_(state["unavailable_reason"]))
 	started = timezone.now()
 	attempt = AssessmentAttempt.objects.create(
 		assignment=assignment,
@@ -573,6 +550,18 @@ def _exam_json(request, *, fields):
 	return payload
 
 
+def _attempt_unavailable_response(request, attempt, reason):
+	if (
+		request.content_type == "application/json"
+		or request.headers.get("X-Requested-With") == "XMLHttpRequest"
+		or request.get_preferred_type(["application/json", "text/html"]) != "text/html"
+	):
+		return JsonResponse({"error": reason}, status=409)
+	return render(request, "assessments/attempt_unavailable.html", {
+		"attempt": attempt, "reason": reason,
+	}, status=409)
+
+
 @login_required
 @never_cache
 @require_http_methods(["GET", "POST"])
@@ -596,7 +585,10 @@ def exam_state(request, pk):
 def attempt_detail(request, pk):
 	attempt = _owned_attempt(request, pk)
 	if attempt.assessment.is_revised_final:
-		attempt = exam_services.get_attempt(request.user, pk)
+		try:
+			attempt = exam_services.get_attempt(request.user, pk)
+		except exam_services.ExamConflict as exc:
+			return _attempt_unavailable_response(request, attempt, exc.messages[0])
 		exam_language = attempt.content_language
 		title = attempt.assessment.title
 		if exam_language == "hi":
@@ -647,6 +639,9 @@ def attempt_detail(request, pk):
 
 
 def _render_attempt(request, attempt, *, error=None, status=200):
+	reason = ModuleProgression.for_assignment(attempt.assignment).assessment_reason(attempt.assessment)
+	if reason:
+		return _attempt_unavailable_response(request, attempt, _(reason))
 	questions = list(attempt.assessment.questions.select_related("question_revision").prefetch_related("question_revision__options"))
 	for item in questions:
 		item.selected_option_id = request.POST.get(f"answer_{item.pk}") if error else None
@@ -727,6 +722,9 @@ def _submit_attempt_operation(request, pk, selected):
 		raise AssessmentConflict(_("This attempt is already closed."))
 	if assignment.status not in (TrainingAssignment.Status.ASSIGNED, TrainingAssignment.Status.IN_PROGRESS):
 		raise AssessmentConflict(_("This assignment no longer accepts attempts."))
+	reason = ModuleProgression.for_assignment(assignment).assessment_reason(attempt.assessment)
+	if reason:
+		raise AssessmentConflict(_(reason))
 	items = list(attempt.assessment.questions.select_related("question_revision"))
 	allowed_ids = {item.pk for item in items}
 	if set(selected) - allowed_ids:

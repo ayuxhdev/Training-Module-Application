@@ -15,7 +15,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
-from django.utils.translation import get_language
+from django.utils.translation import get_language, gettext as _
 from django.views.decorators.http import require_http_methods
 from django.views.generic import CreateView, DetailView, FormView, ListView, UpdateView
 
@@ -39,6 +39,7 @@ from .forms import (LessonForm, ModuleForm, RoleTrainingAssignmentForm,
 from .permissions import can_assign_company_training, can_assign_team_training
 from .physical_services import learner_physical_status
 from .prerequisites import lock_prerequisite_catalog, require_role_prerequisite_compatibility
+from .progression import ModuleProgression
 from .models import (Lesson, LessonProgress, Module, RoleTrainingRequirement, Training, TrainingAssignment,
 						 TrainingVersion, VideoWatchSession, VIDEO_HEARTBEAT_TOLERANCE)
 from .video_uploads import OwnedVideoUpload, VideoStorageUnavailable
@@ -145,14 +146,23 @@ def _playback_context(request, assignment_pk, lesson_pk):
 	)
 	if lesson.content_type != Lesson.ContentType.VIDEO:
 		return None, None, JsonResponse({"error": "Video progress requires a video lesson."}, status=400)
+	error = _module_playback_conflict(assignment, lesson)
+	if error:
+		return None, None, error
 	return assignment, lesson, None
 
 
-def can_replay_completed_video(assignment, lesson, progress):
+def _module_playback_conflict(assignment, lesson):
+	reason = ModuleProgression.for_assignment(assignment).module_reason(lesson.module_id)
+	if reason:
+		return JsonResponse({"error": _(reason)}, status=409)
+	return None
+
+
+def can_replay_completed_video(assignment, lesson, progress, *, progression=None):
 	"""Presentation capability; media requests independently recheck ownership."""
-	return bool(
+	eligible = bool(
 		lesson and progress and progress.completed_at
-		and assignment.status == TrainingAssignment.Status.COMPLETED
 		and assignment.training_version.status in (
 			TrainingVersion.Status.PUBLISHED, TrainingVersion.Status.RETIRED,
 		)
@@ -160,6 +170,14 @@ def can_replay_completed_video(assignment, lesson, progress):
 		and lesson.module.training_version_id == assignment.training_version_id
 		and progress.assignment_id == assignment.pk and progress.lesson_id == lesson.pk
 	)
+	if not eligible:
+		return False
+	if assignment.status == TrainingAssignment.Status.COMPLETED:
+		return True
+	if assignment.status in (TrainingAssignment.Status.ASSIGNED, TrainingAssignment.Status.IN_PROGRESS):
+		progression = progression or ModuleProgression.for_assignment(assignment)
+		return bool(progression.module_reason(lesson.module_id))
+	return False
 
 
 @require_http_methods(["GET", "HEAD"])
@@ -384,6 +402,9 @@ def _video_progress_operation(request, assignment_pk, lesson_pk):
 			assignment = _lock_playback_assignment(assignment)
 			if assignment.status not in (TrainingAssignment.Status.ASSIGNED, TrainingAssignment.Status.IN_PROGRESS):
 				return JsonResponse({"error": "This assignment does not accept progress."}, status=409)
+			error = _module_playback_conflict(assignment, lesson)
+			if error:
+				return error
 			progress = LessonProgress.objects.select_for_update().filter(
 				assignment=assignment, lesson=lesson).first()
 			was_completed = bool(progress and progress.completed_at)
@@ -458,6 +479,9 @@ def _start_video_session_operation(request, assignment_pk, lesson_pk):
 			assignment = _lock_playback_assignment(assignment)
 			if assignment.status not in (TrainingAssignment.Status.ASSIGNED, TrainingAssignment.Status.IN_PROGRESS):
 				return JsonResponse({"error": "This assignment does not accept progress."}, status=409)
+			error = _module_playback_conflict(assignment, lesson)
+			if error:
+				return error
 			progress = LessonProgress.objects.select_for_update().filter(
 				assignment=assignment, lesson=lesson).first()
 			if requested_position is None:
@@ -528,6 +552,9 @@ def _end_video_session_operation(request, assignment_pk, lesson_pk, session_pk):
 			assignment = _lock_playback_assignment(assignment)
 			if assignment.status not in (TrainingAssignment.Status.ASSIGNED, TrainingAssignment.Status.IN_PROGRESS):
 				return JsonResponse({"error": "This assignment does not accept progress."}, status=409)
+			error = _module_playback_conflict(assignment, lesson)
+			if error:
+				return error
 			progress = LessonProgress.objects.select_for_update().filter(
 				assignment=assignment, lesson=lesson).first()
 			was_completed = bool(progress and progress.completed_at)
@@ -619,6 +646,11 @@ def _complete_text_lesson_operation(request, assignment_pk, lesson_pk):
 			return progress
 		if assignment.status not in (TrainingAssignment.Status.ASSIGNED, TrainingAssignment.Status.IN_PROGRESS):
 			raise AssignmentLearningConflict("This assignment does not accept progress.")
+		reason = ModuleProgression.for_assignment(assignment).module_reason(lesson.module_id)
+		if reason:
+			if progress and progress.completed_at:
+				return progress
+			raise AssignmentLearningConflict(_(reason))
 		if not progress or not progress.completed_at:
 			now = timezone.now()
 			if progress is None:
@@ -700,6 +732,8 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 		return _with_assignment_overdue(queryset)
 
 	def render_to_response(self, context, **response_kwargs):
+		if context.get("selected_locked_reason"):
+			response_kwargs["status"] = 409
 		response = super().render_to_response(context, **response_kwargs)
 		if context.get("physical_progress") is not None or context.get("can_learn"):
 			add_never_cache_headers(response)
@@ -800,6 +834,10 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 		if not can_learn:
 			if lesson_id is not None:
 				raise Http404
+			if assignment.employee.user_id == self.request.user.pk and assignment.employee.is_active:
+				context["assessment_items"] = [
+					{"assessment": assessment} for assessment in assignment.training_version.assessments.all()
+				]
 			user = self.request.user
 			if user.is_authenticated and user.is_active and (
 				can_manage_assignments(user) or (
@@ -836,6 +874,11 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 			progress.lesson_id: progress
 			for progress in LessonProgress.objects.filter(assignment=assignment).select_related("lesson")
 		}
+		progression = ModuleProgression.for_assignment(assignment)
+		lesson_reasons = {
+			lesson.pk: progression.lesson_reason(lesson, progress_by_lesson.get(lesson.pk))
+			for lesson in lessons
+		}
 		if lesson_id is not None:
 			try:
 				selected_id = int(lesson_id)
@@ -844,7 +887,7 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 			if not any(lesson.pk == selected_id for lesson in lessons):
 				raise Http404
 		else:
-			selected_id = lessons[0].pk if lessons else None
+			selected_id = next((lesson.pk for lesson in lessons if not lesson_reasons[lesson.pk]), None)
 
 		module_items = []
 		selected_lesson = None
@@ -854,26 +897,41 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 			items = []
 			for lesson in module.lessons.all():
 				progress = progress_by_lesson.get(lesson.pk)
-				items.append({"lesson": lesson, "progress": progress})
+				reason = lesson_reasons[lesson.pk]
+				items.append({"lesson": lesson, "progress": progress, "blocking_reason": reason})
 				if lesson.pk == selected_id:
-					selected_lesson = lesson
-					context["selected_progress"] = progress
-			module_items.append({"module": module, "lessons": items})
+					if reason:
+						context["selected_locked_reason"] = reason
+					else:
+						selected_lesson = lesson
+						context["selected_progress"] = progress
+			module_items.append({
+				"module": module, "lessons": items,
+				"blocking_reason": progression.module_reason(module.pk),
+			})
 		if selected_lesson:
 			index = next(index for index, lesson in enumerate(lessons) if lesson.pk == selected_lesson.pk)
 			previous_lesson = lessons[index - 1] if index else None
 			next_lesson = lessons[index + 1] if index + 1 < len(lessons) else None
+			if previous_lesson and lesson_reasons[previous_lesson.pk]:
+				previous_lesson = None
+			if next_lesson and lesson_reasons[next_lesson.pk]:
+				next_lesson = None
 		context.update({
 			"module_items": module_items,
 			"selected_lesson": selected_lesson,
 			"previous_lesson": previous_lesson,
 			"next_lesson": next_lesson,
-			"can_record_progress": assignment.status in (
+			"can_record_progress": bool(selected_lesson and not progression.module_reason(selected_lesson.module_id)) and assignment.status in (
 				TrainingAssignment.Status.ASSIGNED, TrainingAssignment.Status.IN_PROGRESS,
 			),
 			"can_replay_video": can_replay_completed_video(
-				assignment, selected_lesson, context.get("selected_progress"),
+				assignment, selected_lesson, context.get("selected_progress"), progression=progression,
 			),
+			"assessment_items": [
+				{"assessment": assessment, "blocking_reason": progression.assessment_reason(assessment)}
+				for assessment in version.assessments.all()
+			],
 		})
 		return context
 

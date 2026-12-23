@@ -71,6 +71,8 @@ void main() {
           matchesSemantics(
             label: 'Safe handling\nVersion 3\nIN PROGRESS',
             isButton: true,
+            hasEnabledState: true,
+            isEnabled: true,
             isFocusable: true,
             isFocused: true,
             hasTapAction: true,
@@ -82,6 +84,43 @@ void main() {
       }
     },
   );
+
+  testWidgets('locked learning card is non-interactive with disabled semantics', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: const Scaffold(
+            body: LearningCard(
+              title: 'Module 2',
+              subtitle: 'Complete the required lessons in earlier modules.',
+              status: 'Locked',
+              badgeStatus: BadgeStatus.warning,
+              onTap: null,
+            ),
+          ),
+        ),
+      );
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_outward_rounded), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(
+        tester.getSemantics(find.byType(InkWell)),
+        matchesSemantics(
+          label:
+              'Module 2\nComplete the required lessons in earlier modules.\nLOCKED',
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+    } finally {
+      semantics.dispose();
+    }
+  });
 
   testWidgets('reduced motion renders entrance immediately without a tween', (
     tester,

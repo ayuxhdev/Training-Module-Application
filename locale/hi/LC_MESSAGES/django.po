@@ -5696,3 +5696,12 @@ msgstr "सहेजा गया मसौदा फिर से लोड क
 
 msgid "The draft changed. Reload and review the saved draft before publishing."
 msgstr "मसौदा बदल गया है। प्रकाशित करने से पहले सहेजा गया मसौदा फिर से लोड करके उसकी समीक्षा करें।"
+
+msgid "Locked"
+msgstr "बंद"
+
+msgid "Complete the required lessons in earlier modules."
+msgstr "पहले के मॉड्यूल के अनिवार्य पाठ पूरे करें।"
+
+msgid "Pass the required quizzes in earlier modules."
+msgstr "पहले के मॉड्यूल की अनिवार्य प्रश्नोत्तरी उत्तीर्ण करें।"

@@ -21,6 +21,7 @@ from assessments.views import (
 )
 from training.localization import approved_hindi_content
 from training.models import TrainingAssignment, TrainingVersion
+from training.progression import ModuleProgression
 
 from .assessment_serializers import (
 	AssessmentOverviewSerializer,
@@ -90,7 +91,8 @@ class AssessmentListView(JWTActiveEmployeeAPIView):
 			Assessment.objects.filter(training_version_id=assignment.training_version_id)
 			.select_related("module", "training_version").order_by("-kind", "module__position", "sequence", "pk")
 		)
-		states = [_assessment_state(assignment, assessment) for assessment in assessments]
+		progression = ModuleProgression.for_assignment(assignment)
+		states = [_assessment_state(assignment, assessment, progression=progression) for assessment in assessments]
 		preferred_language = language_for_api(request)
 		translations = approved_hindi_content(assignment.training_version)
 		return _private_response({
@@ -143,7 +145,11 @@ class AssessmentAttemptDetailView(JWTActiveEmployeeAPIView):
 		attempt = _employee_attempt(request, attempt_id)
 		if attempt.assessment.is_revised_final:
 			_require_exam_support(request)
-			return _revised_response(exam_services.get_attempt(request.user, attempt_id))
+			return _revised_response(_revised_write(exam_services.get_attempt, request.user, attempt_id))
+		if attempt.status == AssessmentAttempt.Status.IN_PROGRESS:
+			reason = ModuleProgression.for_assignment(attempt.assignment).assessment_reason(attempt.assessment)
+			if reason:
+				raise LearningConflict(_(reason))
 		return _private_response(AttemptDetailSerializer(attempt).data)
 
 
