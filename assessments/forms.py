@@ -87,13 +87,18 @@ class AssessmentForm(forms.ModelForm):
             "max_attempts", "time_limit_minutes", "is_required",
             "shuffle_questions", "shuffle_options",
         ]
-        widgets = {"is_required": forms.HiddenInput}
 
     def __init__(self, *args, training_version, **kwargs):
         super().__init__(*args, **kwargs)
         self.training_version = training_version
         self.fields["module"].queryset = Module.objects.filter(training_version=training_version)
         self.fields["module"].required = False
+        if self.instance._state.adding:
+            self.initial["is_required"] = False
+        self.fields["is_required"].label = gettext_lazy("Required")
+        self.fields["is_required"].help_text = gettext_lazy(
+            "Required module quizzes must be passed before the next module or final assessment."
+        )
         self.fields["time_limit_minutes"].help_text = "Final assessments need a duration before publication."
         self.fields["pass_percentage"].help_text = "New final assessments require 100% objective accuracy."
         self.fields["shuffle_questions"].help_text = "Enabled automatically for final assessments."
@@ -103,7 +108,6 @@ class AssessmentForm(forms.ModelForm):
         cleaned = super().clean()
         kind = cleaned.get("kind")
         if kind == Assessment.Kind.QUIZ:
-            cleaned["is_required"] = False
             if cleaned.get("module") is None:
                 self.add_error("module", "A lesson quiz must belong to a module.")
         if kind == Assessment.Kind.FINAL:

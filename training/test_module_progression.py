@@ -90,6 +90,8 @@ class ModuleProgressionOfflineTests(SimpleTestCase):
 
 
 class SequentialModuleProgressionTests(CurriculumTestCase):
+    revised_publication = False
+
     def setUp(self):
         Group.objects.get(name="Employee").user_set.add(self.employee_user)
         self.client.force_login(self.employee_user)
@@ -116,14 +118,23 @@ class SequentialModuleProgressionTests(CurriculumTestCase):
             for i, (module, required) in enumerate(
                 [(self.first, True), (self.first, True), (self.first, False), (self.third, True)], 1)
         ]
-        final = Assessment.objects.create(training_version=version, kind="FINAL", title="Final")
-        for assessment in [*self.quizzes, final]:
+        self.final = Assessment.objects.create(
+            training_version=version, kind="FINAL", title="Final",
+            pass_percentage=100 if self.revised_publication else 80,
+            time_limit_minutes=30 if self.revised_publication else None,
+            shuffle_questions=self.revised_publication, shuffle_options=self.revised_publication,
+        )
+        for assessment in [*self.quizzes, self.final]:
             AssessmentQuestion.objects.create(assessment=assessment, question_revision=self.revision,
                                               position=1, points=Decimal("2.00"))
         version.status = "PUBLISHED"
         version.published_at = self.now
         version.published_by = self.user
-        save_historical_publication(version)
+        if self.revised_publication:
+            version.save()
+            self.assertTrue(version.revised_final)
+        else:
+            save_historical_publication(version)
         self.assignment = TrainingAssignment.objects.create(
             employee=self.employee, training_version=version, assigned_by=self.user,
             department_at_assignment=self.department, job_role_at_assignment=self.role,
@@ -187,6 +198,16 @@ class SequentialModuleProgressionTests(CurriculumTestCase):
         response = self.api.post(self.url("api:v1:assessment-start", self.quizzes[3].pk), {})
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(response.data["id"], legacy_attempt.pk)
+        final_overview = self.url("assessments:learner-overview", self.final.pk)
+        self.assertContains(self.client.get(final_overview), "Pass required quizzes before the final assessment.")
+        states = self.api.get(self.url("api:v1:assessment-list"), HTTP_X_GN_EXAM_VERSION="1").data["assessments"]
+        self.assertFalse(next(row for row in states if row["id"] == self.final.pk)["can_start"])
+        response = self.api.post(reverse("api:v1:assessment-submit", args=[legacy_attempt.pk]), {
+            "answers": {str(self.quizzes[3].questions.get().pk): self.correct_option.pk},
+        }, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        states = self.api.get(self.url("api:v1:assessment-list"), HTTP_X_GN_EXAM_VERSION="1").data["assessments"]
+        self.assertTrue(next(row for row in states if row["id"] == self.final.pk)["can_start"])
 
     def test_direct_urls_media_and_legacy_open_attempt_cannot_bypass_lock(self):
         text, video = self.readings[1], self.videos[1]
@@ -243,3 +264,47 @@ class SequentialModuleProgressionTests(CurriculumTestCase):
         self.api.credentials(HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(self.user).access_token}")
         self.assertIn(self.api.get(self.url("api:v1:assignment-detail")).status_code, (403, 404))
         self.assertIn(self.api.get(self.url("api:v1:video-replay-media", video.pk)).status_code, (403, 404))
+
+    def test_exhausted_required_quiz_attempts_keep_successors_and_final_locked(self):
+        quiz = self.quizzes[0]
+        self.assertTrue(quiz.is_required)
+        self.assertEqual(self.api.post(self.url("api:v1:lesson-complete", self.readings[0].pk), {}).status_code, 200)
+        self.complete_video_fixture(self.videos[0])
+        # The exhausted quiz must be the only unmet prerequisite in the first module.
+        self.submit_quiz(self.quizzes[1], correct=True)
+        for _ in range(quiz.max_attempts):
+            self.submit_quiz(quiz, correct=False)
+        attempts = self.assignment.attempts.filter(assessment=quiz)
+        self.assertEqual(attempts.filter(status=AssessmentAttempt.Status.SUBMITTED, passed=False).count(), quiz.max_attempts)
+        self.assertEqual(self.api.post(self.url("api:v1:assessment-start", quiz.pk), {}).status_code, 409)
+        self.assertEqual(self.client.post(self.url("assessments:attempt-start", quiz.pk)).status_code, 409)
+        self.assertEqual(attempts.count(), quiz.max_attempts)
+        states = self.api.get(self.url("api:v1:assessment-list"), HTTP_X_GN_EXAM_VERSION="1").data["assessments"]
+        quiz_state = next(row for row in states if row["id"] == quiz.pk)
+        final_state = next(row for row in states if row["id"] == self.final.pk)
+        self.assertEqual(quiz_state["attempts_remaining"], 0)
+        self.assertFalse(quiz_state["can_start"])
+        self.assertEqual(quiz_state["blocking_reason"], "The attempt limit has been reached.")
+        self.assertFalse(final_state["can_start"])
+        self.assertEqual(final_state["blocking_reason"], "Complete required lessons before the final assessment.")
+        from django.db import connection
+        if not self.revised_publication or connection.vendor == "mysql":
+            self.assertEqual(
+                self.api.post(self.url("api:v1:assessment-start", self.final.pk), {}, HTTP_X_GN_EXAM_VERSION="1").status_code,
+                409,
+            )
+            self.assertEqual(self.client.post(self.url("assessments:attempt-start", self.final.pk)).status_code, 409)
+        _, second, third = self.curriculum()
+        self.assertTrue(second["locked"])
+        self.assertEqual(second["blocking_reason"], "Pass the required quizzes in earlier modules.")
+        self.assertTrue(third["locked"])
+        self.assertEqual(self.api.post(self.url("api:v1:lesson-complete", self.readings[1].pk), {}).status_code, 409)
+        response = self.client.get(self.url("training:assignment-detail"), {"lesson": self.readings[1].pk})
+        self.assertContains(response, "Pass the required quizzes in earlier modules.", status_code=409)
+        self.assertNotContains(response, self.readings[1].body, status_code=409)
+
+
+class RevisedSequentialModuleProgressionTests(SequentialModuleProgressionTests):
+    """Run the same progression and bypass checks with a newly published digital version."""
+
+    revised_publication = True

@@ -519,7 +519,7 @@ def _parse_assessment_dict(payload, *, kind, require_complete):
         is_required = False
         if "is_required" in payload and payload["is_required"] is not None:
             try:
-                _parse_bool(payload["is_required"], "is_required", default=False)
+                is_required = _parse_bool(payload["is_required"], "is_required", default=False)
             except ValueError as exc:
                 errors.append(str(exc))
 
@@ -565,6 +565,7 @@ def _parse_assessment_dict(payload, *, kind, require_complete):
         "max_attempts": max_attempts,
         "time_limit_minutes": time_limit_minutes,
         "is_required": is_required,
+        "is_required_provided": payload.get("is_required") is not None,
         "shuffle_questions": shuffle_questions,
         "shuffle_options": shuffle_options,
         "questions": parsed_questions,
@@ -1379,6 +1380,8 @@ def sync_version_assessments_locked(
     for target_seq, (key, module, quiz_data) in enumerate(quiz_targets, start=1):
         existing_quiz = existing_quizzes_by_module_id.get(module.pk)
         if existing_quiz is not None:
+            if not quiz_data["is_required_provided"]:
+                quiz_data["is_required"] = existing_quiz.is_required
             retained_quiz_entries.append((target_seq, key, module, quiz_data, existing_quiz))
         else:
             new_quiz_entries.append((target_seq, key, module, quiz_data))

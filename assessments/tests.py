@@ -554,6 +554,29 @@ class AssessmentEndpointTests(CurriculumTestCase):
         self.assertEqual(item.assessment_id, assessment.pk)
         self.assertEqual(client.get(f"/assessments/{self.quiz.pk}/edit/").status_code, 404)
 
+    def test_website_quiz_required_flag_is_optional_by_default_and_editable(self):
+        version = self.new_version()
+        module = Module.objects.create(training_version=version, title="Draft module", position=1)
+        client = self.client_for(self.coordinator)
+        url = f"/versions/{version.pk}/assessments/new/"
+        self.assertContains(client.get(url), 'name="is_required"', html=False)
+        data = {
+            "kind": "QUIZ", "module": module.pk, "title": "Quiz", "sequence": 1,
+            "pass_percentage": "80.00", "max_attempts": 3, "time_limit_minutes": "",
+        }
+        self.assertEqual(client.post(url, data).status_code, 302)
+        quiz = Assessment.objects.get(training_version=version, kind="QUIZ")
+        self.assertFalse(quiz.is_required)
+        edit_url = f"/assessments/{quiz.pk}/edit/"
+        self.assertEqual(client.post(edit_url, {**data, "is_required": "on"}).status_code, 302)
+        quiz.refresh_from_db()
+        self.assertTrue(quiz.is_required)
+        self.assertEqual(quiz.pass_percentage, Decimal("80.00"))
+        self.assertEqual(quiz.max_attempts, 3)
+        self.assertEqual(client.post(edit_url, data).status_code, 302)
+        quiz.refresh_from_db()
+        self.assertFalse(quiz.is_required)
+
     def test_duplicate_assessment_sequence_create_is_a_form_error(self):
         version = self.new_version()
         module = Module.objects.create(training_version=version, title="Draft module", position=1)

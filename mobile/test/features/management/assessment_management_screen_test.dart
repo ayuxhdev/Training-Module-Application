@@ -225,7 +225,88 @@ void main() {
       expect(find.text('Module quiz (QUIZ)'), findsOneWidget);
       expect(find.widgetWithText(TextFormField, '80.00'), findsOneWidget);
       expect(find.widgetWithText(TextFormField, '3'), findsOneWidget);
+      expect(
+        tester
+            .widget<SwitchListTile>(
+              find.widgetWithText(SwitchListTile, 'Required to pass training'),
+            )
+            .value,
+        isFalse,
+      );
     });
+
+    for (final required in [false, true]) {
+      testWidgets('creates a quiz with required flag $required', (
+        tester,
+      ) async {
+        when(
+          () => repository.createAssessment(
+            any(),
+            kind: any(named: 'kind'),
+            title: any(named: 'title'),
+            moduleId: any(named: 'moduleId'),
+            sequence: any(named: 'sequence'),
+            passPercentage: any(named: 'passPercentage'),
+            maxAttempts: any(named: 'maxAttempts'),
+            timeLimitMinutes: any(named: 'timeLimitMinutes'),
+            isRequired: any(named: 'isRequired'),
+            shuffleQuestions: any(named: 'shuffleQuestions'),
+            shuffleOptions: any(named: 'shuffleOptions'),
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer(
+          (_) async => ManagedAssessment.fromJson(
+            managedAssessmentJson(
+              id: 42,
+              title: 'New quiz',
+              isRequired: required,
+            ),
+          ),
+        );
+        await launch(tester);
+        await tester.enterText(
+          find.widgetWithText(TextFormField, '').first,
+          'New quiz',
+        );
+        await tester.tap(find.byType(DropdownButtonFormField<int>));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Module 1: Introduction').last);
+        await tester.pumpAndSettle();
+        final requiredSwitch = find.widgetWithText(
+          SwitchListTile,
+          'Required to pass training',
+        );
+        await tester.ensureVisible(requiredSwitch);
+        await tester.pumpAndSettle();
+        expect(tester.widget<SwitchListTile>(requiredSwitch).value, isFalse);
+        if (required) {
+          await tester.tap(requiredSwitch);
+          await tester.pumpAndSettle();
+        }
+        expect(tester.widget<SwitchListTile>(requiredSwitch).value, required);
+        final save = find.widgetWithText(FilledButton, 'Create assessment');
+        await tester.ensureVisible(save);
+        await tester.pumpAndSettle();
+        await tester.tap(save);
+        await tester.pumpAndSettle();
+        verify(
+          () => repository.createAssessment(
+            20,
+            kind: 'QUIZ',
+            title: 'New quiz',
+            moduleId: 51,
+            sequence: 1,
+            passPercentage: 80.0,
+            maxAttempts: 3,
+            timeLimitMinutes: null,
+            isRequired: required,
+            shuffleQuestions: false,
+            shuffleOptions: false,
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).called(1);
+      });
+    }
 
     testWidgets('validates required title and module for quiz', (tester) async {
       await launch(tester);

@@ -1073,7 +1073,7 @@
           pass_percentage: quizPanel.querySelector('[data-quiz-field="pass_percentage"]')?.value || "80.00",
           max_attempts: quizPanel.querySelector('[data-quiz-field="max_attempts"]')?.value || "3",
           time_limit_minutes: quizTimeRaw || null,
-          is_required: false,
+          is_required: Boolean(quizPanel.querySelector('[data-quiz-field="is_required"]')?.checked),
           shuffle_questions: Boolean(quizPanel.querySelector('[data-quiz-field="shuffle_questions"]')?.checked),
           shuffle_options: Boolean(quizPanel.querySelector('[data-quiz-field="shuffle_options"]')?.checked),
           questions: quizQuestions,

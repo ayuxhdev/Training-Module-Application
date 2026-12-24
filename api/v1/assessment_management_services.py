@@ -24,7 +24,7 @@ from .training_management_services import _locked_draft, _save_form
 @transaction.atomic
 def save_assessment(actor, version_id, values, assessment_id=None):
     version = _locked_draft(version_id)
-    instance = Assessment(training_version=version) if assessment_id is None else get_object_or_404(
+    instance = Assessment(training_version=version, is_required=False) if assessment_id is None else get_object_or_404(
         Assessment.objects.select_for_update(), pk=assessment_id, training_version=version,
     )
     data = {field: getattr(instance, "module_id" if field == "module" else field) for field in AssessmentForm.Meta.fields}

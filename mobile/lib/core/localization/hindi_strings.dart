@@ -1420,6 +1420,8 @@ const hindiStrings = <String, String>{
       'अंतिम मूल्यांकन हमेशा आवश्यक होते हैं।',
   'Must be completed to satisfy module requirements.':
       'मॉड्यूल की आवश्यकताओं को पूरा करने के लिए इसे पूरा करना आवश्यक है।',
+  'Required module quizzes must be passed before the next module or final assessment.':
+      'अगले मॉड्यूल या अंतिम मूल्यांकन से पहले अनिवार्य मॉड्यूल प्रश्नोत्तरी उत्तीर्ण करना आवश्यक है।',
   'Shuffle question order': 'प्रश्नों का क्रम बदलें',
   'Required for final examinations.': 'अंतिम परीक्षाओं के लिए अनिवार्य।',
   'Randomize question order for each attempt.':
