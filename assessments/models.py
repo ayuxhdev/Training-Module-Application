@@ -189,8 +189,6 @@ class Assessment(VersionContent):
 
     def validate_for_publication(self, *, advanced=False, before_freeze=False):
         self.full_clean()
-        if advanced and self.kind == self.Kind.QUIZ:
-            require(not self.is_required, "Module quizzes are optional in revised training.")
         advanced = advanced and self.kind == self.Kind.FINAL
         if advanced:
             require(self.is_required, _("The final assessment must be required."))

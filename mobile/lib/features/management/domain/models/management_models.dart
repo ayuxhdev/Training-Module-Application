@@ -1009,10 +1009,10 @@ class ManagedAssessment {
     this.passPercentage = '80.00',
     this.maxAttempts = 3,
     this.timeLimitMinutes,
-    this.isRequired = true,
+    bool? isRequired,
     this.shuffleQuestions = false,
     this.shuffleOptions = false,
-  });
+  }) : isRequired = isRequired ?? (kind == 'FINAL');
 
   bool get isFinal => kind.toUpperCase() == 'FINAL';
   bool get isQuiz => kind.toUpperCase() == 'QUIZ';
@@ -1029,7 +1029,7 @@ class ManagedAssessment {
         passPercentage: json['pass_percentage']?.toString() ?? '80.00',
         maxAttempts: (json['max_attempts'] as num?)?.toInt() ?? 3,
         timeLimitMinutes: (json['time_limit_minutes'] as num?)?.toInt(),
-        isRequired: (json['is_required'] ?? true) as bool,
+        isRequired: json['is_required'] as bool?,
         shuffleQuestions: (json['shuffle_questions'] ?? false) as bool,
         shuffleOptions: (json['shuffle_options'] ?? false) as bool,
       );

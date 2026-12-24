@@ -764,6 +764,33 @@ class _FakeAssessmentDB:
 
 @skipUnless(OFFLINE_ONLY, "Use the isolated module entry point for the database-free group.")
 class UnifiedBuilderUnitTests(unittest.TestCase):
+    def test_required_quiz_authoring_flags_and_builder_controls(self):
+        from assessments.builder_services import _validate_and_parse_all
+        from django.template.loader import render_to_string
+        from training.builder_views import _normalize_quiz_for_ui
+
+        final = {"title": "Final", "time_limit_minutes": 30, "questions": [_objective_question_payload()]}
+        quiz = {"title": "Quiz", "questions": [_objective_question_payload()]}
+        _, parsed = _validate_and_parse_all(final, {"default": quiz,
+            "required": {**quiz, "is_required": True},
+            "optional": {**quiz, "is_required": "false"}}, require_complete=True)
+        self.assertFalse(parsed["default"]["is_required"])
+        self.assertTrue(parsed["required"]["is_required"])
+        self.assertFalse(parsed["optional"]["is_required"])
+        with self.assertRaises(AssessmentBuilderError):
+            _validate_and_parse_all(final, {"invalid": {**quiz, "is_required": "maybe"}}, require_complete=True)
+
+        for value, expected in ((None, False), (True, True), ("false", False)):
+            with self.subTest(value=value):
+                state = _normalize_quiz_for_ui({"title": "Quiz", "is_required": value}, 1)
+                self.assertEqual(state["is_required"], expected)
+                html = render_to_string("training/components/builder_module_card.html", {
+                    "module": {"client_key": "module-1", "title": "Module", "lessons": [], "quiz": state},
+                })
+                checkbox = re.search(r'<input type="checkbox" data-quiz-field="is_required"[^>]*>', html)
+                self.assertIsNotNone(checkbox)
+                self.assertEqual(" checked" in checkbox.group(), expected)
+
     """Database-free tests covering parsing, R07 rules, revised final rules, preview scrubbing, and locks."""
 
     @staticmethod
@@ -1338,7 +1365,7 @@ class UnifiedBuilderUnitTests(unittest.TestCase):
                         ],
                     },
                     quiz_payloads_by_key={
-                        "0": {"title": "Quiz 1", "questions": [_objective_question_payload(prompt="Quiz1 Q?")]},
+                        "0": {"title": "Quiz 1", "is_required": True, "questions": [_objective_question_payload(prompt="Quiz1 Q?")]},
                         "1": {"title": "Quiz 2", "questions": [_objective_question_payload(prompt="Quiz2 Q?")]},
                     },
                     using="default",
@@ -1347,6 +1374,8 @@ class UnifiedBuilderUnitTests(unittest.TestCase):
             serialized = serialize_version_assessments_for_builder(db.version)
             self.assertEqual(serialized["final_assessment"]["title"], "Final")
             self.assertEqual(set(serialized["quizzes_by_module_id"].keys()), {db.module.pk, m2.pk})
+            self.assertTrue(serialized["quizzes_by_module_id"][db.module.pk]["is_required"])
+            self.assertFalse(serialized["quizzes_by_module_id"][m2.pk]["is_required"])
 
             # Swap module positions, quiz sequences, final question positions, and option positions
             db.module.position = 2
@@ -1364,7 +1393,8 @@ class UnifiedBuilderUnitTests(unittest.TestCase):
                     },
                     quiz_payloads_by_key={
                         "0": serialized["quizzes_by_module_id"][m2.pk],
-                        "1": serialized["quizzes_by_module_id"][db.module.pk],
+                        "1": {key: value for key, value in serialized["quizzes_by_module_id"][db.module.pk].items()
+                              if key != "is_required"},
                     },
                     using="default",
                 )
@@ -1373,6 +1403,8 @@ class UnifiedBuilderUnitTests(unittest.TestCase):
             self.assertEqual([q["prompt"] for q in swapped["final_assessment"]["questions"]], ["Q2?", "Q1?"])
             self.assertEqual([o["text"] for o in swapped["final_assessment"]["questions"][1]["options"]], ["Opt B", "Opt A"])
             self.assertEqual(swapped["quizzes_by_module_id"][m2.pk]["sequence"], 1)
+            self.assertTrue(swapped["quizzes_by_module_id"][db.module.pk]["is_required"])
+            self.assertFalse(swapped["quizzes_by_module_id"][m2.pk]["is_required"])
             self.assertEqual(swapped["quizzes_by_module_id"][db.module.pk]["sequence"], 2)
 
             # Clone assessments from db.version to target_ver
@@ -1391,6 +1423,8 @@ class UnifiedBuilderUnitTests(unittest.TestCase):
             cloned_serialized = serialize_version_assessments_for_builder(target_ver)
             self.assertEqual(cloned_serialized["final_assessment"]["title"], "Final")
             self.assertEqual(set(cloned_serialized["quizzes_by_module_id"].keys()), {target_m1.pk, target_m2.pk})
+            self.assertTrue(cloned_serialized["quizzes_by_module_id"][target_m1.pk]["is_required"])
+            self.assertFalse(cloned_serialized["quizzes_by_module_id"][target_m2.pk]["is_required"])
             _assert_audit_logs_scrubbed(self, db.audits)
         db.managers[TrainingVersion].records_fn = orig_ver_records
 
@@ -1535,6 +1569,8 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
         self.assertIsNone(state["final_assessment"])
         mod = state["modules"][0]
         lesson = mod["lessons"][0]
+        self.assertFalse(mod["quiz"]["is_required"])
+        self.assertFalse(version.assessments.get(kind=Assessment.Kind.QUIZ).is_required)
 
         publish_payload = {
             "training": state["training"],
@@ -1608,7 +1644,8 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
         self.assertTrue(final_assessment.is_required)
         self.assertTrue(final_assessment.shuffle_questions)
         self.assertTrue(final_assessment.shuffle_options)
-        self.assertFalse(published.assessments.get(kind=Assessment.Kind.QUIZ).is_required)
+        self.assertTrue(published.assessments.get(kind=Assessment.Kind.QUIZ).is_required)
+        self.assertTrue(load_builder_state(published)["modules"][0]["quiz"]["is_required"])
 
         revs = QuestionRevision.objects.filter(assessment_questions__assessment__training_version=published)
         self.assertEqual(revs.count(), 2)

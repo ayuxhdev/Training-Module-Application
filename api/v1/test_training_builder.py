@@ -79,12 +79,12 @@ class BuilderContractTests(SimpleTestCase):
         self.assertIn("practical_maximum_marks", {node.lhs.target.name for node in conditions})
 
     def test_preview_projects_prompt_and_option_text_only(self):
-        assessment = {"title": "Final", "questions": [{
+        assessment = {"title": "Final", "is_required": True, "questions": [{
             "prompt": "Choose", "question_revision_id": 4, "evaluation_criteria": "private",
             "points": "2.50", "options": [{"text": "A", "is_correct": True, "id": 9}],
         }]}
         self.assertEqual(BuilderPreview.assessment_preview(assessment), {
-            "title": "Final", "questions": [{"prompt": "Choose", "options": [{"text": "A"}]}],
+            "title": "Final", "is_required": True, "questions": [{"prompt": "Choose", "options": [{"text": "A"}]}],
         })
 
 

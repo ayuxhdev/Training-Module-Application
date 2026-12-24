@@ -46,6 +46,7 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
   late bool _shuffleQuestions;
   late bool _shuffleOptions;
   String _lastQuizPassPercentage = '80.00';
+  bool _lastQuizIsRequired = false;
 
   bool _isSubmitting = false;
   CancelToken? _activeRequest;
@@ -84,7 +85,7 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
           currentPass != '80.00' ||
           (currentAttempts != null && currentAttempts != 3) ||
           currentTime != null ||
-          !_isRequired ||
+          _isRequired ||
           _shuffleQuestions ||
           _shuffleOptions;
     }
@@ -113,7 +114,7 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
     _passPercentageController = TextEditingController(text: '80.00');
     _maxAttemptsController = TextEditingController(text: '3');
     _timeLimitMinutesController = TextEditingController();
-    _isRequired = true;
+    _isRequired = false;
     _shuffleQuestions = false;
     _shuffleOptions = false;
 
@@ -150,6 +151,7 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
 
     if (_kind == 'QUIZ') {
       _lastQuizPassPercentage = effectivePass;
+      _lastQuizIsRequired = assessment.isRequired;
     }
 
     _titleController.text = assessment.title;
@@ -522,6 +524,7 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
                           if (value == null || value == _kind) return;
                           setState(() {
                             if (value == 'FINAL') {
+                              _lastQuizIsRequired = _isRequired;
                               final prevPass = _passPercentageController.text
                                   .trim();
                               if (prevPass.isNotEmpty) {
@@ -544,6 +547,7 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
                               }
                             } else {
                               _kind = 'QUIZ';
+                              _isRequired = _lastQuizIsRequired;
                               _passPercentageController.text =
                                   _lastQuizPassPercentage;
                               if (_initialLoaded && _isEditing) {
@@ -783,7 +787,7 @@ class _AssessmentFormScreenState extends ConsumerState<AssessmentFormScreen> {
                                   'Final assessments are always required.',
                                 )
                               : context.tr(
-                                  'Must be completed to satisfy module requirements.',
+                                  'Required module quizzes must be passed before the next module or final assessment.',
                                 ),
                         ),
                         value: _kind == 'FINAL' ? true : _isRequired,

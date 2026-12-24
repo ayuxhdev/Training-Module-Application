@@ -248,7 +248,7 @@ class BuilderPreview(BuilderAPI):
     def assessment_preview(assessment):
         if assessment is None:
             return None
-        return {"title": assessment["title"], "questions": [
+        return {"title": assessment["title"], "is_required": assessment["is_required"], "questions": [
             {"prompt": question.get("prompt", ""), "options": [
                 {"text": option["text"]} for option in question.get("options", [])
             ]} for question in assessment["questions"]

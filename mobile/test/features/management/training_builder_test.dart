@@ -130,6 +130,49 @@ void main() {
     expect(find.text('Publish training'), findsNothing);
   });
 
+  testWidgets('builder preview displays saved required and optional quizzes', (
+    tester,
+  ) async {
+    read('${_api}preview/', {
+      'title': 'Training preview',
+      'description': '',
+      'learning_objectives': '',
+      'delivery_type': 'DIGITAL',
+      'modules': [
+        {
+          'title': 'Module 1',
+          'description': '',
+          'lessons': [],
+          'quiz': {
+            'title': 'Required quiz',
+            'is_required': true,
+            'questions': [],
+          },
+        },
+        {
+          'title': 'Module 2',
+          'description': '',
+          'lessons': [],
+          'quiz': {
+            'title': 'Optional quiz',
+            'is_required': false,
+            'questions': [],
+          },
+        },
+      ],
+      'final_assessment': null,
+    });
+    await launch(tester, '$_path/preview');
+    await tester.tap(find.text('Module 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Module 2'));
+    await tester.pumpAndSettle();
+    expect(find.text('Required quiz'), findsOneWidget);
+    expect(find.text('Optional quiz'), findsOneWidget);
+    expect(find.text('Required'), findsOneWidget);
+    expect(find.text('Optional'), findsOneWidget);
+  });
+
   for (final recovery in [true, false]) {
     testWidgets(
       'publish sends the reviewed revision and handles 401 recovery=$recovery',

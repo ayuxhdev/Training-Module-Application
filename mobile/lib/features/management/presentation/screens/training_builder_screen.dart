@@ -685,6 +685,9 @@ class _Preview extends StatelessWidget {
 
   Widget _assessment(BuilderJson item) => ExpansionTile(
     title: Text(item['title'] as String),
+    subtitle: item['is_required'] is bool
+        ? LocalizedText(item['is_required'] == true ? 'Required' : 'Optional')
+        : null,
     children: [
       for (final question in _rows(item['questions']))
         ListTile(

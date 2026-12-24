@@ -143,7 +143,7 @@
     </div>
 
     <div class="builder-toolbar">
-      <p class="builder-toolbar-copy">{% translate "Optional knowledge check for this module" %}</p>
+      <p class="builder-toolbar-copy">{% translate "Module quiz" %}</p>
       <button type="button"
               class="btn btn-secondary builder-btn-sm"
               data-toggle-module-quiz
@@ -178,13 +178,15 @@
           <input id="quiz-time-{{ module.client_key }}" type="number" min="1" step="1" data-quiz-field="time_limit_minutes" value="{{ module.quiz.time_limit_minutes|default:'' }}">
         </div>
 
-        <p class="builder-field-hint">
-          {% if is_read_only and module.quiz.is_required %}
-            {% translate "This historical quiz was required before the final assessment." %}
-          {% else %}
-            {% translate "Module quizzes are optional knowledge checks." %}
-          {% endif %}
-        </p>
+        <div class="builder-field">
+          <label class="builder-checkbox-card">
+            <input type="checkbox" data-quiz-field="is_required"{% if module.quiz.is_required %} checked{% endif %}{% if is_read_only %} disabled{% endif %}>
+            <span class="builder-checkbox-copy">
+              <span>{% translate "Required module quiz" %}</span>
+              <small>{% translate "Required module quizzes must be passed before the next module or final assessment." %}</small>
+            </span>
+          </label>
+        </div>
 
         <div class="builder-field">
           <label class="builder-checkbox-card">

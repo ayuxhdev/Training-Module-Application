@@ -18,7 +18,7 @@ class AssessmentInputSerializer(ExplicitInputSerializer):
     pass_percentage = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=0, max_value=100, required=False, default="80.00")
     max_attempts = serializers.IntegerField(min_value=1, max_value=4294967295, required=False, default=3)
     time_limit_minutes = serializers.IntegerField(min_value=1, max_value=4294967295, allow_null=True, required=False, default=None)
-    is_required = serializers.BooleanField(required=False, default=True)
+    is_required = serializers.BooleanField(required=False, default=False)
     shuffle_questions = serializers.BooleanField(required=False)
     shuffle_options = serializers.BooleanField(required=False)
 

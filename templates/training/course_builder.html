@@ -689,7 +689,7 @@
             <div class="builder-empty-box" data-lessons-empty>{% translate "Add lesson" as add_lesson_btn %}{% blocktranslate with label=add_lesson_btn %}No lessons in this module yet. Click <strong>{{ label }}</strong> to add a Video or Written lesson.{% endblocktranslate %}</div>
           </div>
           <div class="builder-toolbar">
-            <p class="builder-toolbar-copy">{% translate "Optional knowledge check for this module" %}</p>
+            <p class="builder-toolbar-copy">{% translate "Module quiz" %}</p>
             <button type="button" class="btn btn-secondary builder-btn-sm" data-toggle-module-quiz aria-expanded="false">{% translate "Include module quiz" %}</button>
           </div>
           <div class="builder-quiz-panel" data-module-quiz-panel data-quiz-id="" hidden>
@@ -711,7 +711,12 @@
                 <label for="quiz-time-__MOD_KEY__">{% translate "Time limit (minutes, optional)" %}</label>
                 <input id="quiz-time-__MOD_KEY__" type="number" min="1" step="1" data-quiz-field="time_limit_minutes" value="">
               </div>
-              <p class="builder-field-hint">{% translate "Module quizzes are optional knowledge checks." %}</p>
+              <div class="builder-field">
+                <label class="builder-checkbox-card">
+                  <input type="checkbox" data-quiz-field="is_required">
+                  <span class="builder-checkbox-copy"><span>{% translate "Required module quiz" %}</span><small>{% translate "Required module quizzes must be passed before the next module or final assessment." %}</small></span>
+                </label>
+              </div>
               <div class="builder-field">
                 <label class="builder-checkbox-card">
                   <input type="checkbox" data-quiz-field="shuffle_questions">
@@ -927,7 +932,7 @@
     </template>
 
     {{ question_bank|json_script:"builder-question-bank-json" }}
-    <script src="{% static 'training/builder.js' %}" defer></script>
+    <script src="{% static 'training/builder.js' %}?v=required-quizzes" defer></script>
   {% endif %}
 </div>
 {% endblock %}

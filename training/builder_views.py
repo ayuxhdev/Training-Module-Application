@@ -26,6 +26,7 @@ from .builder_services import (
     builder_publication_revision,
     clone_published_version_to_draft,
     load_builder_state,
+    parse_bool_value,
     publish_builder_version,
     resolve_training_builder_target,
     save_builder_draft,
@@ -247,7 +248,10 @@ def _normalize_quiz_for_ui(raw_quiz, mod_idx, bank_by_rev_id=None):
     quiz["title"] = quiz.get("title") or ""
     quiz["pass_percentage"] = str(quiz.get("pass_percentage") if quiz.get("pass_percentage") not in (None, "") else "80.00")
     quiz["max_attempts"] = quiz.get("max_attempts") if quiz.get("max_attempts") not in (None, "") else 3
-    quiz["is_required"] = bool(quiz.get("is_required", False))
+    try:
+        quiz["is_required"] = parse_bool_value(quiz.get("is_required"), default=False)
+    except ValueError:
+        quiz["is_required"] = False
     quiz["shuffle_questions"] = bool(quiz.get("shuffle_questions", False))
     quiz["shuffle_options"] = bool(quiz.get("shuffle_options", False))
     quiz["questions"] = [

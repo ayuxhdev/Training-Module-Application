@@ -1,6 +1,7 @@
 """Real API contracts for assessment authoring and protected question revisions."""
 
 import json
+from decimal import Decimal
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -8,7 +9,7 @@ from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, OperationalError, connection, models, transaction
 from django.http import Http404
-from django.test import Client
+from django.test import Client, SimpleTestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -23,6 +24,28 @@ from organization.models import Employee
 from training.models import Module, TrainingVersion
 
 from . import assessment_management_services as services
+
+
+class AssessmentAuthoringFlagTests(SimpleTestCase):
+    def test_input_defaults_optional_and_preserves_omitted_partial_flag(self):
+        from api.v1.assessment_management_serializers import AssessmentInputSerializer
+        from assessments.forms import AssessmentForm
+
+        data = {"kind": "QUIZ", "title": "Quiz", "module_id": 1}
+        for value, expected in ((None, False), (False, False), (True, True)):
+            with self.subTest(value=value):
+                serializer = AssessmentInputSerializer(
+                    data=data if value is None else {**data, "is_required": value},
+                )
+                self.assertTrue(serializer.is_valid(), serializer.errors)
+                self.assertEqual(serializer.validated_data["is_required"], expected)
+        partial = AssessmentInputSerializer(data={"title": "Edited"}, partial=True)
+        self.assertTrue(partial.is_valid(), partial.errors)
+        self.assertNotIn("is_required", partial.validated_data)
+        version = TrainingVersion(id=1)
+        form = AssessmentForm(training_version=version)
+        self.assertFalse(form["is_required"].value())
+        self.assertFalse(form.fields["is_required"].widget.is_hidden)
 
 
 class AssessmentManagementAPITests(CurriculumTestCase):
@@ -116,6 +139,38 @@ class AssessmentManagementAPITests(CurriculumTestCase):
         self.assert_field_error(self.client.post(self.assessments_url(), {
             "kind": "FINAL", "title": "Final", "time_limit_minutes": 20, "max_attempts": 4,
         }, format="json"), "max_attempts")
+
+    def test_quiz_required_flag_defaults_optional_and_survives_partial_updates(self):
+        from training.builder_services import builder_publication_revision
+
+        payload = {"kind": "QUIZ", "title": "Additional quiz", "module_id": self.draft_module.pk,
+                   "sequence": 2, "pass_percentage": "75.25", "max_attempts": 4}
+        response = self.client.post(self.assessments_url(), payload, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertFalse(response.data["is_required"])
+        quiz = Assessment.objects.get(pk=response.data["id"])
+        self.assertFalse(quiz.is_required)
+        url = self.assessment_url(quiz)
+        previous_revision = builder_publication_revision(self.draft)
+        response = self.client.patch(url, {"is_required": True}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertTrue(response.data["is_required"])
+        self.assertNotEqual(builder_publication_revision(self.draft), previous_revision)
+        response = self.client.patch(url, {"title": "Updated quiz"}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        quiz.refresh_from_db()
+        self.assertTrue(quiz.is_required)
+        self.assertEqual(quiz.pass_percentage, Decimal("75.25"))
+        self.assertEqual(quiz.max_attempts, 4)
+        response = self.client.patch(url, {"is_required": False}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        quiz.refresh_from_db()
+        self.assertFalse(quiz.is_required)
+        response = self.client.post(self.assessments_url(), {
+            **payload, "sequence": 3, "is_required": True,
+        }, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertTrue(response.data["is_required"])
 
     def test_assessment_partial_update_preserves_values_and_noop_audit(self):
         with self.captureOnCommitCallbacks(execute=True):
@@ -739,6 +794,7 @@ class AssessmentManagementAPITests(CurriculumTestCase):
             before = self.snapshot()
             self.assertEqual(self.client.get(self.assessment_url(self.quiz, self.version)).status_code, 200)
             self.assertEqual(self.client.patch(self.assessment_url(self.quiz, self.version), {"title": "Forbidden"}, format="json").status_code, 404)
+            self.assertEqual(self.client.patch(self.assessment_url(self.quiz, self.version), {"is_required": False}, format="json").status_code, 404)
             self.assertEqual(self.client.post(self.assessments_url(self.version), {"kind": "FINAL", "title": "Forbidden"}, format="json").status_code, 404)
             self.assertEqual(self.client.post(self.items_url(self.quiz, self.version), {"question_revision_id": self.revision.pk, "position": 2}, format="json").status_code, 404)
             self.assertEqual(self.client.patch(self.items_url(self.quiz, self.version) + f"{self.quiz_item.pk}/", {"points": "9.00"}, format="json").status_code, 404)
