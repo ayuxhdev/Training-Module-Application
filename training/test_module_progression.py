@@ -222,6 +222,7 @@ class SequentialModuleProgressionTests(CurriculumTestCase):
         progress = LessonProgress.objects.create(
             assignment=self.assignment, lesson=video, watched_ranges=[[0, 99.797]],
             last_position_seconds=Decimal("99.797"),
+            started_at=timezone.now() - timedelta(seconds=120),
         )
         historical = LessonProgress.objects.create(
             assignment=self.assignment, lesson=self.videos[1], watched_ranges=[[0, 99.999]],
