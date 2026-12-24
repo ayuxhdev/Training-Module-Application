@@ -3,6 +3,7 @@
 import hashlib
 import json
 import tempfile
+from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
@@ -43,7 +44,7 @@ class VideoManagementAPITests(CurriculumTestCase):
         self.addCleanup(media_setting.disable)
         self.client = APIClient()
         self.authenticate(self.user)
-        self.probe = patch("training.video_uploads._probe_video_duration", return_value=69)
+        self.probe = patch("training.video_uploads._probe_video_duration", return_value=Decimal("68.650667"))
         self.duration = self.probe.start()
         self.addCleanup(self.probe.stop)
         self.payload = b"\x00\x00\x00\x18ftypisom" + b"\x00" * 20
@@ -95,6 +96,7 @@ class VideoManagementAPITests(CurriculumTestCase):
         })
         self.assertEqual(lesson.video_checksum, hashlib.sha256(self.payload).hexdigest())
         self.assertEqual(lesson.video_duration_seconds, 69)
+        self.assertEqual(lesson.playback_duration_seconds, Decimal("68.650"))
         self.assertEqual(lesson.video_file.read(), self.payload)
         lesson.video_file.close()
         self.assertEqual(self.duration.call_count, 1)

@@ -69,6 +69,7 @@ def _save_video(actor, version_id, module_id, values, lesson_id=None):
                 except OSError as exc:
                     raise VideoStorageUnavailable from exc
             instance.save()
+            form.save_playback_duration()
             record_event(
                 actor, "training.lesson.created" if creating else "training.lesson.updated", instance,
                 before=before, after={**audit_snapshot(instance), "changed_fields": changed},

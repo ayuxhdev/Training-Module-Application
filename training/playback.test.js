@@ -17,6 +17,7 @@ function playback(responseFor, custom = false, options = {}) {
     }
   }
   let heartbeat;
+  let reloads = 0;
   const elements = new Map();
   const controls = [{ disabled: true }, { disabled: true }];
   if (custom) elements.set("video-player-controls", { querySelectorAll: () => controls });
@@ -71,10 +72,19 @@ function playback(responseFor, custom = false, options = {}) {
   Object.assign(video.dataset, options.labels);
   elements.set("lesson-video", video);
   const window = {
+    location: { reload() { reloads++; } },
     setInterval(callback) { heartbeat = callback; return 1; },
     clearInterval() { heartbeat = undefined; },
     addEventListener(name, listener) { listeners.set(name, listener); },
   };
+  if (options.clock) {
+    window.performance = { now: () => options.clock.now };
+    window.setTimeout = (callback, delay) => {
+      options.clock.delays.push(delay);
+      options.clock.now += delay;
+      callback();
+    };
+  }
   const fetch = async (url, options) => {
     calls.push({ url, options });
     return responseFor(url, options);
@@ -88,6 +98,7 @@ function playback(responseFor, custom = false, options = {}) {
     start: () => listeners.get("click")(),
     heartbeat: () => heartbeat(),
     hasHeartbeat: () => Boolean(heartbeat),
+    reloadCount: () => reloads,
     pagehide: () => listeners.get("pagehide")(),
     element: (id) => elements.get(id),
     controls,
@@ -109,6 +120,183 @@ function progress(sessionId = null, watched = 50.442) {
     completed: false,
   };
 }
+
+test("fractional end sends the real timeline position and refreshes only after server completion", async () => {
+  let completed = false;
+  const player = playback(async (url) => ({
+    ok: true,
+    json: async () => ({
+      ...progress(url.includes("/start/") ? 19 : null, completed ? 100 : 99.732),
+      completed,
+      resume_position: 447.797,
+      recovery_position: 446.797,
+    }),
+  }), false, { actualDuration: 448.005805, storedDuration: "448.005" });
+  await settle(); await player.start();
+  assert.equal(player.element("lesson-progress-label").textContent, "99%");
+  player.video.currentTime = 448.005805;
+  player.video.ended = true;
+  player.event("ended"); await settle();
+  const first = player.calls.find((call) => call.url.includes("/end/"));
+  assert.equal(JSON.parse(first.options.body).position, 448.005);
+  assert.equal(player.reloadCount(), 0);
+  assert.equal(player.element("lesson-completion").textContent, "Incomplete");
+  await player.start();
+  assert.equal(JSON.parse(player.calls.filter((call) => call.url.includes("/start/")).at(-1).options.body).position, 446.797);
+  completed = true;
+  player.video.currentTime = 448.005805;
+  player.video.ended = true;
+  player.event("ended"); await settle();
+  assert.equal(player.element("lesson-progress-label").textContent, "100%");
+  assert.equal(player.reloadCount(), 1);
+});
+
+test("buffering does not send idle heartbeats and resumed playback reports forward movement", async () => {
+  const player = playback(async (url) => ({
+    ok: true, json: async () => url.includes("/start/") ? progress(19) : progress(),
+  }));
+  await settle(); await player.start();
+  player.event("waiting");
+  player.video.currentTime = 13;
+  const before = player.calls.length;
+  player.heartbeat(); await settle();
+  assert.equal(player.calls.length, before);
+  player.event("playing");
+  player.heartbeat(); await settle();
+  assert.equal(JSON.parse(player.calls.at(-1).options.body).position, 13);
+  const after = player.calls.length;
+  player.heartbeat(); await settle();
+  assert.equal(player.calls.length, after);
+});
+
+test("pagehide during a native seek closes without submitting the seek as watched movement", async () => {
+  const player = playback(async (url) => ({
+    ok: true, json: async () => url.includes("/start/") ? progress(19) : progress(),
+  }));
+  await settle(); await player.start();
+  player.event("seeked");
+  player.video.currentTime = 30;
+  player.event("seeking");
+  player.pagehide();
+  await settle();
+  const close = player.calls.find((call) => call.url.includes("/end/"));
+  assert.deepEqual(JSON.parse(close.options.body), {
+    position: 12.89, seek: true, completed_normally: false,
+  });
+});
+
+test("ordinary heartbeat paces a captured sample through short response jitter without shrinking coverage", async () => {
+  const clock = { now: 0, delays: [] };
+  const player = playback(async (url) => ({
+    ok: true, json: async () => url.includes("/start/") ? progress(19) : progress(),
+  }), false, { clock });
+  await settle(); await player.start();
+  clock.now = 9900;
+  player.video.currentTime = 22.89;
+  player.heartbeat();
+  await settle();
+  assert.equal(clock.delays.length, 1);
+  assert(clock.delays[0] >= 100 && clock.delays[0] <= 101);
+  assert.equal(JSON.parse(player.calls.at(-1).options.body).position, 22.89);
+  player.video.currentTime = 80;
+  player.heartbeat();
+  await settle();
+  assert.equal(clock.delays.length, 1, "Large jumps must be validated immediately.");
+});
+
+test("watched-island seek keeps player, observation and server baseline synchronized", async () => {
+  let serverBaseline = 100;
+  const player = playback(async (url, options) => {
+    const body = options.body ? JSON.parse(options.body) : {};
+    if (url.includes("/start/")) {
+      return {
+        ok: true,
+        json: async () => ({
+          ...progress(19, 75),
+          resume_position: 100,
+          watched_ranges: [[0, 100], [150, 200]],
+          completed: false,
+        }),
+      };
+    }
+    if (options.method === "POST" && url.includes("/progress/")) {
+      serverBaseline = body.position;
+      return {
+        ok: true,
+        json: async () => ({
+          ...progress(19, 75),
+          resume_position: 100,
+          watched_ranges: [[0, 100], [150, 200]],
+          completed: false,
+        }),
+      };
+    }
+    return {
+      ok: true,
+      json: async () => ({
+        ...progress(null, 75),
+        resume_position: 100,
+        watched_ranges: [[0, 100], [150, 200]],
+        completed: false,
+      }),
+    };
+  }, true, { storedDuration: "200", actualDuration: 200 });
+  await settle(); await player.start(); player.event("seeked");
+  player.seek(180); await settle();
+  assert.equal(player.video.currentTime, 180);
+  assert.equal(serverBaseline, 180);
+  const seekPost = player.calls.filter((call) => call.url.includes("/progress/") && call.options.method === "POST").at(-1);
+  assert.deepEqual(JSON.parse(seekPost.options.body), { session_id: 19, position: 180, seek: true });
+  player.video.currentTime = 185;
+  player.heartbeat(); await settle();
+  const nextPost = player.calls.filter((call) => call.url.includes("/progress/") && call.options.method === "POST").at(-1);
+  assert.deepEqual(JSON.parse(nextPost.options.body), { session_id: 19, position: 185 });
+});
+
+test("incomplete 100 percent coverage never displays 100 percent until completed", async () => {
+  let completed = false;
+  const player = playback(async (url) => ({
+    ok: true,
+    json: async () => ({
+      ...progress(url.includes("/start/") ? 19 : null, 100),
+      completed,
+      resume_position: 448.005,
+      recovery_position: 447.005,
+    }),
+  }), false, { actualDuration: 448.005, storedDuration: "448.005" });
+  await settle();
+  assert.equal(player.element("lesson-progress-label").textContent, "99%");
+  assert.equal(player.element("lesson-completion").textContent, "Incomplete");
+  await player.start();
+  completed = true;
+  player.video.currentTime = 448.005;
+  player.video.ended = true;
+  player.event("ended"); await settle();
+  assert.equal(player.element("lesson-progress-label").textContent, "100%");
+});
+
+test("final end event paces short transport jitter without shrinking final position", async () => {
+  const clock = { now: 0, delays: [] };
+  const player = playback(async (url) => ({
+    ok: true,
+    json: async () => ({
+      ...progress(url.includes("/start/") ? 19 : null, 99.7),
+      resume_position: 447.7,
+      recovery_position: 446.7,
+      completed: url.includes("/end/"),
+    }),
+  }), false, { actualDuration: 448.005, storedDuration: "448.005", clock });
+  await settle(); await player.start();
+  clock.now = 215;
+  player.video.currentTime = 448.005;
+  player.video.ended = true;
+  player.event("ended"); await settle();
+  assert.equal(clock.delays.length, 1);
+  assert(clock.delays[0] >= 90 && clock.delays[0] <= 91);
+  const close = player.calls.find((call) => call.url.includes("/end/"));
+  assert.equal(JSON.parse(close.options.body).position, 448.005);
+  assert.equal(JSON.parse(close.options.body).completed_normally, true);
+});
 
 test("a network failure reports the page language without starting playback", async () => {
   const message = "वीडियो की प्रगति उपलब्ध नहीं है।";
@@ -266,7 +454,9 @@ test("expired session errors replace Playing and leave playback stopped", async 
     if (url.includes("/progress/") && options.method === "POST") return { ok: false, status: 409 };
     return { ok: true, json: async () => url.includes("/start/") ? progress(19) : progress() };
   });
-  await settle(); await player.start(); player.heartbeat(); await settle();
+  await settle(); await player.start();
+  player.video.currentTime = 13;
+  player.heartbeat(); await settle();
   assert.equal(player.video.paused, true);
   assert.match(player.element("playback-status").textContent, /Reload the lesson/);
   assert.equal(player.calls.filter((call) => call.url.includes("/end/")).length, 1);
@@ -304,6 +494,7 @@ test("a failed close retains the session for a pagehide retry", async () => {
   await settle();
   player.start();
   await settle();
+  player.video.currentTime = 13;
   player.heartbeat();
   await settle();
   assert.equal(player.element("start-video").disabled, true);
@@ -419,7 +610,7 @@ test("a shorter actual endpoint closes the original session and reopens replay w
   assert.equal(JSON.parse(close.options.body).completed_normally, false);
   assert.equal(player.video.currentTime, 0);
   player.video.currentTime = 10; player.heartbeat(); await settle();
-  assert.equal(JSON.parse(player.calls.at(-1).options.body).position, 9.9);
+  assert.equal(JSON.parse(player.calls.at(-1).options.body).position, 10);
   assert.equal(player.element("lesson-progress").value, 99.45);
   assert.equal(player.element("lesson-completion").textContent, "Completed");
 });

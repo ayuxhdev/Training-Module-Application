@@ -1,6 +1,8 @@
 import hashlib
 import json
 import subprocess
+from tempfile import TemporaryDirectory
+from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -10,6 +12,8 @@ from django.core.files.uploadedfile import SimpleUploadedFile, TemporaryUploaded
 from django.test import SimpleTestCase, override_settings
 
 from .video_uploads import _probe_video_duration, video_upload_metadata
+from .management.commands.backfill_video_durations import verify_asset
+from .models import Lesson
 
 
 class VideoMetadataTests(SimpleTestCase):
@@ -50,7 +54,7 @@ class VideoMetadataTests(SimpleTestCase):
                 with patch("training.video_uploads.subprocess.run", side_effect=inspect):
                     checksum, duration = video_upload_metadata(upload)
                 self.assertEqual(checksum, hashlib.sha256(self.payload).hexdigest())
-                self.assertEqual(duration, 69)
+                self.assertEqual(duration, Decimal("68.650667"))
                 self.assertFalse(upload.closed)
                 self.assertEqual(upload.tell(), 7)
                 self.assertFalse(paths[0].parent.exists())
@@ -122,3 +126,15 @@ class VideoMetadataTests(SimpleTestCase):
         with patch("training.video_uploads.subprocess.run", return_value=SimpleNamespace(stdout='{"format":{"duration":"1"},"streams":[{"codec_type":"video"}]}')) as probe:
             self.assertEqual(_probe_video_duration(Path("video.webm")), 1)
             self.assertNotIn("-enable_drefs", probe.call_args.args[0])
+
+    def test_backfill_checks_the_stored_asset_checksum_and_leaves_the_file_intact(self):
+        with TemporaryDirectory() as directory, override_settings(MEDIA_ROOT=directory):
+            video = Path(directory) / "video.mp4"
+            video.write_bytes(self.payload)
+            lesson = Lesson(video_file="video.mp4", video_checksum=hashlib.sha256(self.payload).hexdigest())
+            with patch("training.video_uploads._probe_video_duration", return_value=Decimal("448.005805")):
+                self.assertEqual(verify_asset(lesson), Decimal("448.005805"))
+                video.write_bytes(self.payload + b"x")
+                with self.assertRaisesMessage(ValidationError, "Media bytes do not match the stored checksum"):
+                    verify_asset(lesson)
+            self.assertEqual(video.read_bytes(), self.payload + b"x")

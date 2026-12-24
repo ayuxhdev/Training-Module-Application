@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:training_app/core/errors/api_error.dart';
+import 'package:training_app/features/assessments/presentation/controllers/assessment_controller.dart';
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:training_app/features/certificates/presentation/controllers/certificate_controller.dart';
@@ -65,6 +66,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
   Future<void>? _closing;
   Timer? _expiry;
   Timer? _observationTimer;
+  Stopwatch? _observationAck;
 
   PlaybackSessionController(this.lesson);
 
@@ -110,6 +112,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
   void _retireSession() {
     _sessionId = null;
     _cleanupCeiling = null;
+    _observationAck = null;
   }
 
   bool _current(int generation) =>
@@ -159,6 +162,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       sessionId: sessionId,
       lastObservationPosition: position ?? progress.resumePosition,
     );
+    _observationAck = Stopwatch()..start();
     _expiry?.cancel();
     _observationTimer?.cancel();
     if (_closing != null) return;
@@ -305,7 +309,29 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
   double _cleanupPosition(double position) =>
       _cleanupCeiling == null ? position : math.min(position, _cleanupCeiling!);
 
-  Future<void> heartbeat(double position) {
+  Future<bool> _paceObservation(
+    double position,
+    int sessionId,
+    int generation, {
+    double? baseline,
+  }) async {
+    final observationBaseline = baseline ?? state.lastObservationPosition;
+    final acknowledged = _observationAck;
+    if (observationBaseline != null && acknowledged != null) {
+      // Pace exact captured observations through bounded transport jitter.
+      // The server still rejects unearned or stale advances.
+      final wait =
+          (position - observationBaseline) * 1000 -
+          acknowledged.elapsedMilliseconds;
+      if (wait > 0 && wait <= 250) {
+        await Future<void>.delayed(Duration(milliseconds: wait.ceil()));
+        if (!_current(generation) || _sessionId != sessionId) return false;
+      }
+    }
+    return true;
+  }
+
+  Future<void> heartbeat(double position, {bool seek = false}) {
     _validatePosition(position);
     final sessionId = _sessionId;
     if (sessionId == null ||
@@ -318,12 +344,16 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       if (_sessionId != sessionId) return;
       _limitCleanup(position);
       try {
+        if (!seek && !await _paceObservation(position, sessionId, generation)) {
+          return;
+        }
         final observed = Stopwatch()..start();
         final progress = await _repository.submitPlaybackHeartbeat(
           lesson.assignmentId,
           lesson.lessonId,
           sessionId,
           position,
+          seek: seek,
           cancelToken: requests,
         );
         if (_current(generation)) {
@@ -366,17 +396,27 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
     if (sessionId == null) return;
     _expiry?.cancel();
     _observationTimer?.cancel();
+    final lastObservationPosition = state.lastObservationPosition;
     state = PlaybackSessionState(
       phase: PlaybackPhase.closing,
       progress: state.progress,
       sessionId: sessionId,
     );
     try {
+      final effectivePosition = _cleanupPosition(position);
+      if (!await _paceObservation(
+        effectivePosition,
+        sessionId,
+        generation,
+        baseline: lastObservationPosition,
+      )) {
+        return;
+      }
       final progress = await _repository.endPlaybackSession(
         lesson.assignmentId,
         lesson.lessonId,
         sessionId,
-        _cleanupPosition(position),
+        effectivePosition,
         completedNormally: normal,
         cancelToken: requests,
       );
@@ -392,6 +432,7 @@ class PlaybackSessionController extends Notifier<PlaybackSessionState> {
       // A retained Learning page must reload the server-confirmed summary on return.
       ref.invalidate(assignmentListProvider);
       if (progress.completed) {
+        ref.invalidate(assessmentOverviewProvider(lesson.assignmentId));
         ref.invalidate(dashboardDataProvider);
         ref.invalidate(certificateListProvider);
         ref.invalidate(notificationUnreadCountProvider);

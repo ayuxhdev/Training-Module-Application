@@ -319,7 +319,7 @@ class ContentManagementViewTests(CurriculumTestCase):
         self.assertContains(published, "Completion threshold: 90.00%")
         self.assertNotContains(published, self.video_lesson.video_file.url)
 
-    @patch("training.video_uploads._probe_video_duration", return_value=69)
+    @patch("training.video_uploads._probe_video_duration", return_value=Decimal("68.650667"))
     def test_video_lesson_editor_preserves_multipart_upload_and_existing_file(self, probe):
         client = self.client_for(self.coordinator)
         draft = self.new_version()
@@ -338,6 +338,7 @@ class ContentManagementViewTests(CurriculumTestCase):
                 lesson = Lesson.objects.get(module=module)
                 self.assertEqual(lesson.video_checksum, hashlib.sha256(payload).hexdigest())
                 self.assertEqual(lesson.video_duration_seconds, 69)
+                self.assertEqual(lesson.playback_duration_seconds, Decimal("68.650"))
                 stored_name = lesson.video_file.name
                 with lesson.video_file.storage.open(stored_name, "rb") as stored:
                     self.assertEqual(stored.read(), payload)

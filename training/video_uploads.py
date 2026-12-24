@@ -6,7 +6,7 @@ import shutil
 import stat
 import subprocess
 import tempfile
-from decimal import Decimal, InvalidOperation, ROUND_CEILING
+from decimal import Decimal, InvalidOperation
 from pathlib import Path, PurePosixPath
 
 from django.apps import apps
@@ -194,10 +194,9 @@ def _probe_video_duration(path):
         if not streams or not isinstance(streams[0], dict) or streams[0].get("codec_type") != "video":
             raise ValueError
         duration = Decimal(str(metadata["format"]["duration"]))
-        if not duration.is_finite() or not 0 < duration <= 4294967295:
+        if not duration.is_finite() or not Decimal("0.001") <= duration <= 4294967295:
             raise ValueError
-        # The existing model stores whole seconds; rounding up never overstates coverage.
-        return int(duration.to_integral_value(rounding=ROUND_CEILING))
+        return duration
     except (KeyError, TypeError, ValueError, InvalidOperation):
         raise ValidationError(_("We could not determine this video's length. Export a new MP4, WebM or MOV file and try again.")) from None
 
@@ -242,3 +241,15 @@ def video_upload_metadata(uploaded):
             return digest.hexdigest(), duration
     except (OSError, ValueError, AttributeError, TypeError):
         raise ValidationError(_("The upload could not be read or processed. Choose the file again or contact your administrator.")) from None
+
+
+def save_video_duration(checksum, duration, *, using):
+    """Keep one immutable millisecond timeline per verified asset."""
+    duration_ms = int(duration * 1000)
+    model = apps.get_model("training", "VideoAssetDuration")
+    asset, created = model.objects.using(using).get_or_create(
+        checksum=checksum, defaults={"duration_ms": duration_ms},
+    )
+    if asset.duration_ms != duration_ms:
+        raise ValidationError(_("We could not determine this video's length. Export a new MP4, WebM or MOV file and try again."))
+    return created
