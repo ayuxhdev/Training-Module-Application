@@ -1,4 +1,5 @@
 from datetime import datetime, time
+from math import ceil
 
 from django import forms
 from django.contrib.auth import get_user_model
@@ -12,7 +13,7 @@ from django.utils.translation import ngettext
 
 from accounts.lifecycle_authorization import share_locked_first
 
-from .video_uploads import video_upload_metadata
+from .video_uploads import save_video_duration, video_upload_metadata
 
 from notifications.models import Notification
 from notifications.services import create_assignment_notification
@@ -114,10 +115,17 @@ class LessonForm(forms.ModelForm):
                     self.add_error("video_file", exc)
                 else:
                     self.instance.video_checksum = checksum
-                    self.instance.video_duration_seconds = duration
+                    self.instance.video_duration_seconds = ceil(duration)
+                    self._probed_duration = duration
             elif not self.instance.video_file and "video_file" not in self.errors:
                 self.add_error("video_file", _("Choose a video file for this lesson."))
         return cleaned
+
+    def save_playback_duration(self):
+        if hasattr(self, "_probed_duration"):
+            save_video_duration(
+                self.instance.video_checksum, self._probed_duration, using=self.instance._state.db,
+            )
 
     def _update_errors(self, errors):
         messages = {

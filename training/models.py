@@ -5,6 +5,7 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
+from django.utils.functional import cached_property
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
@@ -255,6 +256,30 @@ class Module(VersionContent):
         self.require_unchanged(self.original(), ["training_version_id"])
 
 
+class VideoAssetDuration(models.Model):
+    """Server-probed playback metadata for the bytes identified by a video checksum."""
+
+    checksum = models.CharField(max_length=64, primary_key=True)
+    duration_ms = models.PositiveBigIntegerField()
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(condition=Q(duration_ms__gt=0), name="video_asset_duration_positive"),
+        ]
+
+
+def load_video_durations(lessons, *, using=None):
+    videos = [lesson for lesson in lessons if lesson.video_checksum]
+    if not videos:
+        return
+    durations = dict(VideoAssetDuration.objects.using(using or videos[0]._state.db).filter(
+        checksum__in={lesson.video_checksum for lesson in videos},
+    ).values_list("checksum", "duration_ms"))
+    for lesson in videos:
+        lesson._verified_duration_ms = durations.get(lesson.video_checksum)
+
+
 class Lesson(VersionContent):
     class ContentType(models.TextChoices):
         VIDEO = "VIDEO", "Video"
@@ -283,6 +308,21 @@ class Lesson(VersionContent):
                 (Q(content_type="VIDEO", video_duration_seconds__isnull=False, video_duration_seconds__gt=0) & ~Q(video_file="") & ~Q(video_checksum=""))),
                 name="lesson_content_fields"),
         ]
+
+    @cached_property
+    def _verified_duration_ms(self):
+        if self.video_checksum and self._state.db:
+            return VideoAssetDuration.objects.using(self._state.db).filter(
+                checksum=self.video_checksum,
+            ).values_list("duration_ms", flat=True).first()
+        return None
+
+    @property
+    def playback_duration_seconds(self):
+        if self.content_type != self.ContentType.VIDEO or self.video_duration_seconds is None:
+            return None
+        duration_ms = self._verified_duration_ms
+        return Decimal(duration_ms) / 1000 if duration_ms else Decimal(self.video_duration_seconds)
 
     def get_version_id(self):
         return Module.objects.values_list("training_version_id", flat=True).get(pk=self.module_id)
@@ -518,6 +558,14 @@ class AssignmentLessonRecord(TimestampedModel):
         protect_delete("Learning history cannot be deleted.")
 
 
+def coverage_ranges(ranges, duration):
+    """Use only the playable timeline while retaining historical ranges in storage."""
+    return [
+        [float(start), float(min(Decimal(str(end)), duration))]
+        for start, end in ranges if Decimal(str(start)) < duration
+    ]
+
+
 class LessonProgress(AssignmentLessonRecord):
     assignment = models.ForeignKey(TrainingAssignment, on_delete=models.PROTECT, related_name="lesson_progress")
     lesson = models.ForeignKey(Lesson, on_delete=models.PROTECT, related_name="employee_progress")
@@ -535,14 +583,26 @@ class LessonProgress(AssignmentLessonRecord):
         indexes = [models.Index(fields=["assignment", "completed_at"], name="progress_completion_idx")]
 
     @property
+    def playback_ranges(self):
+        duration = self.lesson.playback_duration_seconds
+        return coverage_ranges(self.watched_ranges, duration) if duration is not None else []
+
+    @property
     def watched_seconds(self):
-        return sum((Decimal(str(end)) - Decimal(str(start)) for start, end in self.watched_ranges), Decimal(0))
+        return sum((Decimal(str(end)) - Decimal(str(start)) for start, end in self.playback_ranges), Decimal(0))
 
     @property
     def progress_percent(self):
         if self.lesson.content_type == Lesson.ContentType.TEXT:
             return Decimal(100 if self.completed_at else 0)
-        return min(Decimal(100), self.watched_seconds * 100 / self.lesson.video_duration_seconds)
+        return min(Decimal(100), self.watched_seconds * 100 / self.lesson.playback_duration_seconds)
+
+    @property
+    def display_percent(self):
+        percent = int(self.progress_percent)
+        if self.lesson.content_type == Lesson.ContentType.VIDEO and self.completed_at is None:
+            return min(percent, 99)
+        return percent
 
     def clean(self):
         super().clean()
@@ -556,21 +616,33 @@ class LessonProgress(AssignmentLessonRecord):
         if self.lesson.content_type == Lesson.ContentType.TEXT:
             require(not self.watched_ranges and self.last_position_seconds == 0, "Written lessons cannot have video progress.")
             return
-        duration = self.lesson.video_duration_seconds
-        require(0 <= self.last_position_seconds <= duration, "Resume position must fall within the video.")
+        duration = self.lesson.playback_duration_seconds
+        require(
+            0 <= self.last_position_seconds
+            and (self.last_position_seconds <= duration or (old and self.last_position_seconds == old.last_position_seconds)),
+            "Resume position must fall within the video.",
+        )
         previous_end = None
         for interval in self.watched_ranges:
             require(isinstance(interval, list) and len(interval) == 2 and
                     all(type(value) in (int, float) for value in interval), "Each watched interval must contain two numbers.")
-            start, end = interval
-            require(0 <= start < end <= duration, "Watched intervals must fall within the video.")
+            start, end = (Decimal(str(value)) for value in interval)
+            require(start.is_finite() and end.is_finite() and 0 <= start < end,
+                    "Watched intervals must fall within the video.")
+            if end > duration:
+                # Earlier whole-second accounting may have recorded values beyond the measured end.
+                # Retain that history, but reject any new coverage outside the verified media.
+                require(old and any(
+                    Decimal(str(old_start)) <= max(start, duration) and Decimal(str(old_end)) >= end
+                    for old_start, old_end in old.watched_ranges
+                ), "Watched intervals must fall within the video.")
             require(previous_end is None or start > previous_end, "Watched intervals must be ordered and merged, without overlaps or touching endpoints.")
             previous_end = end
         if old:
             for old_start, old_end in old.watched_ranges:
                 require(any(start <= old_start and end >= old_end for start, end in self.watched_ranges),
                         "Previously recorded video coverage cannot be discarded.")
-        if self.completed_at:
+        if self.completed_at and not (old and old.completed_at):
             require(self.progress_percent >= self.lesson.minimum_watch_percent, "Video coverage is below the completion threshold.")
 
 
@@ -606,10 +678,15 @@ class VideoWatchSession(AssignmentLessonRecord):
         if old:
             require(self.active_watch_seconds >= old.active_watch_seconds, "Active watch time cannot decrease.")
         require(self.lesson.content_type == Lesson.ContentType.VIDEO, "Watch sessions require a video lesson.")
-        duration = self.lesson.video_duration_seconds
-        require(0 <= self.starting_position_seconds <= duration, "Starting position must fall within the video.")
+        duration = self.lesson.playback_duration_seconds
+        require(0 <= self.starting_position_seconds and (self.starting_position_seconds <= duration or bool(old)),
+                "Starting position must fall within the video.")
         if self.ending_position_seconds is not None:
-            require(0 <= self.ending_position_seconds <= duration, "Ending position must fall within the video.")
+            require(
+                0 <= self.ending_position_seconds
+                and (self.ending_position_seconds <= duration or (old and self.ending_position_seconds == old.ending_position_seconds)),
+                "Ending position must fall within the video.",
+            )
         if self.ended_at:
             elapsed = Decimal(str((self.ended_at - self.started_at).total_seconds()))
             require(

@@ -106,9 +106,12 @@ class LessonLearningSerializer(serializers.ModelSerializer):
 		progress = self.context["progress_by_lesson"].get(obj.pk)
 		if progress:
 			return _progress_response(progress)
+		duration = obj.playback_duration_seconds
 		return {
 			"resume_position": 0.0,
 			"watched_ranges": [],
+			"playback_duration_seconds": float(duration) if duration is not None else None,
+			"recovery_position": 0.0 if duration is not None else None,
 			"watched_seconds": 0.0,
 			"progress_percent": 0.0,
 			"completed": False,

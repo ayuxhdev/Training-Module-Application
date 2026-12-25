@@ -17,7 +17,7 @@ from rest_framework.views import APIView
 from accounts.language_preferences import language_for_api, offers_content_language_metadata
 from api.permissions import IsActiveEmployee
 from reports.queries import overdue_condition
-from training.models import Lesson, LessonProgress, Module, TrainingAssignment, TrainingVersion
+from training.models import Lesson, LessonProgress, Module, TrainingAssignment, TrainingVersion, load_video_durations
 from training.views import (
 	AssignmentLearningConflict,
 	_complete_text_lesson_operation,
@@ -94,14 +94,17 @@ class AssignmentDetailView(JWTActiveEmployeeAPIView):
 		modules = list(
 			Module.objects.filter(training_version=assignment.training_version).prefetch_related("lessons")
 		) if learning_available else []
-		lesson_ids = [lesson.pk for module in modules for lesson in module.lessons.all()]
+		lessons = {lesson.pk: lesson for module in modules for lesson in module.lessons.all()}
+		load_video_durations(lessons.values())
 		progress_by_lesson = {
 			progress.lesson_id: progress
 			for progress in LessonProgress.objects.filter(
 				assignment=assignment,
-				lesson_id__in=lesson_ids,
-			).select_related("lesson")
+				lesson_id__in=lessons,
+			)
 		}
+		for lesson_id, progress in progress_by_lesson.items():
+			progress.lesson = lessons[lesson_id]
 		language = language_for_api(request)
 		serializer = AssignmentDetailSerializer(
 			assignment,

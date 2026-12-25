@@ -183,8 +183,8 @@
                 <p>{{ lesson.type_label }} · {% if lesson.is_required %}{% translate "Required" %}{% else %}{% translate "Optional" %}{% endif %} · <strong>{{ lesson.status }}</strong></p>
                 {% if lesson.completed_at %}<p>{% translate "Completed" %}: <time datetime="{{ lesson.completed_at|date:'c' }}">{{ lesson.completed_at|date:"M j, Y, g:i A T" }}</time></p>{% endif %}
                 {% if lesson.content_type == 'VIDEO' %}
-                  <p id="coverage-label-{{ forloop.parentloop.counter }}-{{ forloop.counter }}">{% translate "Watched coverage" %}: {{ lesson.coverage_percent|floatformat:'-2' }}% ({% blocktranslate with watched=lesson.watched_seconds|floatformat:1 duration=lesson.duration_seconds %}{{ watched }} / {{ duration }} seconds{% endblocktranslate %})</p>
-                  <progress max="100" value="{{ lesson.coverage_percent|unlocalize }}" aria-labelledby="coverage-label-{{ forloop.parentloop.counter }}-{{ forloop.counter }}">{{ lesson.coverage_percent|floatformat:'-2' }}%</progress>
+                  <p id="coverage-label-{{ forloop.parentloop.counter }}-{{ forloop.counter }}">{% translate "Watched coverage" %}: {{ lesson.display_percent }}% ({% blocktranslate with watched=lesson.watched_seconds|floatformat:1 duration=lesson.duration_seconds %}{{ watched }} / {{ duration }} seconds{% endblocktranslate %})</p>
+                  <progress max="100" value="{{ lesson.coverage_percent|unlocalize }}" aria-labelledby="coverage-label-{{ forloop.parentloop.counter }}-{{ forloop.counter }}">{{ lesson.display_percent }}%</progress>
                   <p class="muted">{% translate "Minimum watched coverage" %}: {{ lesson.minimum_watch_percent|floatformat:'-2' }}%. {% translate "Completion is recorded by the server." %}</p>
                 {% endif %}
               </li>
@@ -292,9 +292,9 @@
               <label for="lesson-progress">{% translate "Watched coverage" %}</label>
               <span id="lesson-resume" class="muted">{% blocktranslate with seconds=selected_progress.last_position_seconds|default:0|floatformat:0 %}Resume position: {{ seconds }} seconds{% endblocktranslate %}</span>
             </div>
-            <span id="lesson-progress-label" class="coverage-value">{{ selected_progress.progress_percent|default:0|floatformat:0 }}%</span>
+            <span id="lesson-progress-label" class="coverage-value">{{ selected_progress.display_percent|default:0 }}%</span>
           </div>
-          <progress id="lesson-progress" class="coverage-bar" max="100" value="{{ selected_progress.progress_percent|default:0 }}">{{ selected_progress.progress_percent|default:0 }}%</progress>
+          <progress id="lesson-progress" class="coverage-bar" max="100" value="{{ selected_progress.progress_percent|default:0|unlocalize }}">{{ selected_progress.display_percent|default:0 }}%</progress>
         </div>
         {% if selected_lesson.video_file %}
           {% if can_record_progress or can_replay_video %}
@@ -346,7 +346,7 @@
                   data-label-seek-restored="{% translate "Move through unwatched video by playing it. Your saved position has been restored." %}"
                   data-label-resume-position="{% translate "Resume position: __seconds__ seconds" %}"
                   data-label-elapsed="{% translate "__current__ of __duration__" %}"
-                  data-duration-seconds="{{ selected_lesson.video_duration_seconds }}"
+                  data-duration-seconds="{{ selected_lesson.playback_duration_seconds|unlocalize }}"
                   data-csrf-token="{{ csrf_token }}"
                   aria-label="{{ lesson_title }}">
                   {% translate "Your browser does not support video playback." %}
@@ -377,7 +377,7 @@
               </div>
             </div>
             <p id="playback-status" role="status" aria-live="polite">{% translate "Ready to play." %}</p>
-            <script src="{% static 'training/playback.js' %}?v=f16-12-localization" defer></script>
+            <script src="{% static 'training/playback.js' %}?v=precise-playback" defer></script>
             <script src="{% static 'training/video_player_ui.js' %}?v=f16-12-localization" data-asset="training/video_player_ui.js" defer></script>
           {% else %}
             <p class="muted">{% translate "This assignment no longer accepts video progress." %}</p>

@@ -41,7 +41,7 @@ from .physical_services import learner_physical_status
 from .prerequisites import lock_prerequisite_catalog, require_role_prerequisite_compatibility
 from .progression import ModuleProgression
 from .models import (Lesson, LessonProgress, Module, RoleTrainingRequirement, Training, TrainingAssignment,
-						 TrainingVersion, VideoWatchSession, VIDEO_HEARTBEAT_TOLERANCE)
+					 TrainingVersion, VideoWatchSession, VIDEO_HEARTBEAT_TOLERANCE, load_video_durations)
 from .video_uploads import OwnedVideoUpload, VideoStorageUnavailable
 
 
@@ -304,10 +304,13 @@ def _lock_playback_assignment(assignment):
 
 
 def _progress_response(progress, session=None):
+	duration = progress.lesson.playback_duration_seconds
 	return {
 		"progress_id": progress.pk,
 		"resume_position": float(_verified_resume_position(progress)),
-		"watched_ranges": progress.watched_ranges,
+		"watched_ranges": progress.playback_ranges,
+		"playback_duration_seconds": float(duration) if duration is not None else None,
+		"recovery_position": _recovery_position(progress),
 		"watched_seconds": float(progress.watched_seconds),
 		"progress_percent": float(progress.progress_percent),
 		"completed": progress.completed_at is not None,
@@ -317,21 +320,44 @@ def _progress_response(progress, session=None):
 
 
 def _verified_resume_position(progress):
-	if progress.completed_at:
+	duration = progress.lesson.playback_duration_seconds
+	if duration is None:
 		return progress.last_position_seconds
+	position = min(progress.last_position_seconds, duration)
+	return position if progress.completed_at else min(position, _covered_prefix(progress))
+
+
+def _covered_prefix(progress):
 	verified_end = Decimal("0")
-	for start, end in progress.watched_ranges:
+	for start, end in progress.playback_ranges:
 		if Decimal(str(start)) > verified_end:
 			break
 		verified_end = max(verified_end, Decimal(str(end)))
-	return min(progress.last_position_seconds, verified_end)
+	return verified_end
 
 
-def _apply_observed_position(progress, session, position, now):
-	duration = Decimal(str(progress.lesson.video_duration_seconds))
-	position = _bounded_position(position, duration)
-	previous_position = Decimal(str(session.ending_position_seconds if session.ending_position_seconds is not None
-		else session.starting_position_seconds))
+def _recovery_position(progress):
+	if progress.completed_at or progress.lesson.playback_duration_seconds is None:
+		return None
+	# Start just inside verified coverage so native seek rounding cannot leave a gap.
+	return float(max(Decimal(0), _covered_prefix(progress) - 1))
+
+
+def _video_position(lesson, position):
+	duration = lesson.playback_duration_seconds
+	# Decimal observations use a millisecond grid. A native clock may expose the
+	# final partial millisecond, but cannot establish coverage beyond that grid.
+	if duration != lesson.video_duration_seconds and duration < position <= duration + Decimal("0.001"):
+		position = duration
+	return _bounded_position(position, duration)
+
+
+def _apply_observed_position(progress, session, position, now, *, seek=False):
+	duration = progress.lesson.playback_duration_seconds
+	position = _video_position(progress.lesson, position)
+	previous_position = min(duration, Decimal(str(
+		session.ending_position_seconds if session.ending_position_seconds is not None else session.starting_position_seconds
+	)))
 	# updated_at is written after the observed position was captured.
 	last_observed_at = min(session.updated_at, progress.last_accessed_at)
 	elapsed = max(Decimal("0"), Decimal(str((now - last_observed_at).total_seconds())))
@@ -342,10 +368,10 @@ def _apply_observed_position(progress, session, position, now):
 	session_tolerance = max(Decimal("0"), VIDEO_HEARTBEAT_TOLERANCE - session.active_watch_seconds)
 	interval = None
 	advance = position - previous_position
-	if (elapsed <= VIDEO_HEARTBEAT_MAX_GAP
+	if (not seek and elapsed <= VIDEO_HEARTBEAT_MAX_GAP
 			and 0 < advance <= elapsed + session_tolerance
 			and advance <= remaining_budget):
-		candidate = _merge_ranges(progress.watched_ranges, (previous_position, position))
+		candidate = _merge_ranges(progress.playback_ranges, (previous_position, position))
 		candidate_seconds = sum((Decimal(str(end)) - Decimal(str(start)) for start, end in candidate), Decimal("0"))
 		lesson_elapsed = max(Decimal("0"), Decimal(str((now - progress.started_at).total_seconds())))
 		new_unique_seconds = candidate_seconds - progress.watched_seconds
@@ -369,7 +395,7 @@ def _apply_observed_position(progress, session, position, now):
 	progress.last_accessed_at = now
 	# While open, this is the session's last observed position; on end, it is final.
 	session.ending_position_seconds = position
-	if progress.completed_at is None and progress.progress_percent >= progress.lesson.minimum_watch_percent:
+	if interval and progress.completed_at is None and progress.progress_percent >= progress.lesson.minimum_watch_percent:
 		progress.completed_at = now
 
 
@@ -383,12 +409,15 @@ def _video_progress_operation(request, assignment_pk, lesson_pk):
 			return JsonResponse({
 				"resume_position": 0.0,
 				"watched_ranges": [],
+				"playback_duration_seconds": float(lesson.playback_duration_seconds),
+				"recovery_position": 0.0,
 				"watched_seconds": 0.0,
 				"progress_percent": 0.0,
 				"completed": False,
 				"completed_at": None,
 				"session_id": None,
 			})
+		progress.lesson = lesson
 		return JsonResponse(_progress_response(progress))
 	if request.method != "POST":
 		return JsonResponse({"error": "Only GET and POST are supported."}, status=405)
@@ -398,6 +427,9 @@ def _video_progress_operation(request, assignment_pk, lesson_pk):
 		if type(session_id) is not int or session_id <= 0:
 			raise ValidationError("session_id must be a positive integer.")
 		position = _position(body.get("position"))
+		seek = body.get("seek", False)
+		if not isinstance(seek, bool):
+			raise ValidationError("seek must be a boolean.")
 		with transaction.atomic():
 			assignment = _lock_playback_assignment(assignment)
 			if assignment.status not in (TrainingAssignment.Status.ASSIGNED, TrainingAssignment.Status.IN_PROGRESS):
@@ -426,7 +458,8 @@ def _video_progress_operation(request, assignment_pk, lesson_pk):
 				)
 			else:
 				now = timezone.now()
-			_apply_observed_position(progress, session, position, now)
+			progress.lesson = lesson
+			_apply_observed_position(progress, session, position, now, seek=seek)
 			progress.save()
 			session.save()
 			if not was_completed and progress.completed_at:
@@ -484,11 +517,11 @@ def _start_video_session_operation(request, assignment_pk, lesson_pk):
 				return error
 			progress = LessonProgress.objects.select_for_update().filter(
 				assignment=assignment, lesson=lesson).first()
+			if progress is not None:
+				progress.lesson = lesson
 			if requested_position is None:
 				requested_position = _verified_resume_position(progress) if progress else 0
-			position = _position(requested_position, "position")
-			duration = Decimal(str(lesson.video_duration_seconds))
-			position = _bounded_position(position, duration)
+			position = _video_position(lesson, _position(requested_position, "position"))
 			now = timezone.now()
 			session = VideoWatchSession(
 				assignment=assignment,
@@ -548,6 +581,9 @@ def _end_video_session_operation(request, assignment_pk, lesson_pk, session_pk):
 		completed_normally = body.get("completed_normally", False)
 		if not isinstance(completed_normally, bool):
 			raise ValidationError("completed_normally must be a boolean.")
+		seek = body.get("seek", False)
+		if not isinstance(seek, bool):
+			raise ValidationError("seek must be a boolean.")
 		with transaction.atomic():
 			assignment = _lock_playback_assignment(assignment)
 			if assignment.status not in (TrainingAssignment.Status.ASSIGNED, TrainingAssignment.Status.IN_PROGRESS):
@@ -576,7 +612,8 @@ def _end_video_session_operation(request, assignment_pk, lesson_pk, session_pk):
 				)
 			else:
 				now = timezone.now()
-			_apply_observed_position(progress, session, position, now)
+			progress.lesson = lesson
+			_apply_observed_position(progress, session, position, now, seek=seek)
 			progress.save()
 			session.ended_at = now
 			session.completed_normally = completed_normally
@@ -749,22 +786,23 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 			"id", "title", "position", "training_version_id",
 		).prefetch_related(Prefetch("lessons", queryset=Lesson.objects.only(
 			"id", "module_id", "title", "position", "content_type", "is_required",
-			"video_duration_seconds", "minimum_watch_percent",
+			"video_duration_seconds", "video_checksum", "minimum_watch_percent",
 		))).order_by("position", "pk")
+		modules = list(modules)
+		load_video_durations(lesson for module in modules for lesson in module.lessons.all())
 		progress_by_lesson = {
 			progress.lesson_id: progress
 			for progress in LessonProgress.objects.filter(
 				assignment=assignment, lesson__module__training_version=assignment.training_version,
-			).select_related("lesson").only(
-				"lesson_id", "completed_at", "watched_ranges",
-				"lesson__content_type", "lesson__video_duration_seconds",
-			)
+			).only("lesson_id", "completed_at", "watched_ranges")
 		}
 		module_items = []
 		for module in modules:
 			lessons = []
 			for lesson in module.lessons.all():
 				progress = progress_by_lesson.get(lesson.pk)
+				if progress is not None:
+					progress.lesson = lesson
 				lessons.append({
 					"title": lesson.title, "content_type": lesson.content_type,
 					"type_label": lesson.get_content_type_display(), "is_required": lesson.is_required,
@@ -773,8 +811,9 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 						"In progress" if progress else "Not started"
 					),
 					"coverage_percent": progress.progress_percent if progress else Decimal(0),
+					"display_percent": progress.display_percent if progress else 0,
 					"watched_seconds": progress.watched_seconds if progress else Decimal(0),
-					"duration_seconds": lesson.video_duration_seconds,
+					"duration_seconds": lesson.playback_duration_seconds,
 					"minimum_watch_percent": lesson.minimum_watch_percent,
 				})
 			module_items.append({
@@ -870,6 +909,7 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 
 		modules = list(Module.objects.filter(training_version=assignment.training_version).prefetch_related("lessons"))
 		lessons = [lesson for module in modules for lesson in module.lessons.all()]
+		load_video_durations(lessons)
 		progress_by_lesson = {
 			progress.lesson_id: progress
 			for progress in LessonProgress.objects.filter(assignment=assignment).select_related("lesson")
@@ -897,6 +937,8 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 			items = []
 			for lesson in module.lessons.all():
 				progress = progress_by_lesson.get(lesson.pk)
+				if progress is not None:
+					progress.lesson = lesson
 				reason = lesson_reasons[lesson.pk]
 				items.append({"lesson": lesson, "progress": progress, "blocking_reason": reason})
 				if lesson.pk == selected_id:
@@ -1387,6 +1429,7 @@ def _save_website_lesson(view, *, initial_module, lesson_id=None):
 							except OSError as exc:
 								raise VideoStorageUnavailable from exc
 						saved_instance.save()
+						form.save_playback_duration()
 						record_event(
 							view.request.user,
 							"training.lesson.created" if creating else "training.lesson.updated",

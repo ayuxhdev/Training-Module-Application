@@ -19,7 +19,7 @@ class ProtectedVideoSurface extends StatefulWidget {
   final String loadingLabel;
   final String? statusLabel, title, message;
   final double coveragePercent, resumePosition;
-  final int? videoDurationSeconds;
+  final num? videoDurationSeconds;
   final bool completed;
   final List<List<double>> watchedRanges;
 
@@ -123,7 +123,7 @@ class _ProtectedVideoSurfaceState extends State<ProtectedVideoSurface> {
           Text(
             widget.completed
                 ? 'Completed'
-                : '${widget.coveragePercent.floor()}% watched',
+                : '${math.min(99, widget.coveragePercent.floor())}% watched',
             style: const TextStyle(
               color: _emerald,
               fontSize: 11,

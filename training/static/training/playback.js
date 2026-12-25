@@ -30,7 +30,13 @@
   let timer = null;
   let pendingRequest = Promise.resolve();
   let approvedPosition = 0;
-  let sessionOrigin = 0;
+  let lastObservation = 0;
+  let observationAck = null;
+  let recoveryPosition = null;
+  let completed = false;
+  let refreshAfterClose = false;
+  let buffering = false;
+  let heartbeatPending = false;
   let lastPlayedPosition = 0;
   let watchedRanges = [];
   let seekInFlight = false;
@@ -162,33 +168,59 @@
   }
 
   function post(url, payload) {
-    const result = pendingRequest.then(() => request(url, "POST", payload));
+    const result = pendingRequest.then(async () => {
+      const endMatch = url.startsWith(endBaseUrl) && url.endsWith("/end/")
+        ? Number(url.slice(endBaseUrl.length, -"/end/".length)) : null;
+      const pacingSessionId = url === progressUrl ? payload.session_id : endMatch;
+      const isClose = endMatch !== null;
+      if (pacingSessionId && !payload.seek && observationAck?.sessionId === pacingSessionId) {
+        // Submit the captured media clock only after a short transport jitter
+        // deficit has cleared. Larger jumps still go straight to validation.
+        const wait = (payload.position - observationAck.position) * 1000 -
+          (window.performance.now() - observationAck.at);
+        if (wait > 0 && wait <= 250) {
+          await new Promise(resolve => window.setTimeout(resolve, Math.ceil(wait)));
+          if (!isClose && sessionId !== payload.session_id) return null;
+        }
+      }
+      const data = await request(url, "POST", payload);
+      if (window.performance && (url === startUrl || url === progressUrl)) {
+        observationAck = {
+          sessionId: url === startUrl ? data.session_id : payload.session_id,
+          position: url === startUrl ? data.resume_position : payload.position,
+          at: window.performance.now(),
+        };
+      }
+      return data;
+    });
     pendingRequest = result.catch(() => {});
     return result;
   }
 
   function updateProgress(data) {
+    if (!starting && !completed && data.completed && (sessionId !== null || ending)) refreshAfterClose = true;
+    completed = data.completed;
+    recoveryPosition = Number.isFinite(data.recovery_position) ? data.recovery_position : null;
     approvedPosition = Math.max(0, Math.min(data.resume_position, video.duration || data.resume_position));
     watchedRanges = data.watched_ranges;
     const percent = Math.max(0, Math.min(100, data.progress_percent));
     progress.value = percent;
-    progressLabel.textContent = `${Math.round(percent)}%`;
+    const displayPercent = data.completed ? Math.floor(percent) : Math.min(99, Math.floor(percent));
+    progressLabel.textContent = `${displayPercent}%`;
     resumeLabel.textContent = (labels.labelResumePosition || "Resume position: __seconds__ seconds")
       .replace("__seconds__", String(Math.round(approvedPosition)));
     completionLabel.textContent = data.completed ? (labels.labelCompleted || "Completed") : (labels.labelIncomplete || "Incomplete");
   }
 
   function reportedPosition() {
-    // Stay slightly behind the media clock so request and save time cannot
-    // turn normal playback into an apparent forward seek.
-    const playedInSession = Math.max(0, video.currentTime - sessionOrigin);
-    return Math.max(0, video.currentTime - playedInSession * 0.01);
+    const limit = Number(video.dataset.durationSeconds);
+    return Math.min(video.currentTime, limit > 0 ? limit : Infinity);
   }
 
   function setPosition(position) {
     if (!Number.isFinite(video.duration)) return;
     const boundedPosition = Math.max(0, Math.min(position, video.duration));
-    if (Math.abs(video.currentTime - boundedPosition) < 0.05) return;
+    if (Math.abs(video.currentTime - boundedPosition) < 0.0005) return;
     ignoreSeek = true;
     lastPlayedPosition = boundedPosition;
     video.currentTime = boundedPosition;
@@ -202,16 +234,21 @@
   function startTimer() {
     stopTimer();
     timer = window.setInterval(() => {
-      if (sessionId !== null && !video.paused && !video.seeking) heartbeat();
+      if (sessionId !== null && !video.paused && !video.seeking && !buffering && !heartbeatPending &&
+          reportedPosition() > lastObservation) heartbeat();
     }, heartbeatIntervalMs);
   }
 
-  async function heartbeat() {
+  async function heartbeat(position = reportedPosition(), seek = false) {
     const id = sessionId;
     if (id === null) return;
+    heartbeatPending = true;
     try {
-      const data = await post(progressUrl, { session_id: id, position: reportedPosition() });
-      if (sessionId === id) updateProgress(data);
+      const data = await post(progressUrl, { session_id: id, position, ...(seek ? { seek } : {}) });
+      if (sessionId === id) {
+        lastObservation = position;
+        updateProgress(data);
+      }
     } catch (error) {
       if (sessionId !== id) return;
       stopTimer();
@@ -220,6 +257,8 @@
       setControls(false);
       startButton.disabled = sessionId !== null;
       showStatus(error.message);
+    } finally {
+      heartbeatPending = false;
     }
   }
 
@@ -240,6 +279,7 @@
       showStatus(completedNormally
         ? (labels.labelEnded || "Video ended. Your recorded progress is shown above.")
         : (labels.labelPaused || "Paused. Your progress is saved. Press Start or Resume to continue."));
+      if (refreshAfterClose) window.location.reload();
     } catch (error) {
       sessionId = id; // Keep the ID so pagehide can retry a failed close.
       showStatus(error.message);
@@ -276,7 +316,9 @@
       const knownDuration = Number.isFinite(video.duration) && video.duration > 0
         ? video.duration : Number(video.dataset.durationSeconds);
       const replay = video.ended || nearEnd(approvedPosition, knownDuration);
-      let data = await post(startUrl, replay ? { position: 0 } : {});
+      const recover = !completed && recoveryPosition !== null &&
+        (watchedRanges.length > 1 || recoveryPosition > approvedPosition + 1);
+      let data = await post(startUrl, replay || recover ? { position: completed ? 0 : recoveryPosition ?? 0 } : {});
       if (!Number.isInteger(data.session_id) || data.session_id <= 0) {
         throw new Error(invalidResponse);
       }
@@ -301,10 +343,10 @@
       }
       await loadMedia();
       // Actual media duration may differ from rounded stored metadata.
-      if (!replay && nearEnd(approvedPosition, video.duration)) {
+      if (!replay && !recover && nearEnd(approvedPosition, video.duration)) {
         await endSession(false, approvedPosition);
         if (sessionId !== null) throw new Error(progressUnavailable);
-        data = await post(startUrl, { position: 0 });
+        data = await post(startUrl, { position: completed ? 0 : recoveryPosition ?? 0 });
         if (!Number.isInteger(data.session_id) || data.session_id <= 0) {
           throw new Error(invalidResponse);
         }
@@ -312,7 +354,8 @@
         updateProgress(data);
         await loadMedia();
       }
-      sessionOrigin = approvedPosition;
+      lastObservation = approvedPosition;
+      buffering = false;
       setPosition(approvedPosition);
       setControls(true);
       showStatus((labels.labelReady || "Video ready. Press play if playback does not start automatically."));
@@ -347,7 +390,11 @@
     }
     if (!starting && !seeking && !video.ended) endSession(false);
   });
-  video.addEventListener("ended", () => endSession(true));
+  for (const event of ["waiting", "stalled"]) video.addEventListener(event, () => { buffering = true; });
+  video.addEventListener("playing", () => { buffering = false; });
+  video.addEventListener("ended", () => {
+    if (!starting && !seeking && !seekInFlight) endSession(true);
+  });
 
   video.addEventListener("timeupdate", () => {
     if (!video.seeking && !seeking) lastPlayedPosition = video.currentTime;
@@ -377,11 +424,15 @@
       if (position > lastPlayedPosition + 0.05 && !alreadyWatched) {
         showStatus(seekKept);
       } else {
-        const observed = await post(progressUrl, { session_id: id, position });
+        const limit = Number(video.dataset.durationSeconds);
+        const seekTarget = limit > 0 ? Math.min(position, limit) : position;
+        const observed = await post(progressUrl, { session_id: id, position: seekTarget, seek: true });
         if (sessionId !== id) return;
         updateProgress(observed);
-        sessionOrigin = approvedPosition;
-        setPosition(approvedPosition);
+        // Keep the player clock, client observation and server session baseline aligned
+        // when seeking inside a previously watched island or backward inside a gap.
+        lastObservation = seekTarget;
+        setPosition(seekTarget);
       }
     } catch (error) {
       if (sessionId === id) {
@@ -420,11 +471,9 @@
     const movingBackward = video.currentTime < lastPlayedPosition - 0.05;
     if (!movingBackward && video.currentTime > Math.max(approvedPosition, furthestWatched) + 2) {
       setPosition(approvedPosition);
-      sessionOrigin = approvedPosition;
       showStatus((labels.labelSeekRestored || "Move through unwatched video by playing it. Your saved position has been restored."));
     } else if (sessionId !== null) {
-      await heartbeat(); // A backward seek resets the server's position baseline.
-      if (sessionId !== null) sessionOrigin = video.currentTime;
+      await heartbeat(reportedPosition(), true); // A seek only resets the observation baseline.
     }
     seeking = false;
     if (wasPlaying && sessionId !== null) video.play().catch(() => {});
@@ -435,12 +484,17 @@
     if (sessionId === null) return;
     const id = sessionId;
     sessionId = null;
+    const interruptedSeek = seeking || ignoreSeek || seekInFlight;
     fetch(`${endBaseUrl}${id}/end/`, {
       method: "POST",
       credentials: "same-origin",
       keepalive: true,
       headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
-      body: JSON.stringify({ position: reportedPosition(), completed_normally: false }),
+      body: JSON.stringify({
+        position: interruptedSeek ? lastObservation : reportedPosition(),
+        ...(interruptedSeek ? { seek: true } : {}),
+        completed_normally: false,
+      }),
     }).catch(() => {});
   });
 })();

@@ -1,8 +1,15 @@
+from datetime import timedelta
 from decimal import Decimal
+from hashlib import sha256
+from io import StringIO
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.contrib.auth.models import Group
+from django.core.exceptions import ValidationError
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.db import connection
 from django.test import RequestFactory, SimpleTestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -13,7 +20,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from api.v1.learning_serializers import LessonLearningSerializer
 from assessments.models import Assessment, AssessmentAttempt, AssessmentQuestion
 from config.model_test_utils import CurriculumTestCase, save_historical_publication
-from training.models import Lesson, LessonProgress, Module, TrainingAssignment, VideoWatchSession
+from training.models import Lesson, LessonProgress, Module, TrainingAssignment, VideoAssetDuration, VideoWatchSession
 from training.progression import ModuleProgression
 from training.views import _video_media_operation
 
@@ -109,7 +116,8 @@ class SequentialModuleProgressionTests(CurriculumTestCase):
         self.videos = [
             Lesson.objects.create(module=module, title=f"Video {i}", position=2, content_type="VIDEO",
                                   video_file="training/videos/lesson.mp4", video_duration_seconds=100,
-                                  video_checksum="b" * 64)
+                                  video_checksum=sha256(b"\x00\x00\x00\x18ftyp").hexdigest(),
+                                  minimum_watch_percent=100)
             for i, module in enumerate(modules[:2], 1)
         ]
         self.quizzes = [
@@ -208,6 +216,87 @@ class SequentialModuleProgressionTests(CurriculumTestCase):
         self.assertEqual(response.status_code, 200, response.data)
         states = self.api.get(self.url("api:v1:assessment-list"), HTTP_X_GN_EXAM_VERSION="1").data["assessments"]
         self.assertTrue(next(row for row in states if row["id"] == self.final.pk)["can_start"])
+
+    def test_backfill_keeps_published_progress_and_verified_tail_unlocks_quiz(self):
+        video = self.videos[0]
+        progress = LessonProgress.objects.create(
+            assignment=self.assignment, lesson=video, watched_ranges=[[0, 99.797]],
+            last_position_seconds=Decimal("99.797"),
+            started_at=timezone.now() - timedelta(seconds=120),
+        )
+        historical = LessonProgress.objects.create(
+            assignment=self.assignment, lesson=self.videos[1], watched_ranges=[[0, 99.999]],
+        )
+        self.assertEqual(self.api.post(self.url("api:v1:lesson-complete", self.readings[0].pk), {}).status_code, 200)
+        args = {"version_id": self.assignment.training_version_id, "stdout": StringIO()}
+        with patch("training.video_uploads._probe_video_duration", return_value=Decimal("99.995805")) as probe:
+            call_command("backfill_video_durations", **args)
+            self.assertFalse(VideoAssetDuration.objects.exists())
+            with self.assertRaises(CommandError):
+                call_command("backfill_video_durations", **args, apply=True, expect_database="other")
+            call_command("backfill_video_durations", **args, apply=True, expect_database=connection.settings_dict["NAME"])
+            call_command("backfill_video_durations", **args, apply=True, expect_database=connection.settings_dict["NAME"])
+            self.assertEqual(probe.call_count, 2)
+        self.assertEqual(VideoAssetDuration.objects.get().duration_ms, 99995)
+        progress.refresh_from_db()
+        self.assertEqual(progress.watched_ranges, [[0, 99.797]])
+        self.assertIsNone(progress.completed_at)
+        video.refresh_from_db()
+        self.assertEqual(video.video_duration_seconds, 100)
+        self.assertEqual(video.playback_duration_seconds, Decimal("99.995"))
+        historical.refresh_from_db()
+        historical.save()
+        self.assertEqual(historical.watched_ranges, [[0, 99.999]])
+        self.assertIsNone(historical.completed_at)
+        historical.watched_ranges = [[0, 100]]
+        with self.assertRaises(ValidationError):
+            historical.save()
+        historical.refresh_from_db()
+        self.assertEqual(historical.watched_ranges, [[0, 99.999]])
+        self.assignment.refresh_from_db()
+        self.assertEqual(self.assignment.training_version_id, args["version_id"])
+        self.assertEqual(self.assignment.training_version.status, "PUBLISHED")
+
+        quiz = self.quizzes[0]
+        overview = self.url("assessments:learner-overview", quiz.pk)
+        self.assertContains(self.client.get(overview), "Complete the required module lessons")
+        self.assertEqual(self.api.post(self.url("api:v1:assessment-start", quiz.pk), {}).status_code, 409)
+
+        start_at = timezone.now() + timedelta(seconds=1)
+        with patch("training.views.timezone.now", return_value=start_at):
+            response = self.client.post(
+                self.url("training:video-session-start", video.pk),
+                {"position": 99.797}, content_type="application/json",
+            )
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(response.json()["playback_duration_seconds"], 99.995)
+        session_id = response.json()["session_id"]
+        end_url = self.url("api:v1:video-session-end", video.pk, session_id)
+        with patch("training.views.timezone.now", return_value=start_at + timedelta(seconds=1)):
+            response = self.api.post(end_url, {
+                "position": 99.995805, "completed_normally": True, "seek": True,
+            }, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertFalse(response.data["completed"])
+        self.assertEqual(response.data["watched_ranges"], [[0, 99.797]])
+        with patch("training.views.timezone.now", return_value=start_at + timedelta(seconds=2)):
+            recovery = self.api.post(
+                self.url("api:v1:video-session-start", video.pk),
+                {"position": response.data["recovery_position"]}, format="json",
+            )
+        self.assertEqual(recovery.status_code, 201, recovery.data)
+        with patch("training.views.timezone.now", return_value=start_at + timedelta(seconds=4)):
+            response = self.api.post(
+                self.url("api:v1:video-session-end", video.pk, recovery.data["session_id"]),
+                {"position": 99.995805, "completed_normally": False}, format="json",
+            )
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertTrue(response.data["completed"])
+        self.assertEqual(response.data["progress_percent"], 100)
+        self.assertEqual(self.client.get(self.url("training:video-progress", video.pk)).json()["watched_ranges"],
+                         [[0, 99.995]])
+        self.assertNotContains(self.client.get(overview), "Complete the required module lessons")
+        self.assertEqual(self.api.post(self.url("api:v1:assessment-start", quiz.pk), {}).status_code, 201)
 
     def test_direct_urls_media_and_legacy_open_attempt_cannot_bypass_lock(self):
         text, video = self.readings[1], self.videos[1]

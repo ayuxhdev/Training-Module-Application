@@ -51,14 +51,13 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
   static const _window = MethodChannel('gardensneed/protected_video');
   VideoPlayerController? _video;
   PlaybackSessionController? _session;
-  Timer? _fade, _warningExpiry;
+  Timer? _fade, _warningExpiry, _nativePause;
   int _generation = 0;
   int? _windowLease;
   Future<void>? _windowReady;
   bool _busy = false, _observing = false, _controls = true, _scrubbing = false;
   bool _controlsFocused = false;
   bool _foreground = true, _fullscreen = false, _leaving = false;
-  double _origin = 0;
   bool _accountChanged = false;
   bool _readOnlyReplay = false;
   bool _recoveringFromBuffering = false;
@@ -73,9 +72,15 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
   bool _current(int generation) =>
       mounted && generation == _generation && !_leaving;
   double get _position => (_video?.value.position.inMilliseconds ?? 0) / 1000;
-  // Match the web client's conservative observation clock, not a credit calculation.
-  double get _reported =>
-      math.max(0, _position - math.max(0, _position - _origin) * .01);
+  double get _reported {
+    final duration = ref
+        .read(playbackSessionProvider(_lesson))
+        .progress
+        ?.playbackDurationSeconds;
+    return duration != null && duration > 0
+        ? math.min(_position, duration)
+        : _position;
+  }
 
   bool _nearEnd(double position, double duration) =>
       position > 0 && duration > 0 && position >= duration - 1;
@@ -150,7 +155,6 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
     _session = null;
     _busy = false;
     _controls = true;
-    _origin = 0;
     _sessionClockReady = false;
     _readOnlyReplay = false;
     _message = null;
@@ -173,6 +177,8 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
 
   void _cancelTimers() {
     _fade?.cancel();
+    _nativePause?.cancel();
+    _nativePause = null;
   }
 
   bool get _holdControls =>
@@ -214,8 +220,12 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
     // playback to resume before interpreting a stopped value as a native pause.
     if (value.isBuffering) {
       _recoveringFromBuffering = true;
+      _nativePause?.cancel();
+      _nativePause = null;
     } else if (value.isPlaying) {
       _recoveringFromBuffering = false;
+      _nativePause?.cancel();
+      _nativePause = null;
     }
     if (value.isPlaying &&
         (!_foreground ||
@@ -229,7 +239,9 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
       setState(
         () => _message = 'Video is unavailable. Try again or contact your training coordinator.',
       );
-    } else if (value.isCompleted && !_busy) {
+    } else if (value.isCompleted &&
+        !_busy &&
+        value.position >= value.duration) {
       unawaited(_pause());
     } else if (!value.isPlaying &&
         !value.isBuffering &&
@@ -237,7 +249,14 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
         !_busy &&
         ref.read(playbackSessionProvider(_lesson)).phase ==
             PlaybackPhase.active) {
-      unawaited(_pause()); // Includes native/audio-focus pauses.
+      // Native completion can report stopped before seeking the clock to EOF.
+      // Explicit user and lifecycle pauses still close immediately.
+      _nativePause ??= Timer(const Duration(milliseconds: 250), () {
+        _nativePause = null;
+        if (mounted && !_busy && _video?.value.isPlaying == false) {
+          unawaited(_pause());
+        }
+      });
     }
     unawaited(_observe());
   }
@@ -258,7 +277,7 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
     // may dispatch it. Initialization/stalls never become keep-alives or credit.
     if (state.phase != PlaybackPhase.active ||
         !state.observationDue ||
-        position <= (state.lastObservationPosition ?? _origin)) {
+        position <= (state.lastObservationPosition ?? 0)) {
       return;
     }
     _observing = true;
@@ -358,17 +377,24 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
           _currentLesson()?.progress;
       final knownDuration = _video?.value.isInitialized == true
           ? _video!.value.duration.inMilliseconds / 1000
-          : (_currentLesson()?.videoDurationSeconds ?? 0).toDouble();
+          : previousProgress?.playbackDurationSeconds ??
+                (_currentLesson()?.videoDurationSeconds ?? 0).toDouble();
       final isCompleted = previousProgress?.completed == true;
       final isSavedEnd = _nearEnd(
         previousProgress?.resumePosition ?? 0,
         knownDuration,
       );
-      final replay =
-          _video?.value.isCompleted == true ||
-          (isCompleted && isSavedEnd) ||
-          isSavedEnd;
-      await session.start(position: replay ? 0 : null);
+      final replay = _video?.value.isCompleted == true || isSavedEnd;
+      final recovery = isCompleted
+          ? 0.0
+          : previousProgress?.recoveryPosition ?? 0.0;
+      final recover =
+          !isCompleted &&
+          previousProgress != null &&
+          previousProgress.recoveryPosition != null &&
+          (previousProgress.watchedRanges.length > 1 ||
+              recovery > previousProgress.resumePosition + 1);
+      await session.start(position: replay || recover ? recovery : null);
       if (!_current(generation) || !_foreground) {
         await session.close();
         return;
@@ -379,9 +405,10 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
           .read(playbackSessionProvider(_lesson))
           .progress!
           .resumePosition;
-      // Stored duration is rounded; native metadata can reveal an earlier end.
-      // Close the first session before opening a replay session at zero.
+      // Native metadata can reveal an earlier end than legacy duration data.
+      // Close the first session before reopening at the verified replay position.
       if (!replay &&
+          !recover &&
           _nearEnd(
             approvedPosition,
             video.value.duration.inMilliseconds / 1000,
@@ -392,7 +419,7 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
             PlaybackPhase.ended) {
           throw StateError('Playback session could not be closed for replay.');
         }
-        await session.start(position: 0);
+        await session.start(position: recovery);
         if (!_current(generation) || !_foreground) {
           await session.close();
           return;
@@ -405,24 +432,26 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
             .resumePosition;
       }
       if (_nearEnd(
-        approvedPosition,
-        video.value.duration.inMilliseconds / 1000,
-      )) {
+            approvedPosition,
+            video.value.duration.inMilliseconds / 1000,
+          ) &&
+          approvedPosition > recovery + 0.0005) {
         // Reconcile an inconsistent saved-end response through the existing
         // backward-observation protocol before moving the local media clock.
         // Only the server response can establish the new baseline or credit.
-        await session.heartbeat(0);
+        await session.heartbeat(recovery, seek: true);
         if (!_current(generation) || !_foreground) return;
         final restarted = ref.read(playbackSessionProvider(_lesson));
         if (restarted.phase != PlaybackPhase.active ||
-            restarted.progress?.resumePosition != 0 ||
-            restarted.lastObservationPosition != 0) {
+            restarted.progress?.resumePosition != recovery ||
+            restarted.lastObservationPosition != recovery) {
           throw StateError('Playback restart was not confirmed by the server.');
         }
-        approvedPosition = 0;
+        approvedPosition = recovery;
       }
-      _origin = approvedPosition;
-      await video.seekTo(Duration(milliseconds: (_origin * 1000).floor()));
+      await video.seekTo(
+        Duration(milliseconds: (approvedPosition * 1000).round()),
+      );
       if (!_current(generation) || !_foreground) return;
       _sessionClockReady = true;
       video.addListener(_onVideo);
@@ -559,15 +588,23 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
       if (!_current(generation)) return;
       final activeState = ref.read(playbackSessionProvider(_lesson));
       if (activeState.phase == PlaybackPhase.active) {
+        // Lifecycle cleanup may interrupt the native seek before its new
+        // observation is acknowledged. Until then use server-approved cleanup.
+        _sessionClockReady = false;
         await video.seekTo(Duration(milliseconds: (target * 1000).floor()));
         if (!_current(generation)) return;
         await _session!.heartbeat(
-          target,
-        ); // Backend validates the new observation baseline.
-        _origin = target;
+          _reported,
+          seek: true,
+        ); // Seeking resets the baseline without awarding credit.
+        if (_current(generation) &&
+            ref.read(playbackSessionProvider(_lesson)).phase ==
+                PlaybackPhase.active) {
+          _sessionClockReady = true;
+        }
       }
     } catch (_) {
-      // Catch transient network error so _busy is cleanly reset.
+      if (_current(generation)) await _session!.close();
     } finally {
       if (_current(generation)) {
         setState(() => _busy = false);
@@ -701,7 +738,10 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
         : readOnlyReplay
         ? lesson?.progress
         : session.progress ?? lesson?.progress;
-    final coverage = context.number((progress?.progressPercent ?? 0).floor());
+    final rawPercent = (progress?.progressPercent ?? 0).floor();
+    final coverage = context.number(
+      progress?.completed == true ? rawPercent : math.min(99, rawPercent),
+    );
     final error =
         (lesson?.locked == true ? lesson?.blockingReason ?? 'Locked' : null) ??
         (readOnlyReplay ? null : session.error?.message) ??
@@ -738,7 +778,8 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
                 ))
           ? 0
           : progress?.resumePosition ?? 0,
-      videoDurationSeconds: lesson?.videoDurationSeconds,
+      videoDurationSeconds:
+          progress?.playbackDurationSeconds ?? lesson?.videoDurationSeconds,
       canPlay:
           lesson != null &&
           !lesson.locked &&

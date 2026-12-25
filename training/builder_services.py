@@ -3,6 +3,7 @@
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 import json
+import math
 import re
 import secrets
 
@@ -33,7 +34,7 @@ from .assignment_errors import is_mysql_unique_constraint_conflict
 from .localization import copy_draft_translation
 from .localization_models import TrainingVersionTranslation
 from .models import Lesson, Module, Training, TrainingVersion
-from .video_uploads import OwnedVideoUpload, VideoStorageUnavailable, video_upload_metadata
+from .video_uploads import OwnedVideoUpload, VideoStorageUnavailable, save_video_duration, video_upload_metadata
 
 
 SECTION_KEYS = ("training", "version", "modules", "final_assessment", "non_field_errors")
@@ -1919,7 +1920,7 @@ def _sync_modules_and_lessons(
                     if staged_video is not None:
                         uploaded, checksum, duration = staged_video
                         lesson.video_checksum = checksum
-                        lesson.video_duration_seconds = duration
+                        lesson.video_duration_seconds = math.ceil(duration)
                         try:
                             owned = OwnedVideoUpload(lesson, uploaded)
                             pending_uploads.append(owned)
@@ -1931,6 +1932,8 @@ def _sync_modules_and_lessons(
 
                 try:
                     lesson.save(using=using)
+                    if staged_video is not None:
+                        save_video_duration(checksum, duration, using=using)
                 except ValidationError as exc:
                     raise BuilderValidationError({
                         "modules": {

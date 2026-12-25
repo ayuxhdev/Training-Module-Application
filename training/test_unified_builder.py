@@ -166,7 +166,7 @@ from training.builder_services import (
     resolve_training_builder_target,
     save_builder_draft,
 )
-from training.models import Lesson, Module, Training, TrainingAssignment, TrainingVersion
+from training.models import Lesson, Module, Training, TrainingAssignment, TrainingVersion, VideoAssetDuration
 
 
 SYNTHETIC_MP4_HEADER = b"\x00\x00\x00\x18ftypisom" + b"\x00" * 16
@@ -1510,7 +1510,7 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
         self.addCleanup(self.media_dir.cleanup)
         self.enterContext(override_settings(MEDIA_ROOT=self.media_dir.name))
         self.probe_mock = self.enterContext(
-            patch("training.video_uploads._probe_video_duration", return_value=45)
+            patch("training.video_uploads._probe_video_duration", return_value=Decimal("44.400123"))
         )
 
     def _media_files(self):
@@ -1718,6 +1718,15 @@ class UnifiedBuilderWorkflowDBTests(CurriculumTestCase):
 
         self.assertFalse(Training.objects.filter(code="VID-ROLLBACK-2").exists())
         self.assertEqual(self._media_files(), [])
+        self.assertFalse(VideoAssetDuration.objects.exists())
+
+        draft_with_bad_bank_ref["final_assessment"] = None
+        upload3 = SimpleUploadedFile("training_clip_3.mp4", video_bytes, content_type="video/mp4")
+        draft = save_builder_draft(self.coordinator, draft_with_bad_bank_ref, uploaded_files={"video_0_0": upload3})
+        lesson = Lesson.objects.get(module__training_version=draft)
+        self.assertEqual(lesson.video_duration_seconds, 45)
+        self.assertEqual(lesson.playback_duration_seconds, Decimal("44.400"))
+        self.assertEqual(VideoAssetDuration.objects.get().duration_ms, 44400)
 
     def test_clone_published_version_reuses_draft_keeps_assignment_pinned_and_forks_frozen_question(self):
         # CurriculumTestCase provides published self.version (v1), self.assignment pinned to v1, and frozen self.revision.

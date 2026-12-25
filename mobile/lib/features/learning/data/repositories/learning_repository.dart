@@ -84,10 +84,11 @@ class LearningRepository {
     int lessonId,
     int sessionId,
     double position, {
+    bool seek = false,
     CancelToken? cancelToken,
   }) => _playbackRequest(
     '${_lessonPath(assignmentId, lessonId)}/progress/',
-    data: _positionData(sessionId, position),
+    data: {..._positionData(sessionId, position), if (seek) 'seek': true},
     cancelToken: cancelToken,
   );
 

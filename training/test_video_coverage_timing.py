@@ -22,13 +22,14 @@ def _accounting_functions():
     namespace = {
         "Decimal": Decimal, "InvalidOperation": InvalidOperation, "ROUND_DOWN": ROUND_DOWN,
         "ValidationError": ValueError,
-        "Lesson": SimpleNamespace(ContentType=SimpleNamespace(TEXT="TEXT")),
+        "Lesson": SimpleNamespace(ContentType=SimpleNamespace(TEXT="TEXT", VIDEO="VIDEO")),
     }
     selections = (
-        ("models.py", {"VIDEO_HEARTBEAT_TOLERANCE"}),
+        ("models.py", {"VIDEO_HEARTBEAT_TOLERANCE", "coverage_ranges"}),
         ("views.py", {
             "VIDEO_HEARTBEAT_MAX_GAP", "_position", "_bounded_position", "_merge_ranges",
-            "_verified_resume_position", "_apply_observed_position",
+            "_verified_resume_position", "_covered_prefix", "_video_position",
+            "_recovery_position", "_apply_observed_position",
         }),
     )
     for filename, names in selections:
@@ -51,8 +52,8 @@ def _accounting_functions():
     model = next(node for node in ast.parse((root / "models.py").read_text(encoding="utf-8")).body
                  if isinstance(node, ast.ClassDef) and node.name == "LessonProgress")
     properties = [node for node in model.body if isinstance(node, ast.FunctionDef)
-                  and node.name in {"watched_seconds", "progress_percent"}]
-    if len(properties) != 2:
+                  and node.name in {"watched_seconds", "progress_percent", "playback_ranges", "display_percent"}]
+    if len(properties) != 4:
         raise RuntimeError("Coverage property selection needs review.")
     exec(compile(ast.Module(body=properties, type_ignores=[]), "models.py", "exec"), namespace)
     state_class = type("CoverageState", (SimpleNamespace,), {
@@ -78,6 +79,7 @@ class VideoCoverageTimingTests(unittest.TestCase):
     def progress(self, ranges=None, position=0, observed_at=0, completed_at=None):
         return self.state_class(
             lesson=SimpleNamespace(content_type="VIDEO", video_duration_seconds=75,
+                                   playback_duration_seconds=Decimal("75"),
                                    minimum_watch_percent=Decimal("80")),
             started_at=self.epoch, last_accessed_at=self.at(observed_at),
             last_position_seconds=Decimal(str(position)), watched_ranges=deepcopy(ranges or []),
@@ -113,6 +115,82 @@ class VideoCoverageTimingTests(unittest.TestCase):
         self.assertEqual(progress.watched_ranges, [[0.0, 69.3]])
         self.assertEqual(progress.watched_seconds, Decimal("69.3"))
         self.assertIsNotNone(progress.completed_at)
+
+    def test_legacy_rounded_video_completes_after_its_real_tail_is_observed(self):
+        progress = self.progress([[0, 447.797]], position="447.797", observed_at=500)
+        progress.lesson.video_duration_seconds = 449
+        progress.lesson.playback_duration_seconds = Decimal("448.005")
+        progress.lesson.minimum_watch_percent = Decimal("100")
+        self.assertEqual(progress.display_percent, 99)
+        self.assertEqual(self.functions["_recovery_position"](progress), 446.797)
+        session = self.session("447.797", started_at=500)
+        self.observe(progress, session, "448.005805", "500.5")
+        self.assertEqual(progress.watched_ranges, [[0.0, 448.005]])
+        self.assertEqual(progress.progress_percent, 100)
+        self.assertEqual(progress.completed_at, self.at("500.5"))
+
+    def test_legacy_ranges_are_clipped_for_coverage_without_rewriting_history(self):
+        progress = self.progress([[0, 10], [12, 449]], position="449", observed_at=500)
+        progress.lesson.video_duration_seconds = 449
+        progress.lesson.playback_duration_seconds = Decimal("448.005")
+        progress.lesson.minimum_watch_percent = Decimal("100")
+        self.assertEqual(progress.playback_ranges, [[0.0, 10.0], [12.0, 448.005]])
+        self.assertEqual(progress.watched_ranges, [[0, 10], [12, 449]])
+        self.assertEqual(self.functions["_recovery_position"](progress), 9.0)
+        session = self.session(9, started_at=500)
+        self.observe(progress, session, 13, 504)
+        self.assertEqual(progress.watched_ranges, [[0.0, 449.0]])
+        self.assertEqual(progress.completed_at, self.at(504))
+
+    def test_seek_or_expired_final_event_cannot_award_the_missing_tail(self):
+        for seek, elapsed in [(True, 1), (False, 31)]:
+            with self.subTest(seek=seek, elapsed=elapsed):
+                progress = self.progress([[0, 447.797]], position="447.797", observed_at=500)
+                progress.lesson.video_duration_seconds = 449
+                progress.lesson.playback_duration_seconds = Decimal("448.005")
+                progress.lesson.minimum_watch_percent = Decimal("100")
+                session = self.session("447.797", started_at=500)
+                session.completed_normally = True
+                self.functions["_apply_observed_position"](
+                    progress, session, Decimal("448.005"), self.at(500 + elapsed), seek=seek,
+                )
+                self.assertIsNone(progress.completed_at)
+                self.assertEqual(progress.watched_ranges, [[0, 447.797]])
+
+    def test_forged_rounded_endpoint_cannot_create_a_verified_observation(self):
+        progress = self.progress([[0, 447.797]], position="447.797", observed_at=500)
+        progress.lesson.video_duration_seconds = 449
+        progress.lesson.playback_duration_seconds = Decimal("448.005")
+        progress.lesson.minimum_watch_percent = Decimal("100")
+        session = self.session("447.797", started_at=500)
+        with self.assertRaises(ValueError):
+            self.observe(progress, session, 449, 501)
+        self.assertIsNone(progress.completed_at)
+        self.assertEqual(progress.watched_ranges, [[0, 447.797]])
+
+    def test_backfill_does_not_complete_history_from_a_zero_advance_end_event(self):
+        progress = self.progress([[0, 448.01]], position="448.01", observed_at=500)
+        progress.lesson.video_duration_seconds = 449
+        progress.lesson.playback_duration_seconds = Decimal("448.005")
+        progress.lesson.minimum_watch_percent = Decimal("100")
+        session = self.session("448.005", started_at=500)
+        self.observe(progress, session, "448.005", 501)
+        self.assertIsNone(progress.completed_at)
+        self.assertEqual(progress.watched_ranges, [[0, 448.01]])
+        self.observe(progress, session, "447", 502)
+        self.observe(progress, session, "448.005", "503.5")
+        self.assertEqual(progress.completed_at, self.at("503.5"))
+        self.assertEqual(progress.watched_ranges, [[0.0, 448.01]])
+
+    def test_incomplete_video_display_percent_never_shows_100(self):
+        progress = self.progress([[0, 448.01]], position="448.01", observed_at=500)
+        progress.lesson.video_duration_seconds = 449
+        progress.lesson.playback_duration_seconds = Decimal("448.005")
+        progress.lesson.minimum_watch_percent = Decimal("100")
+        self.assertEqual(progress.progress_percent, Decimal("100"))
+        self.assertEqual(progress.display_percent, 99)
+        progress.completed_at = self.at(501)
+        self.assertEqual(progress.display_percent, 100)
 
     def test_exact_timing_edge_and_followup_preserve_coverage_and_completion_budgets(self):
         progress = self.progress([[0, 42.609]], position="42.609", observed_at=50)

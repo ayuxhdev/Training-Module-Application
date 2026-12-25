@@ -23,6 +23,7 @@ import 'package:training_app/features/learning/data/repositories/learning_reposi
 import 'package:training_app/features/learning/domain/models/assignment_detail.dart';
 import 'package:training_app/features/learning/domain/models/protected_media_request.dart';
 import 'package:training_app/features/learning/presentation/controllers/learning_controller.dart';
+import 'package:training_app/features/learning/presentation/controllers/playback_session_controller.dart';
 import 'package:training_app/features/learning/presentation/screens/video_lesson_screen.dart';
 
 import '../video_player_preview.dart';
@@ -123,6 +124,7 @@ class Player extends VideoPlayerController {
   bool rejectSeeks = false;
   int pauseRequests = 0;
   Completer<void>? pauseAcknowledgement;
+  Completer<void>? seekAcknowledgement;
   final List<Duration> seekRequests = [];
   Player({
     this.platformBacked = false,
@@ -161,6 +163,7 @@ class Player extends VideoPlayerController {
     if (platformBacked) return super.seekTo(position);
     if (rejectSeeks) throw StateError('Native seek failed');
     value = value.copyWith(position: position);
+    await seekAcknowledgement?.future;
   }
 
   @override
@@ -175,12 +178,16 @@ LessonProgress progress({
   double watched = 0,
   bool completed = false,
   int session = 7,
+  double? duration,
+  double? recovery,
 }) => LessonProgress(
   resumePosition: resume,
   watchedSeconds: watched,
   progressPercent: watched,
   completed: completed,
   sessionId: session,
+  playbackDurationSeconds: duration,
+  recoveryPosition: recovery,
   watchedRanges: watched > 0
       ? [
           [0, watched],
@@ -267,6 +274,7 @@ void main() {
         2,
         7,
         any(),
+        seek: any(named: 'seek'),
         cancelToken: any(named: 'cancelToken'),
       ),
     ).thenAnswer((_) async => progress());
@@ -570,12 +578,99 @@ void main() {
           1,
           2,
           7,
-          9.9,
+          10.0,
           cancelToken: any(named: 'cancelToken'),
         ),
       ).called(1);
       expect(find.text('Watched coverage: 0%'), findsOneWidget);
       expect(find.text('Lesson completed'), findsNothing);
+      await remove(tester);
+    },
+  );
+
+  testWidgets(
+    'a native stop before fractional end sends the final observed position once',
+    (tester) async {
+      declaredVideoDuration = 449;
+      mediaDuration = const Duration(milliseconds: 448006);
+      lessonProgress = progress(
+        resume: 0.336,
+        watched: 99.732,
+        duration: 448.005,
+        recovery: 446.797,
+      );
+      when(
+        () => repository.startPlaybackSession(
+          1,
+          2,
+          position: 446.797,
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => progress(
+          resume: 446.797,
+          watched: 99.732,
+          duration: 448.005,
+          recovery: 446.797,
+        ),
+      );
+      when(
+        () => repository.endPlaybackSession(
+          1,
+          2,
+          7,
+          448.005,
+          completedNormally: false,
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => progress(
+          resume: 448.005,
+          watched: 100,
+          duration: 448.005,
+          completed: true,
+        ),
+      );
+      await show(tester);
+      await play(tester);
+      final player = players.single;
+      expect(player.value.position, const Duration(milliseconds: 446797));
+      player.value = player.value.copyWith(
+        position: const Duration(milliseconds: 447905),
+        isPlaying: false,
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      verifyNever(
+        () => repository.endPlaybackSession(
+          1,
+          2,
+          7,
+          any(),
+          completedNormally: false,
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      );
+      player.value = player.value.copyWith(
+        position: mediaDuration,
+        isCompleted: true,
+      );
+      await tester.pumpAndSettle();
+      verify(
+        () => repository.endPlaybackSession(
+          1,
+          2,
+          7,
+          448.005,
+          completedNormally: false,
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).called(1);
+      expect(
+        tester
+            .widget<ProtectedVideoSurface>(find.byType(ProtectedVideoSurface))
+            .completed,
+        isTrue,
+      );
       await remove(tester);
     },
   );
@@ -598,6 +693,7 @@ void main() {
           2,
           7,
           any(),
+          seek: any(named: 'seek'),
           cancelToken: any(named: 'cancelToken'),
         ),
       );
@@ -929,6 +1025,7 @@ void main() {
           2,
           7,
           any(),
+          seek: any(named: 'seek'),
           cancelToken: any(named: 'cancelToken'),
         ),
       );
@@ -1086,6 +1183,7 @@ void main() {
           2,
           7,
           any(),
+          seek: any(named: 'seek'),
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenAnswer((_) async => lessonProgress);
@@ -1104,6 +1202,7 @@ void main() {
           2,
           7,
           any(),
+          seek: any(named: 'seek'),
           cancelToken: any(named: 'cancelToken'),
         ),
       );
@@ -1144,9 +1243,71 @@ void main() {
           2,
           7,
           10,
+          seek: true,
           cancelToken: any(named: 'cancelToken'),
         ),
       ).called(1);
+      await remove(tester);
+    },
+  );
+
+  testWidgets(
+    'background during a pending native seek closes at the approved observation',
+    (tester) async {
+      lessonProgress = progress(resume: 20, watched: 50);
+      when(
+        () => repository.startPlaybackSession(
+          1,
+          2,
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer((_) async => lessonProgress);
+      when(
+        () => repository.submitPlaybackHeartbeat(
+          1,
+          2,
+          7,
+          20,
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer((_) async => lessonProgress);
+      await show(tester);
+      await play(tester);
+      final player = players.single;
+      final pendingSeek = Completer<void>();
+      player.seekAcknowledgement = pendingSeek;
+      tester.widget<Slider>(find.byType(Slider)).onChangeEnd!(40);
+      await tester.pump();
+      await tester.pump();
+      expect(player.value.position, const Duration(seconds: 40));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      await tester.pump();
+      verify(
+        () => repository.endPlaybackSession(
+          1,
+          2,
+          7,
+          20,
+          completedNormally: false,
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).called(1);
+      pendingSeek.complete();
+      await tester.pump();
+      verifyNever(
+        () => repository.submitPlaybackHeartbeat(
+          1,
+          2,
+          7,
+          40,
+          seek: true,
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(player.value.isPlaying, isFalse);
       await remove(tester);
     },
   );
@@ -1190,6 +1351,7 @@ void main() {
             2,
             7,
             any(),
+            seek: any(named: 'seek'),
             cancelToken: any(named: 'cancelToken'),
           ),
         );
@@ -1206,6 +1368,7 @@ void main() {
             2,
             7,
             any(),
+            seek: any(named: 'seek'),
             cancelToken: any(named: 'cancelToken'),
           ),
         );
@@ -1259,6 +1422,7 @@ void main() {
           2,
           7,
           any(),
+          seek: any(named: 'seek'),
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenAnswer((_) async => lessonProgress);
@@ -1289,6 +1453,7 @@ void main() {
           2,
           7,
           10,
+          seek: true,
           cancelToken: any(named: 'cancelToken'),
         ),
       ]);
@@ -1315,6 +1480,7 @@ void main() {
           2,
           7,
           any(that: greaterThan(20)),
+          seek: any(named: 'seek'),
           cancelToken: any(named: 'cancelToken'),
         ),
       );
@@ -1452,6 +1618,7 @@ void main() {
           2,
           7,
           any(),
+          seek: any(named: 'seek'),
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenThrow(ApiError(message: 'Network unavailable'));
@@ -1491,6 +1658,7 @@ void main() {
           2,
           7,
           any(),
+          seek: any(named: 'seek'),
           cancelToken: any(named: 'cancelToken'),
         ),
       );
@@ -1509,7 +1677,7 @@ void main() {
           1,
           2,
           7,
-          .99,
+          1,
           cancelToken: any(named: 'cancelToken'),
         ),
       ).called(1);
@@ -1534,6 +1702,7 @@ void main() {
           2,
           7,
           any(),
+          seek: any(named: 'seek'),
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenAnswer((call) async {
@@ -1619,6 +1788,7 @@ void main() {
             2,
             7,
             any(),
+            seek: any(named: 'seek'),
             cancelToken: any(named: 'cancelToken'),
           ),
         );
@@ -1714,6 +1884,7 @@ void main() {
         2,
         7,
         any(),
+        seek: any(named: 'seek'),
         cancelToken: any(named: 'cancelToken'),
       ),
     );
@@ -1740,6 +1911,7 @@ void main() {
         2,
         7,
         any(),
+        seek: any(named: 'seek'),
         cancelToken: any(named: 'cancelToken'),
       ),
     );
@@ -1769,7 +1941,7 @@ void main() {
         1,
         2,
         7,
-        8.91,
+        9,
         cancelToken: any(named: 'cancelToken'),
       ),
     ).called(1);
@@ -1784,7 +1956,7 @@ void main() {
     expect(find.text('Watched coverage: 0%'), findsOneWidget);
     // Once recovery finishes, a genuine native pause must still close normally.
     player.value = player.value.copyWith(isPlaying: false);
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
     await tester.pump();
     verify(
       () => repository.endPlaybackSession(
@@ -1843,6 +2015,7 @@ void main() {
           2,
           7,
           any(),
+          seek: any(named: 'seek'),
           cancelToken: any(named: 'cancelToken'),
         ),
       );
@@ -1871,6 +2044,7 @@ void main() {
         2,
         7,
         any(),
+        seek: any(named: 'seek'),
         cancelToken: any(named: 'cancelToken'),
       ),
     );
@@ -2137,7 +2311,7 @@ void main() {
           1,
           2,
           7,
-          99,
+          100,
           completedNormally: false,
           cancelToken: any(named: 'cancelToken'),
         ),
@@ -2226,7 +2400,7 @@ void main() {
               1,
               2,
               7,
-              any(that: closeTo(97.02, .00001)),
+              any(that: closeTo(98, .00001)),
               completedNormally: false,
               cancelToken: any(named: 'cancelToken'),
             ),
@@ -2307,7 +2481,7 @@ void main() {
               1,
               2,
               7,
-              any(that: closeTo(97.02, .00001)),
+              100,
               completedNormally: false,
               cancelToken: any(named: 'cancelToken'),
             ),
@@ -2371,7 +2545,7 @@ void main() {
           1,
           2,
           7,
-          99,
+          100,
           completedNormally: false,
           cancelToken: any(named: 'cancelToken'),
         ),
@@ -2403,7 +2577,7 @@ void main() {
           1,
           2,
           7,
-          99,
+          100,
           completedNormally: false,
           cancelToken: any(named: 'cancelToken'),
         ),
@@ -2468,7 +2642,7 @@ void main() {
           1,
           2,
           7,
-          99,
+          100,
           completedNormally: false,
           cancelToken: any(named: 'cancelToken'),
         ),
@@ -2499,14 +2673,14 @@ void main() {
         position: const Duration(seconds: 100),
         isPlaying: false,
       );
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
       await tester.pump();
       verify(
         () => repository.endPlaybackSession(
           1,
           2,
           7,
-          99,
+          100,
           completedNormally: false,
           cancelToken: any(named: 'cancelToken'),
         ),
@@ -2541,6 +2715,7 @@ void main() {
             2,
             7,
             any(),
+            seek: any(named: 'seek'),
             cancelToken: any(named: 'cancelToken'),
           ),
         ).thenAnswer((_) => observation.future);
@@ -2556,7 +2731,7 @@ void main() {
             1,
             2,
             7,
-            11.88,
+            12,
             cancelToken: any(named: 'cancelToken'),
           ),
         ).called(1);
@@ -2595,7 +2770,7 @@ void main() {
             1,
             2,
             7,
-            naturalEnd ? 99 : 11.88,
+            naturalEnd ? 100 : 12,
             completedNormally: false,
             cancelToken: any(named: 'cancelToken'),
           ),
@@ -2610,6 +2785,7 @@ void main() {
             2,
             7,
             any(),
+            seek: any(named: 'seek'),
             cancelToken: any(named: 'cancelToken'),
           ),
         );
@@ -3367,6 +3543,7 @@ void main() {
               2,
               7,
               any(),
+              seek: any(named: 'seek'),
               cancelToken: any(named: 'cancelToken'),
             ),
           ).thenAnswer((call) async {
@@ -3466,6 +3643,7 @@ void main() {
             2,
             7,
             0,
+            seek: true,
             cancelToken: any(named: 'cancelToken'),
           ),
         ).thenAnswer((_) => repair.future);
@@ -3581,6 +3759,7 @@ void main() {
           2,
           7,
           any(),
+          seek: any(named: 'seek'),
           cancelToken: any(named: 'cancelToken'),
         ),
       );
@@ -3598,6 +3777,7 @@ void main() {
           2,
           7,
           0,
+          seek: true,
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenAnswer((_) => acknowledgement.future);
@@ -3625,6 +3805,7 @@ void main() {
           2,
           7,
           0,
+          seek: true,
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenAnswer((_) async => lessonProgress);
@@ -3656,6 +3837,7 @@ void main() {
             2,
             7,
             0,
+            seek: true,
             cancelToken: any(named: 'cancelToken'),
           ),
         ).thenThrow(
@@ -3689,6 +3871,7 @@ void main() {
             2,
             7,
             0,
+            seek: true,
             cancelToken: any(named: 'cancelToken'),
           ),
         ).thenAnswer((_) async => progress(watched: 80, completed: true));
@@ -3702,6 +3885,7 @@ void main() {
             2,
             7,
             0,
+            seek: true,
             cancelToken: any(named: 'cancelToken'),
           ),
         ).called(2);
@@ -3725,6 +3909,7 @@ void main() {
               2,
               7,
               0,
+              seek: true,
               cancelToken: any(named: 'cancelToken'),
             ),
           ).thenAnswer((_) => acknowledgement.future);
@@ -3798,6 +3983,7 @@ void main() {
             2,
             7,
             any(),
+            seek: any(named: 'seek'),
             cancelToken: any(named: 'cancelToken'),
           ),
         ).thenAnswer((call) async {
@@ -3831,7 +4017,7 @@ void main() {
           findsNothing,
         );
         expect(observations, hasLength(4));
-        for (final (index, expected) in [0.0, 9.9, 19.8, 30.69].indexed) {
+        for (final (index, expected) in [0.0, 10.0, 20.0, 31.0].indexed) {
           expect(observations[index], closeTo(expected, .001));
         }
         expect(find.text('Lesson completed'), findsOneWidget);
@@ -3916,6 +4102,148 @@ void main() {
           findsNothing,
         );
         await remove(tester);
+      },
+    );
+
+    testWidgets(
+      'incomplete 100 percent coverage never displays 100 percent on Android',
+      (tester) async {
+        declaredVideoDuration = 449;
+        mediaDuration = const Duration(milliseconds: 448005);
+        lessonProgress = progress(
+          resume: 448.005,
+          watched: 100,
+          completed: false,
+          duration: 448.005,
+          recovery: 447.005,
+        );
+        await show(tester);
+        expect(find.text('Watched coverage: 99%'), findsOneWidget);
+        expect(find.text('99% watched'), findsOneWidget);
+        expect(find.text('Watched coverage: 100%'), findsNothing);
+        expect(find.text('100% watched'), findsNothing);
+        expect(find.text('Lesson completed'), findsNothing);
+        await remove(tester);
+      },
+    );
+
+    testWidgets(
+      'backfilled full-prefix recovery skips redundant seek heartbeat when server honors recovery',
+      (tester) async {
+        declaredVideoDuration = 449;
+        mediaDuration = const Duration(milliseconds: 448005);
+        lessonProgress = progress(
+          resume: 448.005,
+          watched: 100,
+          completed: false,
+          duration: 448.005,
+          recovery: 447.005,
+        );
+        when(
+          () => repository.startPlaybackSession(
+            1,
+            2,
+            position: 447.005,
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer(
+          (_) async => progress(
+            resume: 447.005,
+            watched: 100,
+            completed: false,
+            duration: 448.005,
+            recovery: 447.005,
+          ),
+        );
+        await show(tester);
+        await play(tester);
+        verifyNever(
+          () => repository.submitPlaybackHeartbeat(
+            1,
+            2,
+            7,
+            any(),
+            seek: true,
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        );
+        expect(
+          players.single.value.position,
+          const Duration(milliseconds: 447005),
+        );
+        await remove(tester);
+      },
+    );
+
+    test(
+      'final close paces short transport jitter without shrinking final position',
+      () async {
+        final localContainer = ProviderContainer(
+          overrides: [
+            authControllerProvider.overrideWith(() => auth),
+            learningRepositoryProvider.overrideWithValue(repository),
+          ],
+        );
+        addTearDown(localContainer.dispose);
+        when(
+          () => repository.startPlaybackSession(
+            1,
+            2,
+            position: 447.9,
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer(
+          (_) async => progress(
+            resume: 447.9,
+            watched: 99.9,
+            completed: false,
+            duration: 448.1,
+            recovery: 447.9,
+          ),
+        );
+        final closeTimer = Stopwatch();
+        Duration? elapsedAtClose;
+        when(
+          () => repository.endPlaybackSession(
+            1,
+            2,
+            7,
+            448.1,
+            completedNormally: false,
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer((_) async {
+          elapsedAtClose = closeTimer.elapsed;
+          return progress(
+            resume: 448.1,
+            watched: 100,
+            completed: true,
+            duration: 448.1,
+          );
+        });
+        final sub = localContainer.listen(
+          playbackSessionProvider((assignmentId: 1, lessonId: 2)),
+          (_, _) {},
+        );
+        addTearDown(sub.close);
+        final session = localContainer.read(
+          playbackSessionProvider((assignmentId: 1, lessonId: 2)).notifier,
+        );
+        await session.start(position: 447.9);
+        closeTimer.start();
+        await session.close(position: 448.1, completedNormally: false);
+        verify(
+          () => repository.endPlaybackSession(
+            1,
+            2,
+            7,
+            448.1,
+            completedNormally: false,
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).called(1);
+        expect(elapsedAtClose, isNotNull);
+        expect(elapsedAtClose!.inMilliseconds, greaterThanOrEqualTo(150));
       },
     );
   });

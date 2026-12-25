@@ -8,6 +8,8 @@ class LessonProgress {
   final DateTime? completedAt;
   final List<List<double>> watchedRanges;
   final int? sessionId;
+  final double? playbackDurationSeconds;
+  final double? recoveryPosition;
 
   LessonProgress({
     required this.resumePosition,
@@ -17,6 +19,8 @@ class LessonProgress {
     this.completedAt,
     List<List<double>> watchedRanges = const [],
     this.sessionId,
+    this.playbackDurationSeconds,
+    this.recoveryPosition,
   }) : watchedRanges = List.unmodifiable(
          watchedRanges.map((range) => List<double>.unmodifiable(range)),
        );
@@ -62,6 +66,12 @@ class LessonProgress {
           : null,
       watchedRanges: ranges,
       sessionId: sessionId,
+      playbackDurationSeconds: json['playback_duration_seconds'] == null
+          ? null
+          : number(json['playback_duration_seconds']),
+      recoveryPosition: json['recovery_position'] == null
+          ? null
+          : number(json['recovery_position']),
     );
   }
 }
