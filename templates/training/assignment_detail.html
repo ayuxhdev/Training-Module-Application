@@ -469,9 +469,8 @@
                 </div>
                 {% if quiz.blocking_reason %}
                   <span class="muted">{% translate quiz.blocking_reason %}</span>
-                {% else %}
-                  <a class="action-link" href="{% url 'assessments:learner-overview' assignment.pk assessment.pk %}">{% translate "View assessment" %}</a>
                 {% endif %}
+                <a class="action-link" href="{% url 'assessments:learner-overview' assignment.pk assessment.pk %}">{% translate "View assessment" %}</a>
               </li>
               {% endwith %}
             {% endfor %}
@@ -513,9 +512,8 @@
                 </div>
                 {% if item.blocking_reason %}
                   <span class="muted">{% translate item.blocking_reason %}</span>
-                {% else %}
-                  <a class="action-link" href="{% url 'assessments:learner-overview' assignment.pk assessment.pk %}">{% translate "View assessment" %}</a>
                 {% endif %}
+                <a class="action-link" href="{% url 'assessments:learner-overview' assignment.pk assessment.pk %}">{% translate "View assessment" %}</a>
               </li>
               {% endwith %}
             {% endfor %}
@@ -541,6 +539,7 @@
     <summary>{% translate "Assignment details" %}</summary>
     <div class="catalog-panel-body">
       <dl class="detail-list">
+        <div><dt>{% translate "Assigned training" %}</dt><dd>{{ version_title }}</dd></div>
         <div><dt>{% translate "Employee" %}</dt><dd>{{ assignment.employee.display_name }}</dd></div>
         <div><dt>{% translate "Department at assignment" %}</dt><dd>{{ assignment.department_at_assignment.name }}</dd></div>
         <div><dt>{% translate "Job role at assignment" %}</dt><dd>{{ assignment.job_role_at_assignment.name }}</dd></div>

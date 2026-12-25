@@ -1519,7 +1519,10 @@ class LearnerFrontendTests(CurriculumTestCase):
         self.assertContains(response, "Safety instructions")
         self.assertContains(response, "Mark lesson complete")
         self.assertContains(response, self.page(self.video_lesson))
-        self.assertContains(response, "Next lesson: Watch")
+        self.assertContains(
+            response,
+            f'<a class="btn btn-primary" href="{self.page(self.video_lesson)}">Next lesson</a>',
+        )
         self.assertNotContains(response, "Edit lesson")
         self.assertNotContains(response, "Add lesson")
         self.assertNotContains(response, 'id="lesson-video"')
@@ -1546,7 +1549,10 @@ class LearnerFrontendTests(CurriculumTestCase):
         self.assertContains(response, f'/assignments/{self.assignment.pk}/lessons/{self.video_lesson.pk}/progress/')
         self.assertContains(response, 'value="20')
         self.assertContains(response, "Resume position: 20 seconds")
-        self.assertContains(response, "Previous lesson: Read")
+        self.assertContains(
+            response,
+            f'<a class="btn btn-secondary" href="{self.page(self.text_lesson)}">Previous lesson</a>',
+        )
         self.assertNotContains(response, "Edit lesson")
 
     def test_completed_text_and_video_use_persisted_completion(self):
@@ -1554,8 +1560,8 @@ class LearnerFrontendTests(CurriculumTestCase):
         self.client.force_login(self.employee_user)
         text_response = self.client.get(self.page(self.text_lesson))
         video_response = self.client.get(self.page(self.video_lesson))
-        self.assertContains(text_response, 'id="lesson-completion">Completed')
-        self.assertContains(video_response, 'id="lesson-completion">Completed')
+        self.assertContains(text_response, 'id="lesson-completion" class="status-badge status-completed">Completed')
+        self.assertContains(video_response, 'id="lesson-completion" class="status-badge status-completed">Completed')
         self.assertContains(video_response, 'value="95')
 
     def test_completed_text_detail_matches_curriculum_when_later_video_is_incomplete(self):
@@ -1575,7 +1581,7 @@ class LearnerFrontendTests(CurriculumTestCase):
             page = self.client.get(self.page(self.text_lesson))
             self.assertEqual(page.status_code, 200)
             self.assertEqual(page.context["selected_progress"].pk, progress.pk)
-            self.assertContains(page, 'id="lesson-completion">Completed')
+            self.assertContains(page, 'id="lesson-completion" class="status-badge status-completed">Completed')
             self.assertNotContains(page, "Mark lesson complete")
             text_entry = page.context["module_items"][0]["lessons"][0]
             self.assertEqual(text_entry["progress"].pk, progress.pk)

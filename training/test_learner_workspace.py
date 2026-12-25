@@ -172,12 +172,16 @@ class LearnerWorkspaceTemplateTests(SimpleTestCase):
         self.assertLess(l2_pos, quiz_pos)
         self.assertLess(quiz_pos, mod2_pos)
 
-        # Unlocked quiz keeps "View assessment" link contract; locked final exam has no link.
+        # Unlocked quiz and locked final exam keep "View assessment" overview links
+        # (learner_overview enforces prerequisites server-side), while locked title stays non-link.
         quiz_url = reverse("assessments:learner-overview", args=[42, 301])
         final_url = reverse("assessments:learner-overview", args=[42, 401])
         self.assertIn(f'href="{quiz_url}"', html)
+        self.assertIn(f'href="{final_url}"', html)
         self.assertIn("View assessment", html)
-        self.assertNotIn(f'href="{final_url}"', html)
+        self.assertIn('class="learning-quiz-item is-locked"', html)
+        self.assertIn("Complete required lessons first.", html)
+        self.assertNotIn("Take final assessment", html)
 
         # Distinct state classes and badges are present.
         self.assertIn("is-completed", html)
@@ -189,10 +193,13 @@ class LearnerWorkspaceTemplateTests(SimpleTestCase):
         self.assertIn("Active", html)
         self.assertIn("Ready", html)
 
-        # Redundant learner overview wall and detached Assessments panel are replaced.
+        # Redundant learner overview wall and detached Assessments panel are replaced;
+        # pinned version title stays inside Assignment details without internal version numbers.
         self.assertNotIn('id="assignment-overview-heading"', html)
         self.assertNotIn('id="assignment-assessments-heading"', html)
         self.assertIn('class="assignment-meta-disclosure"', html)
+        self.assertIn("Safety v2", html)
+        self.assertNotIn("Version 2", html)
 
     def test_contextual_navigation_actions_for_mid_and_end_of_module(self):
         html = render_to_string("training/assignment_detail.html", self._base_context(), request=self.request)
@@ -230,9 +237,14 @@ class LearnerWorkspaceTemplateTests(SimpleTestCase):
             ),
             request=self.request,
         )
+        # Locked quiz and no unlocked next module must not expose contextual bypass actions.
         self.assertIn("Quiz locked", locked_html)
-        self.assertNotIn(reverse("assessments:learner-overview", args=[42, 301]), locked_html)
-        self.assertNotIn("Continue to next module", locked_html)
+        footer_start = locked_html.index('class="lesson-steps"')
+        footer_end = locked_html.index("</nav>", footer_start)
+        footer_html = locked_html[footer_start:footer_end]
+        self.assertNotIn(reverse("assessments:learner-overview", args=[42, 301]), footer_html)
+        self.assertNotIn("Take quiz", footer_html)
+        self.assertNotIn("Continue to next module", footer_html)
 
     def test_non_learner_view_keeps_overview_and_detached_assessments_panel(self):
         assignment = _make_assignment()
