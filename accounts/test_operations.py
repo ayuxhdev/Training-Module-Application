@@ -3,6 +3,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import re
 import runpy
 import subprocess
 import sys
@@ -78,6 +79,21 @@ class ProductionProfileTests(TestCase):
                 self.load(CSRF_TRUSTED_ORIGINS=origin)
         with self.assertRaises(ImproperlyConfigured):
             self.load(TRUST_X_FORWARDED_PROTO="typo")
+
+    def test_login_proxy_ips_and_english_pdf_flag_are_validated(self):
+        values = self.load(LOGIN_LIMIT_TRUSTED_PROXIES="127.0.0.1, ::1", CERTIFICATE_ENGLISH_PDF_VERIFIED="true")
+        self.assertEqual(values["LOGIN_LIMIT_TRUSTED_PROXIES"], "127.0.0.1, ::1")
+        self.assertTrue(values["CERTIFICATE_ENGLISH_PDF_VERIFIED"])
+        default = self.load()
+        self.assertEqual(default["LOGIN_LIMIT_TRUSTED_PROXIES"], "")
+        self.assertFalse(default["CERTIFICATE_ENGLISH_PDF_VERIFIED"])
+        self.assertFalse(self.load(CERTIFICATE_ENGLISH_PDF_VERIFIED="0")["CERTIFICATE_ENGLISH_PDF_VERIFIED"])
+        self.assertTrue(self.load(CERTIFICATE_ENGLISH_PDF_VERIFIED="1")["CERTIFICATE_ENGLISH_PDF_VERIFIED"])
+        for invalid in (" ", "127.0.0.0/8", "proxy.example.test", "fe80::1%eth0", "127.0.0.1," * 60):
+            with self.subTest(proxies=invalid[:24]), self.assertRaises(ImproperlyConfigured):
+                self.load(LOGIN_LIMIT_TRUSTED_PROXIES=invalid)
+        with self.assertRaises(ImproperlyConfigured):
+            self.load(CERTIFICATE_ENGLISH_PDF_VERIFIED="yes")
 
     def test_hsts_and_connection_bounds_are_validated(self):
         for changes in ({"SECURE_HSTS_SECONDS": "0"}, {"SECURE_HSTS_SECONDS": "invalid"},
@@ -229,6 +245,41 @@ class ProductionPreflightTests(SimpleTestCase):
     def test_valid_local_gates_do_not_claim_deployment_rehearsal(self):
         self.assertIn("operator gates", self.run_command())
 
+    def test_proxy_header_trust_requires_explicit_login_limit_proxies(self):
+        with override_settings(
+            SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https"),
+            LOGIN_LIMIT_TRUSTED_PROXIES="",
+        ), self.assertRaisesMessage(CommandError, "LOGIN_LIMIT_TRUSTED_PROXIES"):
+            self.run_command()
+        with override_settings(
+            SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https"),
+            LOGIN_LIMIT_TRUSTED_PROXIES="127.0.0.1",
+        ):
+            self.assertIn("passed", self.run_command())
+        with override_settings(LOGIN_LIMIT_TRUSTED_PROXIES="127.0.0.0/8"), self.assertRaises(CommandError):
+            self.run_command()
+        with override_settings(LOGIN_LIMIT_SOURCE="0/60"), self.assertRaises(CommandError):
+            self.run_command()
+
+    def test_english_pdf_flag_requires_importable_runtime(self):
+        real_import = __import__("importlib").import_module
+
+        with override_settings(CERTIFICATE_ENGLISH_PDF_VERIFIED=True):
+            for missing in ("weasyprint", "weasyprint.text.fonts"):
+                def fail_module(name, package=None, _missing=missing):
+                    if name == _missing:
+                        raise OSError(f"missing {_missing}")
+                    return real_import(name, package)
+
+                with self.subTest(missing=missing), patch(
+                    "accounts.management.commands.production_preflight.importlib.import_module",
+                    side_effect=fail_module,
+                ):
+                    with self.assertRaisesMessage(CommandError, "PDF runtime libraries"):
+                        self.run_command()
+            with patch("accounts.management.commands.production_preflight.importlib.import_module", return_value=object()):
+                self.assertIn("passed", self.run_command())
+
     def test_wrong_profile_missing_media_or_missing_ffprobe_fail(self):
         for changes in ({"PRODUCTION_PROFILE": False}, {"DEBUG": True}, {"MEDIA_ROOT": str(Path(self.temp.name) / "missing")}):
             with self.subTest(changes=changes), override_settings(**changes), self.assertRaises(CommandError):
@@ -279,11 +330,66 @@ class ProductionPreflightTests(SimpleTestCase):
         from accounts.management.commands.production_preflight import Command
         with patch("accounts.management.commands.production_preflight.connection") as database, patch("accounts.management.commands.production_preflight.MigrationLoader") as loader:
             database.vendor = "mysql"
-            database.cursor.return_value.__enter__.return_value.fetchone.side_effect = [(1,), (0,)]
+            database.cursor.return_value.__enter__.return_value.fetchone.side_effect = [
+                (1,), (0,), ("test-uuid", "gardens_training", "utf8mb4_0900_ai_ci"),
+            ]
             loader.return_value.disk_migrations = {("test_app", "0001_initial"): object()}
             loader.return_value.applied_migrations = {}
             with self.assertRaisesMessage(CommandError, "Unapplied migrations"):
                 Command().check_database()
+
+    def test_unsupported_username_collation_fails_preflight(self):
+        from accounts.management.commands.production_preflight import Command
+        for row in (None, ("", "gardens_training", "utf8mb4_0900_ai_ci"), ("test-uuid", "gardens_training", "utf8mb4_0900_ai_ci; DROP")):
+            with self.subTest(row=row), patch("accounts.management.commands.production_preflight.connection") as database:
+                database.vendor = "mysql"
+                database.cursor.return_value.__enter__.return_value.fetchone.side_effect = [(1,), (0,), row]
+                with self.assertRaisesMessage(CommandError, "NO PAD collation"):
+                    Command().check_database()
+
+
+class ReleaseRunbookContractTests(SimpleTestCase):
+    def test_nginx_upload_regex_matches_builder_lesson_and_api_upload_routes(self):
+        from django.urls import reverse
+
+        runbook = (Path(__file__).resolve().parents[1] / "docs/V1_RELEASE_RUNBOOK.md").read_text(encoding="utf-8")
+        match = re.search(r"location ~ (\^/\(\?:\S+)\s*\{\s*client_max_body_size 2050m;", runbook)
+        self.assertIsNotNone(match, "Could not locate Nginx 2050m upload location regex in runbook.")
+        pattern = re.compile(match.group(1))
+        for route in (
+            reverse("training:builder-create"),
+            reverse("training:builder-training", args=[12]),
+            reverse("training:builder-version", args=[34]),
+            reverse("training:lesson-create", args=[56]),
+            reverse("training:lesson-update", args=[78]),
+            reverse("api:v1:management-video-lesson-create", args=[34, 56]),
+            reverse("api:v1:management-video-lesson-detail", args=[34, 56, 78]),
+        ):
+            with self.subTest(route=route):
+                self.assertRegex(route, pattern)
+        for non_upload in ("/accounts/login/", "/api/v1/auth/login/", "/media/training/videos/lesson.mp4"):
+            with self.subTest(route=non_upload):
+                self.assertIsNone(pattern.search(non_upload))
+
+    def test_gunicorn_timeout_and_nginx_timeouts_are_compatible(self):
+        runbook = (Path(__file__).resolve().parents[1] / "docs/V1_RELEASE_RUNBOOK.md").read_text(encoding="utf-8")
+        gunicorn_match = re.search(r"--timeout\s+(\d+)", runbook)
+        self.assertIsNotNone(gunicorn_match)
+        gunicorn_timeout = int(gunicorn_match.group(1))
+        nginx_read_timeouts = [int(value) for value in re.findall(r"proxy_read_timeout\s+(\d+)s;", runbook)]
+        self.assertTrue(nginx_read_timeouts)
+        # Upload and video-streaming locations must wait at least as long as Gunicorn.
+        self.assertGreaterEqual(max(nginx_read_timeouts), gunicorn_timeout)
+        self.assertEqual(len([t for t in nginx_read_timeouts if t >= gunicorn_timeout]), 2)
+        self.assertIn("--access-logformat '%%(m)s %%(s)s %%(B)s %%(L)s'", runbook)
+        self.assertIn('add_header Cache-Control "public, immutable";', runbook)
+        self.assertNotIn('add_header Cache-Control "public, immutable" always;', runbook)
+        self.assertIn("journalctl -u gardens-django", runbook)
+        self.assertNotIn("/var/log/gardens/django.log`:", runbook)
+        self.assertIn("requirements-production.txt", runbook)
+        self.assertNotIn("python -m pip install gunicorn", runbook)
+        for pkg in ("libpango-1.0-0", "libpangoft2-1-0", "libharfbuzz0b", "libharfbuzz-subset0"):
+            self.assertIn(pkg, runbook)
 
 
 class ProductionDatabasePreflightTests(TestCase):

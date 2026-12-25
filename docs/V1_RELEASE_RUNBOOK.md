@@ -24,9 +24,9 @@ Before deploying the application, the system administrator and DBA must provisio
 1. **Host Environment:**
    - Dedicated Linux server (e.g., Ubuntu 24.04 LTS / 22.04 LTS) or approved enterprise hosting instance.
    - Python runtime: Python 3.12+ (matches supported Django 5.2 LTS).
-   - System packages: `mysql-client` (8.0+), `default-libmysqlclient-dev`, `pkg-config`, `build-essential`.
+   - System packages: `mysql-client` (8.0+), `default-libmysqlclient-dev`, `pkg-config`, `build-essential`, `libpango-1.0-0`, `libpangoft2-1-0`, `libharfbuzz0b`, `libharfbuzz-subset0` (WeasyPrint/PDF runtime libraries matching CI).
    - Media engine: `ffprobe` (from FFmpeg package) installed and available on PATH (`ffprobe -version` returns 0).
-   - WSGI application server: `gunicorn` installed in the production virtual environment.
+   - WSGI application server: pinned `gunicorn` installed via `requirements-production.txt` in the production virtual environment.
    - Reverse proxy: Nginx or Caddy terminating TLS.
 
 2. **Storage Boundaries (Strictly Disjoint):**
@@ -57,6 +57,15 @@ Before deploying the application, the system administrator and DBA must provisio
    ALLOWED_HOSTS=training.gardensneed.com
    CSRF_TRUSTED_ORIGINS=https://training.gardensneed.com
    TRUST_X_FORWARDED_PROTO=true
+   # Explicit immediate proxy IP(s) only (no CIDRs). Required when TRUST_X_FORWARDED_PROTO=true.
+   # Safe only when Django binds privately on loopback and Nginx overwrites X-Forwarded-For with $remote_addr.
+   LOGIN_LIMIT_TRUSTED_PROXIES=127.0.0.1
+   LOGIN_LIMIT_SOURCE=30/60
+   LOGIN_LIMIT_SOURCE_ACCOUNT=5/5
+   LOGIN_LIMIT_ACCOUNT=20/4
+   # Enable only after verifying single-page A4 landscape English PDF rendering and embedded fonts on this host.
+   # Hindi server-generated PDFs remain disabled.
+   CERTIFICATE_ENGLISH_PDF_VERIFIED=false
    SECURE_HSTS_SECONDS=3600
    SECURE_HSTS_INCLUDE_SUBDOMAINS=false
    SECURE_HSTS_PRELOAD=false
@@ -96,8 +105,7 @@ Before performing any migration or activating code:
    ```bash
    # UNEXECUTED
    python -m pip install --upgrade pip
-   python -m pip install -r requirements.txt
-   python -m pip install gunicorn
+   python -m pip install -r requirements-production.txt
    python -m pip check
    ```
 
@@ -199,17 +207,24 @@ Before performing any migration or activating code:
    WorkingDirectory=/srv/gardens-app/current
    EnvironmentFile=/etc/gardens/production.env
    ExecStart=/srv/gardens-app/venv/bin/gunicorn \
+       --worker-class gthread \
        --workers 4 \
+       --threads 4 \
        --bind 127.0.0.1:8000 \
-       --timeout 60 \
+       --timeout 180 \
+       --graceful-timeout 30 \
        --access-logfile - \
+       --access-logformat '%%(m)s %%(s)s %%(B)s %%(L)s' \
        --error-logfile - \
        config.wsgi:application
+   StandardOutput=journal
+   StandardError=journal
    Restart=always
 
    [Install]
    WantedBy=multi-user.target
    ```
+   *Note on `gthread` resources & timeouts:* `4 workers × 4 threads` serves up to 16 concurrent requests and can hold up to 16 persistent MySQL connections under `DB_CONN_MAX_AGE=60` (size `max_connections` accordingly alongside scheduled jobs and backups). In Gunicorn, `--timeout 180` is a **worker-level heartbeat deadline**, not a per-request cap: if a worker stops notifying for 180s the arbiter kills the entire worker (dropping sibling threads' in-flight requests/streams), while a single blocked thread can exceed 180s if sibling threads keep the worker responsive. In systemd `ExecStart`, `%` must be escaped as `%%` so systemd does not treat Gunicorn log format tokens as unit specifiers. Verify `gunicorn==27.0.1` on the target Linux Python version (including Python 3.14 if selected) before rollout.
    Reload and start:
    ```bash
    # UNEXECUTED
@@ -260,7 +275,8 @@ Before performing any migration or activating code:
        ssl_certificate_key /etc/ssl/private/gardens_training.key;
        ssl_protocols TLSv1.2 TLSv1.3;
 
-       # Trusted proxy header sanitization
+       # Trusted proxy header sanitization.
+       # Do not add proxy_set_header inside location blocks, or Nginx stops inheriting these directives.
        proxy_http_version 1.1;
        proxy_set_header Host training.gardensneed.com;
        proxy_set_header Connection "";
@@ -280,11 +296,12 @@ Before performing any migration or activating code:
        proxy_cache off;
        proxy_intercept_errors off;
 
-       # Static Files (direct serving, immutable caching for hashed assets)
+       # Static Files (direct serving, immutable caching for hashed assets on success responses only)
        location ^~ /static/ {
            alias /srv/gardens-static/releases/<RELEASE_ID>/;
            expires 1y;
            add_header Cache-Control "public, immutable";
+           add_header X-Content-Type-Options nosniff always;
            access_log off;
            autoindex off;
        }
@@ -296,9 +313,11 @@ Before performing any migration or activating code:
        }
 
        # Authorized protected video range streaming and replay
+       # proxy_read_timeout bounds idle time between successive upstream reads (not total stream duration).
+       # Keep it slightly above Gunicorn's 180s worker heartbeat timeout.
        location ~ ^/(?:api/v1/)?assignments/[0-9]+/lessons/[0-9]+/(?:sessions/[0-9]+/media|replay/media)/$ {
            proxy_buffering off;
-           proxy_read_timeout 120s;
+           proxy_read_timeout 185s;
            proxy_pass http://127.0.0.1:8000;
        }
 
@@ -324,13 +343,16 @@ Before performing any migration or activating code:
            return 429 '{"error":{"code":"throttled","message":"Too many requests.","fields":{}}}';
        }
 
-       # Large video uploads restricted strictly to actual upload endpoints (up to 2050m)
-       location ~ ^/(?:modules/[0-9]+/lessons/new|lessons/[0-9]+/edit|api/v1/management/versions/[0-9]+/modules/[0-9]+/video-lessons(?:/[0-9]+)?)/$ {
+       # Large video uploads restricted strictly to actual upload endpoints (up to 2050m),
+       # including all three unified course builder routes, legacy lesson forms, and API endpoints.
+       # proxy_request_buffering on writes the upload to Nginx client_body_temp_path (provision 2+ GB free per concurrent upload).
+       # Keep proxy_read_timeout slightly above Gunicorn's 180s worker heartbeat timeout for ffprobe/checksum processing.
+       location ~ ^/(?:trainings/builder|trainings/[0-9]+/builder|versions/[0-9]+/builder|modules/[0-9]+/lessons/new|lessons/[0-9]+/edit|api/v1/management/versions/[0-9]+/modules/[0-9]+/video-lessons(?:/[0-9]+)?)/$ {
            client_max_body_size 2050m;
-           client_body_timeout 120s;
+           client_body_timeout 180s;
            proxy_request_buffering on;
-           proxy_send_timeout 120s;
-           proxy_read_timeout 120s;
+           proxy_send_timeout 180s;
+           proxy_read_timeout 185s;
            proxy_pass http://127.0.0.1:8000;
        }
 
@@ -447,7 +469,7 @@ Execute smoke curls from an external client against the live endpoint:
    - [ ] Anti-skip prevents jumping ahead; heartbeats sync progress.
    - [ ] `FLAG_SECURE` blocks external screenshots and screen recordings on the physical phone.
    - [ ] Assessment attempt is submitted and scored server-side.
-   - [ ] Certificate PDF generates and renders correctly.
+   - [ ] English certificate PDF generates and renders as a single A4 landscape page with selectable text and embedded fonts (only enable `CERTIFICATE_ENGLISH_PDF_VERIFIED=true` after verifying rendering on the target Linux host; Hindi server-generated PDFs remain disabled).
    - [ ] Manager logs in via web, reviews team progress, and exports CSV report.
 
 ---
@@ -525,9 +547,16 @@ Execute smoke curls from an external client against the live endpoint:
    ```
 
 2. **Operational Log Monitoring:**
-   Inspect JSON formatted application logs at `/var/log/gardens/django.log`:
+   `config.production` emits allowlisted JSON records (`timestamp`, `level`, `event`, `status`, `created_count`, `duration_ms`, `exception_type`, `fingerprint`) to stdout/stderr via `logging.StreamHandler`. All systemd units send output to **journald** (there is no `/var/log/gardens/django.log` file unless an operator explicitly configures log forwarding).
+   Inspect logs via:
+   ```bash
+   # UNEXECUTED
+   sudo journalctl -u gardens-django -u gardens-reminders -u gardens-prune-buckets --since "1 hour ago"
+   ```
+   Gunicorn receives effective `--access-logformat '%(m)s %(s)s %(B)s %(L)s'` (written with `%%` escaping in the systemd unit; no query strings, cookies, or `Authorization` headers), matching Nginx `training_minimal`.
    - Watch for `"event": "readiness_failed"`.
    - Watch for `"event": "reminders_failed"`.
+   - Watch for `"event": "login_admission_unavailable"`.
    - Check error rates: Any sudden burst of HTTP 5xx responses (> 1% of total requests).
 
 3. **Key Alert Thresholds:**
