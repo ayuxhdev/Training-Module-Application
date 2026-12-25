@@ -44,9 +44,6 @@
   {% if attempt.submitted_at %}
     <p>{% translate "Recorded at" %} <time datetime="{{ attempt.submitted_at|date:'c' }}">{{ attempt.submitted_at|localtime|date:"Y-m-d H:i T" }}</time>.</p>
   {% endif %}
-  <p>
-    <a class="btn btn-primary" href="{% url 'assessments:learner-overview' attempt.assignment_id attempt.assessment_id %}">{% translate "View attempts and next steps" %}</a>
-    <a class="btn btn-secondary" href="{% url 'training:assignment-detail' attempt.assignment_id %}">{% translate "Back to assignment" %}</a>
-  </p>
+  {% include "assessments/_result_actions.html" %}
 </div>
 {% endblock %}

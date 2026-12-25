@@ -1019,6 +1019,26 @@ const hindiStrings = <String, String>{
       'पहले के मॉड्यूल की अनिवार्य प्रश्नोत्तरी उत्तीर्ण करें।',
   'Module quiz': 'मॉड्यूल प्रश्नोत्तरी',
   'Final assessment': 'अंतिम आकलन',
+  'Take quiz': 'प्रश्नोत्तरी दें',
+  'Review quiz': 'प्रश्नोत्तरी देखें',
+  'Continue to next module': 'अगले मॉड्यूल पर जाएं',
+  'Take final assessment': 'अंतिम आकलन दें',
+  'Course modules': 'पाठ्यक्रम मॉड्यूल',
+  'Previous lesson': 'पिछला पाठ',
+  'Next lesson': 'अगला पाठ',
+  'Try again': 'पुनः प्रयास करें',
+  'Take next quiz': 'अगली प्रश्नोत्तरी दें',
+  'Next step locked': 'अगला चरण बंद',
+  'Final assessment locked': 'अंतिम आकलन बंद',
+  'The attempt limit has been reached.': 'प्रयासों की सीमा समाप्त हो गई है।',
+  'The attempt limit has been reached. Contact your training coordinator.':
+      'प्रयासों की सीमा समाप्त हो गई है। अपने प्रशिक्षण समन्वयक से संपर्क करें।',
+  'Pass required quizzes before the final assessment.':
+      'अंतिम आकलन से पहले अनिवार्य प्रश्नोत्तरी उत्तीर्ण करें।',
+  'Complete required lessons before the final assessment.':
+      'अंतिम आकलन से पहले अनिवार्य पाठ पूरे करें।',
+  'Your previous attempt is pending evaluation.':
+      'आपका पिछला प्रयास मूल्यांकन के लिए लंबित है।',
   'Answer every objective question correctly. Written responses may require manual evaluation.': 'हर वस्तुनिष्ठ प्रश्न का सही उत्तर दें। लिखित उत्तरों का मूल्यांकन समीक्षक कर सकता है।',
   'Passing score: {score}%': 'उत्तीर्ण होने के लिए: {score}%',
   'Attempts remaining: {remaining} of {total}':

@@ -15,6 +15,7 @@ import 'package:training_app/main.dart';
 import 'package:training_app/features/assessments/data/repositories/assessment_repository.dart';
 import 'package:training_app/features/assessments/domain/models/assessment.dart';
 import 'package:training_app/features/assessments/presentation/controllers/assessment_controller.dart';
+import 'package:training_app/features/learning/presentation/widgets/learner_navigation.dart';
 import 'package:training_app/features/assessments/presentation/screens/assessment_attempt_screen.dart';
 import 'package:training_app/features/assessments/presentation/screens/assessment_overview_screen.dart';
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
@@ -962,8 +963,12 @@ void main() {
     expect(find.byType(AssessmentOverviewScreen), findsOneWidget);
     router.go('/learning/assignments/1/modules/4/lessons');
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Module assessments'));
+    // Module quizzes are grouped inline inside the lesson list without a duplicate AppBar button.
+    expect(find.byTooltip('Module assessments'), findsNothing);
+    expect(find.byType(ModuleAssessmentCard), findsOneWidget);
+    await tester.tap(find.byType(ModuleAssessmentCard));
     await tester.pumpAndSettle();
+    expect(find.byType(AssessmentOverviewScreen), findsOneWidget);
     expect(
       GoRouterState.of(tester.element(find.byType(AssessmentOverviewScreen)))
           .uri

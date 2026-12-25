@@ -23,7 +23,7 @@ from audit.mixins import AuditedFormMixin
 from audit.services import audit_snapshot, record_event
 from organization.models import Employee
 from training.localization import approved_hindi_content
-from training.models import TrainingAssignment, TrainingVersion
+from training.models import LessonProgress, Module, TrainingAssignment, TrainingVersion
 from training.progression import ModuleProgression
 
 from . import exam_services
@@ -579,6 +579,112 @@ def exam_state(request, pk):
 	return JsonResponse(_exam_state_payload(attempt))
 
 
+def _result_navigation_context(assignment, assessment):
+	"""Compute server-authoritative post-submission navigation actions."""
+	from .qualification import qualifying_attempts
+
+	progression = ModuleProgression.for_assignment(assignment)
+	state = _assessment_state(assignment, assessment, progression=progression)
+	attempts_exhausted = bool(
+		not state["passed"]
+		and not state["ongoing"]
+		and not state["pending"]
+		and state["attempts_remaining"] == 0
+	)
+	context = {
+		"assessment_state": state,
+		"next_quiz": None,
+		"next_lesson": None,
+		"next_lesson_locked_reason": None,
+		"next_final_assessment": None,
+		"next_final_locked_reason": None,
+		"show_retry_form": bool(
+			not assessment.is_revised_final
+			and state["can_start"]
+			and not state["passed"]
+		),
+		"show_review_retry_link": bool(
+			assessment.is_revised_final
+			and state["can_start"]
+			and not state["passed"]
+		),
+		"attempts_exhausted": attempts_exhausted,
+	}
+	if (
+		assessment.kind != Assessment.Kind.QUIZ
+		or not assessment.module_id
+		or assignment.status == TrainingAssignment.Status.CANCELLED
+	):
+		return context
+
+	passed_ids = set(
+		qualifying_attempts(
+			AssessmentAttempt.objects.filter(assignment=assignment)
+		).values_list("assessment_id", flat=True)
+	)
+	all_assessments = list(
+		Assessment.objects.filter(
+			training_version_id=assignment.training_version_id
+		).order_by("sequence", "pk")
+	)
+	sibling_candidates = [
+		item for item in all_assessments
+		if item.kind == Assessment.Kind.QUIZ
+		and item.module_id == assessment.module_id
+		and item.pk != assessment.pk
+		and item.pk not in passed_ids
+		and not progression.assessment_reason(item)
+	]
+	if sibling_candidates:
+		context["next_quiz"] = next(
+			(item for item in sibling_candidates if item.is_required),
+			sibling_candidates[0],
+		)
+
+	modules = list(
+		Module.objects.filter(
+			training_version_id=assignment.training_version_id
+		).order_by("position", "pk").prefetch_related("lessons")
+	)
+	module_index = next(
+		(idx for idx, mod in enumerate(modules) if mod.pk == assessment.module_id),
+		None,
+	)
+	progress_by_lesson = {
+		p.lesson_id: p
+		for p in LessonProgress.objects.filter(assignment=assignment)
+	}
+	next_module_first_lesson = None
+	if module_index is not None:
+		for next_mod in modules[module_index + 1:]:
+			mod_lessons = list(next_mod.lessons.all())
+			if mod_lessons:
+				next_module_first_lesson = mod_lessons[0]
+				break
+	if next_module_first_lesson is not None:
+		reason = progression.lesson_reason(
+			next_module_first_lesson,
+			progress_by_lesson.get(next_module_first_lesson.pk),
+		)
+		if reason:
+			context["next_lesson_locked_reason"] = reason
+		else:
+			context["next_lesson"] = next_module_first_lesson
+	else:
+		finals = [
+			item for item in all_assessments
+			if item.kind == Assessment.Kind.FINAL and item.pk not in passed_ids
+		]
+		if finals:
+			final_item = finals[0]
+			reason = progression.assessment_reason(final_item)
+			if reason:
+				context["next_final_locked_reason"] = reason
+			else:
+				context["next_final_assessment"] = final_item
+	return context
+
+
 @login_required
 @never_cache
 @require_GET
@@ -596,11 +702,13 @@ def attempt_detail(request, pk):
 			if translation is not None:
 				title = translation[f"assessment.{attempt.assessment_id}.title"]
 		if attempt.status != AssessmentAttempt.Status.IN_PROGRESS:
+			nav = _result_navigation_context(attempt.assignment, attempt.assessment)
 			return render(request, "assessments/exam_result.html", {
 				"attempt": attempt,
 				"exam_heading": title,
 				"exam_language": exam_language,
 				"passing_requirements_label": _("100% objective accuracy and the required descriptive marks"),
+				**nav,
 			})
 		state = _exam_state_payload(attempt)
 		state["messages"] = {
@@ -635,7 +743,8 @@ def attempt_detail(request, pk):
 		})
 	if attempt.status == AssessmentAttempt.Status.IN_PROGRESS:
 		return _render_attempt(request, attempt)
-	return render(request, "assessments/result.html", {"attempt": attempt})
+	nav = _result_navigation_context(attempt.assignment, attempt.assessment)
+	return render(request, "assessments/result.html", {"attempt": attempt, **nav})
 
 
 def _render_attempt(request, attempt, *, error=None, status=200):

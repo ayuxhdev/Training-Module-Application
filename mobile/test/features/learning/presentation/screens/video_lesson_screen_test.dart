@@ -16,6 +16,8 @@ import 'package:video_player_platform_interface/video_player_platform_interface.
     as platform;
 import 'package:training_app/core/errors/api_error.dart';
 import 'package:training_app/core/theme/app_theme.dart';
+import 'package:training_app/features/assessments/domain/models/assessment.dart';
+import 'package:training_app/features/assessments/presentation/controllers/assessment_controller.dart';
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
 import 'package:training_app/features/auth/domain/models/employee.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
@@ -195,6 +197,12 @@ LessonProgress progress({
       : [],
 );
 
+class _NoAssessments extends AssessmentOverviewController {
+  _NoAssessments(super.assignmentId);
+  @override
+  Future<AssignmentAssessments?> build() async => null;
+}
+
 void main() {
   late Repository repository;
   late Auth auth;
@@ -308,6 +316,8 @@ void main() {
       overrides: [
         authControllerProvider.overrideWith(() => auth),
         learningRepositoryProvider.overrideWithValue(repository),
+        assessmentOverviewProvider(1).overrideWith(() => _NoAssessments(1)),
+        assessmentOverviewProvider(2).overrideWith(() => _NoAssessments(2)),
         assignmentDetailProvider(1).overrideWith((_) async {
           detailReads++;
           if (detailError case final error?) throw error;
