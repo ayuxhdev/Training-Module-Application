@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import 'package:training_app/core/errors/api_error.dart';
+import 'package:training_app/features/assessments/presentation/controllers/assessment_controller.dart';
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:training_app/features/certificates/presentation/controllers/certificate_controller.dart';
@@ -62,6 +63,7 @@ final textLessonCompletionProvider = FutureProvider.autoDispose
             initialOwner == null || currentOwner == initialOwner;
         if (ref.mounted && ownerPreserved && progress.completed) {
           ref.invalidate(assignmentDetailProvider(target.assignmentId));
+          ref.invalidate(assessmentOverviewProvider(target.assignmentId));
           ref.invalidate(assignmentListProvider);
           ref.invalidate(dashboardDataProvider);
           ref.invalidate(certificateListProvider);

@@ -18,6 +18,7 @@ import 'package:training_app/features/assessments/presentation/screens/assessmen
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
 import 'package:training_app/features/auth/domain/models/employee.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:training_app/features/learning/presentation/controllers/learning_controller.dart';
 
 import '../../assessment_fixtures.dart';
 
@@ -58,12 +59,18 @@ void main() {
     List<RouteBase> routes = const [],
     String initialLocation = '/',
   }) {
-    container = ProviderContainer(
+    final testContainer = ProviderContainer(
       overrides: [
         assessmentRepositoryProvider.overrideWithValue(repository),
         authControllerProvider.overrideWith(() => authController),
+        // Avoid live Dio 30s timers when _result() watches post-quiz context.
+        assignmentDetailProvider(1).overrideWith(
+          (_) async => throw ApiError(message: 'Unavailable', statusCode: 404),
+        ),
       ],
     );
+    container = testContainer;
+    addTearDown(testContainer.dispose);
 
     final router = GoRouter(
       initialLocation: initialLocation,

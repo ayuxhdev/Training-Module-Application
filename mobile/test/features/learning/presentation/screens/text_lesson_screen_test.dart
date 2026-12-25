@@ -463,7 +463,12 @@ void main() {
       ],
     );
 
-    Future<void> testLesson(int lessonId, bool expectPrev, bool expectNext) async {
+    Future<void> testLesson(
+      int lessonId,
+      bool expectPrev,
+      bool expectNext, {
+      bool expectContinue = false,
+    }) async {
       final container = ProviderContainer(
         overrides: [
           assignmentDetailProvider(1).overrideWith((ref) async => mockDetail),
@@ -491,6 +496,12 @@ void main() {
       } else {
         expect(find.widgetWithText(OutlinedButton, 'Next'), findsNothing);
       }
+
+      if (expectContinue) {
+        expect(find.text('Continue to next module'), findsOneWidget);
+      } else {
+        expect(find.text('Continue to next module'), findsNothing);
+      }
       
       container.dispose();
     }
@@ -498,10 +509,10 @@ void main() {
     // First lesson (L1) - should have Next, no Previous
     await testLesson(10, false, true);
 
-    // Middle lesson (L2) - should have both Previous and Next
-    await testLesson(11, true, true);
+    // Last lesson of Mod1 (L2) - should have Previous and Continue to next module, no duplicate Next
+    await testLesson(11, true, false, expectContinue: true);
 
-    // Last lesson (L3) - should have Previous, no Next
+    // Last lesson (L3) - should have Previous, no Next or Continue
     await testLesson(12, true, false);
   });
   testWidgets('does not leak local completion state when navigating before request completes', (tester) async {

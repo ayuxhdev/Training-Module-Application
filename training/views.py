@@ -907,6 +907,7 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 		if version.uses_premium_certificate and assignment.status == TrainingAssignment.Status.COMPLETED:
 			context["certificate_availability"] = assignment_certificate_status(assignment)
 
+		from assessments.models import Assessment, AssessmentAttempt
 		modules = list(Module.objects.filter(training_version=assignment.training_version).prefetch_related("lessons"))
 		lessons = [lesson for module in modules for lesson in module.lessons.all()]
 		load_video_durations(lessons)
@@ -919,6 +920,37 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 			lesson.pk: progression.lesson_reason(lesson, progress_by_lesson.get(lesson.pk))
 			for lesson in lessons
 		}
+		assessments = list(version.assessments.all().order_by("sequence", "pk"))
+		passed_ids = set()
+		in_progress_ids = set()
+		pending_review_ids = set()
+		for assessment_id, status, passed in AssessmentAttempt.objects.filter(
+			assignment=assignment,
+		).values_list("assessment_id", "status", "passed"):
+			if passed:
+				passed_ids.add(assessment_id)
+			if status == AssessmentAttempt.Status.IN_PROGRESS:
+				in_progress_ids.add(assessment_id)
+			elif status == AssessmentAttempt.Status.PENDING_REVIEW:
+				pending_review_ids.add(assessment_id)
+		assessment_items = [
+			{
+				"assessment": assessment,
+				"blocking_reason": progression.assessment_reason(assessment),
+				"passed": assessment.pk in passed_ids,
+				"in_progress": assessment.pk in in_progress_ids,
+				"pending_review": assessment.pk in pending_review_ids,
+			}
+			for assessment in assessments
+		]
+		quizzes_by_module = {}
+		final_assessments = []
+		for item in assessment_items:
+			assessment = item["assessment"]
+			if assessment.kind == Assessment.Kind.QUIZ and assessment.module_id:
+				quizzes_by_module.setdefault(assessment.module_id, []).append(item)
+			else:
+				final_assessments.append(item)
 		if lesson_id is not None:
 			try:
 				selected_id = int(lesson_id)
@@ -931,14 +963,21 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 
 		module_items = []
 		selected_lesson = None
+		selected_module_index = None
 		previous_lesson = None
 		next_lesson = None
-		for module in modules:
+		next_module_lesson = None
+		current_module_quiz = None
+		next_final_assessment = None
+		for module_index, module in enumerate(modules):
 			items = []
+			completed_count = 0
 			for lesson in module.lessons.all():
 				progress = progress_by_lesson.get(lesson.pk)
 				if progress is not None:
 					progress.lesson = lesson
+				if progress and progress.completed_at:
+					completed_count += 1
 				reason = lesson_reasons[lesson.pk]
 				items.append({"lesson": lesson, "progress": progress, "blocking_reason": reason})
 				if lesson.pk == selected_id:
@@ -946,34 +985,64 @@ class TrainingAssignmentDetailView(AssignmentAccessMixin, DetailView):
 						context["selected_locked_reason"] = reason
 					else:
 						selected_lesson = lesson
+						selected_module_index = module_index
 						context["selected_progress"] = progress
+			module_quizzes = quizzes_by_module.get(module.pk, [])
 			module_items.append({
-				"module": module, "lessons": items,
+				"module": module,
+				"lessons": items,
+				"quizzes": module_quizzes,
+				"completed_count": completed_count,
+				"total_count": len(items),
 				"blocking_reason": progression.module_reason(module.pk),
 			})
-		if selected_lesson:
-			index = next(index for index, lesson in enumerate(lessons) if lesson.pk == selected_lesson.pk)
+		if selected_lesson and selected_module_index is not None:
+			index = next(idx for idx, lesson in enumerate(lessons) if lesson.pk == selected_lesson.pk)
 			previous_lesson = lessons[index - 1] if index else None
-			next_lesson = lessons[index + 1] if index + 1 < len(lessons) else None
 			if previous_lesson and lesson_reasons[previous_lesson.pk]:
 				previous_lesson = None
-			if next_lesson and lesson_reasons[next_lesson.pk]:
-				next_lesson = None
+			current_module = module_items[selected_module_index]
+			mod_lessons = [entry["lesson"] for entry in current_module["lessons"]]
+			mod_idx = next(idx for idx, lesson in enumerate(mod_lessons) if lesson.pk == selected_lesson.pk)
+			if mod_idx + 1 < len(mod_lessons):
+				candidate = mod_lessons[mod_idx + 1]
+				if not lesson_reasons[candidate.pk]:
+					next_lesson = candidate
+			else:
+				if current_module["quizzes"]:
+					current_module_quiz = next(
+						(q for q in current_module["quizzes"] if q["assessment"].is_required and not q["passed"]),
+						next(
+							(q for q in current_module["quizzes"] if not q["passed"]),
+							current_module["quizzes"][0],
+						),
+					)
+				if selected_module_index + 1 < len(module_items):
+					next_mod_lessons = module_items[selected_module_index + 1]["lessons"]
+					if next_mod_lessons:
+						candidate = next_mod_lessons[0]["lesson"]
+						if not lesson_reasons[candidate.pk]:
+							next_module_lesson = candidate
+				elif final_assessments:
+					next_final_assessment = final_assessments[0]
 		context.update({
 			"module_items": module_items,
 			"selected_lesson": selected_lesson,
 			"previous_lesson": previous_lesson,
 			"next_lesson": next_lesson,
+			"next_module_lesson": next_module_lesson,
+			"current_module_quiz": current_module_quiz,
+			"next_final_assessment": next_final_assessment,
+			"final_assessments": final_assessments,
 			"can_record_progress": bool(selected_lesson and not progression.module_reason(selected_lesson.module_id)) and assignment.status in (
 				TrainingAssignment.Status.ASSIGNED, TrainingAssignment.Status.IN_PROGRESS,
 			),
 			"can_replay_video": can_replay_completed_video(
 				assignment, selected_lesson, context.get("selected_progress"), progression=progression,
 			),
-			"assessment_items": [
-				{"assessment": assessment, "blocking_reason": progression.assessment_reason(assessment)}
-				for assessment in version.assessments.all()
-			],
+			"assessment_items": assessment_items,
+			"completed_lessons_count": sum(1 for lesson in lessons if progress_by_lesson.get(lesson.pk) and progress_by_lesson[lesson.pk].completed_at),
+			"total_lessons_count": len(lessons),
 		})
 		return context
 

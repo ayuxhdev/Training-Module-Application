@@ -882,6 +882,14 @@
   color: var(--gn-player-text-muted);
 }
 
+.video-coverage-card .coverage-meta label {
+  color: var(--gn-player-text-main);
+}
+
+.video-coverage-card .coverage-meta .muted {
+  color: var(--gn-player-text-muted);
+}
+
 .coverage-value {
   font-weight: 700;
   font-size: 1rem;

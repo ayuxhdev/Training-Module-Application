@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:video_player/video_player.dart';
+import 'package:training_app/features/assessments/presentation/controllers/assessment_controller.dart';
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:training_app/features/dashboard/presentation/controllers/dashboard_controller.dart';
@@ -16,6 +17,7 @@ import 'package:training_app/features/learning/data/repositories/learning_reposi
 import 'package:training_app/features/learning/domain/models/protected_media_request.dart';
 import 'package:training_app/features/learning/presentation/controllers/learning_controller.dart';
 import 'package:training_app/features/learning/presentation/controllers/playback_session_controller.dart';
+import 'package:training_app/features/learning/presentation/widgets/learner_navigation.dart';
 import 'package:training_app/features/learning/presentation/widgets/protected_video_surface.dart';
 import 'package:training_app/core/errors/api_error.dart';
 import 'package:training_app/core/presentation/components/api_error_view.dart';
@@ -631,7 +633,7 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
     _reveal();
   }
 
-  Future<void> _exit() async {
+  Future<void> _exit({String? targetRoute}) async {
     if (_leaving) return;
     if (_fullscreen) {
       await _toggleFullscreen();
@@ -642,7 +644,9 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
     await _restoreWindow();
     if (!mounted) return;
     final router = GoRouter.of(context);
-    if (router.canPop()) {
+    if (targetRoute != null) {
+      router.pushReplacement(targetRoute);
+    } else if (router.canPop()) {
       router.pop();
     } else {
       router.go(
@@ -935,12 +939,15 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
                                     ),
                                   ),
                                   if (lesson != null) ...[
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      detail.asData!.value.trainingTitle,
-                                      style: theme.textTheme.bodyMedium
+                                    const SizedBox(height: 6),
+                                    LocalizedText(
+                                      lesson.isRequired
+                                          ? 'Required'
+                                          : 'Optional',
+                                      style: theme.textTheme.labelMedium
                                           ?.copyWith(
                                             color: colors.onSurfaceVariant,
+                                            fontWeight: FontWeight.w600,
                                           ),
                                     ),
                                   ],
@@ -1017,6 +1024,94 @@ class _VideoLessonScreenState extends ConsumerState<VideoLessonScreen>
                                       ],
                                     ),
                                   ),
+                                  if (lesson != null && detail.hasValue)
+                                    Builder(
+                                      builder: (context) {
+                                        final assessments = ref
+                                            .watch(
+                                              assessmentOverviewProvider(
+                                                widget.assignmentId,
+                                              ),
+                                            )
+                                            .asData
+                                            ?.value;
+                                        final step = buildLearnerStepContext(
+                                          detail: detail.asData!.value,
+                                          assessments: assessments,
+                                          moduleId: widget.moduleId,
+                                          lessonId: widget.lessonId,
+                                        );
+                                        final hasPrevNext =
+                                            step.previousLesson != null ||
+                                            step.nextLessonInModule != null;
+                                        return Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            if (hasPrevNext) ...[
+                                              const SizedBox(height: 16),
+                                              Wrap(
+                                                spacing: 12,
+                                                runSpacing: 8,
+                                                children: [
+                                                  if (step.previousLesson !=
+                                                      null)
+                                                    OutlinedButton.icon(
+                                                      onPressed: () => unawaited(
+                                                        _exit(
+                                                          targetRoute:
+                                                              LearnerStepContext.lessonRoute(
+                                                                widget
+                                                                    .assignmentId,
+                                                                step.previousLesson!,
+                                                              ),
+                                                        ),
+                                                      ),
+                                                      icon: const Icon(
+                                                        Icons.arrow_back,
+                                                        size: 18,
+                                                      ),
+                                                      label:
+                                                          const LocalizedText(
+                                                            'Previous lesson',
+                                                          ),
+                                                    ),
+                                                  if (step.nextLessonInModule !=
+                                                      null)
+                                                    FilledButton.icon(
+                                                      onPressed: () => unawaited(
+                                                        _exit(
+                                                          targetRoute:
+                                                              LearnerStepContext.lessonRoute(
+                                                                widget
+                                                                    .assignmentId,
+                                                                step.nextLessonInModule!,
+                                                              ),
+                                                        ),
+                                                      ),
+                                                      icon: const Icon(
+                                                        Icons.arrow_forward,
+                                                        size: 18,
+                                                      ),
+                                                      label:
+                                                          const LocalizedText(
+                                                            'Next lesson',
+                                                          ),
+                                                    ),
+                                                ],
+                                              ),
+                                            ],
+                                            LearnerContextualActions(
+                                              step: step,
+                                              assignmentId: widget.assignmentId,
+                                              onNavigate: (route) => unawaited(
+                                                _exit(targetRoute: route),
+                                              ),
+                                            ),
+                                          ],
+                                        );
+                                      },
+                                    ),
                                 ],
                               ),
                             ),

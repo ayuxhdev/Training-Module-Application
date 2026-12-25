@@ -16,6 +16,8 @@ import 'package:training_app/core/presentation/components/loading_view.dart';
 import 'package:training_app/core/presentation/formatters/date_labels.dart';
 import 'package:training_app/features/assessments/domain/models/assessment.dart';
 import 'package:training_app/features/assessments/presentation/controllers/assessment_controller.dart';
+import 'package:training_app/features/learning/presentation/controllers/learning_controller.dart';
+import 'package:training_app/features/learning/presentation/widgets/learner_navigation.dart';
 
 import 'assessment_overview_screen.dart';
 
@@ -528,6 +530,51 @@ class _AssessmentAttemptScreenState
     final summary = attempt.summary;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final overviewAsync = ref.watch(
+      assessmentOverviewProvider(widget.target.assignmentId),
+    );
+    final detailAsync = ref.watch(
+      assignmentDetailProvider(widget.target.assignmentId),
+    );
+    // Avoid showing stale pre-submission eligibility while fresh data reloads.
+    final postQuizNav = buildPostQuizNavigation(
+      detail: detailAsync.isLoading ? null : detailAsync.asData?.value,
+      assessments: overviewAsync.isLoading ? null : overviewAsync.asData?.value,
+      assessmentId: widget.target.assessmentId,
+      summary: summary,
+    );
+    final selectedLanguage = AppLocalizations.of(context).locale.languageCode;
+    final currentAssessment = postQuizNav?.currentAssessment;
+    final missingHindiTranslation =
+        currentAssessment != null &&
+        currentAssessment.revisedExam &&
+        !currentAssessment.availableContentLanguages.contains(selectedLanguage);
+    final canResumeCurrent =
+        currentAssessment != null &&
+        currentAssessment.eligibility.canResume &&
+        currentAssessment.ongoingAttemptId != null;
+    final canRetryCurrent =
+        currentAssessment != null &&
+        !currentAssessment.passed &&
+        currentAssessment.eligibility.canStart &&
+        !missingHindiTranslation &&
+        !canResumeCurrent;
+    final assessmentBase =
+        '/learning/assignments/${widget.target.assignmentId}/assessments/${widget.target.assessmentId}';
+    final hasNextAction =
+        postQuizNav?.nextQuiz != null ||
+        postQuizNav?.nextModuleLesson != null ||
+        postQuizNav?.finalAssessment != null;
+    final retryIsPrimary =
+        canRetryCurrent &&
+        (currentAssessment.isRequired || !hasNextAction);
+    final nextIsPrimary =
+        hasNextAction &&
+        !canResumeCurrent &&
+        !retryIsPrimary &&
+        (currentAssessment?.passed == true ||
+            currentAssessment?.isRequired != true ||
+            postQuizNav?.nextQuiz != null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -612,11 +659,167 @@ class _AssessmentAttemptScreenState
                     color: colors.onSurfaceVariant,
                   ),
                 ),
+              if (postQuizNav?.attemptsExhausted == true) ...[
+                const SizedBox(height: 12),
+                CinematicNotice(
+                  message: context.tr(
+                    postQuizNav!.currentAssessment.isRequired &&
+                            (postQuizNav.nextModuleLockedReason != null ||
+                                postQuizNav.finalLockedReason != null)
+                        ? 'The attempt limit has been reached. Contact your training coordinator.'
+                        : 'The attempt limit has been reached.',
+                  ),
+                  icon: Icons.block_outlined,
+                ),
+              ],
+              if (postQuizNav?.nextModuleLockedReason != null) ...[
+                const SizedBox(height: 12),
+                CinematicNotice(
+                  message:
+                      '${context.tr('Next step locked')}: ${context.tr(postQuizNav!.nextModuleLockedReason!)}',
+                  icon: Icons.lock_outline,
+                ),
+              ] else if (postQuizNav?.finalLockedReason != null) ...[
+                const SizedBox(height: 12),
+                CinematicNotice(
+                  message:
+                      '${context.tr('Final assessment locked')}: ${context.tr(postQuizNav!.finalLockedReason!)}',
+                  icon: Icons.lock_outline,
+                ),
+              ],
               const SizedBox(height: 16),
               Wrap(
                 spacing: 12,
                 runSpacing: 10,
                 children: [
+                  if (canResumeCurrent)
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                      ),
+                      onPressed: () => context.pushReplacement(
+                        '$assessmentBase/attempts/${currentAssessment.ongoingAttemptId}',
+                      ),
+                      icon: const Icon(Icons.play_arrow),
+                      label: const LocalizedText('Resume assessment'),
+                    )
+                  else if (canRetryCurrent && retryIsPrimary)
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                      ),
+                      onPressed: () =>
+                          context.pushReplacement('$assessmentBase/attempt'),
+                      icon: const Icon(Icons.replay),
+                      label: const LocalizedText('Try again'),
+                    ),
+                  if (postQuizNav?.nextQuiz != null)
+                    nextIsPrimary
+                        ? FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                              tapTargetSize: MaterialTapTargetSize.padded,
+                            ),
+                            onPressed: () => context.pushReplacement(
+                              LearnerStepContext.assessmentRoute(
+                                widget.target.assignmentId,
+                                postQuizNav!.nextQuiz!,
+                              ),
+                            ),
+                            icon: const Icon(Icons.quiz_outlined),
+                            label: const LocalizedText('Take next quiz'),
+                          )
+                        : OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                              tapTargetSize: MaterialTapTargetSize.padded,
+                            ),
+                            onPressed: () => context.pushReplacement(
+                              LearnerStepContext.assessmentRoute(
+                                widget.target.assignmentId,
+                                postQuizNav!.nextQuiz!,
+                              ),
+                            ),
+                            icon: const Icon(Icons.quiz_outlined),
+                            label: const LocalizedText('Take next quiz'),
+                          )
+                  else if (postQuizNav?.nextModuleLesson != null)
+                    nextIsPrimary
+                        ? FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                              tapTargetSize: MaterialTapTargetSize.padded,
+                            ),
+                            onPressed: () => context.go(
+                              LearnerStepContext.lessonRoute(
+                                widget.target.assignmentId,
+                                postQuizNav!.nextModuleLesson!,
+                              ),
+                            ),
+                            icon: const Icon(Icons.arrow_forward),
+                            label: const LocalizedText(
+                              'Continue to next module',
+                            ),
+                          )
+                        : OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                              tapTargetSize: MaterialTapTargetSize.padded,
+                            ),
+                            onPressed: () => context.go(
+                              LearnerStepContext.lessonRoute(
+                                widget.target.assignmentId,
+                                postQuizNav!.nextModuleLesson!,
+                              ),
+                            ),
+                            icon: const Icon(Icons.arrow_forward),
+                            label: const LocalizedText(
+                              'Continue to next module',
+                            ),
+                          )
+                  else if (postQuizNav?.finalAssessment != null)
+                    nextIsPrimary
+                        ? FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                              tapTargetSize: MaterialTapTargetSize.padded,
+                            ),
+                            onPressed: () => context.pushReplacement(
+                              LearnerStepContext.assessmentRoute(
+                                widget.target.assignmentId,
+                                postQuizNav!.finalAssessment!,
+                              ),
+                            ),
+                            icon: const Icon(Icons.assignment_outlined),
+                            label: const LocalizedText('Take final assessment'),
+                          )
+                        : OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                              tapTargetSize: MaterialTapTargetSize.padded,
+                            ),
+                            onPressed: () => context.pushReplacement(
+                              LearnerStepContext.assessmentRoute(
+                                widget.target.assignmentId,
+                                postQuizNav!.finalAssessment!,
+                              ),
+                            ),
+                            icon: const Icon(Icons.assignment_outlined),
+                            label: const LocalizedText('Take final assessment'),
+                          ),
+                  if (canRetryCurrent && !retryIsPrimary)
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                      ),
+                      onPressed: () =>
+                          context.pushReplacement('$assessmentBase/attempt'),
+                      icon: const Icon(Icons.replay),
+                      label: const LocalizedText('Try again'),
+                    ),
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(48, 48),

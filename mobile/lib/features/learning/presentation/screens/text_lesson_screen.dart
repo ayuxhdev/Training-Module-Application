@@ -13,9 +13,11 @@ import 'package:training_app/core/presentation/components/status_badge.dart';
 import 'package:training_app/core/theme/app_spacing.dart';
 import 'package:training_app/core/errors/api_error.dart';
 import 'package:training_app/features/learning/domain/models/assignment_detail.dart';
+import 'package:training_app/features/assessments/presentation/controllers/assessment_controller.dart';
 import 'package:training_app/features/auth/domain/models/auth_state.dart';
 import 'package:training_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:training_app/features/learning/presentation/controllers/learning_controller.dart';
+import 'package:training_app/features/learning/presentation/widgets/learner_navigation.dart';
 
 class _LessonLocation {
   final int moduleId;
@@ -227,6 +229,19 @@ class _TextLessonScreenState extends ConsumerState<TextLessonScreen> {
                         !allLessons[currentIndex + 1].lesson.locked
                     ? allLessons[currentIndex + 1]
                     : null;
+                final assessments = ref
+                    .watch(assessmentOverviewProvider(widget.assignmentId))
+                    .asData
+                    ?.value;
+                final step = buildLearnerStepContext(
+                  detail: detail,
+                  assessments: assessments,
+                  moduleId: currentLocation.moduleId,
+                  lessonId: targetLesson.id,
+                );
+                // Avoid rendering a duplicate "Next" alongside "Continue to next module".
+                final showNextButton =
+                    nextLocation != null && step.nextModuleLesson == null;
 
                 final isCompleted =
                     _isCompletedLocally || targetLesson.progress.completed;
@@ -333,10 +348,10 @@ class _TextLessonScreenState extends ConsumerState<TextLessonScreen> {
                           else
                             const Spacer(),
 
-                          if (prevLocation != null && nextLocation != null)
+                          if (prevLocation != null && showNextButton)
                             AppSpacing.gapMd,
 
-                          if (nextLocation != null)
+                          if (showNextButton)
                             Expanded(
                               child: OutlinedButton(
                                 onPressed: _isSubmitting
@@ -358,6 +373,12 @@ class _TextLessonScreenState extends ConsumerState<TextLessonScreen> {
                           else
                             const Spacer(),
                         ],
+                      ),
+                      LearnerContextualActions(
+                        step: step,
+                        assignmentId: widget.assignmentId,
+                        busy: _isSubmitting,
+                        onNavigate: (route) => context.pushReplacement(route),
                       ),
                     ],
                   ),

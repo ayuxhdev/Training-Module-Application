@@ -1,0 +1,49 @@
+{% load i18n %}
+{% if attempts_exhausted %}
+  <div class="catalog-notice" role="status">
+    <strong>{% translate "The attempt limit has been reached." %}</strong>
+    {% if attempt.assessment.is_required and next_lesson_locked_reason or attempt.assessment.is_required and next_final_locked_reason %}
+      <p>{% translate "Contact your training coordinator." %}</p>
+    {% endif %}
+  </div>
+{% endif %}
+{% if next_lesson_locked_reason %}
+  <div class="catalog-notice" role="status">
+    <strong>{% translate "Next step locked" %}:</strong>
+    <span>{% translate next_lesson_locked_reason %}</span>
+  </div>
+{% elif next_final_locked_reason %}
+  <div class="catalog-notice" role="status">
+    <strong>{% translate "Final assessment locked" %}:</strong>
+    <span>{% translate next_final_locked_reason %}</span>
+  </div>
+{% endif %}
+<div class="lesson-steps" role="navigation" aria-label="{% translate 'Course navigation' %}">
+  <div class="lesson-steps-group">
+    {% if assessment_state.can_resume and assessment_state.ongoing %}
+      <a class="btn btn-primary" href="{% url 'assessments:attempt-detail' assessment_state.ongoing.pk %}">{% translate "Resume attempt" %}</a>
+    {% elif show_retry_form and attempt.assessment.is_required %}
+      <form method="post" action="{% url 'assessments:attempt-start' attempt.assignment_id attempt.assessment_id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary">{% translate "Try again" %}</button>
+      </form>
+    {% endif %}
+    {% if next_quiz %}
+      <a class="btn {% if not assessment_state.can_resume and not show_retry_form or assessment_state.passed %}btn-primary{% elif not attempt.assessment.is_required and next_quiz.is_required %}btn-primary{% else %}btn-secondary{% endif %}" href="{% url 'assessments:learner-overview' attempt.assignment_id next_quiz.pk %}">{% translate "Take next quiz" %}</a>
+    {% elif next_lesson %}
+      <a class="btn {% if assessment_state.passed or not attempt.assessment.is_required %}btn-primary{% else %}btn-secondary{% endif %}" href="{% url 'training:assignment-detail' attempt.assignment_id %}?lesson={{ next_lesson.pk }}">{% translate "Continue to next module" %}</a>
+    {% elif next_final_assessment %}
+      <a class="btn {% if assessment_state.passed or not attempt.assessment.is_required %}btn-primary{% else %}btn-secondary{% endif %}" href="{% url 'assessments:learner-overview' attempt.assignment_id next_final_assessment.pk %}">{% translate "Take final assessment" %}</a>
+    {% endif %}
+    {% if show_retry_form and not attempt.assessment.is_required %}
+      <form method="post" action="{% url 'assessments:attempt-start' attempt.assignment_id attempt.assessment_id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn {% if not assessment_state.can_resume and not next_quiz and not next_lesson and not next_final_assessment %}btn-primary{% else %}btn-secondary{% endif %}">{% translate "Try again" %}</button>
+      </form>
+    {% endif %}
+  </div>
+  <div class="lesson-steps-group">
+    <a class="btn {% if not assessment_state.can_resume and not show_retry_form and not next_quiz and not next_lesson and not next_final_assessment %}btn-primary{% else %}btn-secondary{% endif %}" href="{% url 'assessments:learner-overview' attempt.assignment_id attempt.assessment_id %}">{% if show_review_retry_link %}{% translate "Review attempts and retry" %}{% else %}{% translate "View attempts and next steps" %}{% endif %}</a>
+    <a class="btn btn-secondary" href="{% url 'training:assignment-detail' attempt.assignment_id %}">{% translate "Back to assignment" %}</a>
+  </div>
+</div>
