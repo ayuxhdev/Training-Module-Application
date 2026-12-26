@@ -24,10 +24,12 @@ The backend is authoritative for security-sensitive state and business rules.
 
 Current major state:
 
-- V1 application development and integration completed on 27 November 2026. Production deployment, signing and rollout remain pending.
-- A9.3 P04 (HR operational & MD executive dashboards, separated reporting/export/org-chart permissions, visual org chart, period filters, English/Hindi UI, and security boundary corrections) is implemented locally above `ad5f082` with focused validation passing (Slot 8 MySQL **200/200**, DB-free Django **129/129** + **74/74**, targeted Flutter **175/175**); distinct from focused P04 validation, full `flutter test` currently fails with **40 unresolved full-regression findings** (`1,806` passed of `1,846`). Next development task: **A9.3 P05**.
+- **Completed & CI-verified development:** PR #13 merged to `origin/main` at `5c461cf79b4283d6558d5f4742145bd2325aab39` (CI run `51769429593`, all 3 jobs green). Production hardening (`75a41c71b8f1247ebaa5cb0fad5f14568e75b7ab`, `origin/integration-v2`) passed PR CI run `51779639418` (all 3 jobs green: `Django MySQL Tests`, `Role requirement isolated MySQL`, `Required CI checks`). Raw log test/skip counts require authenticated GitHub access.
+- **Local commit awaiting push & CI verification:** `e7da7386ed6d9f9d6f884f5ba77fd9dac3c4d0e3` (`integration-v2`, ahead 1 of `origin/integration-v2`) adds the `production-checks` CI job (`requirements-production.txt`, pinned `gunicorn==27.0.1`, Linux PDF runtime libs, `pip check`, DB-free `config.production` deploy check, isolated pinned `pip-audit==2.10.1`), gates `required-checks` on it, and replaces Django 5.2-ignored `MAILERS` with `EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'` (preserving inbox-only notifications). This commit has **not** yet executed on GitHub Actions CI.
+- **Pending physical QA & production gates:** Hands-on QA for RC `5c461cf` (web + `app-debug-rc-5c461cf.apk`), production release signing, company repository setup, VPS/TLS/MySQL provisioning, target-host `gunicorn==27.0.1`/`nginx -t`/`systemd-analyze verify`, backup/restore rehearsal, reminder scheduler activation, and target-host English PDF proof remain pending.
+- **Deferred features:** General guarded Run 5 profile, Hindi/Devanagari server-generated PDF shaping, iOS, and post-V1 roadmap features remain deferred.
+- **Historical checkpoints preserved:** Original V1 integration checkpoint (27 November 2026, PR #2 `d3244e1` / run `45969119241`) and historical A9.3 P04 snapshot above `ad5f082` (subsequently superseded on `integration-v2` / `main`, including Flutter analyzer and regression fixes) are retained in [V1_INTEGRATION_CHECKPOINT.md](docs/V1_INTEGRATION_CHECKPOINT.md) and [TASKS.md](docs/TASKS.md).
 - See the [checkpoint](docs/V1_INTEGRATION_CHECKPOINT.md) and [roadmap](docs/ROADMAP.md).
-- Run 5 and Hindi/Devanagari PDF shaping remain deferred.
 
 Historical M15 validation baseline (not a current full-suite total):
 
@@ -36,7 +38,10 @@ Historical M15 validation baseline (not a current full-suite total):
 - JavaScript playback: 3 tests
 
 These counts must not be presented as current validation. Use actual current
-repository output for any new test claim. The required isolated 53-test role-requirement profile is integrated into CI.
+repository output for any new test claim. The required isolated role-requirement
+profile (53 tests at the 27 November 2026 PR #2 baseline; dynamically 54 tests
+on current `integration-v2`, including all six mandatory concurrency tests) is
+integrated into CI.
 
 ## Agent Operating Rules
 
@@ -136,7 +141,13 @@ The backend must determine or validate:
 
 Always preserve the application's role and scope model.
 
-Important roles include:
+The active product model uses **three roles** (HR/MD and authoring responsibilities are granted via existing permissions, not separate hardcoded roles):
+
+- Administrator
+- Manager
+- Employee
+
+Six legacy Django permission groups remain populated by existing additive permission migrations for backward compatibility and migration consistency:
 
 - Administrator
 - Training Coordinator
@@ -826,7 +837,7 @@ Future scope must remain clearly separated from implemented V1 functionality.
 
 ## Current Roadmap
 
-V1 integration is complete; local A9.3 P04 awaits commit/CI verification, followed by **A9.3 P05**. See the [roadmap](docs/ROADMAP.md) and the [production launch gates](docs/V1_INTEGRATION_CHECKPOINT.md#production-launch-gates). Production action requires separate operator approval.
+Development for the V1 scope is complete and CI-verified on `origin/main` (`5c461cf`) and `origin/integration-v2` (`75a41c7`). Local commit `e7da738` (new `production-checks` CI job, `pip-audit==2.10.1`, and `EMAIL_BACKEND` fix) awaits push and GitHub Actions verification. See the [checkpoint](docs/V1_INTEGRATION_CHECKPOINT.md), [roadmap](docs/ROADMAP.md), and [production launch gates](docs/V1_INTEGRATION_CHECKPOINT.md#production-launch-gates). Production action requires separate operator approval.
 
 ## M16 Rules
 

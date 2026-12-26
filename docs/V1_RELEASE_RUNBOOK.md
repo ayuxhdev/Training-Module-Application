@@ -1,8 +1,9 @@
 # Garden's Need Training Module — V1 Production Deployment & Rollback Runbook
 
-**Integration checkpoint:** 27 November 2026. See the [V1 integration checkpoint](V1_INTEGRATION_CHECKPOINT.md).
+**Updated:** 26 December 2026 (historical 27 November 2026 baseline preserved in the checkpoint). See the [V1 integration checkpoint](V1_INTEGRATION_CHECKPOINT.md).
+**Latest CI-verified revisions:** `origin/main` `5c461cf` (PR #13, run `51769429593`) and `origin/integration-v2` `75a41c7` (production hardening, run `51779639418`). Local commit `e7da738` (adding the `production-checks` CI job with `pip-audit==2.10.1`, DB-free `config.production` deploy check, and `EMAIL_BACKEND` fix) awaits push and CI verification.
 
-**Deployment status:** Unexecuted. Production infrastructure and launch sign-off are pending.
+**Deployment status:** Unexecuted. Production infrastructure, physical QA for RC `5c461cf`, and launch sign-off are pending.
 **Configuration Profile:** `DJANGO_SETTINGS_MODULE=config.production`  
 **WSGI Entry Point:** `config.wsgi:application`  
 **Application ID:** `com.gardensneed.training`
@@ -167,12 +168,12 @@ Before performing any migration or activating code:
    ```
 
 4. **Verify Application Groups and Permissions:**
-   Ensure Django permission migrations populated the six authoritative role groups:
+   The active product model uses **three roles** (`Administrator`, `Manager`, `Employee`), with HR/MD and authoring responsibilities granted through permissions. Confirm Django permission migrations populated the six legacy seeded role groups retained for compatibility:
    - `Administrator`
-   - `Training Coordinator`
+   - `Training Coordinator` (legacy seeded group)
    - `Manager`
-   - `Trainer`
-   - `Supervisor`
+   - `Trainer` (legacy seeded group)
+   - `Supervisor` (legacy seeded group)
    - `Employee`
 
 ---
