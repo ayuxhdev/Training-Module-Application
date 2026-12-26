@@ -298,7 +298,7 @@ jobs:
 
   production-checks:
     name: Production config and security checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Checkout repository
@@ -321,7 +321,7 @@ jobs:
             pkg-config \
             build-essential \
             libpango-1.0-0 \
-            libpangoft2-1-0 \
+            libpangoft2-1.0-0 \
             libharfbuzz0b \
             libharfbuzz-subset0
 

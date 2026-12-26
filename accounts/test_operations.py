@@ -390,7 +390,7 @@ class ReleaseRunbookContractTests(SimpleTestCase):
         self.assertNotIn("/var/log/gardens/django.log`:", runbook)
         self.assertIn("requirements-production.txt", runbook)
         self.assertNotIn("python -m pip install gunicorn", runbook)
-        for pkg in ("libpango-1.0-0", "libpangoft2-1-0", "libharfbuzz0b", "libharfbuzz-subset0"):
+        for pkg in ("libpango-1.0-0", "libpangoft2-1.0-0", "libharfbuzz0b", "libharfbuzz-subset0"):
             self.assertIn(pkg, runbook)
 
 
@@ -405,9 +405,10 @@ class ProductionCIContractTests(SimpleTestCase):
         self.assertIn("call_command(\"check\", deploy=True, fail_level=\"ERROR\")", workflow)
         self.assertIn("Database connections are forbidden.", workflow)
         self.assertIn("gunicorn", workflow)
-        for pkg in ("libpango-1.0-0", "libpangoft2-1-0", "libharfbuzz0b", "libharfbuzz-subset0"):
+        for pkg in ("libpango-1.0-0", "libpangoft2-1.0-0", "libharfbuzz0b", "libharfbuzz-subset0"):
             self.assertIn(pkg, workflow)
         prod_section = workflow.split("  production-checks:", 1)[1].split("  required-checks:", 1)[0]
+        self.assertIn("runs-on: ubuntu-24.04", prod_section)
         self.assertNotIn("continue-on-error: true", prod_section)
         required_section = workflow.split("  required-checks:", 1)[1]
         self.assertIn("needs: [test, role-requirement-mysql, production-checks]", required_section)

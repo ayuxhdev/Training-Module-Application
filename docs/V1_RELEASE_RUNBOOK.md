@@ -25,7 +25,7 @@ Before deploying the application, the system administrator and DBA must provisio
 1. **Host Environment:**
    - Dedicated Linux server (e.g., Ubuntu 24.04 LTS / 22.04 LTS) or approved enterprise hosting instance.
    - Python runtime: Python 3.12+ (matches supported Django 5.2 LTS).
-   - System packages: `mysql-client` (8.0+), `default-libmysqlclient-dev`, `pkg-config`, `build-essential`, `libpango-1.0-0`, `libpangoft2-1-0`, `libharfbuzz0b`, `libharfbuzz-subset0` (WeasyPrint/PDF runtime libraries matching CI).
+   - System packages: `mysql-client` (8.0+), `default-libmysqlclient-dev`, `pkg-config`, `build-essential`, `libpango-1.0-0`, `libpangoft2-1.0-0`, `libharfbuzz0b`, `libharfbuzz-subset0` (WeasyPrint/PDF runtime libraries matching CI).
    - Media engine: `ffprobe` (from FFmpeg package) installed and available on PATH (`ffprobe -version` returns 0).
    - WSGI application server: pinned `gunicorn` installed via `requirements-production.txt` in the production virtual environment.
    - Reverse proxy: Nginx or Caddy terminating TLS.
