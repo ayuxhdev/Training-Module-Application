@@ -626,10 +626,11 @@ class DisposableHarnessTests(unittest.TestCase):
         ):
             self.assertIn(text, isolated)
         self.assertNotIn("continue-on-error", workflow)
-        self.assertIn("needs: [test, role-requirement-mysql]", gate)
+        self.assertIn("needs: [test, role-requirement-mysql, production-checks]", gate)
         self.assertIn("if: ${{ always() }}", gate)
         self.assertIn('test "$ORDINARY_RESULT" = success', gate)
         self.assertIn('test "$ISOLATED_RESULT" = success', gate)
+        self.assertIn('test "$PRODUCTION_RESULT" = success', gate)
         self.assertNotIn("DROP", isolated)
 
     def test_python_311_grammar_and_actual_concurrency_method_contract(self):

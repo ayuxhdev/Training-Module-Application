@@ -1,5 +1,6 @@
 """Opt-in, fail-closed staging/production profile; local settings stay unchanged."""
 
+from ipaddress import ip_address
 import os
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -41,6 +42,23 @@ def absolute_directory(name):
     return path.resolve()
 
 
+def proxy_ips(name):
+    raw = os.environ.get(name, "")
+    if not raw:
+        return ""
+    if len(raw) > 512:
+        raise ImproperlyConfigured(f"{name} exceeds the maximum length.")
+    for item in raw.split(","):
+        entry = item.strip()
+        if not entry or len(entry) > 45 or "%" in entry:
+            raise ImproperlyConfigured(f"{name} must contain explicit IP addresses.")
+        try:
+            ip_address(entry)
+        except ValueError:
+            raise ImproperlyConfigured(f"{name} must contain explicit IP addresses.") from None
+    return raw
+
+
 PRODUCTION_PROFILE = True
 DEPLOYMENT_ENVIRONMENT = required("DJANGO_ENVIRONMENT")
 if DEPLOYMENT_ENVIRONMENT not in {"staging", "production"} or DEBUG:
@@ -62,6 +80,8 @@ if SECURE_HSTS_PRELOAD and (not SECURE_HSTS_INCLUDE_SUBDOMAINS or SECURE_HSTS_SE
 # Only opt in when the edge strips client headers and Django is network-isolated.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if flag("TRUST_X_FORWARDED_PROTO") else None
 USE_X_FORWARDED_HOST = False
+LOGIN_LIMIT_TRUSTED_PROXIES = proxy_ips("LOGIN_LIMIT_TRUSTED_PROXIES")
+CERTIFICATE_ENGLISH_PDF_VERIFIED = flag("CERTIFICATE_ENGLISH_PDF_VERIFIED", default=False)
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = CSRF_COOKIE_SAMESITE = "Lax"

@@ -1,6 +1,6 @@
 # M20 production configuration and operations
 
-**Status:** V1 integration passed on 27 November 2026. Production deployment and isolated recovery verification remain pending. See the [V1 integration checkpoint](V1_INTEGRATION_CHECKPOINT.md).
+**Status:** Application development and production hardening are complete and CI-verified on `origin/main` (`5c461cf`, run `51769429593`) and `origin/integration-v2` (`75a41c7`, run `51779639418`). Local commit `e7da738` (new `production-checks` CI job with `gunicorn==27.0.1`, DB-free deploy check, and isolated `pip-audit==2.10.1`, plus `EMAIL_BACKEND` fix) awaits push and CI verification. Production deployment, physical QA for RC `5c461cf`, and isolated recovery verification remain pending. See the [V1 integration checkpoint](V1_INTEGRATION_CHECKPOINT.md). Historical 27 November 2026 baseline and 24 October 2026 evidence below retain their original scope.
 No provider, domain, application server, external monitoring vendor or scheduler
 has been activated by this batch. No backup or restore was run against live data.
 Examples below are operator procedures, not evidence of a deployed environment.
@@ -12,13 +12,13 @@ Examples below are operator procedures, not evidence of a deployed environment.
 | Authentication/ownership | Already implemented; preserve | JWT rotation/blacklisting, eligibility, permission and object-scope regressions remain unchanged |
 | Static files | Already implemented; production serving requires infrastructure | Existing manifest storage and asset tests; preflight now requires manifest and six hashed shell/player assets |
 | Video | Already implemented; production serving needs rehearsal | Existing authorization, GET/HEAD/range and replay tests; no public media route; production roots must be disjoint |
-| Environment/HTTPS | Missing deployable profile; implemented here | `config.production`, explicit hosts/secrets, secure cookies, HTTPS, bounded DB connections, opt-in proxy trust |
-| Operational diagnostics | Missing; implemented here | Public minimal liveness, restricted readiness, read-only preflight, allowlisted JSON logs |
-| Backups | Procedures only; tooling missing | `ops.mysql_backup` creates/verifies bundles; actual off-host storage, encryption and isolated restore are operator gates |
-| Reminders | Eligibility/deduplication already implemented; scheduler absent | Existing locked service and UTC keys retained; persisted cutoff and safe operation events added; interruption/retry tests |
-| Rate limits | Shared MySQL login admission; deployment verification pending | Website, Django admin and API credential attempts share budgets. DRF refresh and API burst throttles are process-local under the default cache |
+| Environment/HTTPS | Production hardening complete (`75a41c7`); deployment rehearsal pending | `config.production`, explicit hosts/secrets, secure cookies, HTTPS, bounded DB connections, opt-in proxy trust, validated `LOGIN_LIMIT_TRUSTED_PROXIES`, normalized `CERTIFICATE_ENGLISH_PDF_VERIFIED` |
+| Operational diagnostics | Implemented; `utf8mb4` `NO PAD` collation preflight added (`75a41c7`) | Public minimal liveness, restricted readiness, read-only preflight (proxy/rates/PDF imports/collation), allowlisted JSON logs via journald |
+| Backups | Procedures only; tooling implemented | `ops.mysql_backup` creates/verifies bundles; actual off-host storage, encryption and isolated restore are operator gates |
+| Reminders | Eligibility/deduplication already implemented; scheduler absent | Existing locked service and UTC keys retained; persisted cutoff and safe operation events added; interruption/retry tests; notifications remain inbox-only (`EMAIL_BACKEND` corrected locally in `e7da738`, CI unverified) |
+| Rate limits | Shared MySQL login admission; deployment verification pending | Website, Django admin and API credential attempts share budgets. DRF refresh and API burst throttles are process-local under the default cache (mitigated by MySQL admission and Nginx `limit_req`) |
 | Release/rollback | Infrastructure/operator action required | Procedure below; no automatic migration, destructive rollback or live smoke mutation |
-| Dependencies | Pinned Python dependencies; system dependency required | Maintained ffprobe required for uploads; WSGI/ASGI host and vulnerability review remain release gates |
+| Dependencies | Pinned `requirements.txt` & `requirements-production.txt` (`gunicorn==27.0.1`) | `ffprobe` and Linux WeasyPrint libs required; `production-checks` CI job (`pip-audit==2.10.1`, DB-free deploy check) added locally in `e7da738` (CI unverified) |
 
 ## 1. Select and validate the profile
 
@@ -393,7 +393,7 @@ resuming service. Document the incident and the chosen recovery point.
 
 ### Opt-in reusable integration harness
 
-The general guarded Run 5 is deferred for V1. The required isolated 53-test role-requirement CI profile passed on merged main. Earlier validation notes retain their original scope.
+The general guarded Run 5 is deferred for V1. The required isolated role-requirement CI profile (53 tests at the historical 27 November 2026 PR #2 baseline; dynamically 54 tests on current `integration-v2`, including all six mandatory concurrency scenarios) passed on `origin/main` (`5c461cf`) and `origin/integration-v2` (`75a41c7`). Earlier validation notes retain their original scope.
 
 `config.integration_test_settings` and `config.integration_test_runner` reuse the
 existing guarded MySQL backend and identity/grant checks. They do not load `.env`,
@@ -712,11 +712,7 @@ Local follow-up evidence, 24 October 2026 (not a full-suite or CI result):
   not be added into a claimed distinct full-suite total. The reported green CI
   checkpoint predates these test/documentation edits.
 
-Still required: selected infrastructure/application server, service secrets and
-least privilege, actual HTTPS/proxy/static/range rehearsal, off-host encrypted
-backups and isolated restore, approved RPO/RTO/retention, activation cutoff/hourly
-scheduler monitoring, capacity tests, dependency-vulnerability review (M21), and
-final Android/API smoke checks. M20 is not deployment-complete.
+Still required: CI verification of local commit `e7da738` (including the new `production-checks` job, Linux `gunicorn==27.0.1` install, and live `pip-audit==2.10.1` scan), physical QA of RC `5c461cf`, selected infrastructure/application server, service secrets and least privilege, actual HTTPS/proxy/static/range rehearsal, `nginx -t` and `systemd-analyze verify`, target-host English PDF proof, off-host encrypted backups and isolated restore, approved RPO/RTO/retention, activation cutoff/hourly scheduler monitoring, capacity tests, and final signed Android/API smoke checks. Hindi/Devanagari server-generated PDF shaping and Run 5 remain deferred. M20 is not deployment-complete.
 
 Primary references: [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/),
 [Django proxy trust](https://docs.djangoproject.com/en/5.2/ref/settings/#secure-proxy-ssl-header),
