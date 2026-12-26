@@ -296,16 +296,110 @@ jobs:
           --testrunner=config.role_requirement_test_runner.RoleRequirementTestRunner
           --keepdb --noinput --parallel=1
 
+  production-checks:
+    name: Production config and security checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-production.txt
+
+      - name: Install Linux MySQL and PDF runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            default-libmysqlclient-dev \
+            pkg-config \
+            build-essential \
+            libpango-1.0-0 \
+            libpangoft2-1-0 \
+            libharfbuzz0b \
+            libharfbuzz-subset0
+
+      - name: Upgrade pip
+        run: python -m pip install --upgrade pip
+
+      - name: Install production dependencies
+        run: python -m pip install -r requirements-production.txt
+
+      - name: Check production dependency consistency
+        run: python -m pip check
+
+      - name: Verify Gunicorn and PDF runtime imports
+        run: |
+          python -B -c "import gunicorn, importlib; print('gunicorn', gunicorn.__version__); [importlib.import_module(m) for m in ('PIL.Image', 'weasyprint', 'weasyprint.text.fonts', 'weasyprint.urls')]"
+
+      - name: Run database-free production deploy check
+        run: |
+          python -B - <<'PY'
+          import os
+          import tempfile
+          from pathlib import Path
+          from unittest.mock import patch
+
+          with tempfile.TemporaryDirectory() as tmp:
+              root = Path(tmp)
+              env = {
+                  "DJANGO_SETTINGS_MODULE": "config.production",
+                  "DJANGO_ENVIRONMENT": "production",
+                  "DEBUG": "false",
+                  "DJANGO_SECRET_KEY": "ci-only-production-check-" + "abcdefghij0123456789" * 3,
+                  "ALLOWED_HOSTS": "training.example.test",
+                  "TRUST_X_FORWARDED_PROTO": "true",
+                  "LOGIN_LIMIT_TRUSTED_PROXIES": "127.0.0.1",
+                  "CERTIFICATE_ENGLISH_PDF_VERIFIED": "false",
+                  "DB_NAME": "unused_ci_db",
+                  "DB_USER": "unused_ci_app",
+                  "DB_PASSWORD": "unused_ci_password",
+                  "DB_HOST": "127.0.0.1",
+                  "DB_PORT": "3306",
+                  "STATIC_ROOT": str(root / "static"),
+                  "PRIVATE_MEDIA_ROOT": str(root / "media"),
+              }
+              with patch.dict(os.environ, env, clear=True), patch("dotenv.load_dotenv"):
+                  with patch(
+                      "django.db.backends.base.base.BaseDatabaseWrapper.connect",
+                      side_effect=AssertionError("Database connections are forbidden."),
+                  ):
+                      import django
+                      django.setup()
+                      from django.core.management import call_command
+                      call_command("check", deploy=True, fail_level="ERROR")
+          PY
+
+      - name: Audit pinned production dependencies with pip-audit
+        shell: bash
+        run: |
+          python -m pip freeze > "$RUNNER_TEMP/production-freeze.txt"
+          python -m venv "$RUNNER_TEMP/pip-audit-venv"
+          "$RUNNER_TEMP/pip-audit-venv/bin/pip" install --upgrade pip
+          "$RUNNER_TEMP/pip-audit-venv/bin/pip" install "pip-audit==2.10.1"
+          "$RUNNER_TEMP/pip-audit-venv/bin/pip-audit" \
+            --requirement "$RUNNER_TEMP/production-freeze.txt" \
+            --no-deps \
+            --disable-pip
+
   required-checks:
     name: Required CI checks
     runs-on: ubuntu-latest
-    needs: [test, role-requirement-mysql]
+    needs: [test, role-requirement-mysql, production-checks]
     if: ${{ always() }}
     steps:
-      - name: Require both ordinary and isolated jobs to succeed
+      - name: Require ordinary, isolated and production checks to succeed
         env:
           ORDINARY_RESULT: ${{ needs.test.result }}
           ISOLATED_RESULT: ${{ needs['role-requirement-mysql'].result }}
+          PRODUCTION_RESULT: ${{ needs['production-checks'].result }}
         run: |
           test "$ORDINARY_RESULT" = success
           test "$ISOLATED_RESULT" = success
+          test "$PRODUCTION_RESULT" = success

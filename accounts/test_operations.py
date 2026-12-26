@@ -59,6 +59,8 @@ class ProductionProfileTests(TestCase):
         self.assertIsNone(values["SECURE_PROXY_SSL_HEADER"])
         self.assertFalse(values["USE_X_FORWARDED_HOST"])
         self.assertIn("ManifestStaticFilesStorage", values["STORAGES"]["staticfiles"]["BACKEND"])
+        self.assertEqual(values["EMAIL_BACKEND"], "django.core.mail.backends.console.EmailBackend")
+        self.assertNotIn("MAILERS", values)
 
     def test_missing_or_weak_production_configuration_fails_closed(self):
         for changes in (
@@ -390,6 +392,39 @@ class ReleaseRunbookContractTests(SimpleTestCase):
         self.assertNotIn("python -m pip install gunicorn", runbook)
         for pkg in ("libpango-1.0-0", "libpangoft2-1-0", "libharfbuzz0b", "libharfbuzz-subset0"):
             self.assertIn(pkg, runbook)
+
+
+class ProductionCIContractTests(SimpleTestCase):
+    def test_ci_enforces_production_deps_deploy_check_and_pip_audit_in_required_gate(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        self.assertIn("  production-checks:", workflow)
+        self.assertIn("python -m pip install -r requirements-production.txt", workflow)
+        self.assertIn("python -m pip check", workflow)
+        self.assertIn('pip-audit==2.10.1', workflow)
+        self.assertIn('--requirement "$RUNNER_TEMP/production-freeze.txt"', workflow)
+        self.assertIn("call_command(\"check\", deploy=True, fail_level=\"ERROR\")", workflow)
+        self.assertIn("Database connections are forbidden.", workflow)
+        self.assertIn("gunicorn", workflow)
+        for pkg in ("libpango-1.0-0", "libpangoft2-1-0", "libharfbuzz0b", "libharfbuzz-subset0"):
+            self.assertIn(pkg, workflow)
+        prod_section = workflow.split("  production-checks:", 1)[1].split("  required-checks:", 1)[0]
+        self.assertNotIn("continue-on-error: true", prod_section)
+        required_section = workflow.split("  required-checks:", 1)[1]
+        self.assertIn("needs: [test, role-requirement-mysql, production-checks]", required_section)
+        self.assertIn('test "$ORDINARY_RESULT" = success', required_section)
+        self.assertIn('test "$ISOLATED_RESULT" = success', required_section)
+        self.assertIn('test "$PRODUCTION_RESULT" = success', required_section)
+        # Preserve existing ordinary MySQL, isolated concurrency, and Flutter coverage.
+        self.assertIn("--exclude-tag=role_requirement_isolated_mysql", workflow)
+        self.assertIn("api.v1.test_role_requirements api.v1.test_role_requirement_concurrency", workflow)
+        self.assertIn("flutter analyze", workflow)
+        self.assertIn("flutter test", workflow)
+
+    def test_settings_uses_django_52_email_backend_instead_of_mailers(self):
+        with patch.dict(os.environ, {"DEBUG": "true", "DJANGO_SECRET_KEY": "test-only-" + "x" * 50}, clear=True), patch("dotenv.load_dotenv"):
+            base = runpy.run_path(str(Path(__file__).resolve().parents[1] / "config/settings.py"))
+        self.assertEqual(base["EMAIL_BACKEND"], "django.core.mail.backends.console.EmailBackend")
+        self.assertNotIn("MAILERS", base)
 
 
 class ProductionDatabasePreflightTests(TestCase):
